@@ -9,6 +9,7 @@
 
 import Foundation
 import CoreLocation
+import SSDataDomain
 
 protocol Road: POI {
     

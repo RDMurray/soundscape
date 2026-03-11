@@ -11,6 +11,7 @@ import Foundation
 import CoreLocation
 import RealmSwift
 import CocoaLumberjackSwift
+import SSDataDomain
 import SSGeo
 import SSLanguage
 

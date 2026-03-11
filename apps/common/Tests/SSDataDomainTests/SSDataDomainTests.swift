@@ -76,4 +76,17 @@ struct SSDataDomainTests {
         #expect(entity.latitude == entity.coordinate.latitude)
         #expect(entity.longitude == entity.coordinate.longitude)
     }
+
+    @Test
+    func secondaryRoadsContextIncludesExpectedRoadTypes() {
+        #expect(SecondaryRoadsContext.standard.secondaryRoadTypes == [
+            "walking_path",
+            "bicycle_path",
+            "crossing",
+            "steps",
+            "merging_lane",
+        ])
+        #expect(SecondaryRoadsContext.automotive.secondaryRoadTypes.contains("service_road"))
+        #expect(SecondaryRoadsContext.strict.secondaryRoadTypes.contains("pedestrian_street"))
+    }
 }

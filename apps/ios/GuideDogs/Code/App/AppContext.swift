@@ -12,6 +12,7 @@ import Combine
 import CoreLocation
 import CoreBluetooth
 import AVFoundation
+import SSDataDomain
 import SSGeo
 
 /// Enumeration describing the running state of the app.

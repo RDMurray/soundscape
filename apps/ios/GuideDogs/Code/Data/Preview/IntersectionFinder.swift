@@ -8,6 +8,7 @@
 
 import Foundation
 import CoreLocation
+import SSDataDomain
 
 /// A helper to find nearby intersections
 @MainActor

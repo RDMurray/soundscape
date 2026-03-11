@@ -8,7 +8,6 @@ readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly REPO_ROOT="$(cd "${SCRIPT_DIR}/../../../.." && pwd)"
 readonly REALM_DIR="${REPO_ROOT}/apps/ios/GuideDogs/Code/Data/Infrastructure/Realm"
 readonly HOOK_FILE="${REPO_ROOT}/apps/ios/GuideDogs/Code/Data/Spatial Data/RealmBackendHooks.swift"
-readonly SECONDARY_ROADS_FILE="${REPO_ROOT}/apps/ios/GuideDogs/Code/Data/Spatial Data/SecondaryRoadsContext.swift"
 readonly CANDIDATE_DOC="${REPO_ROOT}/docs/plans/artifacts/2026-03-11-realm-backend-candidate.md"
 
 readonly -a BACKEND_READY_FILES=(
@@ -42,10 +41,6 @@ readonly -a REQUIRED_HOOK_PATTERNS=(
   "enum SpatialDataMigration"
   "enum RouteRuntime"
   "enum ReferenceEntityRuntime"
-)
-
-readonly -a REQUIRED_SUPPORT_FILE_PATTERNS=(
-  "${SECONDARY_ROADS_FILE}:enum SecondaryRoadsContext"
 )
 
 readonly -a ISOLATED_HOOK_USAGES=(
@@ -112,7 +107,6 @@ ensure_isolated_hook_usage() {
 main() {
   ensure_file_exists "${CANDIDATE_DOC}"
   ensure_file_exists "${HOOK_FILE}"
-  ensure_file_exists "${SECONDARY_ROADS_FILE}"
 
   local actual_files=()
   while IFS= read -r line; do
@@ -149,13 +143,6 @@ main() {
     ensure_pattern_exists "${HOOK_FILE}" "${pattern}"
   done
 
-  local support_entry support_path support_pattern
-  for support_entry in "${REQUIRED_SUPPORT_FILE_PATTERNS[@]}"; do
-    support_path="${support_entry%%:*}"
-    support_pattern="${support_entry#*:}"
-    ensure_pattern_exists "${support_path}" "${support_pattern}"
-  done
-
   local candidate_paths=()
   local candidate_file
   for candidate_file in "${BACKEND_READY_FILES[@]}"; do
@@ -178,7 +165,6 @@ main() {
   echo "Runtime-owned files: ${#RUNTIME_OWNED_FILES[@]}"
   echo "Support surface:"
   printf '  - %s\n' "${REQUIRED_HOOK_PATTERNS[@]}"
-  printf '  - %s\n' "enum SecondaryRoadsContext"
   echo "Isolated hook usage:"
   printf '  - %s\n' "${ISOLATED_HOOK_USAGES[@]}"
   echo "Candidate document: ${CANDIDATE_DOC}"

@@ -10,6 +10,7 @@
 import Foundation
 import CoreLocation
 import Combine
+import SSDataDomain
 import SSGeo
 
 struct TourProgress {

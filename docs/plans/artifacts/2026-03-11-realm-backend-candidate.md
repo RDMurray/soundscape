@@ -56,15 +56,13 @@ Current compile-time usage:
 - `Route+Realm.swift` uses `RouteRuntime`
 - `RealmReferenceEntity.swift` uses `ReferenceEntityRuntime`
 
-The prototype currently also depends on one small non-runtime support file:
-
-- [SecondaryRoadsContext.swift](/Users/robbie/src/soundscape/apps/ios/GuideDogs/Code/Data/Spatial%20Data/SecondaryRoadsContext.swift)
+`SecondaryRoadsContext` now lives in [SecondaryRoadsContext.swift](/Users/robbie/src/soundscape/apps/common/Sources/SSDataDomain/SecondaryRoadsContext.swift), so it is no longer part of the app-side backend support surface.
 
 ## Prototype Boundary Rule
 The first backend target/package candidate should therefore be modeled as:
 
 1. The `18` backend-ready Realm files above.
-2. A small app-side support surface providing `SpatialDataMigration`, `RouteRuntime`, `ReferenceEntityRuntime`, and `SecondaryRoadsContext`.
+2. A small app-side support surface providing `SpatialDataMigration`, `RouteRuntime`, and `ReferenceEntityRuntime`.
 3. No inclusion of `SpatialDataContext.swift`, `Samplable.swift`, or `DataContractRegistry+RealmDefaults.swift`, and no backend-ready file references to `SpatialDataContextRuntime`, `DataRuntimeProviderRegistry`, `UIRuntimeProviderRegistry`, or `AppContext`.
 
 ## Validation
@@ -77,9 +75,9 @@ bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh
 This checker verifies:
 - every Swift file under `Data/Infrastructure/Realm` is classified as either backend-ready or runtime-owned
 - the file counts still match the audited boundary (`18` backend-ready, `3` runtime-owned)
-- the required app-side support declarations still exist in `RealmBackendHooks.swift` and `SecondaryRoadsContext.swift`
+- the required app-side support declarations still exist in `RealmBackendHooks.swift`
 - only `RealmMigrationTools.swift`, `Route+Realm.swift`, and `RealmReferenceEntity.swift` consume the app-side hook declarations
 - backend-ready files do not reach unrelated runtime globals such as `SpatialDataContextRuntime`, `DataRuntimeProviderRegistry`, `UIRuntimeProviderRegistry`, or `AppContext`
 
 ## Next Step
-The next implementation step after this executable boundary prototype is to decide whether `SecondaryRoadsContext.swift` should move into the backend/common layer before attempting a physical target/package extraction.
+The next implementation step after this simplified executable boundary prototype is to re-run the readiness audit and low-noise validation flow, then decide whether to physically extract the backend candidate as a separate target/package.

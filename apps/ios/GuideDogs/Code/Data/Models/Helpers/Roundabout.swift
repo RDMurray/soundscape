@@ -10,6 +10,7 @@
 import Foundation
 import MapKit
 import CocoaLumberjackSwift
+import SSDataDomain
 import SSGeo
 
 /// Roundabouts are synthesized objects we calculate from specific intersections

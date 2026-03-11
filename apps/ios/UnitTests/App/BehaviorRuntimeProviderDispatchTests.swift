@@ -3,11 +3,13 @@
 //  UnitTests
 //
 //  Copyright (c) Microsoft Corporation.
+//  Copyright (c) Soundscape Community Contributers.
 //  Licensed under the MIT License.
 //
 
 import XCTest
 import CoreLocation
+import SSDataDomain
 @testable import Soundscape
 
 @MainActor
