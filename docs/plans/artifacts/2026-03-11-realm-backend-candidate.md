@@ -42,7 +42,7 @@ Runtime-owned exclusions:
 - `SpatialDataContext.swift`
 
 ## Minimal App-Side Hook Declarations
-The first candidate still depends on three declaration-only app-side hooks that currently live in [SecondaryRoadsContext.swift](/Users/robbie/src/soundscape/apps/ios/GuideDogs/Code/Data/Spatial%20Data/SecondaryRoadsContext.swift):
+The first candidate still depends on three declaration-only app-side hooks that now live in [RealmBackendHooks.swift](/Users/robbie/src/soundscape/apps/ios/GuideDogs/Code/Data/Spatial%20Data/RealmBackendHooks.swift):
 
 - `SpatialDataMigration`
 - `RouteRuntime`
@@ -72,7 +72,7 @@ bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh
 This checker verifies:
 - every Swift file under `Data/Infrastructure/Realm` is classified as either backend-ready or runtime-owned
 - the file counts still match the audited boundary (`17` backend-ready, `3` runtime-owned)
-- the required app-side hook declarations still exist in the current hook file
+- the required app-side hook declarations still exist in `RealmBackendHooks.swift`
 
 ## Next Step
-The next implementation step after this artifact is to move the three hook declarations above into a dedicated app-side boundary file so the eventual backend target/package does not depend on unrelated `SecondaryRoadsContext.swift` contents.
+The next implementation step after the hook-file split is to prototype the first backend target/package boundary around the `17` backend-ready Realm files plus this minimal app-side hook surface, while keeping `SpatialDataContext.swift`, `Samplable.swift`, and `DataContractRegistry+RealmDefaults.swift` in `apps/ios`.
