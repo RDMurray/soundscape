@@ -10,6 +10,7 @@
 import Foundation
 import CoreLocation
 import RealmSwift
+import SSDataDomain
 import SSGeo
 
 extension ReferenceEntity {

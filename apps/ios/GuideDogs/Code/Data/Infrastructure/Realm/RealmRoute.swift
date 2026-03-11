@@ -10,6 +10,8 @@
 import Foundation
 import RealmSwift
 import CoreLocation
+import SSDataContracts
+import SSDataDomain
 import SSGeo
 
 extension Route {

@@ -10,6 +10,7 @@
 import Foundation
 import RealmSwift
 import MapKit
+import SSDataDomain
 
 @MainActor
 enum SpatialDataCacheRuntime {

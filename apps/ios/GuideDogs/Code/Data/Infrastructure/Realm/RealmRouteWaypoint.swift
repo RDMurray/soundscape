@@ -9,6 +9,7 @@
 
 import Foundation
 import RealmSwift
+import SSDataDomain
 
 extension RouteWaypoint {
     init(realmWaypoint: RealmRouteWaypoint) {

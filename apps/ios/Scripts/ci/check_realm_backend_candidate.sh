@@ -7,7 +7,8 @@ set -euo pipefail
 readonly SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly REPO_ROOT="$(cd "${SCRIPT_DIR}/../../../.." && pwd)"
 readonly REALM_DIR="${REPO_ROOT}/apps/ios/GuideDogs/Code/Data/Infrastructure/Realm"
-readonly HOOK_FILE="${REPO_ROOT}/apps/ios/GuideDogs/Code/Data/Spatial Data/RealmBackendHooks.swift"
+readonly HOOK_FILE="${REALM_DIR}/RealmBackendHooks.swift"
+readonly HOOK_FILE_NAME="$(basename "${HOOK_FILE}")"
 readonly CANDIDATE_DOC="${REPO_ROOT}/docs/plans/artifacts/2026-03-11-realm-backend-candidate.md"
 
 readonly -a BACKEND_READY_FILES=(
@@ -17,6 +18,7 @@ readonly -a BACKEND_READY_FILES=(
   "IntersectionRoadId.swift"
   "OsmTag.swift"
   "RealmBackend.swift"
+  "RealmBackendHooks.swift"
   "RealmHelper.swift"
   "RealmMigrationTools.swift"
   "RealmReferenceEntity.swift"
@@ -94,6 +96,10 @@ ensure_allowed_hook_usage() {
   local candidate_file
 
   for candidate_file in "${BACKEND_READY_FILES[@]}"; do
+    if [[ "${candidate_file}" == "${HOOK_FILE_NAME}" ]]; then
+      continue
+    fi
+
     local candidate_path="${REALM_DIR}/${candidate_file}"
     if rg -n --fixed-strings "${hook_symbol}" "${candidate_path}" >/dev/null; then
       local is_allowed=0
@@ -146,7 +152,7 @@ main() {
     exit 1
   fi
 
-  [[ "${#BACKEND_READY_FILES[@]}" -eq 19 ]] || fail "expected 19 backend-ready files, found ${#BACKEND_READY_FILES[@]}"
+  [[ "${#BACKEND_READY_FILES[@]}" -eq 20 ]] || fail "expected 20 backend-ready files, found ${#BACKEND_READY_FILES[@]}"
   [[ "${#RUNTIME_OWNED_FILES[@]}" -eq 3 ]] || fail "expected 3 runtime-owned files, found ${#RUNTIME_OWNED_FILES[@]}"
 
   local pattern

@@ -11,6 +11,7 @@ import Foundation
 import CoreLocation
 import RealmSwift
 import SSDataContracts
+import SSDataDomain
 import SSGeo
 
 class LocalizedString: Object {

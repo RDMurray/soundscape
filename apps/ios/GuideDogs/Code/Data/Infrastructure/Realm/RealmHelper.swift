@@ -7,6 +7,7 @@
 //  Licensed under the MIT License.
 //
 
+import Foundation
 import RealmSwift
 
 class RealmHelper {
