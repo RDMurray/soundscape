@@ -9,6 +9,7 @@
 
 import SwiftUI
 import CoreLocation
+import SSDataDomain
 import SSGeo
 
 struct WaypointAddList: View {
@@ -103,7 +104,15 @@ struct WaypointAddList_Previews: PreviewProvider {
         let waypoints: [IdentifiableLocationDetail]
 
         var details = RouteDetailsView_Previews.testOMRoute.waypoints
-        details.append(LocationDetail(entity: RealmReferenceEntity.sample.getPOI()))
+        details.append(
+            LocationDetail(
+                entity: GenericLocation(
+                    lat: 47.622918,
+                    lon: -122.338521,
+                    name: "Republic"
+                )
+            )
+        )
         waypoints = details.asIdenfifiable
         
         return SpatialPreviewEnvironment.configure(
