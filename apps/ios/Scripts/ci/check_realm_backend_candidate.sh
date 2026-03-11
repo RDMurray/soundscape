@@ -16,6 +16,7 @@ readonly -a BACKEND_READY_FILES=(
   "Intersection.swift"
   "IntersectionRoadId.swift"
   "OsmTag.swift"
+  "RealmBackend.swift"
   "RealmHelper.swift"
   "RealmMigrationTools.swift"
   "RealmReferenceEntity.swift"
@@ -43,7 +44,9 @@ readonly -a REQUIRED_HOOK_PATTERNS=(
 )
 
 readonly -a ISOLATED_HOOK_USAGES=(
+  "RealmBackend.swift:RouteRuntime"
   "Route+Realm.swift:RouteRuntime"
+  "RealmBackend.swift:ReferenceEntityRuntime"
   "RealmReferenceEntity.swift:ReferenceEntityRuntime"
 )
 
@@ -83,23 +86,33 @@ ensure_pattern_absent_in_paths() {
   fi
 }
 
-ensure_isolated_hook_usage() {
-  local expected_file="$1"
-  local hook_symbol="$2"
-  local found_expected=0
+ensure_allowed_hook_usage() {
+  local hook_symbol="$1"
+  shift
+  local allowed_files=("$@")
+  local found_allowed=0
   local candidate_file
 
   for candidate_file in "${BACKEND_READY_FILES[@]}"; do
     local candidate_path="${REALM_DIR}/${candidate_file}"
     if rg -n --fixed-strings "${hook_symbol}" "${candidate_path}" >/dev/null; then
-      if [[ "${candidate_file}" != "${expected_file}" ]]; then
-        fail "hook symbol '${hook_symbol}' must only appear in ${expected_file}, found in ${candidate_file}"
+      local is_allowed=0
+      local allowed_file
+      for allowed_file in "${allowed_files[@]}"; do
+        if [[ "${candidate_file}" == "${allowed_file}" ]]; then
+          is_allowed=1
+          break
+        fi
+      done
+
+      if [[ "${is_allowed}" -ne 1 ]]; then
+        fail "hook symbol '${hook_symbol}' found in disallowed backend file ${candidate_file}"
       fi
-      found_expected=1
+      found_allowed=1
     fi
   done
 
-  [[ "${found_expected}" -eq 1 ]] || fail "hook symbol '${hook_symbol}' was not found in ${expected_file}"
+  [[ "${found_allowed}" -eq 1 ]] || fail "hook symbol '${hook_symbol}' was not found in allowed backend files"
 }
 
 main() {
@@ -133,7 +146,7 @@ main() {
     exit 1
   fi
 
-  [[ "${#BACKEND_READY_FILES[@]}" -eq 18 ]] || fail "expected 18 backend-ready files, found ${#BACKEND_READY_FILES[@]}"
+  [[ "${#BACKEND_READY_FILES[@]}" -eq 19 ]] || fail "expected 19 backend-ready files, found ${#BACKEND_READY_FILES[@]}"
   [[ "${#RUNTIME_OWNED_FILES[@]}" -eq 3 ]] || fail "expected 3 runtime-owned files, found ${#RUNTIME_OWNED_FILES[@]}"
 
   local pattern
@@ -151,7 +164,11 @@ main() {
   for isolated_hook_usage in "${ISOLATED_HOOK_USAGES[@]}"; do
     expected_file="${isolated_hook_usage%%:*}"
     hook_symbol="${isolated_hook_usage#*:}"
-    ensure_isolated_hook_usage "${expected_file}" "${hook_symbol}"
+    local allowed_files=()
+    while IFS= read -r candidate; do
+      allowed_files+=("${candidate}")
+    done < <(printf '%s\n' "${ISOLATED_HOOK_USAGES[@]}" | awk -F: -v symbol="${hook_symbol}" '$2 == symbol { print $1 }')
+    ensure_allowed_hook_usage "${hook_symbol}" "${allowed_files[@]}"
   done
 
   for pattern in "${FORBIDDEN_BACKEND_PATTERNS[@]}"; do

@@ -9,7 +9,7 @@ Realm is not fully replaceable yet.
 
 The app-facing caller surface is largely contract-first, and the Realm backend inventory no longer has mixed files. Backend extraction is still a follow-on step because the runtime/composition files that should stay in `apps/ios` have not been split into a separate target/package boundary yet. The current inventory of `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm/**` is:
 
-- `18` backend-ready files
+- `19` backend-ready files
 - `0` mixed files
 - `3` runtime-owned files that should stay in `apps/ios` when a backend target/package is introduced
 
@@ -30,6 +30,7 @@ These can remain in the backend target once the mixed/runtime-owned files stop p
 - `RealmHelper.swift`: Realm configuration/database access only
 - `Address.swift`: Realm-backed POI/cache model
 - `OsmTag.swift`: Realm-backed value/model helper
+- `RealmBackend.swift`: backend-owned installer surface for default contract installation plus runtime-hook wiring
 - `IntersectionRoadId.swift`: Realm-backed relation model
 - `RealmRouteWaypoint.swift`: Realm-backed route waypoint model/mapping
 - `RealmSpatialReadContract.swift`: async contract reads over backend-local cache/models
@@ -62,5 +63,5 @@ After the route/reference runtime chokepoints and the remaining marker-side sequ
 
 1. Keep `SpatialDataContext.swift`, `DataContractRegistry+RealmDefaults.swift`, and `Samplable.swift` runtime-owned and out of the first backend target/package candidate.
 2. Use `docs/plans/artifacts/2026-03-11-realm-backend-candidate.md` and `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh` as the current source of truth for the first backend candidate boundary.
-3. Use the current executable boundary prototype: `18` backend-ready Realm files plus the small two-hook app-side support surface in `RealmBackendHooks.swift`, enforced by `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`.
+3. Use the current executable boundary prototype: `19` backend-ready Realm files plus the small two-hook app-side support surface in `RealmBackendHooks.swift`, enforced by `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`.
 4. Re-run the audit and low-noise validation flow after any boundary simplification, then decide whether to physically extract the backend candidate as a separate target/package.

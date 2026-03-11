@@ -494,6 +494,125 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         XCTAssertEqual(migratedRealmNames, ["Cache.realm"])
     }
 
+    func testRealmBackendInstallWiresDefaultsAndRuntimeIntegrations() async throws {
+        let location = CLLocation(latitude: 47.67, longitude: -122.39)
+        var routeAddedIDs: [String] = []
+        var routeUpdatedIDs: [String] = []
+        var routeDeletedIDs: [String] = []
+        var storedRoutes: [Route] = []
+        var updatedRoutes: [Route] = []
+        var removedRoutes: [Route] = []
+        var preventedIntersectionCounts: [Int] = []
+        var geocodeMisses = 0
+        var updatedMarkerParameters: [MarkerParameters] = []
+        var removedCloudMarkerIDs: [String] = []
+        var addedReferenceIDs: [String] = []
+        var updatedReferenceIDs: [String] = []
+        var notifiedUpdatedIDs: [String] = []
+        var notifiedRemovedIDs: [String] = []
+        var removedReferenceIDs: [String] = []
+        var removedCalloutHistoryIDs: [String] = []
+
+        RealmBackend.install(
+            with: .init(
+                debugCurrentUserLocation: { location },
+                routeCurrentUserLocation: { location },
+                activeRouteDatabaseID: { "active-route" },
+                deactivateActiveBehavior: {},
+                storeRouteInCloud: { route in storedRoutes.append(route) },
+                updateRouteInCloud: { route in updatedRoutes.append(route) },
+                removeRouteFromCloud: { route in removedRoutes.append(route) },
+                currentMotionActivityRawValue: { "walking" },
+                didAddRoute: { id in routeAddedIDs.append(id) },
+                didUpdateRoute: { id in routeUpdatedIDs.append(id) },
+                didDeleteRoute: { id in routeDeletedIDs.append(id) },
+                didPreventMultipleIntersectionRepresentation: { count in
+                    preventedIntersectionCounts.append(count)
+                },
+                didMissGeocodeCoordinateResults: {
+                    geocodeMisses += 1
+                },
+                updateReferenceInCloud: { markerParameters in
+                    updatedMarkerParameters.append(markerParameters)
+                },
+                removeReferenceFromCloud: { markerID in
+                    removedCloudMarkerIDs.append(markerID)
+                },
+                didAddReferenceEntity: { id, _, _, _, _ in
+                    addedReferenceIDs.append(id)
+                },
+                didUpdateReferenceEntity: { id, _, _ in
+                    updatedReferenceIDs.append(id)
+                },
+                notifyReferenceEntityUpdated: { id in
+                    notifiedUpdatedIDs.append(id)
+                },
+                notifyReferenceEntityRemoved: { id in
+                    notifiedRemovedIDs.append(id)
+                },
+                didRemoveReferenceEntity: { id in
+                    removedReferenceIDs.append(id)
+                },
+                setDestinationTemporaryIfMatchingID: { _ in false },
+                clearDestinationForCacheReset: {},
+                removeCalloutHistoryForMarkerID: { markerID in
+                    removedCalloutHistoryIDs.append(markerID)
+                }
+            )
+        )
+
+        XCTAssertTrue(DataContractRegistry.spatialRead is RealmSpatialReadContract)
+        XCTAssertTrue(DataContractRegistry.spatialWrite is RealmSpatialWriteContract)
+        XCTAssertTrue(DataContractRegistry.spatialMaintenanceWrite is RealmSpatialMaintenanceWriteContract)
+        XCTAssertEqual(SpatialDataEntityDebugRuntime.currentUserLocation(), location)
+        XCTAssertEqual(RouteRuntime.currentUserLocation(), location)
+        XCTAssertEqual(RouteRuntime.activeRouteDatabaseID(), "active-route")
+        XCTAssertEqual(RouteRuntime.currentMotionActivityRawValue(), "walking")
+
+        var route = Route()
+        route.id = "route-id"
+        RouteRuntime.didPersistAddedRoute(route)
+        RouteRuntime.didPersistUpdatedRoute(route)
+        RouteRuntime.willDeletePersistedRoute(route)
+        RouteRuntime.didDeletePersistedRoute(id: route.id)
+        IntersectionRuntime.didPreventMultipleIntersectionRepresentation(count: 2)
+        SpatialDataCacheRuntime.didMissGeocodeCoordinateResults()
+
+        let markerParameters = await MarkerParameters(markerId: "marker-id")
+        ReferenceEntityRuntime.didPersistAddedReferenceEntity(id: "marker-id",
+                                                             type: .poi,
+                                                             includesAnnotation: false,
+                                                             context: "test",
+                                                             notify: true,
+                                                             markerParameters: markerParameters)
+        ReferenceEntityRuntime.didPersistUpdatedReferenceEntity(id: "marker-id",
+                                                                includesAnnotation: false,
+                                                                context: "test",
+                                                                markerParameters: markerParameters)
+        let removalResult = try ReferenceEntityRuntime.prepareToRemoveReferenceEntity(id: "marker-id",
+                                                                                      entityKey: .some(nil))
+        ReferenceEntityRuntime.willDeletePersistedReferenceEntity(id: "marker-id")
+        ReferenceEntityRuntime.didDeletePersistedReferenceEntity(id: "marker-id")
+
+        XCTAssertEqual(storedRoutes.map(\.id), ["route-id"])
+        XCTAssertEqual(updatedRoutes.map(\.id), ["route-id"])
+        XCTAssertEqual(removedRoutes.map(\.id), ["route-id"])
+        XCTAssertEqual(routeAddedIDs, ["route-id"])
+        XCTAssertEqual(routeUpdatedIDs, ["route-id"])
+        XCTAssertEqual(routeDeletedIDs, ["route-id"])
+        XCTAssertEqual(preventedIntersectionCounts, [2])
+        XCTAssertEqual(geocodeMisses, 1)
+        XCTAssertEqual(updatedMarkerParameters.map(\.id), ["marker-id", "marker-id"])
+        XCTAssertEqual(addedReferenceIDs, ["marker-id"])
+        XCTAssertEqual(updatedReferenceIDs, ["marker-id"])
+        XCTAssertEqual(notifiedUpdatedIDs, [])
+        XCTAssertEqual(notifiedRemovedIDs, [])
+        XCTAssertEqual(removedReferenceIDs, ["marker-id"])
+        XCTAssertEqual(removedCloudMarkerIDs, ["marker-id"])
+        XCTAssertEqual(removedCalloutHistoryIDs, ["marker-id"])
+        XCTAssertEqual(removalResult, .readyForDeletion)
+    }
+
     func testRuntimeResetClearsInjectedProviders() {
         let provider = MockDataRuntimeProviders()
         provider.routeLocation = CLLocation(latitude: 47.66, longitude: -122.38)

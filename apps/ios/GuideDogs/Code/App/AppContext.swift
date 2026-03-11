@@ -193,21 +193,13 @@ final class AppContextDataRuntimeProviders: DataRuntimeProviders {
 }
 
 @MainActor
-extension SpatialDataEntityDebugRuntime.Integration {
+extension RealmBackend.RuntimeIntegration {
     static func appContext(_ context: AppContext) -> Self {
         Self(
-            currentUserLocation: { [unowned context] in
+            debugCurrentUserLocation: { [unowned context] in
                 context.geolocationManager.location
-            }
-        )
-    }
-}
-
-@MainActor
-extension RouteRuntime.Integration {
-    static func appContext(_ context: AppContext) -> Self {
-        Self(
-            currentUserLocation: { [unowned context] in
+            },
+            routeCurrentUserLocation: { [unowned context] in
                 context.geolocationManager.location
             },
             activeRouteDatabaseID: { [unowned context] in
@@ -256,38 +248,14 @@ extension RouteRuntime.Integration {
                                                 object: Route.self,
                                                 userInfo: [Route.Keys.id: id])
                 GDATelemetry.track("routes.removed")
-            }
-        )
-    }
-}
-
-@MainActor
-extension IntersectionRuntime.Integration {
-    static func appContext(_: AppContext) -> Self {
-        Self(
+            },
             didPreventMultipleIntersectionRepresentation: { count in
                 GDATelemetry.track("intersection.warning.multiple_objects",
                                    with: ["count": String(count)])
-            }
-        )
-    }
-}
-
-@MainActor
-extension SpatialDataCacheRuntime.Integration {
-    static func appContext(_: AppContext) -> Self {
-        .backendDefaults(
+            },
             didMissGeocodeCoordinateResults: {
                 GDATelemetry.track("geocode.coordinates.error.no_results")
-            }
-        )
-    }
-}
-
-@MainActor
-extension ReferenceEntityRuntime.Integration {
-    static func appContext(_ context: AppContext) -> Self {
-        Self(
+            },
             updateReferenceInCloud: { [unowned context] markerParameters in
                 context.cloudKeyValueStore.update(markerParameters: markerParameters)
             },
@@ -318,7 +286,7 @@ extension ReferenceEntityRuntime.Integration {
 
                 context.eventProcessor.process(MarkerAddedEvent(id))
                 NotificationCenter.default.post(name: .markerAdded,
-                                                object: RealmReferenceEntity.self,
+                                                object: ReferenceEntity.self,
                                                 userInfo: [ReferenceEntity.Keys.entityId: id])
             },
             didUpdateReferenceEntity: { id, includesAnnotation, eventContext in
@@ -326,24 +294,24 @@ extension ReferenceEntityRuntime.Integration {
                                    with: ["includesAnnotation": String(includesAnnotation),
                                           "context": eventContext ?? "none"])
                 NotificationCenter.default.post(name: .markerUpdated,
-                                                object: RealmReferenceEntity.self,
+                                                object: ReferenceEntity.self,
                                                 userInfo: [ReferenceEntity.Keys.entityId: id])
             },
             notifyReferenceEntityUpdated: { id in
                 NotificationCenter.default.post(name: .markerUpdated,
-                                                object: RealmReferenceEntity.self,
+                                                object: ReferenceEntity.self,
                                                 userInfo: [ReferenceEntity.Keys.entityId: id])
             },
             notifyReferenceEntityRemoved: { id in
                 NotificationCenter.default.post(name: .markerRemoved,
-                                                object: RealmReferenceEntity.self,
+                                                object: ReferenceEntity.self,
                                                 userInfo: [ReferenceEntity.Keys.entityId: id])
             },
             didRemoveReferenceEntity: { id in
                 GDATelemetry.track("markers.removed")
                 GDATelemetry.helper?.markerCountRemoved += 1
                 NotificationCenter.default.post(name: .markerRemoved,
-                                                object: RealmReferenceEntity.self,
+                                                object: ReferenceEntity.self,
                                                 userInfo: [ReferenceEntity.Keys.entityId: id])
             },
             setDestinationTemporaryIfMatchingID: { [unowned context] id in
@@ -1507,12 +1475,7 @@ class AppContext {
             )
         }
 
-        DataContractRegistry.configureWithRealmDefaults()
-        SpatialDataEntityDebugRuntime.configure(with: .appContext(self))
-        RouteRuntime.configure(with: .appContext(self))
-        IntersectionRuntime.configure(with: .appContext(self))
-        SpatialDataCacheRuntime.configure(with: .appContext(self))
-        ReferenceEntityRuntime.configure(with: .appContext(self))
+        RealmBackend.install(with: .appContext(self))
         DataRuntimeProviderRegistry.configure(with: AppContextDataRuntimeProviders(context: self))
         UIRuntimeProviderRegistry.configure(with: AppContextUIRuntimeProviders(context: self))
         BehaviorRuntimeProviderRegistry.configure(with: AppContextBehaviorRuntimeProviders(context: self))

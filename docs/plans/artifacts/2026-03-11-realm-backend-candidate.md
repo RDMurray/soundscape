@@ -8,7 +8,7 @@ Date: 2026-03-11
 This document defines the first concrete backend target/package candidate now that the Realm infrastructure audit has no mixed files.
 
 The candidate is intentionally narrow:
-- include the `18` backend-ready Realm infrastructure files
+- include the `19` backend-ready Realm infrastructure files
 - exclude the `3` runtime-owned iOS composition/preview files
 - keep the remaining app-side dependency surface to the minimal runtime-hook declarations that the backend still references
 
@@ -23,6 +23,7 @@ Backend-ready files:
 - `Intersection.swift`
 - `IntersectionRoadId.swift`
 - `OsmTag.swift`
+- `RealmBackend.swift`
 - `RealmHelper.swift`
 - `RealmMigrationTools.swift`
 - `RealmReferenceEntity.swift`
@@ -51,6 +52,7 @@ The current prototype boundary depends on two declaration-only app-side hooks th
 These are the remaining non-backend declarations that the backend-ready Realm files reference directly.
 
 Current compile-time usage:
+- `RealmBackend.swift` configures `RouteRuntime` and `ReferenceEntityRuntime`
 - `Route+Realm.swift` uses `RouteRuntime`
 - `RealmReferenceEntity.swift` uses `ReferenceEntityRuntime`
 
@@ -59,7 +61,7 @@ Current compile-time usage:
 ## Prototype Boundary Rule
 The first backend target/package candidate should therefore be modeled as:
 
-1. The `18` backend-ready Realm files above.
+1. The `19` backend-ready Realm files above.
 2. A small app-side support surface providing `RouteRuntime` and `ReferenceEntityRuntime`.
 3. No inclusion of `SpatialDataContext.swift`, `Samplable.swift`, or `DataContractRegistry+RealmDefaults.swift`, and no backend-ready file references to `SpatialDataContextRuntime`, `DataRuntimeProviderRegistry`, `UIRuntimeProviderRegistry`, or `AppContext`.
 
@@ -72,9 +74,9 @@ bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh
 
 This checker verifies:
 - every Swift file under `Data/Infrastructure/Realm` is classified as either backend-ready or runtime-owned
-- the file counts still match the audited boundary (`18` backend-ready, `3` runtime-owned)
+- the file counts still match the audited boundary (`19` backend-ready, `3` runtime-owned)
 - the required app-side support declarations still exist in `RealmBackendHooks.swift`
-- only `RealmMigrationTools.swift`, `Route+Realm.swift`, and `RealmReferenceEntity.swift` consume the app-side hook declarations
+- only `RealmBackend.swift`, `Route+Realm.swift`, and `RealmReferenceEntity.swift` consume the app-side hook declarations
 - backend-ready files do not reach unrelated runtime globals such as `SpatialDataContextRuntime`, `DataRuntimeProviderRegistry`, `UIRuntimeProviderRegistry`, or `AppContext`
 
 ## Next Step

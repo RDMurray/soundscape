@@ -34,14 +34,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     // MARK: UIApplicationDelegate
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
-        RealmMigrationRuntime.configure(
-            with: .init(trackMigrationFailure: { realmName in
+        RealmBackend.prepareForLaunch(trackMigrationFailure: { realmName in
                 GDATelemetry.track("data_migration_failed", with: ["realm_name": realmName])
-            })
-        )
-
-        // Check if we need to migrate Realm before we do anything else
-        RealmMigrationTools.migrateIfNeeded()
+        })
         
         if FirstUseExperience.didComplete(.oobe) {
             // Only increment app use count if the user has completed onboarding
