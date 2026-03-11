@@ -102,15 +102,12 @@ extension Route {
                            description: route.routeDescription,
                            waypoints: route.waypoints,
                            firstWaypointCoordinate: persistedFirstWaypointCoordinate)
-
-                RouteRuntime.updateRouteInCloud(route)
             } else {
                 try database.write {
                     database.add(RealmRoute(route: route, firstWaypointCoordinate: persistedFirstWaypointCoordinate), update: .modified)
                 }
 
-                RouteRuntime.storeRouteInCloud(route)
-                RouteRuntime.didAddRoute(id: route.id)
+                RouteRuntime.didPersistAddedRoute(route)
             }
         }
     }
@@ -281,19 +278,13 @@ extension Route {
                 }
             }
             
-            // `delete` should never be called when a route is active, but just in case it is,
-            // deactive the route behavior to prevent unknown consequences of deleting active route
-            if route.isActive {
-                RouteRuntime.deactivateActiveBehavior()
-            }
-            
-            RouteRuntime.removeRouteFromCloud(route.domainModel)
+            RouteRuntime.willDeletePersistedRoute(route.domainModel)
 
             try database.write {
                 database.delete(route)
             }
 
-            RouteRuntime.didDeleteRoute(id: id)
+            RouteRuntime.didDeletePersistedRoute(id: id)
         }
     }
     
@@ -321,8 +312,7 @@ extension Route {
     // MARK: Update Routes
     
     private static func onRouteDidUpdate(_ route: RealmRoute) {
-        RouteRuntime.updateRouteInCloud(route.domainModel)
-        RouteRuntime.didUpdateRoute(id: route.id)
+        RouteRuntime.didPersistUpdatedRoute(route.domainModel)
     }
     
     static func updateLastSelectedDate(id: String, _ lastSelectedDate: Date = Date()) throws {
@@ -357,12 +347,7 @@ extension Route {
                 throw RouteDataError.doesNotExist
             }
             
-            // `update` should never be called when a route is active,
-            // but just in case it is, deactive the route behavior to prevent unknown
-            // consequences of updating waypoints in an active route
-            if route.isActive {
-                RouteRuntime.deactivateActiveBehavior()
-            }
+            RouteRuntime.prepareForRouteMutationIfNeeded(id: route.id)
 
             let persistedFirstWaypointCoordinate = firstWaypointCoordinate
                 ?? self.firstWaypointCoordinate(for: waypoints)

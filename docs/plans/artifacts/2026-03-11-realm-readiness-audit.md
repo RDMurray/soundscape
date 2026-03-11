@@ -9,8 +9,8 @@ Realm is not fully replaceable yet.
 
 The app-facing caller surface is largely contract-first, but the Realm backend is still coupled to iOS runtime behavior in several files. The current inventory of `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm/**` is:
 
-- `13` backend-ready files
-- `4` mixed files that still combine persistence logic with runtime side effects
+- `14` backend-ready files
+- `3` mixed files that still combine persistence logic with runtime side effects
 - `3` runtime-owned files that should stay in `apps/ios` when a backend target/package is introduced
 
 ## Coupling Clusters
@@ -37,13 +37,13 @@ These can remain in the backend target once the mixed/runtime-owned files stop p
 - `RealmMigrationTools.swift`: migration helper now routes failure reporting through `RealmMigrationRuntime`
 - `GDASpatialDataResultEntity.swift`: backend entity model only; debug quick-look runtime moved into an iOS extension
 - `Intersection.swift`: backend intersection model; duplicate-intersection telemetry now routes through `IntersectionRuntime`
+- `Route+Realm.swift`: route persistence now delegates cloud-sync, notification, and active-route mutation side effects through semantic `RouteRuntime` operations
 
 ### Mixed
 These still combine backend persistence with runtime side effects and must be split or redirected before backend extraction.
 
 - `SpatialDataCache.swift`: backend search/cache logic plus bootstrap/composition hooks
 - `RealmReferenceEntity.swift`: backend marker model/mapping plus cloud sync, destination mutation, callout-history cleanup, and event dispatch
-- `Route+Realm.swift`: backend route persistence plus cloud sync and active-route behavior hooks
 - `RealmRoute.swift`: backend route model/mapping plus route runtime provider access
 
 ### Runtime-owned

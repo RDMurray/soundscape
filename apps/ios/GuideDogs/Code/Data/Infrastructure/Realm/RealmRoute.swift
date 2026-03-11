@@ -113,6 +113,31 @@ enum RouteRuntime {
         integration.didDeleteRoute(id)
     }
 
+    static func prepareForRouteMutationIfNeeded(id: String) {
+        if activeRouteDatabaseID() == id {
+            deactivateActiveBehavior()
+        }
+    }
+
+    static func didPersistAddedRoute(_ route: Route) {
+        storeRouteInCloud(route)
+        didAddRoute(id: route.id)
+    }
+
+    static func didPersistUpdatedRoute(_ route: Route) {
+        updateRouteInCloud(route)
+        didUpdateRoute(id: route.id)
+    }
+
+    static func willDeletePersistedRoute(_ route: Route) {
+        prepareForRouteMutationIfNeeded(id: route.id)
+        removeRouteFromCloud(route)
+    }
+
+    static func didDeletePersistedRoute(id: String) {
+        didDeleteRoute(id: id)
+    }
+
     nonisolated private static func debugAssertUnconfigured(_ method: StaticString) {
 #if DEBUG
         if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {

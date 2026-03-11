@@ -211,6 +211,27 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         XCTAssertEqual(provider.routeDeletedIDs, ["route-deleted"])
     }
 
+    func testRouteRuntimeRouteMutationHelpersComposeConfiguredProvider() {
+        let provider = MockDataRuntimeProviders()
+        var route = Route()
+        route.id = "route-semantic"
+        provider.routeID = route.id
+        RouteRuntime.configure(with: provider.routeIntegration())
+
+        RouteRuntime.didPersistAddedRoute(route)
+        RouteRuntime.didPersistUpdatedRoute(route)
+        RouteRuntime.willDeletePersistedRoute(route)
+        RouteRuntime.didDeletePersistedRoute(id: route.id)
+
+        XCTAssertEqual(provider.routeStored.count, 1)
+        XCTAssertEqual(provider.routeUpdated.count, 1)
+        XCTAssertEqual(provider.routeRemoved.count, 1)
+        XCTAssertEqual(provider.routeAddedIDs, [route.id])
+        XCTAssertEqual(provider.routeUpdatedIDs, [route.id])
+        XCTAssertEqual(provider.routeDeletedIDs, [route.id])
+        XCTAssertEqual(provider.routeDeactivateCount, 1)
+    }
+
     func testIntersectionRuntimeDispatchesToConfiguredIntegration() {
         var preventedRepresentationCounts: [Int] = []
         IntersectionRuntime.configure(
