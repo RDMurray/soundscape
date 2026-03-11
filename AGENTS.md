@@ -33,7 +33,7 @@ This file is the canonical instruction source for coding agents in this reposito
 - Current replaceability focus: Realm may remain in the iOS app target for now, but non-infrastructure code should reach storage only through `DataContractRegistry` contracts and shared value types.
 - `SpatialDataCache` usage is confined to Realm infrastructure and the retired sync-store seam (`SpatialDataStoreRegistry`, `DefaultSpatialDataStore`, `SpatialDataStore`) must not be reintroduced.
 - Marker cloud write/update paths are value-shaped (`MarkerParameters` updates, marker-ID deletes) rather than entity-shaped compatibility helpers.
-- The first backend target/package candidate is currently defined as `18` backend-ready Realm files plus minimal app-side hook declarations (`SpatialDataMigration`, `RouteRuntime`, `ReferenceEntityRuntime`), with `SpatialDataContext.swift`, `DataContractRegistry+RealmDefaults.swift`, and `Samplable.swift` kept runtime-owned in `apps/ios`.
+- The first backend target/package candidate is currently defined as `18` backend-ready Realm files plus minimal app-side hook declarations (`RouteRuntime`, `ReferenceEntityRuntime`), with `SpatialDataContext.swift`, `DataContractRegistry+RealmDefaults.swift`, and `Samplable.swift` kept runtime-owned in `apps/ios`.
 - Boundary rule: keep `apps/common` platform-agnostic. Do not import Apple UI/platform frameworks in `apps/common/Sources`.
 - Boundary enforcement script: `bash apps/common/Scripts/check_forbidden_imports.sh`.
 - Backend candidate enforcement script: `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`.
@@ -91,7 +91,7 @@ bash apps/ios/Scripts/ci/check_spatial_data_cache_seam.sh
 bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh
 ```
 
-`check_realm_backend_candidate.sh` also verifies the current backend-boundary prototype support surface in `RealmBackendHooks.swift`, with hook usage isolated to `RealmMigrationTools.swift`, `Route+Realm.swift`, and `RealmReferenceEntity.swift`.
+`check_realm_backend_candidate.sh` also verifies the current backend-boundary prototype support surface in `RealmBackendHooks.swift`, with hook usage isolated to `Route+Realm.swift` and `RealmReferenceEntity.swift`.
 
 ## Tool Output and Context Hygiene
 - Watch for high-volume tools (especially `xcodebuild`) polluting agent/user context with low-signal logs.

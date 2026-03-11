@@ -94,9 +94,9 @@ Completed:
 - `SpatialDataCache.swift` is now backend-ready again: the bootstrap and reverse-geocoder entry points now route through `SpatialDataCacheRuntime` from app-side composition code, and the readiness audit now stands at `15` backend-ready files, `2` mixed files, and `3` runtime-owned files.
 - `RealmRoute.swift` is now backend-ready again: `RouteRuntime`, route notification names, and the route-active UI/runtime helper now live outside the backend file, and the readiness audit now stands at `16` backend-ready files, `1` mixed file, and `3` runtime-owned files.
 - `RealmReferenceEntity.swift` is now backend-ready again: `ReferenceEntityRuntime` now lives in app-side code, marker add/update/remove/cache-reset flows dispatch through semantic runtime helpers, and the readiness audit now stands at `17` backend-ready files, `0` mixed files, and `3` runtime-owned files.
-- The first backend target/package candidate is now explicitly defined in `docs/plans/artifacts/2026-03-11-realm-backend-candidate.md`: the candidate includes the `18` backend-ready Realm files, excludes the `3` runtime-owned files, and currently depends on the app-side declarations `SpatialDataMigration`, `RouteRuntime`, and `ReferenceEntityRuntime`.
+- The first backend target/package candidate is now explicitly defined in `docs/plans/artifacts/2026-03-11-realm-backend-candidate.md`: the candidate includes the `18` backend-ready Realm files, excludes the `3` runtime-owned files, and currently depends on the app-side declarations `RouteRuntime` and `ReferenceEntityRuntime`.
 - Those backend candidate hook declarations now live in dedicated app-side boundary file `apps/ios/GuideDogs/Code/Data/Spatial Data/RealmBackendHooks.swift`, and `SecondaryRoadsContext` now lives in `apps/common/Sources/SSDataDomain/SecondaryRoadsContext.swift`, so the candidate support surface no longer depends on an extra app-side road-context file.
-- The backend-boundary prototype is now executable with a three-hook app-side surface only: `SpatialDataDefaults.swift` now lives with the backend candidate files, `SecondaryRoadsContext` is portable common code, and `check_realm_backend_candidate.sh` now enforces the current support surface plus exact hook usage and forbidden runtime-global references.
+- The backend-boundary prototype is now executable with a two-hook app-side surface only: `SpatialDataDefaults.swift` now lives with the backend candidate files, `SecondaryRoadsContext` is portable common code, `SpatialDataMigration` now resolves directly through `RealmMigrationTools`, and `check_realm_backend_candidate.sh` now enforces the current support surface plus exact hook usage and forbidden runtime-global references.
 
 In progress:
 - Keep app-level storage usage readable, contract-first, and free of direct Realm object-model dependencies.
@@ -190,6 +190,8 @@ Remaining focus:
 - Split `SpatialDataMigration`, `RouteRuntime`, and `ReferenceEntityRuntime` out of `SecondaryRoadsContext.swift` into dedicated app-side boundary file `RealmBackendHooks.swift`, updated the backend-candidate checker to treat that file as the hook surface source of truth, and kept the backend/runtime-owned boundary stable while the prototype tightened.
 - Split the remaining unrelated host-file content away from the prototype boundary by moving spatial bootstrap/reverse-geocoder/preview entry points into `SpatialDataRuntimeEntrypoints.swift`, moving `SpatialDataDefaults.swift` into the backend candidate set, and tightening `check_realm_backend_candidate.sh` so the prototype now enforces its exact app-side support surface and blocks new runtime-global reach-backs.
 - Moved `SecondaryRoadsContext` into `apps/common/Sources/SSDataDomain` with the iOS app retaining only the localized-name extension, so the backend-candidate support surface now consists only of `RealmBackendHooks.swift`.
+- Collapsed the empty `SpatialDataMigration` wrapper back into `RealmMigrationTools.migrateIfNeeded()`, so the backend-candidate support surface now consists only of `RouteRuntime` and `ReferenceEntityRuntime`.
+- Re-ran the low-noise validation flow after those boundary reductions: `swift test --package-path apps/common`, `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`, and `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet` are all currently green on the local `iPhone 17 Pro (iOS 26.2)` simulator.
 - Moved `Quadrant`, `CompassDirection`, and the heading-to-quadrant bucketing helpers into `SSGeo`, replaced the `SpatialDataView`-owned heading helper logic with the shared API, and reduced the iOS helper files to compatibility aliases.
 - Moved the runtime-neutral `GeometryUtils` path/bearing/interpolation/centroid math into `SSGeo`, left `GeometryUtils` in `apps/ios` as the Apple-framework bridge for polygon/VectorTile-specific work, and added focused `SSGeo` test coverage for the extracted path helpers.
 - Moved the shared Web-Mercator projection, closest-edge, and polygon-containment math into `SSGeo`, rewired `VectorTile` and `GeometryUtils` to delegate to those shared helpers, and restored the legacy two-point containment behavior covered by the iOS unit tests.
@@ -200,8 +202,8 @@ Remaining focus:
 
 ## Next Steps
 1. Keep `SpatialDataContext.swift`, `Samplable.swift`, and `DataContractRegistry+RealmDefaults.swift` in `apps/ios` runtime/composition code and exclude them from the first backend target/package candidate.
-2. Re-run the readiness audit and low-noise validation flow now that `SecondaryRoadsContext` is common/shared and no longer part of the app-side support surface.
-3. Decide whether to physically extract the first backend target/package or continue shrinking the remaining hook declarations before that move.
+2. Decide whether to physically extract the first backend target/package or continue shrinking the remaining two runtime hook declarations before that move.
+3. If the backend target/package extraction starts next, define the exact target manifest/build integration shape first and keep the first slice limited to the existing `18` backend-ready files plus the two-hook app-side seam.
 
 ## Handoff
 - Use `docs/plans/data_modularization_north_star.md` for the stable target.

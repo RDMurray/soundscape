@@ -41,7 +41,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         )
 
         // Check if we need to migrate Realm before we do anything else
-        SpatialDataMigration.migrateIfNeeded()
+        RealmMigrationTools.migrateIfNeeded()
         
         if FirstUseExperience.didComplete(.oobe) {
             // Only increment app use count if the user has completed onboarding

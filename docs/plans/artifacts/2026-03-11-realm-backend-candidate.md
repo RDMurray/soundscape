@@ -43,16 +43,14 @@ Runtime-owned exclusions:
 - `SpatialDataContext.swift`
 
 ## Minimal App-Side Support Surface
-The current prototype boundary depends on three declaration-only app-side hooks that now live in [RealmBackendHooks.swift](/Users/robbie/src/soundscape/apps/ios/GuideDogs/Code/Data/Spatial%20Data/RealmBackendHooks.swift):
+The current prototype boundary depends on two declaration-only app-side hooks that now live in [RealmBackendHooks.swift](/Users/robbie/src/soundscape/apps/ios/GuideDogs/Code/Data/Spatial%20Data/RealmBackendHooks.swift):
 
-- `SpatialDataMigration`
 - `RouteRuntime`
 - `ReferenceEntityRuntime`
 
 These are the remaining non-backend declarations that the backend-ready Realm files reference directly.
 
 Current compile-time usage:
-- `RealmMigrationTools.swift` extends `SpatialDataMigration`
 - `Route+Realm.swift` uses `RouteRuntime`
 - `RealmReferenceEntity.swift` uses `ReferenceEntityRuntime`
 
@@ -62,7 +60,7 @@ Current compile-time usage:
 The first backend target/package candidate should therefore be modeled as:
 
 1. The `18` backend-ready Realm files above.
-2. A small app-side support surface providing `SpatialDataMigration`, `RouteRuntime`, and `ReferenceEntityRuntime`.
+2. A small app-side support surface providing `RouteRuntime` and `ReferenceEntityRuntime`.
 3. No inclusion of `SpatialDataContext.swift`, `Samplable.swift`, or `DataContractRegistry+RealmDefaults.swift`, and no backend-ready file references to `SpatialDataContextRuntime`, `DataRuntimeProviderRegistry`, `UIRuntimeProviderRegistry`, or `AppContext`.
 
 ## Validation
@@ -80,4 +78,4 @@ This checker verifies:
 - backend-ready files do not reach unrelated runtime globals such as `SpatialDataContextRuntime`, `DataRuntimeProviderRegistry`, `UIRuntimeProviderRegistry`, or `AppContext`
 
 ## Next Step
-The next implementation step after this simplified executable boundary prototype is to re-run the readiness audit and low-noise validation flow, then decide whether to physically extract the backend candidate as a separate target/package.
+The next implementation step after this simplified executable boundary prototype is to decide whether to physically extract the backend candidate as a separate target/package or collapse the remaining runtime hooks further.

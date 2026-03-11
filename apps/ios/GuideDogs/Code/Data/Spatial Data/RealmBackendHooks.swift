@@ -9,8 +9,6 @@
 import Foundation
 import CoreLocation
 
-enum SpatialDataMigration { }
-
 @MainActor
 enum RouteRuntime {
     struct Integration {

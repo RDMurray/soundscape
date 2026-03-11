@@ -45,6 +45,9 @@ enum RealmMigrationRuntime {
 
 /// A class of static methods used for making the Realm migration code more modular
 class RealmMigrationTools {
+    class func migrateIfNeeded() {
+        migrate(database: RealmHelper.databaseConfig, cache: RealmHelper.cacheConfig)
+    }
     
     /// Migrates the Realm databases used by openscape to the most recent schema versions. Upon
     /// changing any Realm objects in Soundscape, a migration must be written and the schema version
@@ -138,10 +141,4 @@ class RealmMigrationTools {
         }
     }
     
-}
-
-extension SpatialDataMigration {
-    static func migrateIfNeeded() {
-        RealmMigrationTools.migrate(database: RealmHelper.databaseConfig, cache: RealmHelper.cacheConfig)
-    }
 }

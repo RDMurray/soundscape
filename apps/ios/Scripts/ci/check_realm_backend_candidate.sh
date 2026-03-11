@@ -38,13 +38,11 @@ readonly -a RUNTIME_OWNED_FILES=(
 )
 
 readonly -a REQUIRED_HOOK_PATTERNS=(
-  "enum SpatialDataMigration"
   "enum RouteRuntime"
   "enum ReferenceEntityRuntime"
 )
 
 readonly -a ISOLATED_HOOK_USAGES=(
-  "RealmMigrationTools.swift:SpatialDataMigration"
   "Route+Realm.swift:RouteRuntime"
   "RealmReferenceEntity.swift:ReferenceEntityRuntime"
 )
