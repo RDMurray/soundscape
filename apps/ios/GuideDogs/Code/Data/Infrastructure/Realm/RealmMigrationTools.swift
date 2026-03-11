@@ -126,7 +126,7 @@ class RealmMigrationTools {
             // opening the Realm will perform the migration synchronously
             _ = try Realm(configuration: config)
             
-            GDLogAppInfo("Realm file migrated if need be (\(realmName))")
+            RealmBackendSupportRuntime.logAppInfo("Realm file migrated if need be (\(realmName))")
             
             return true
         } catch {

@@ -170,6 +170,7 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         RouteRuntime.resetForTesting()
         IntersectionRuntime.resetForTesting()
         SpatialDataCacheRuntime.resetForTesting()
+        RealmBackendSupportRuntime.resetForTesting()
         ReferenceEntityRuntime.resetForTesting()
         RealmMigrationRuntime.resetForTesting()
         DataRuntimeProviderRegistry.resetForTesting()
@@ -532,6 +533,20 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
                 didMissGeocodeCoordinateResults: {
                     geocodeMisses += 1
                 },
+                support: .init(
+                    currentLocale: { Locale(identifier: "en_US") },
+                    localizedString: { key, arguments in
+                        arguments.isEmpty ? key : "\(key):\(arguments.count)"
+                    },
+                    lowercasedWithCurrentLocale: { $0.lowercased(with: Locale(identifier: "en_US")) },
+                    isNetworkConnectionAvailable: { true },
+                    logAppInfo: { _ in },
+                    logAppError: { _ in },
+                    logSpatialDataError: { _ in },
+                    logIntersectionInfo: { _ in },
+                    logIntersectionWarning: { _ in },
+                    logIntersectionError: { _ in }
+                ),
                 updateReferenceInCloud: { markerParameters in
                     updatedMarkerParameters.append(markerParameters)
                 },

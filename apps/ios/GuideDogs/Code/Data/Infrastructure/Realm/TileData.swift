@@ -127,7 +127,7 @@ class TileData: Object {
                 let entdata = try JSONSerialization.data(withJSONObject: entsub)
                 poi.entrancesJson = String(data: entdata, encoding: String.Encoding.utf8)
             } catch {
-                GDLogAppError("Unable to serialize POI entrance data")
+                RealmBackendSupportRuntime.logAppError("Unable to serialize POI entrance data")
             }
         }
     }

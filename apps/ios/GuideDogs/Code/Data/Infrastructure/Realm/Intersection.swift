@@ -10,7 +10,6 @@
 import Foundation
 import CoreLocation
 import RealmSwift
-import CocoaLumberjackSwift
 import SSDataDomain
 import SSGeo
 import SSLanguage
@@ -330,13 +329,13 @@ class Intersection: Object, Locatable, Localizable {
         }
         
         guard !localizedRoadNames.isEmpty else {
-            return GDLocalizedString("osm.tag.intersection")
+            return RealmBackendSupportRuntime.localizedString("osm.tag.intersection")
         }
         
         let listFormatter = ListFormatter()
-        listFormatter.locale = LocalizationContext.currentAppLocale
+        listFormatter.locale = RealmBackendSupportRuntime.currentLocale()
         
-        return listFormatter.string(from: localizedRoadNames) ?? GDLocalizedString("osm.tag.intersection")
+        return listFormatter.string(from: localizedRoadNames) ?? RealmBackendSupportRuntime.localizedString("osm.tag.intersection")
     }
     
     @MainActor
@@ -379,7 +378,7 @@ class Intersection: Object, Locatable, Localizable {
         }
         
         // One of the road segments must be circular (a.k.a. a "close")
-        return main.contains(where: { GeometryUtils.pathIsCircular($0.coordinates ?? []) })
+        return main.contains(where: { SSGeoPath.pathIsCircular(($0.coordinates ?? []).map(\.ssGeoCoordinate)) })
     }
     
     /// Determines if this intersection is a main intersection with a roundabout. Roundabouts can sometimes be
@@ -487,7 +486,7 @@ extension Intersection {
         }
         
         if let direction = direction, !direction.isValid {
-            GDLogIntersectionError("Could not respect filter direction (direction is invalid)")
+            RealmBackendSupportRuntime.logIntersectionError("Could not respect filter direction (direction is invalid)")
             return []
         }
         
@@ -577,9 +576,9 @@ extension Intersection {
             return intersection
         }
         
-        GDLogIntersectionWarn("Intersection is represented with multiple objects (\(similarIntersections.count))")
+        RealmBackendSupportRuntime.logIntersectionWarning("Intersection is represented with multiple objects (\(similarIntersections.count))")
         similarIntersections.forEach { (intersection) in
-            GDLogIntersectionWarn("Intersection ID \(intersection.key)")
+            RealmBackendSupportRuntime.logIntersectionWarning("Intersection ID \(intersection.key)")
         }
         
         guard let intersectionWithMostRoads = similarIntersections.max(by: { $0.roadIds.count < $1.roadIds.count }) else { return intersection }
@@ -612,7 +611,7 @@ extension Intersection {
         // Calculate the directions for each road (each one can have more than one direction)
         for road in roads {
             guard let roadDirections = self.directions(for: road, relativeTo: heading), roadDirections.count > 0 else {
-                DDLogWarn("A road direction could not be computed for road with ID: \(road.key)")
+                RealmBackendSupportRuntime.logIntersectionWarning("A road direction could not be computed for road with ID: \(road.key)")
                 continue
             }
             
@@ -620,7 +619,7 @@ extension Intersection {
                 // Check that we don't add the same road and direction twice.
                 // For example, in some instances we can have (`Road A`, `left`) twice.
                 guard directions.firstIndex(where: { $0.direction == direction.direction && $0.road.name == direction.road.name }) == nil else {
-                    DDLogWarn("A road direction has been detected twice, excluding: (\(direction.road.name), \(direction.direction)).")
+                    RealmBackendSupportRuntime.logIntersectionWarning("A road direction has been detected twice, excluding: (\(direction.road.name), \(direction.direction)).")
                     continue
                 }
                 
@@ -637,7 +636,7 @@ extension Intersection {
      */
     func directions(for road: Road, relativeTo heading: CLLocationDirection) -> [RoadDirection]? {
         guard let roadCoordinates = road.coordinates, roadCoordinates.count > 1 else {
-            DDLogDebug("Road coordinates not valid for road: \(road.name)")
+            RealmBackendSupportRuntime.logIntersectionInfo("Road coordinates not valid for road: \(road.name)")
             return nil
         }
         
@@ -682,7 +681,7 @@ extension Intersection {
             guard let intersectionCoordinateIndex = roadCoordinates.firstIndex(of: intersectionCoordinate) else {
                 // We did not find a match for the intersection coordinate
                 // The road does not contain the intersection coordinate
-                DDLogDebug("Could not find an intersection coordinate for road: \(road.name)")
+                RealmBackendSupportRuntime.logIntersectionInfo("Could not find an intersection coordinate for road: \(road.name)")
                 return nil
             }
             
@@ -696,13 +695,15 @@ extension Intersection {
             var directions: [RoadDirection] = []
             
             // Calculate the bearing and direction of the first path
-            if let path1Bearing = GeometryUtils.pathBearing(for: path1, maxDistance: GeometryUtils.maxRoadDistanceForBearingCalculation) {
+            if let path1Bearing = SSGeoPath.pathBearing(for: path1.map(\.ssGeoCoordinate),
+                                                        maxDistance: SSGeoPath.maxDistanceForBearingCalculation) {
                 let direction = Direction(from: heading, to: path1Bearing, type: .leftRight)
                 directions.append(RoadDirection(road, path1Bearing, direction))
             }
             
             // Calculate the bearing and direction of the second path
-            if let path2Bearing = GeometryUtils.pathBearing(for: path2, maxDistance: GeometryUtils.maxRoadDistanceForBearingCalculation) {
+            if let path2Bearing = SSGeoPath.pathBearing(for: path2.map(\.ssGeoCoordinate),
+                                                        maxDistance: SSGeoPath.maxDistanceForBearingCalculation) {
                 let direction = Direction(from: heading, to: path2Bearing, type: .leftRight)
                 directions.append(RoadDirection(road, path2Bearing, direction))
             }

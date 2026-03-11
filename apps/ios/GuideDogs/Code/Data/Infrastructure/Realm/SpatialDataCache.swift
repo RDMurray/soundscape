@@ -167,7 +167,7 @@ extension GenericLocationSearchProvider {
     func search(byKey key: String) -> POI? {
         autoreleasepool {
             guard let database = try? RealmHelper.getDatabaseRealm() else {
-                GDLogSpatialDataError("Search by Key Error - Cannot get database Realm")
+                RealmBackendSupportRuntime.logSpatialDataError("Search by Key Error - Cannot get database Realm")
                 return nil
             }
 
@@ -195,7 +195,7 @@ extension OSMPOISearchProvider {
     func search(byKey key: String) -> POI? {
         autoreleasepool {
             guard let cache = try? RealmHelper.getCacheRealm() else {
-                GDLogSpatialDataError("Search by Key Error - Cannot get cache Realm")
+                RealmBackendSupportRuntime.logSpatialDataError("Search by Key Error - Cannot get cache Realm")
                 return nil
             }
 
@@ -219,7 +219,7 @@ extension AddressSearchProvider {
     func search(byKey key: String) -> POI? {
         autoreleasepool {
             guard let cache = try? RealmHelper.getCacheRealm() else {
-                GDLogSpatialDataError("Search by Key Error - Cannot get cache Realm")
+                RealmBackendSupportRuntime.logSpatialDataError("Search by Key Error - Cannot get cache Realm")
                 return nil
             }
 
@@ -230,7 +230,7 @@ extension AddressSearchProvider {
     func objects(predicate: NSPredicate) -> [POI] {
         autoreleasepool {
             guard let cache = try? RealmHelper.getCacheRealm() else {
-                GDLogSpatialDataError("Object Search Error - Cannot get cache Realm")
+                RealmBackendSupportRuntime.logSpatialDataError("Object Search Error - Cannot get cache Realm")
                 return []
             }
 
@@ -607,7 +607,7 @@ class SpatialDataCache: NSObject {
     @MainActor
     static func fetchEstimatedCoordinate(address: String, in region: CLRegion? = nil, completionHandler: @escaping (GeocodedAddress?) -> Void) {
         guard let geocoder = geocoder else {
-            GDLogSpatialDataError("Geocode Coordinate Error - Geocoder has not been initialized")
+            RealmBackendSupportRuntime.logSpatialDataError("Geocode Coordinate Error - Geocoder has not been initialized")
             
             completionHandler(nil)
             return
@@ -615,7 +615,7 @@ class SpatialDataCache: NSObject {
         
         geocoder.geocodeAddressString(address: address, in: region) { (results) in
             guard let results = results  else {
-                GDLogSpatialDataError("Geocode Coordinate Error - No results returned")
+                RealmBackendSupportRuntime.logSpatialDataError("Geocode Coordinate Error - No results returned")
                 SpatialDataCacheRuntime.didMissGeocodeCoordinateResults()
                 completionHandler(nil)
                 return
@@ -628,7 +628,7 @@ class SpatialDataCache: NSObject {
     @MainActor
     static func fetchEstimatedAddress(location: CLLocation, completionHandler: @escaping (GeocodedAddress?) -> Void) {
         guard let geocoder = geocoder else {
-            GDLogSpatialDataError("Geocode Address Error - Geocoder has not been initialized")
+            RealmBackendSupportRuntime.logSpatialDataError("Geocode Address Error - Geocoder has not been initialized")
             
             completionHandler(nil)
             return
@@ -636,7 +636,7 @@ class SpatialDataCache: NSObject {
         
         geocoder.geocodeLocation(location: location) { (results) in
             guard let results = results  else {
-                GDLogSpatialDataError("Geocode Address Error - No results returned")
+                RealmBackendSupportRuntime.logSpatialDataError("Geocode Address Error - No results returned")
                 
                 completionHandler(nil)
                 return

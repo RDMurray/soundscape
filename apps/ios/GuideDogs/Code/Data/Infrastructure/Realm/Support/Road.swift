@@ -10,6 +10,7 @@
 import Foundation
 import CoreLocation
 import SSDataDomain
+import SSGeo
 
 protocol Road: POI {
     
@@ -72,12 +73,14 @@ extension Road {
     ///   - reversedDirection: If set to `true`, the bearing will be calculated for the reverse road path.
     /// - Returns: The bearing from the first coordinate on the road path to another reference
     /// coordinate along the path, cauclualted with the `maxRoadDistance` value.
-    func bearing(maxRoadDistance: CLLocationDistance = GeometryUtils.maxRoadDistanceForBearingCalculation,
+    func bearing(maxRoadDistance: CLLocationDistance = SSGeoPath.maxDistanceForBearingCalculation,
                  reversedDirection: Bool = false) -> CLLocationDirection? {
         guard let coordinates = self.coordinates, !coordinates.isEmpty else { return nil }
-        
-        return GeometryUtils.pathBearing(for: reversedDirection ? coordinates.reversed() : coordinates,
-                                         maxDistance: maxRoadDistance)
+
+        return SSGeoPath.pathBearing(
+            for: (reversedDirection ? coordinates.reversed() : coordinates).map(\.ssGeoCoordinate),
+            maxDistance: maxRoadDistance
+        )
     }
     
 }
@@ -96,7 +99,7 @@ extension Road {
     var coordinates: [CLLocationCoordinate2D]? {
         guard let osmEntity = self as? GDASpatialDataResultEntity else { return nil }
         guard let points = osmEntity.coordinates as? GALine else { return nil }
-        return points.toCoordinates()
+        return points.map { CLLocationCoordinate2D(latitude: $0[1], longitude: $0[0]) }
     }
     
     func isMainRoad(context: SecondaryRoadsContext = .standard, detectionType: MainRoadDetectionType = .roadName) -> Bool {
@@ -108,8 +111,8 @@ extension Road {
             }
             
             // Make sure the road's synthesized name is not included in the secondary roads list
-            let secondaryRoadNames = context.localizedSecondaryRoadNames.map({ $0.lowercasedWithAppLocale() })
-            return !secondaryRoadNames.contains(localizedName.lowercasedWithAppLocale())
+            let secondaryRoadNames = context.localizedSecondaryRoadNames.map(RealmBackendSupportRuntime.lowercasedWithCurrentLocale)
+            return !secondaryRoadNames.contains(RealmBackendSupportRuntime.lowercasedWithCurrentLocale(localizedName))
         case .roadType:
             return !context.secondaryRoadTypes.contains(self.type)
         }

@@ -9,6 +9,7 @@
 
 import Foundation
 import SSDataContracts
+import SSGeo
 
 typealias GeometryType = SSDataContracts.GeometryType
 typealias GAPoint = SSDataContracts.GAPoint
@@ -69,9 +70,13 @@ class GeoJsonGeometry {
         guard let points = coordinates else {
             return nil
         }
-        
-        let flattenedCoordinates = Array(points.toCoordinates().joined().joined())
-        guard let centroid = GeometryUtils.centroid(coordinates: flattenedCoordinates) else {
+
+        let flattenedCoordinates = points
+            .flatMap { $0 }
+            .flatMap { $0 }
+            .map { SSGeoCoordinate(latitude: $0[1], longitude: $0[0]) }
+
+        guard let centroid = SSGeoPath.centroid(coordinates: flattenedCoordinates) else {
             return nil
         }
         

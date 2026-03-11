@@ -34,6 +34,7 @@ This file is the canonical instruction source for coding agents in this reposito
 - `SpatialDataCache` usage is confined to Realm infrastructure and the retired sync-store seam (`SpatialDataStoreRegistry`, `DefaultSpatialDataStore`, `SpatialDataStore`) must not be reintroduced.
 - Marker cloud write/update paths are value-shaped (`MarkerParameters` updates, marker-ID deletes) rather than entity-shaped compatibility helpers.
 - The first backend target/package candidate is currently defined as `20` backend-ready Realm files, with `SpatialDataContext.swift`, `DataContractRegistry+RealmDefaults.swift`, and `Samplable.swift` kept runtime-owned in `apps/ios`.
+- The remaining iOS-only geometry/search support files needed by that candidate now live under `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm/Support`, with backend-side locale/logging/network access routed through `RealmBackendSupportRuntime`.
 - Boundary rule: keep `apps/common` platform-agnostic. Do not import Apple UI/platform frameworks in `apps/common/Sources`.
 - Boundary enforcement script: `bash apps/common/Scripts/check_forbidden_imports.sh`.
 - Backend candidate enforcement script: `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`.

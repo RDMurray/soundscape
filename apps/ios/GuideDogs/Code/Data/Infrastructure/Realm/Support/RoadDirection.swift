@@ -9,7 +9,6 @@
 
 import Foundation
 import CoreLocation
-import CocoaLumberjackSwift
 import SSLanguage
 
 protocol Orientable {

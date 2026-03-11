@@ -83,7 +83,7 @@ class GDASpatialDataResultEntity: Object {
         }
         
         // Get the coordinates and the geometry type from the GeoJSON object
-        let parsedCoordinates = GeometryUtils.coordinates(geoJson: coordinatesJson)
+        let parsedCoordinates = GeoJSONGeometryParser.coordinates(geoJson: coordinatesJson)
         
         if let geometryType = parsedCoordinates.type {
             self.geometryType = geometryType
@@ -238,11 +238,12 @@ class GDASpatialDataResultEntity: Object {
     /// - note: This is only valid for entities that contain geometries, such as buildings.
     func contains(location: CLLocationCoordinate2D) -> Bool {
         guard let points = self.coordinates as? GAMultiLine else { return false }
-        let coordinates = points.toCoordinates()
-     
-        guard !coordinates.isEmpty else { return false }
-     
-        return GeometryUtils.geometryContainsLocation(location: location, coordinates: coordinates.first!)
+        guard let polygon = points.first?.map({ SSGeoCoordinate(latitude: $0[1], longitude: $0[0]) }),
+              !polygon.isEmpty else {
+            return false
+        }
+
+        return SSGeoMercator.contains(location.ssGeoCoordinate, in: polygon, zoom: 16)
     }
     
     // MARK: `NSObject`

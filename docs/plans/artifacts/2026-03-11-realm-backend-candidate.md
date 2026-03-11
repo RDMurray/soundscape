@@ -14,6 +14,26 @@ The candidate is intentionally narrow:
 
 This is a boundary-definition artifact, not the package split itself.
 
+## Adjacent Support Bundle
+The remaining iOS-only geometry/search support files that the candidate still needs are now co-located under `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm/Support/`:
+
+- `AddressFormatter.swift`
+- `AddressGeocoderProtocol.swift`
+- `AddressSearchProvider.swift`
+- `CoreLocation+Extensions.swift`
+- `DirectionRange.swift`
+- `Geocoder.swift`
+- `GeocodedAddress.swift`
+- `GenericLocationSearchProvider.swift`
+- `GeoJsonFeature.swift`
+- `GeoJsonGeometry.swift`
+- `OSMPOISearchProvider.swift`
+- `POISearchProviderProtocol.swift`
+- `Road.swift`
+- `RoadDirection.swift`
+
+The backend-ready Realm files plus this adjacent support bundle now avoid direct reach-backs to app-global localization/logging/network helpers; those calls dispatch through `RealmBackendSupportRuntime`, configured from `RealmBackend.install(with:)`.
+
 ## Candidate Files
 `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm/**`
 
@@ -79,4 +99,4 @@ This checker verifies:
 - backend-ready files do not reach unrelated runtime globals such as `SpatialDataContextRuntime`, `DataRuntimeProviderRegistry`, `UIRuntimeProviderRegistry`, or `AppContext`
 
 ## Next Step
-The next implementation step after this simplified executable boundary prototype is to physically extract the backend candidate as a separate target/package, then pull the remaining iOS-only geometry/search support files across that boundary.
+The next implementation step after this simplified executable boundary prototype is to physically extract the backend candidate as a separate target/package, using the `20` backend-ready Realm files plus the adjacent `Realm/Support` bundle as the first manifest slice.

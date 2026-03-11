@@ -256,6 +256,38 @@ extension RealmBackend.RuntimeIntegration {
             didMissGeocodeCoordinateResults: {
                 GDATelemetry.track("geocode.coordinates.error.no_results")
             },
+            support: .init(
+                currentLocale: {
+                    LocalizationContext.currentAppLocale
+                },
+                localizedString: { key, arguments in
+                    LocalizationContext.localizedString(key, arguments: arguments.map(String.init(describing:)))
+                },
+                lowercasedWithCurrentLocale: { text in
+                    text.lowercased(with: LocalizationContext.currentAppLocale)
+                },
+                isNetworkConnectionAvailable: { [unowned context] in
+                    context.device.isNetworkConnectionAvailable
+                },
+                logAppInfo: { message in
+                    GDLogAppInfo(message)
+                },
+                logAppError: { message in
+                    GDLogAppError(message)
+                },
+                logSpatialDataError: { message in
+                    GDLogSpatialDataError(message)
+                },
+                logIntersectionInfo: { message in
+                    GDLogIntersectionInfo(message)
+                },
+                logIntersectionWarning: { message in
+                    GDLogIntersectionWarn(message)
+                },
+                logIntersectionError: { message in
+                    GDLogIntersectionError(message)
+                }
+            ),
             updateReferenceInCloud: { [unowned context] markerParameters in
                 context.cloudKeyValueStore.update(markerParameters: markerParameters)
             },

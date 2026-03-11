@@ -49,15 +49,15 @@ extension ReferenceEntity {
 
     var address: String {
         let estimated = estimatedAddress != nil
-        ? GDLocalizedString("directions.near_name", estimatedAddress!)
-        : GDLocalizedString("directions.unknown_address")
+        ? RealmBackendSupportRuntime.localizedString("directions.near_name", estimatedAddress!)
+        : RealmBackendSupportRuntime.localizedString("directions.unknown_address")
 
         guard entityKey != nil else {
             return estimated
         }
 
         guard let entity = poi else {
-            return estimatedAddress ?? GDLocalizedString("directions.unknown_address")
+            return estimatedAddress ?? RealmBackendSupportRuntime.localizedString("directions.unknown_address")
         }
 
         return entity.addressLine ?? estimated
@@ -178,7 +178,9 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
     /// The address of an entity returns the known address of the underlying POI if
     /// it exists, or the estimated address of the reference otherwise.
     var address: String {
-        let estimated = estimatedAddress != nil ? GDLocalizedString("directions.near_name", estimatedAddress!) : GDLocalizedString("directions.unknown_address")
+        let estimated = estimatedAddress != nil
+            ? RealmBackendSupportRuntime.localizedString("directions.near_name", estimatedAddress!)
+            : RealmBackendSupportRuntime.localizedString("directions.unknown_address")
         
         if entityKey == nil {
             return estimated
@@ -187,7 +189,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
         // If the reference entity has an entity key, but we can't find that entity, it is most likely an address
         // object that was somehow deleted. In that case, return the estimated address as if it were the actual address...
         guard let entity = _poi else {
-            return estimatedAddress != nil ? estimatedAddress! : GDLocalizedString("directions.unknown_address")
+            return estimatedAddress != nil ? estimatedAddress! : RealmBackendSupportRuntime.localizedString("directions.unknown_address")
         }
         
         return entity.addressLine ?? estimated

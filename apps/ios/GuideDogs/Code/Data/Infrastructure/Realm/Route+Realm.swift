@@ -503,7 +503,7 @@ extension Route {
         }
 
         let firstWaypointCoordinate = await firstWaypointCoordinate(for: reversedWaypoints, using: spatialRead)
-        let newName = GDLocalizedString("routes.reverse_name_format", route.name)
+        let newName = RealmBackendSupportRuntime.localizedString("routes.reverse_name_format", route.name)
         return Route(name: newName,
                      description: route.routeDescription,
                      waypoints: reversedWaypoints,

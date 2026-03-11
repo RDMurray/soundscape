@@ -29,6 +29,7 @@ enum RealmBackend {
 
         var didPreventMultipleIntersectionRepresentation: (Int) -> Void
         var didMissGeocodeCoordinateResults: () -> Void
+        var support: RealmBackendSupportRuntime.Integration
 
         var updateReferenceInCloud: (MarkerParameters) -> Void
         var removeReferenceFromCloud: (String) -> Void
@@ -110,6 +111,8 @@ enum RealmBackend {
                 }
             )
         )
+
+        RealmBackendSupportRuntime.configure(with: integration.support)
 
         SpatialDataCacheRuntime.configure(
             with: .backendDefaults(

@@ -101,10 +101,11 @@ Completed:
 - The last non-backend production preview reach-back to `RealmReferenceEntity.sample` is removed, and the hook declarations now live inside the backend candidate; the remaining non-backend production Realm touchpoints are the startup-only `RealmBackend` entrypoints.
 - The preview/destination/location-detail adapters that were still living in Realm contract files now live in app-side `SpatialDataRuntimeEntrypoints.swift`: `RoadAdjacentDataStoreAdapter`, `SpatialDataDestinationEntityStore`, `LocationDetailStoreAdapter`, and the `Road` intersection extension no longer inflate the backend candidate's package-extraction dependency surface.
 - The compile-boundary audit now has cleaner signal because the remaining backend candidate files explicitly import the shared modules they already depend on (`SSDataContracts`, `SSDataDomain`), reducing standalone extraction noise to the genuinely iOS-only geometry/search support types.
+- The remaining geometry/search support cluster now lives adjacent to the backend under `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm/Support`, and the backend/support slice no longer reaches app-global localization/logging/network helpers directly; those calls now flow through `RealmBackendSupportRuntime` configured from `RealmBackend.install(with:)`.
 
 In progress:
 - Keep app-level storage usage readable, contract-first, and free of direct Realm object-model dependencies.
-- Pull the remaining iOS-only geometry/search support files across the backend target/package boundary now that the runtime hooks are backend-owned.
+- Define the first physical backend target/package manifest around the existing `20` backend-ready Realm files plus the adjacent `Realm/Support` bundle.
 - Close remaining migration steps in small validated slices.
 
 Known non-blocking local full-suite failures:
@@ -199,6 +200,7 @@ Remaining focus:
 - Replaced the `WaypointAddList` preview's direct `RealmReferenceEntity.sample` construction with portable sample data so non-backend production code no longer reaches Realm entities outside the startup seam.
 - Moved the preview/destination/location-detail adapters and the `Road` intersection extension out of `RealmSpatialReadContract.swift` / `RealmSpatialWriteContract.swift` and into `SpatialDataRuntimeEntrypoints.swift`, then tightened `check_realm_backend_candidate.sh` to block those app adapters from drifting back into backend-owned files.
 - Added explicit shared-module imports to the remaining backend-candidate files (`RealmSpatialReadContract.swift`, `RealmSpatialWriteContract.swift`, `SpatialDataCache.swift`, and `TileData.swift`) so the standalone extraction audit now reports only true iOS-only support dependencies instead of same-target import leakage.
+- Moved the remaining geometry/search support files needed by the backend candidate (`GeoJsonFeature`, `GeoJsonGeometry`, `Geocoder`/`GeocodedAddress`, search providers, `Road`/`RoadDirection`, `DirectionRange`, and the CoreLocation bridge helpers) under `Data/Infrastructure/Realm/Support`, rewired the candidate/support slice away from app-global localization/logging/network helpers through `RealmBackendSupportRuntime`, and replaced the last `GeometryUtils` reach-backs in backend-ready files with shared `SSGeo`/`SSDataContracts` helpers.
 - Re-ran the low-noise validation flow after those boundary reductions: `swift test --package-path apps/common`, `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`, and `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet` are all currently green on the local `iPhone 17 Pro (iOS 26.2)` simulator.
 - Moved `Quadrant`, `CompassDirection`, and the heading-to-quadrant bucketing helpers into `SSGeo`, replaced the `SpatialDataView`-owned heading helper logic with the shared API, and reduced the iOS helper files to compatibility aliases.
 - Moved the runtime-neutral `GeometryUtils` path/bearing/interpolation/centroid math into `SSGeo`, left `GeometryUtils` in `apps/ios` as the Apple-framework bridge for polygon/VectorTile-specific work, and added focused `SSGeo` test coverage for the extracted path helpers.
@@ -210,11 +212,11 @@ Remaining focus:
 
 ## Next Steps
 1. Keep `SpatialDataContext.swift`, `Samplable.swift`, and `DataContractRegistry+RealmDefaults.swift` in `apps/ios` runtime/composition code and exclude them from the first backend target/package candidate.
-2. Decide whether to physically extract the first backend target/package or continue shrinking the remaining two runtime hook declarations before that move.
-3. If the backend target/package extraction starts next, define the exact target manifest/build integration shape first and keep the first slice limited to the existing `20` backend-ready files plus the adjacent iOS-only geometry/search support files the compile-boundary audit identifies.
+2. Define the exact target/package manifest and build integration shape for the first extraction slice now that the support bundle is already co-located under `Realm/Support`.
+3. Keep the first extraction slice limited to the existing `20` backend-ready files plus the adjacent `Realm/Support` files, with `SpatialDataContext.swift`, `Samplable.swift`, and `DataContractRegistry+RealmDefaults.swift` staying in the app target.
 
 ## Handoff
 - Use `docs/plans/data_modularization_north_star.md` for the stable target.
 - Use this file for current status only.
-- Use `docs/plans/artifacts/2026-03-11-realm-readiness-audit.md` for the current file-by-file Realm replaceability inventory; the runtime-decoupling pass is now complete and the next slice is backend target/package boundary selection.
-- Start the next slice with one focused backend-boundary prototype only when the target type/helper cluster is clearly portable, validate with `--output quiet`, then update this file only if the current status or next steps materially changed.
+- Use `docs/plans/artifacts/2026-03-11-realm-readiness-audit.md` for the current file-by-file Realm replaceability inventory; the runtime-decoupling pass is complete and the next slice is the first physical backend target/package manifest.
+- Start the next slice by wiring one focused backend target/package around the audited `20` backend-ready files plus `Realm/Support`, validate with `--output quiet`, then update this file only if the current status or next steps materially changed.

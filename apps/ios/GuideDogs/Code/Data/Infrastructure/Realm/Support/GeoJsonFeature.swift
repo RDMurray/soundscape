@@ -3,6 +3,7 @@
 //  Soundscape
 //
 //  Copyright (c) Microsoft Corporation.
+//  Copyright (c) Soundscape Community Contributers.
 //  Licensed under the MIT License.
 //
 
@@ -357,14 +358,14 @@ extension GeoJsonFeature {
         if let value = json[GeoJsonKeys.featureValue] as? String {
             // Special case: intersections (calculated intersections have value "gd_intersection" by definition)
             if value == "gd_intersection" {
-                return (name: GDLocalizedString("osm.tag.intersection"), nil, "intersection")
+                return (name: RealmBackendSupportRuntime.localizedString("osm.tag.intersection"), nil, "intersection")
             }
         }
         
         if let type = json[GeoJsonKeys.featureType] as? String {
             // Special case: entrance list (calculated entrance lists have type "gd_entrance_list" by definition)
             if type == "gd_entrance_list" {
-                return (name: GDLocalizedString("directions.amenity.entrance_list"), nil, nil)
+                return (name: RealmBackendSupportRuntime.localizedString("directions.amenity.entrance_list"), nil, nil)
             }
         }
 
