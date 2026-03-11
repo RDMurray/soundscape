@@ -377,9 +377,6 @@ extension ReferenceEntityRuntime.Integration {
                         return poiCallout.key == markerEntityKey
                     }
                 }
-            },
-            processEvent: { [unowned context] event in
-                context.eventProcessor.process(event)
             }
         )
     }

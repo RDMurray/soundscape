@@ -160,8 +160,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                 clearDestinationForCacheReset: { [self] in
                     clearDestinationForCacheResetCalls += 1
                 },
-                removeCalloutHistoryForMarkerID: { _ in },
-                processEvent: { _ in }
+                removeCalloutHistoryForMarkerID: { _ in }
             )
         }
     }

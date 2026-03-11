@@ -238,6 +238,199 @@ enum RouteRuntime {
     }
 }
 
+@MainActor
+enum ReferenceEntityRuntime {
+    enum AddedTelemetryType: String {
+        case address
+        case poi
+        case genericLocation = "generic_location"
+    }
+
+    enum RemovalPreparationResult: Equatable {
+        case retainedAsTemporaryDestination
+        case readyForDeletion
+    }
+
+    struct Integration {
+        var updateReferenceInCloud: (MarkerParameters) -> Void
+        var removeReferenceFromCloud: (String) -> Void
+        var didAddReferenceEntity: (String, AddedTelemetryType?, Bool, String?, Bool) -> Void
+        var didUpdateReferenceEntity: (String, Bool, String?) -> Void
+        var notifyReferenceEntityUpdated: (String) -> Void
+        var notifyReferenceEntityRemoved: (String) -> Void
+        var didRemoveReferenceEntity: (String) -> Void
+        var setDestinationTemporaryIfMatchingID: (String) throws -> Bool
+        var clearDestinationForCacheReset: () async throws -> Void
+        var removeCalloutHistoryForMarkerID: (String) -> Void
+
+        static let unconfigured = Self(
+            updateReferenceInCloud: { _ in
+                ReferenceEntityRuntime.debugAssertUnconfigured(#function)
+            },
+            removeReferenceFromCloud: { _ in
+                ReferenceEntityRuntime.debugAssertUnconfigured(#function)
+            },
+            didAddReferenceEntity: { _, _, _, _, _ in
+                ReferenceEntityRuntime.debugAssertUnconfigured(#function)
+            },
+            didUpdateReferenceEntity: { _, _, _ in
+                ReferenceEntityRuntime.debugAssertUnconfigured(#function)
+            },
+            notifyReferenceEntityUpdated: { _ in
+                ReferenceEntityRuntime.debugAssertUnconfigured(#function)
+            },
+            notifyReferenceEntityRemoved: { _ in
+                ReferenceEntityRuntime.debugAssertUnconfigured(#function)
+            },
+            didRemoveReferenceEntity: { _ in
+                ReferenceEntityRuntime.debugAssertUnconfigured(#function)
+            },
+            setDestinationTemporaryIfMatchingID: { _ in
+                ReferenceEntityRuntime.debugAssertUnconfigured(#function)
+                return false
+            },
+            clearDestinationForCacheReset: {
+                ReferenceEntityRuntime.debugAssertUnconfigured(#function)
+            },
+            removeCalloutHistoryForMarkerID: { _ in
+                ReferenceEntityRuntime.debugAssertUnconfigured(#function)
+            }
+        )
+    }
+
+    private static var integration = Integration.unconfigured
+
+    static func configure(with integration: Integration) {
+        self.integration = integration
+    }
+
+    static func resetForTesting() {
+        integration = .unconfigured
+    }
+
+    static func updateReferenceInCloud(_ markerParameters: MarkerParameters) {
+        integration.updateReferenceInCloud(markerParameters)
+    }
+
+    static func removeReferenceFromCloud(markerID: String) {
+        integration.removeReferenceFromCloud(markerID)
+    }
+
+    static func didAddReferenceEntity(id: String,
+                                      type: AddedTelemetryType?,
+                                      includesAnnotation: Bool,
+                                      context: String?,
+                                      notify: Bool) {
+        integration.didAddReferenceEntity(id, type, includesAnnotation, context, notify)
+    }
+
+    static func didUpdateReferenceEntity(id: String,
+                                         includesAnnotation: Bool,
+                                         context: String?) {
+        integration.didUpdateReferenceEntity(id, includesAnnotation, context)
+    }
+
+    static func notifyReferenceEntityUpdated(id: String) {
+        integration.notifyReferenceEntityUpdated(id)
+    }
+
+    static func notifyReferenceEntityRemoved(id: String) {
+        integration.notifyReferenceEntityRemoved(id)
+    }
+
+    static func didRemoveReferenceEntity(id: String) {
+        integration.didRemoveReferenceEntity(id)
+    }
+
+    static func setDestinationTemporaryIfMatchingID(_ id: String) throws -> Bool {
+        try integration.setDestinationTemporaryIfMatchingID(id)
+    }
+
+    static func clearDestinationForCacheReset() async throws {
+        try await integration.clearDestinationForCacheReset()
+    }
+
+    static func removeCalloutHistoryForMarkerID(_ markerID: String) {
+        integration.removeCalloutHistoryForMarkerID(markerID)
+    }
+
+    static func didPersistReferenceEntitySelection(id: String) {
+        notifyReferenceEntityUpdated(id: id)
+    }
+
+    static func didPersistReferenceEntityTemporaryState(id: String) {
+        notifyReferenceEntityUpdated(id: id)
+    }
+
+    static func didPersistUpdatedReferenceEntity(id: String,
+                                                 includesAnnotation: Bool,
+                                                 context: String?,
+                                                 markerParameters: MarkerParameters?) {
+        if let markerParameters {
+            updateReferenceInCloud(markerParameters)
+        }
+
+        didUpdateReferenceEntity(id: id,
+                                 includesAnnotation: includesAnnotation,
+                                 context: context)
+    }
+
+    static func didPersistAddedReferenceEntity(id: String,
+                                               type: AddedTelemetryType?,
+                                               includesAnnotation: Bool,
+                                               context: String?,
+                                               notify: Bool,
+                                               markerParameters: MarkerParameters?) {
+        if let markerParameters {
+            updateReferenceInCloud(markerParameters)
+        }
+
+        guard type != nil || notify else {
+            return
+        }
+
+        didAddReferenceEntity(id: id,
+                              type: type,
+                              includesAnnotation: includesAnnotation,
+                              context: context,
+                              notify: notify)
+    }
+
+    static func prepareToRemoveReferenceEntity(id: String,
+                                               entityKey: String??) throws -> RemovalPreparationResult {
+        if try setDestinationTemporaryIfMatchingID(id) {
+            notifyReferenceEntityRemoved(id: id)
+            return .retainedAsTemporaryDestination
+        }
+
+        if case .some(nil) = entityKey {
+            removeCalloutHistoryForMarkerID(id)
+        }
+
+        return .readyForDeletion
+    }
+
+    static func willDeletePersistedReferenceEntity(id: String) {
+        removeReferenceFromCloud(markerID: id)
+    }
+
+    static func didDeletePersistedReferenceEntity(id: String) {
+        didRemoveReferenceEntity(id: id)
+    }
+
+    static func prepareForCacheReset() async throws {
+        try await clearDestinationForCacheReset()
+    }
+
+    nonisolated private static func debugAssertUnconfigured(_ method: StaticString) {
+#if DEBUG
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
+            assertionFailure("ReferenceEntityRuntime is unconfigured when calling \(method)")
+        }
+#endif
+    }
+}
+
 extension Notification.Name {
     static let routeAdded = Notification.Name("GDARouteAdded")
     static let routeUpdated = Notification.Name("GDARouteUpdated")

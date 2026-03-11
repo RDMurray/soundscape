@@ -39,7 +39,7 @@ Current extraction decision:
 - `DataContractRegistry` remains the single composition root in `apps/ios`; do not force it into the portable core.
 - Do not use `apps/ios/Package.swift` as a modularization boundary; it is editor/tooling scaffolding, not the extraction plan.
 - Realm replacement readiness now depends on two things: continuing pure-type extraction into `apps/common`, and eliminating non-infrastructure dependencies on Realm-backed entities/caches in favor of contracts plus shared value types.
-- Realm backend readiness audit result on 2026-03-11: `20` Realm infrastructure files classified as `9` backend-ready, `8` mixed, and `3` runtime-owned; see `docs/plans/artifacts/2026-03-11-realm-readiness-audit.md`.
+- Realm backend readiness audit result on 2026-03-11 now stands at `20` Realm infrastructure files classified as `17` backend-ready, `0` mixed, and `3` runtime-owned; see `docs/plans/artifacts/2026-03-11-realm-readiness-audit.md`.
 
 Local evidence as of 2026-03-10:
 - `RealmSwift` imports outside `Data/Infrastructure/Realm/**`: `0`
@@ -84,7 +84,7 @@ Completed:
 - Shared cardinal-movement phrase families (`directions.traveling.*`, `directions.facing.*`, `directions.heading.*`, and `directions.along.*`) also now live in `apps/common/Sources/SSLanguage`; iOS location callouts route through the shared helpers and the duplicated asset entries have been removed from `apps/ios/GuideDogs/Assets/Localization/**`.
 - Shared named-location and junction-summary phrase families (`directions.nearest_road_name_*`, `directions.poi_name_*`, `directions.intersection_with_name*`, and `directions.roundabout_with_exits*`) also now live in `apps/common/Sources/SSLanguage`; iOS location callouts route through the shared helpers and the duplicated asset entries have been removed from `apps/ios/GuideDogs/Assets/Localization/**`.
 - The localization validator now checks both the iOS app bundle and `apps/common/Sources/SSLanguage/Resources`, and fails if `SSLanguage`-owned helper keys are duplicated back into the iOS app assets.
-- Realm replaceability readiness is now explicitly audited: the caller boundary is largely clean, `RealmRoute.swift` and `RealmReferenceEntity.swift` no longer reach through `DataRuntimeProviderRegistry`, but backend extraction is still blocked by mixed Realm files that directly use `NotificationCenter`, `GDATelemetry`, or the remaining runtime globals in `GDASpatialDataResultEntity.swift` / `SpatialDataContext.swift`; the current classification lives in `docs/plans/artifacts/2026-03-11-realm-readiness-audit.md`.
+- Realm replaceability readiness is now explicitly audited: the caller boundary is largely clean, the Realm backend inventory no longer has mixed files, and the remaining extraction work is to choose the first backend target/package boundary around the `17` backend-ready files while keeping runtime/composition files such as `SpatialDataContext.swift` in `apps/ios`; the current classification lives in `docs/plans/artifacts/2026-03-11-realm-readiness-audit.md`.
 - Route add/update/delete notifications and telemetry, cache-reset marker-removal notifications and telemetry, and migration-failure telemetry now dispatch through runtime integrations configured from `AppContext`/`AppDelegate` instead of directly from `Route+Realm.swift`, `RealmSpatialWriteContract.swift`, and `RealmMigrationTools.swift`.
 - `GDASpatialDataResultEntity.swift` is now backend-ready again: its debug quick-look user-location hook moved into an iOS-only extension/runtime seam, and the unused `SpatialDataEntity` path was removed from `DataRuntimeProviderRegistry`.
 - `RealmReferenceEntity.swift` no longer directly depends on `GDATelemetry`, `NotificationCenter`, or `NSUserActivity` for marker add/edit/remove flows; those side effects now dispatch through `ReferenceEntityRuntime`.
@@ -93,10 +93,11 @@ Completed:
 - `Route+Realm.swift` is now backend-ready again: route add/update/delete paths delegate cloud sync, notifications, and active-route mutation handling through semantic `RouteRuntime` operations, and the readiness audit now stands at `14` backend-ready files, `3` mixed files, and `3` runtime-owned files.
 - `SpatialDataCache.swift` is now backend-ready again: the bootstrap and reverse-geocoder entry points now route through `SpatialDataCacheRuntime` from app-side composition code, and the readiness audit now stands at `15` backend-ready files, `2` mixed files, and `3` runtime-owned files.
 - `RealmRoute.swift` is now backend-ready again: `RouteRuntime`, route notification names, and the route-active UI/runtime helper now live outside the backend file, and the readiness audit now stands at `16` backend-ready files, `1` mixed file, and `3` runtime-owned files.
+- `RealmReferenceEntity.swift` is now backend-ready again: `ReferenceEntityRuntime` now lives in app-side code, marker add/update/remove/cache-reset flows dispatch through semantic runtime helpers, and the readiness audit now stands at `17` backend-ready files, `0` mixed files, and `3` runtime-owned files.
 
 In progress:
 - Keep app-level storage usage readable, contract-first, and free of direct Realm object-model dependencies.
-- Peel app/runtime side effects out of the mixed Realm backend files before attempting backend extraction.
+- Define the first backend target/package candidate from the backend-ready Realm files without pulling runtime/composition code across the boundary.
 - Close remaining migration steps in small validated slices.
 
 Known non-blocking local full-suite failures:
@@ -121,7 +122,8 @@ Preferred local workflow:
 Latest local results on 2026-03-11:
 - `bash apps/ios/Scripts/ci/check_spatial_data_cache_seam.sh`: passed.
 - `bash apps/ios/Scripts/ci/run_local_ios_build_test.sh --build-only --output quiet`: passed.
-- `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`: passed, `64` tests, `0` failures.
+- `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`: passed, `65` tests, `0` failures.
+- `xcodebuild test-without-building -workspace apps/ios/GuideDogs.xcworkspace -scheme Soundscape -derivedDataPath /tmp/soundscape-modularization-dd -destination 'platform=iOS Simulator,id=7FBB0420-3968-4598-8DA4-B57D4B60A404' -only-testing:UnitTests/DataRuntimeProviderDispatchTests`: passed, `10` tests, `0` failures.
 - `bash apps/ios/Scripts/ci/run_local_validation.sh -- --output quiet`: boundary scripts green, iOS build-for-testing passed, full-suite test phase reached only the two known non-blocking `AudioEngineTest` failures.
 
 ## Milestone Status
@@ -179,6 +181,7 @@ Remaining focus:
 - Moved route add/update/delete cloud-sync, notification, and active-route mutation sequencing behind semantic `RouteRuntime` helpers, added dispatch coverage for the composed runtime operations, and reclassified `Route+Realm.swift` as backend-ready in the audit.
 - Moved the search bootstrap and reverse-geocoder composition entry points out of `SpatialDataCache.swift` and onto `SpatialDataCacheRuntime`-backed app-side wrappers, extended runtime dispatch coverage for those lookups, and reclassified `SpatialDataCache.swift` as backend-ready in the audit.
 - Moved `RouteRuntime`, route-notification names, and the route-active UI/runtime helper out of `RealmRoute.swift` into app-side code so the backend file is model/mapping-only, and reclassified `RealmRoute.swift` as backend-ready in the audit.
+- Moved `ReferenceEntityRuntime` out of `RealmReferenceEntity.swift` into app-side runtime code, routed marker add/update/remove/cache-reset sequencing through semantic runtime helpers, added dispatch coverage for those composed marker operations, and reclassified `RealmReferenceEntity.swift` as backend-ready in the audit.
 - Moved `Quadrant`, `CompassDirection`, and the heading-to-quadrant bucketing helpers into `SSGeo`, replaced the `SpatialDataView`-owned heading helper logic with the shared API, and reduced the iOS helper files to compatibility aliases.
 - Moved the runtime-neutral `GeometryUtils` path/bearing/interpolation/centroid math into `SSGeo`, left `GeometryUtils` in `apps/ios` as the Apple-framework bridge for polygon/VectorTile-specific work, and added focused `SSGeo` test coverage for the extracted path helpers.
 - Moved the shared Web-Mercator projection, closest-edge, and polygon-containment math into `SSGeo`, rewired `VectorTile` and `GeometryUtils` to delegate to those shared helpers, and restored the legacy two-point containment behavior covered by the iOS unit tests.
@@ -188,13 +191,13 @@ Remaining focus:
 - Revalidated targeted modularization coverage with simulator-backed local runs.
 
 ## Next Steps
-1. Keep `SpatialDataContext.swift` explicitly runtime-owned, and continue re-auditing only the files that still mix backend logic with app/runtime hooks.
-2. Continue peeling the remaining cloud-sync, destination-mutation, callout-history, and event-dispatch side effects out of `RealmReferenceEntity.swift` so the backend candidate depends on contracts/value types plus explicit runtime hooks only.
-3. Keep `SpatialDataContext.swift`, `Samplable.swift`, and `DataContractRegistry+RealmDefaults.swift` in `apps/ios` runtime/composition code and exclude them from the first backend target/package candidate.
-4. Extract the remaining backend-ready Realm infrastructure into a backend target/package only after the mixed files above no longer depend on app/runtime globals.
+1. Keep `SpatialDataContext.swift`, `Samplable.swift`, and `DataContractRegistry+RealmDefaults.swift` in `apps/ios` runtime/composition code and exclude them from the first backend target/package candidate.
+2. Define the first backend target/package candidate from the `17` backend-ready Realm files and identify the minimal runtime-hook declarations it needs.
+3. Prototype that backend boundary without moving app/composition globals such as `SpatialDataContextRuntime`, `UIRuntimeProviderRegistry`, or `AppContext` setup code.
+4. Re-run the low-noise validation flow after the boundary prototype before expanding extraction beyond that first backend candidate.
 
 ## Handoff
 - Use `docs/plans/data_modularization_north_star.md` for the stable target.
 - Use this file for current status only.
-- Use `docs/plans/artifacts/2026-03-11-realm-readiness-audit.md` for the current file-by-file Realm replaceability inventory; the first decoupling slice in that audit is now complete.
-- Start the next slice with one focused cleanup only when the target type/helper cluster is clearly portable, validate with `--output quiet`, then update this file only if the current status or next steps materially changed.
+- Use `docs/plans/artifacts/2026-03-11-realm-readiness-audit.md` for the current file-by-file Realm replaceability inventory; the runtime-decoupling pass is now complete and the next slice is backend target/package boundary selection.
+- Start the next slice with one focused backend-boundary prototype only when the target type/helper cluster is clearly portable, validate with `--output quiet`, then update this file only if the current status or next steps materially changed.

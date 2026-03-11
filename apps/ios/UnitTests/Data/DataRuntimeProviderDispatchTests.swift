@@ -45,7 +45,6 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         var referenceSetDestinationError: Error?
         var referenceClearError: Error?
         var referenceRemovedCalloutMarkerIDs: [String] = []
-        var referenceProcessedEventNames: [String] = []
 
         var destinationLocation: CLLocation?
         var routeGuidanceActive = false
@@ -116,9 +115,6 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
                 },
                 removeCalloutHistoryForMarkerID: { [self] markerID in
                     referenceRemovedCalloutMarkerIDs.append(markerID)
-                },
-                processEvent: { [self] event in
-                    referenceProcessedEventNames.append(event.name)
                 }
             )
         }
@@ -357,7 +353,6 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         ReferenceEntityRuntime.notifyReferenceEntityRemoved(id: "marker-notify")
         ReferenceEntityRuntime.didRemoveReferenceEntity(id: entity.id)
         ReferenceEntityRuntime.removeCalloutHistoryForMarkerID("marker-1")
-        ReferenceEntityRuntime.processEvent(BehaviorActivatedEvent())
 
         XCTAssertEqual(provider.referenceUpdatedMarkerParameters.count, 1)
         XCTAssertEqual(provider.referenceRemovedCloudMarkerIDs, [entity.id])
@@ -371,7 +366,6 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         XCTAssertEqual(provider.referenceNotifiedRemovedEntityIDs, ["marker-notify"])
         XCTAssertEqual(provider.referenceRemovedEntityIDs, [entity.id])
         XCTAssertEqual(provider.referenceRemovedCalloutMarkerIDs, ["marker-1"])
-        XCTAssertEqual(provider.referenceProcessedEventNames, [BehaviorActivatedEvent().name])
 
         provider.referenceSetDestinationError = MockError.expected
         XCTAssertThrowsError(try ReferenceEntityRuntime.setDestinationTemporaryIfMatchingID("destination-2"))
@@ -383,6 +377,61 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         } catch {
             // expected
         }
+    }
+
+    func testReferenceEntityRuntimeMutationHelpersComposeConfiguredProvider() async throws {
+        let provider = MockDataRuntimeProviders()
+        ReferenceEntityRuntime.configure(with: provider.referenceIntegration())
+
+        let entity = ReferenceEntity(id: "marker-runtime-1",
+                                     entityKey: nil,
+                                     lastUpdatedDate: nil,
+                                     lastSelectedDate: nil,
+                                     isNew: false,
+                                     isTemp: false,
+                                     coordinate: SSGeoCoordinate(latitude: 47.60, longitude: -122.34),
+                                     nickname: "Marker",
+                                     estimatedAddress: "Address",
+                                     annotation: "Annotation")
+        let cloudEntity = GenericLocation(lat: 47.63,
+                                          lon: -122.32,
+                                          name: "Cloud Marker")
+        let markerParameters = try XCTUnwrap(
+            MarkerParameters(entity: cloudEntity,
+                             markerId: entity.id,
+                             estimatedAddress: entity.estimatedAddress,
+                             nickname: entity.nickname,
+                             annotation: entity.annotation,
+                             lastUpdatedDate: entity.lastUpdatedDate)
+        )
+
+        ReferenceEntityRuntime.didPersistAddedReferenceEntity(id: entity.id,
+                                                              type: .poi,
+                                                              includesAnnotation: true,
+                                                              context: "add",
+                                                              notify: true,
+                                                              markerParameters: markerParameters)
+        ReferenceEntityRuntime.didPersistUpdatedReferenceEntity(id: entity.id,
+                                                                includesAnnotation: true,
+                                                                context: "edit",
+                                                                markerParameters: markerParameters)
+        ReferenceEntityRuntime.didPersistReferenceEntitySelection(id: "selected-marker")
+        ReferenceEntityRuntime.didPersistReferenceEntityTemporaryState(id: "temporary-marker")
+
+        let removalResult = try ReferenceEntityRuntime.prepareToRemoveReferenceEntity(id: "marker-history",
+                                                                                      entityKey: .some(nil))
+        XCTAssertEqual(removalResult, .readyForDeletion)
+        ReferenceEntityRuntime.willDeletePersistedReferenceEntity(id: entity.id)
+        ReferenceEntityRuntime.didDeletePersistedReferenceEntity(id: entity.id)
+        try await ReferenceEntityRuntime.prepareForCacheReset()
+
+        XCTAssertEqual(provider.referenceUpdatedMarkerParameters.count, 2)
+        XCTAssertEqual(provider.referenceAddedIDs, [entity.id])
+        XCTAssertEqual(provider.referenceUpdatedIDs, [entity.id])
+        XCTAssertEqual(provider.referenceNotifiedUpdatedEntityIDs, ["selected-marker", "temporary-marker"])
+        XCTAssertEqual(provider.referenceRemovedCalloutMarkerIDs, ["marker-history"])
+        XCTAssertEqual(provider.referenceRemovedCloudMarkerIDs, [entity.id])
+        XCTAssertEqual(provider.referenceRemovedEntityIDs, [entity.id])
     }
 
     func testSpatialDataEntityDebugRuntimeAndDestinationRuntimeDispatch() {

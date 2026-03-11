@@ -7,10 +7,10 @@ Date: 2026-03-11
 ## Conclusion
 Realm is not fully replaceable yet.
 
-The app-facing caller surface is largely contract-first, but the Realm backend is still coupled to iOS runtime behavior in several files. The current inventory of `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm/**` is:
+The app-facing caller surface is largely contract-first, and the Realm backend inventory no longer has mixed files. Backend extraction is still a follow-on step because the runtime/composition files that should stay in `apps/ios` have not been split into a separate target/package boundary yet. The current inventory of `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm/**` is:
 
-- `16` backend-ready files
-- `1` mixed file that still combine persistence logic with runtime side effects
+- `17` backend-ready files
+- `0` mixed files
 - `3` runtime-owned files that should stay in `apps/ios` when a backend target/package is introduced
 
 ## Coupling Clusters
@@ -40,11 +40,7 @@ These can remain in the backend target once the mixed/runtime-owned files stop p
 - `Route+Realm.swift`: route persistence now delegates cloud-sync, notification, and active-route mutation side effects through semantic `RouteRuntime` operations
 - `SpatialDataCache.swift`: backend search/cache logic only; telemetry routes through `SpatialDataCacheRuntime` and the bootstrap/reverse-geocoder composition entry points now live outside the backend file
 - `RealmRoute.swift`: backend route model/mapping only; `RouteRuntime` and route-active UI/runtime helpers now live outside the backend file
-
-### Mixed
-These still combine backend persistence with runtime side effects and must be split or redirected before backend extraction.
-
-- `RealmReferenceEntity.swift`: backend marker model/mapping plus cloud sync, destination mutation, callout-history cleanup, and event dispatch
+- `RealmReferenceEntity.swift`: backend marker model/mapping only; marker cloud sync, destination mutation, callout-history cleanup, and cache-reset/remove dispatch now route through semantic `ReferenceEntityRuntime` helpers that live outside the backend file
 
 ### Runtime-owned
 These should remain in `apps/ios` runtime/composition code and be excluded from the first backend target candidate.
@@ -61,8 +57,8 @@ Completed on 2026-03-11:
 3. Do not attempt a backend target/package split in the same change.
 
 ## Follow-on Refactor Order
-After the route/reference runtime chokepoints and the first telemetry/notification slice are removed:
+After the route/reference runtime chokepoints and the remaining marker-side sequencing are removed:
 
-1. Keep `SpatialDataContext.swift` runtime-owned and continue re-auditing only the files that still mix backend logic with app/runtime hooks.
-2. Continue peeling cloud-sync, destination-mutation, callout-history, and event-dispatch side effects out of `Route+Realm.swift`, `RealmSpatialWriteContract.swift`, `RealmReferenceEntity.swift`, and `SpatialDataCache.swift`.
-3. Re-run the audit; only then choose the first concrete backend target/package boundary.
+1. Keep `SpatialDataContext.swift`, `DataContractRegistry+RealmDefaults.swift`, and `Samplable.swift` runtime-owned and out of the first backend target/package candidate.
+2. Choose the first concrete backend target/package boundary from the `17` backend-ready Realm files plus the minimal runtime-hook declarations they depend on.
+3. Re-run the audit after that boundary prototype; only then broaden extraction beyond the first backend candidate.

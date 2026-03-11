@@ -101,134 +101,6 @@ extension ReferenceEntity {
     }
 }
 
-@MainActor
-enum ReferenceEntityRuntime {
-    enum AddedTelemetryType: String {
-        case address
-        case poi
-        case genericLocation = "generic_location"
-    }
-
-    struct Integration {
-        var updateReferenceInCloud: (MarkerParameters) -> Void
-        var removeReferenceFromCloud: (String) -> Void
-        var didAddReferenceEntity: (String, AddedTelemetryType?, Bool, String?, Bool) -> Void
-        var didUpdateReferenceEntity: (String, Bool, String?) -> Void
-        var notifyReferenceEntityUpdated: (String) -> Void
-        var notifyReferenceEntityRemoved: (String) -> Void
-        var didRemoveReferenceEntity: (String) -> Void
-        var setDestinationTemporaryIfMatchingID: (String) throws -> Bool
-        var clearDestinationForCacheReset: () async throws -> Void
-        var removeCalloutHistoryForMarkerID: (String) -> Void
-        var processEvent: (Event) -> Void
-
-        static let unconfigured = Self(
-            updateReferenceInCloud: { _ in
-                ReferenceEntityRuntime.debugAssertUnconfigured(#function)
-            },
-            removeReferenceFromCloud: { _ in
-                ReferenceEntityRuntime.debugAssertUnconfigured(#function)
-            },
-            didAddReferenceEntity: { _, _, _, _, _ in
-                ReferenceEntityRuntime.debugAssertUnconfigured(#function)
-            },
-            didUpdateReferenceEntity: { _, _, _ in
-                ReferenceEntityRuntime.debugAssertUnconfigured(#function)
-            },
-            notifyReferenceEntityUpdated: { _ in
-                ReferenceEntityRuntime.debugAssertUnconfigured(#function)
-            },
-            notifyReferenceEntityRemoved: { _ in
-                ReferenceEntityRuntime.debugAssertUnconfigured(#function)
-            },
-            didRemoveReferenceEntity: { _ in
-                ReferenceEntityRuntime.debugAssertUnconfigured(#function)
-            },
-            setDestinationTemporaryIfMatchingID: { _ in
-                ReferenceEntityRuntime.debugAssertUnconfigured(#function)
-                return false
-            },
-            clearDestinationForCacheReset: {
-                ReferenceEntityRuntime.debugAssertUnconfigured(#function)
-            },
-            removeCalloutHistoryForMarkerID: { _ in
-                ReferenceEntityRuntime.debugAssertUnconfigured(#function)
-            },
-            processEvent: { _ in
-                ReferenceEntityRuntime.debugAssertUnconfigured(#function)
-            }
-        )
-    }
-
-    private static var integration = Integration.unconfigured
-
-    static func configure(with integration: Integration) {
-        self.integration = integration
-    }
-
-    static func resetForTesting() {
-        integration = .unconfigured
-    }
-
-    static func updateReferenceInCloud(_ markerParameters: MarkerParameters) {
-        integration.updateReferenceInCloud(markerParameters)
-    }
-
-    static func removeReferenceFromCloud(markerID: String) {
-        integration.removeReferenceFromCloud(markerID)
-    }
-
-    static func didAddReferenceEntity(id: String,
-                                      type: AddedTelemetryType?,
-                                      includesAnnotation: Bool,
-                                      context: String?,
-                                      notify: Bool) {
-        integration.didAddReferenceEntity(id, type, includesAnnotation, context, notify)
-    }
-
-    static func didUpdateReferenceEntity(id: String,
-                                         includesAnnotation: Bool,
-                                         context: String?) {
-        integration.didUpdateReferenceEntity(id, includesAnnotation, context)
-    }
-
-    static func notifyReferenceEntityUpdated(id: String) {
-        integration.notifyReferenceEntityUpdated(id)
-    }
-
-    static func notifyReferenceEntityRemoved(id: String) {
-        integration.notifyReferenceEntityRemoved(id)
-    }
-
-    static func didRemoveReferenceEntity(id: String) {
-        integration.didRemoveReferenceEntity(id)
-    }
-
-    static func setDestinationTemporaryIfMatchingID(_ id: String) throws -> Bool {
-        try integration.setDestinationTemporaryIfMatchingID(id)
-    }
-
-    static func clearDestinationForCacheReset() async throws {
-        try await integration.clearDestinationForCacheReset()
-    }
-
-    static func removeCalloutHistoryForMarkerID(_ markerID: String) {
-        integration.removeCalloutHistoryForMarkerID(markerID)
-    }
-
-    static func processEvent(_ event: Event) {
-        integration.processEvent(event)
-    }
-
-    nonisolated private static func debugAssertUnconfigured(_ method: StaticString) {
-#if DEBUG
-        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
-            assertionFailure("ReferenceEntityRuntime is unconfigured when calling \(method)")
-        }
-#endif
-    }
-}
-
 enum ReferenceEntityError: Error {
     case entityKeyDoesNotExist
     case entityDoesNotExist
@@ -518,7 +390,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
             }
         }
         
-        ReferenceEntityRuntime.notifyReferenceEntityUpdated(id: id)
+        ReferenceEntityRuntime.didPersistReferenceEntitySelection(id: id)
     }
     
     func setTemporary(_ flag: Bool) throws {
@@ -530,7 +402,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
             self.isNew = newFlag
         }
         
-        ReferenceEntityRuntime.notifyReferenceEntityUpdated(id: id)
+        ReferenceEntityRuntime.didPersistReferenceEntityTemporaryState(id: id)
     }
     
     // MARK: Static Methods
@@ -676,13 +548,21 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
                                                  temporary: temporary,
                                                  context: context,
                                                  notify: notify,
-                                                 updateCloudSynchronously: false)
+                                                 updateCloudSynchronously: false,
+                                                 dispatchRuntimeSynchronously: false)
 
-        if !temporary,
-           let markerParameters = try markerParametersForCloudStore(markerID: markerID,
-                                                                    entity: entity) {
-            ReferenceEntityRuntime.updateReferenceInCloud(markerParameters)
-        }
+        let markerParameters = !temporary
+        ? try markerParametersForCloudStore(markerID: markerID, entity: entity)
+        : nil
+        let telemetryType: ReferenceEntityRuntime.AddedTelemetryType? = temporary
+        ? nil
+        : (entity is Address ? .address : .poi)
+        ReferenceEntityRuntime.didPersistAddedReferenceEntity(id: markerID,
+                                                              type: telemetryType,
+                                                              includesAnnotation: annotation?.isEmpty == false,
+                                                              context: context,
+                                                              notify: notify,
+                                                              markerParameters: markerParameters)
 
         return markerID
     }
@@ -707,7 +587,8 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
                        preservePOINameOnLocationChange: Bool = true,
                        updateDate: Date = Date(),
                        updatePOILastSelectedViaStore: Bool = true,
-                       updateCloudSynchronously: Bool = true) throws {
+                       updateCloudSynchronously: Bool = true,
+                       dispatchRuntimeUpdateSynchronously: Bool = true) throws {
         var locChanged: Bool = false
         if let loc = location, loc != entity.coordinate {
             locChanged = true
@@ -773,15 +654,16 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
                 }
             }
             
-            if updateCloudSynchronously,
-               let markerParameters = markerParametersForCloudStore(marker: entity,
-                                                                   entity: entity.getPOI()) {
-                ReferenceEntityRuntime.updateReferenceInCloud(markerParameters)
+            let markerParameters = updateCloudSynchronously
+            ? markerParametersForCloudStore(marker: entity, entity: entity.getPOI())
+            : nil
+
+            if dispatchRuntimeUpdateSynchronously {
+                ReferenceEntityRuntime.didPersistUpdatedReferenceEntity(id: entity.id,
+                                                                       includesAnnotation: entity.annotation?.isEmpty == false,
+                                                                       context: context,
+                                                                       markerParameters: markerParameters)
             }
-            
-            ReferenceEntityRuntime.didUpdateReferenceEntity(id: entity.id,
-                                                            includesAnnotation: entity.annotation?.isEmpty == false,
-                                                            context: context)
             
             if locChanged, updateRoutesSynchronously {
                 // Update all routes whose first waypoint is the given entity
@@ -834,7 +716,8 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
                    preservePOINameOnLocationChange: false,
                    updateDate: updateDate,
                    updatePOILastSelectedViaStore: false,
-                   updateCloudSynchronously: false)
+                   updateCloudSynchronously: false,
+                   dispatchRuntimeUpdateSynchronously: false)
 
         if !locChanged,
            let entityKey = originalEntityKey {
@@ -843,12 +726,15 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
                                                               using: spatialRead)
         }
 
-        if !isTemp,
-           let markerParameters = await markerParametersForCloudUpdate(entity: entity,
-                                                                       resolvedPOI: resolvedPOI,
-                                                                       using: spatialRead) {
-            ReferenceEntityRuntime.updateReferenceInCloud(markerParameters)
-        }
+        let markerParameters = !isTemp
+        ? await markerParametersForCloudUpdate(entity: entity,
+                                               resolvedPOI: resolvedPOI,
+                                               using: spatialRead)
+        : nil
+        ReferenceEntityRuntime.didPersistUpdatedReferenceEntity(id: entity.id,
+                                                                includesAnnotation: entity.annotation?.isEmpty == false,
+                                                                context: context,
+                                                                markerParameters: markerParameters)
 
         if locChanged {
             try await Route.updateWaypointInAllRoutes(markerId: entity.id, using: spatialRead)
@@ -1057,7 +943,8 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
                                               temporary: Bool,
                                               context: String?,
                                               notify: Bool,
-                                              updateCloudSynchronously: Bool = true) throws -> String {
+                                              updateCloudSynchronously: Bool = true,
+                                              dispatchRuntimeSynchronously: Bool = true) throws -> String {
         let database = try RealmHelper.getDatabaseRealm()
         let cache = try RealmHelper.getCacheRealm()
 
@@ -1087,26 +974,19 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
             database.add(reference, update: .modified)
         }
 
-        if !temporary {
-            if updateCloudSynchronously {
-                if let markerParameters = markerParametersForCloudStore(marker: reference,
-                                                                        entity: entity) {
-                    ReferenceEntityRuntime.updateReferenceInCloud(markerParameters)
-                }
-            }
-
-            let telemetryType: ReferenceEntityRuntime.AddedTelemetryType = entity is Address ? .address : .poi
-            ReferenceEntityRuntime.didAddReferenceEntity(id: reference.id,
-                                                         type: telemetryType,
-                                                         includesAnnotation: reference.annotation?.isEmpty == false,
-                                                         context: context,
-                                                         notify: notify)
-        } else if notify {
-            ReferenceEntityRuntime.didAddReferenceEntity(id: reference.id,
-                                                         type: nil,
-                                                         includesAnnotation: reference.annotation?.isEmpty == false,
-                                                         context: context,
-                                                         notify: true)
+        if dispatchRuntimeSynchronously {
+            let markerParameters = !temporary && updateCloudSynchronously
+            ? markerParametersForCloudStore(marker: reference, entity: entity)
+            : nil
+            let telemetryType: ReferenceEntityRuntime.AddedTelemetryType? = temporary
+            ? nil
+            : (entity is Address ? .address : .poi)
+            ReferenceEntityRuntime.didPersistAddedReferenceEntity(id: reference.id,
+                                                                  type: telemetryType,
+                                                                  includesAnnotation: reference.annotation?.isEmpty == false,
+                                                                  context: context,
+                                                                  notify: notify,
+                                                                  markerParameters: markerParameters)
         }
 
         return reference.id
@@ -1170,24 +1050,16 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
                 database.add(reference, update: .modified)
             }
 
-            if !temporary {
-                if let markerParameters = markerParametersForCloudStore(marker: reference,
-                                                                        entity: location) {
-                    ReferenceEntityRuntime.updateReferenceInCloud(markerParameters)
-                }
-
-                ReferenceEntityRuntime.didAddReferenceEntity(id: reference.id,
-                                                             type: .genericLocation,
-                                                             includesAnnotation: reference.annotation?.isEmpty == false,
-                                                             context: context,
-                                                             notify: notify)
-            } else if notify {
-                ReferenceEntityRuntime.didAddReferenceEntity(id: reference.id,
-                                                             type: nil,
-                                                             includesAnnotation: reference.annotation?.isEmpty == false,
-                                                             context: context,
-                                                             notify: true)
-            }
+            let markerParameters = !temporary
+            ? markerParametersForCloudStore(marker: reference, entity: location)
+            : nil
+            let telemetryType: ReferenceEntityRuntime.AddedTelemetryType? = temporary ? nil : .genericLocation
+            ReferenceEntityRuntime.didPersistAddedReferenceEntity(id: reference.id,
+                                                                  type: telemetryType,
+                                                                  includesAnnotation: reference.annotation?.isEmpty == false,
+                                                                  context: context,
+                                                                  notify: notify,
+                                                                  markerParameters: markerParameters)
 
             return reference.id
         }
@@ -1199,34 +1071,31 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
     /// - Parameter id: ID of the reference entity to remove
     /// - Throws: If the database/cache cannot be accessed or no reference entity exists for the provided ID
     static func remove(id: String, using spatialRead: ReferenceReadContract) async throws {
-        if try ReferenceEntityRuntime.setDestinationTemporaryIfMatchingID(id) {
-            ReferenceEntityRuntime.notifyReferenceEntityRemoved(id: id)
-            return
-        }
-
         let database = try RealmHelper.getDatabaseRealm()
+        let persistedEntity = database.object(ofType: RealmReferenceEntity.self, forPrimaryKey: id)
 
-        guard let entity = database.object(ofType: RealmReferenceEntity.self, forPrimaryKey: id) else {
+        if try ReferenceEntityRuntime.prepareToRemoveReferenceEntity(id: id,
+                                                                     entityKey: persistedEntity.map(\.entityKey)) == .retainedAsTemporaryDestination {
             return
         }
 
-        if entity.entityKey == nil {
-            ReferenceEntityRuntime.removeCalloutHistoryForMarkerID(entity.id)
+        guard let entity = persistedEntity else {
+            return
         }
 
         try await Route.removeWaypointFromAllRoutes(markerId: id, using: spatialRead)
 
-        ReferenceEntityRuntime.removeReferenceFromCloud(markerID: entity.id)
+        ReferenceEntityRuntime.willDeletePersistedReferenceEntity(id: entity.id)
 
         try database.write {
             database.delete(entity)
         }
 
-        ReferenceEntityRuntime.didRemoveReferenceEntity(id: id)
+        ReferenceEntityRuntime.didDeletePersistedReferenceEntity(id: id)
     }
 
     static func removeAllForCacheReset() async throws {
-        try await ReferenceEntityRuntime.clearDestinationForCacheReset()
+        try await ReferenceEntityRuntime.prepareForCacheReset()
 
         let database = try RealmHelper.getDatabaseRealm()
         let ids = database.objects(RealmReferenceEntity.self).map(\.id)
@@ -1236,13 +1105,13 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
                 continue
             }
 
-            ReferenceEntityRuntime.removeReferenceFromCloud(markerID: entity.id)
+            ReferenceEntityRuntime.willDeletePersistedReferenceEntity(id: entity.id)
 
             try database.write {
                 database.delete(entity)
             }
 
-            ReferenceEntityRuntime.didRemoveReferenceEntity(id: id)
+            ReferenceEntityRuntime.didDeletePersistedReferenceEntity(id: id)
         }
     }
 
