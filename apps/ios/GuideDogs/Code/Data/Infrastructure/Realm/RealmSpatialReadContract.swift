@@ -7,6 +7,8 @@
 
 import Foundation
 import CoreLocation
+import SSDataContracts
+import SSDataDomain
 import SSGeo
 
 @MainActor
