@@ -172,6 +172,7 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
     override func tearDown() {
         SpatialDataEntityDebugRuntime.resetForTesting()
         RouteRuntime.resetForTesting()
+        IntersectionRuntime.resetForTesting()
         ReferenceEntityRuntime.resetForTesting()
         RealmMigrationRuntime.resetForTesting()
         DataRuntimeProviderRegistry.resetForTesting()
@@ -207,6 +208,21 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         XCTAssertEqual(provider.routeAddedIDs, ["route-added"])
         XCTAssertEqual(provider.routeUpdatedIDs, ["route-updated"])
         XCTAssertEqual(provider.routeDeletedIDs, ["route-deleted"])
+    }
+
+    func testIntersectionRuntimeDispatchesToConfiguredIntegration() {
+        var preventedRepresentationCounts: [Int] = []
+        IntersectionRuntime.configure(
+            with: .init(
+                didPreventMultipleIntersectionRepresentation: { count in
+                    preventedRepresentationCounts.append(count)
+                }
+            )
+        )
+
+        IntersectionRuntime.didPreventMultipleIntersectionRepresentation(count: 3)
+
+        XCTAssertEqual(preventedRepresentationCounts, [3])
     }
 
     func testReferenceEntityRuntimeDispatchesAndPropagatesErrors() async {

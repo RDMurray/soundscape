@@ -14,6 +14,41 @@ import CocoaLumberjackSwift
 import SSGeo
 import SSLanguage
 
+@MainActor
+enum IntersectionRuntime {
+    struct Integration {
+        var didPreventMultipleIntersectionRepresentation: (Int) -> Void
+
+        static let unconfigured = Self(
+            didPreventMultipleIntersectionRepresentation: { _ in
+                IntersectionRuntime.debugAssertUnconfigured(#function)
+            }
+        )
+    }
+
+    private static var integration = Integration.unconfigured
+
+    static func configure(with integration: Integration) {
+        self.integration = integration
+    }
+
+    static func resetForTesting() {
+        integration = .unconfigured
+    }
+
+    static func didPreventMultipleIntersectionRepresentation(count: Int) {
+        integration.didPreventMultipleIntersectionRepresentation(count)
+    }
+
+    nonisolated private static func debugAssertUnconfigured(_ method: StaticString) {
+#if DEBUG
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
+            assertionFailure("IntersectionRuntime is unconfigured when calling \(method)")
+        }
+#endif
+    }
+}
+
 //--------------------//
 // Intersection Types //
 //--------------------//
@@ -549,8 +584,7 @@ extension Intersection {
         guard let intersectionWithMostRoads = similarIntersections.max(by: { $0.roadIds.count < $1.roadIds.count }) else { return intersection }
         
         if intersection.key != intersectionWithMostRoads.key {
-            // Log that we prevented an intersection with missing roads to be represented
-            GDATelemetry.track("intersection.warning.multiple_objects", with: ["count": String(similarIntersections.count)])
+            IntersectionRuntime.didPreventMultipleIntersectionRepresentation(count: similarIntersections.count)
         }
         
         return intersectionWithMostRoads

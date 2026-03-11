@@ -9,14 +9,14 @@ Realm is not fully replaceable yet.
 
 The app-facing caller surface is largely contract-first, but the Realm backend is still coupled to iOS runtime behavior in several files. The current inventory of `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm/**` is:
 
-- `11` backend-ready files
-- `6` mixed files that still combine persistence logic with runtime side effects
+- `12` backend-ready files
+- `5` mixed files that still combine persistence logic with runtime side effects
 - `3` runtime-owned files that should stay in `apps/ios` when a backend target/package is introduced
 
 ## Coupling Clusters
 - `DataRuntimeProviderRegistry`: `SpatialDataContext.swift`
 - `NotificationCenter`: `SpatialDataContext.swift`
-- `GDATelemetry`: `SpatialDataCache.swift`, `Intersection.swift`, `SpatialDataContext.swift`
+- `GDATelemetry`: `SpatialDataCache.swift`, `SpatialDataContext.swift`
 - App lifecycle/resource globals: `SpatialDataContext.swift` uses `Bundle.main`, `UserDefaults`, and `UIApplication`
 - Preview/UI glue: `Samplable.swift` imports `SwiftUI` and bootstraps preview data
 
@@ -35,6 +35,7 @@ These can remain in the backend target once the mixed/runtime-owned files stop p
 - `RealmSpatialReadContract.swift`: async contract reads over backend-local cache/models
 - `RealmMigrationTools.swift`: migration helper now routes failure reporting through `RealmMigrationRuntime`
 - `GDASpatialDataResultEntity.swift`: backend entity model only; debug quick-look runtime moved into an iOS extension
+- `Intersection.swift`: backend intersection model; duplicate-intersection telemetry now routes through `IntersectionRuntime`
 
 ### Mixed
 These still combine backend persistence with runtime side effects and must be split or redirected before backend extraction.
@@ -42,7 +43,6 @@ These still combine backend persistence with runtime side effects and must be sp
 - `SpatialDataCache.swift`: backend search/cache logic plus bootstrap and telemetry hooks
 - `RealmSpatialWriteContract.swift`: backend writes plus destination-clearing runtime calls and cloud-removal dispatch during cache reset
 - `RealmReferenceEntity.swift`: backend marker model/mapping plus cloud sync, destination mutation, callout-history cleanup, and event dispatch
-- `Intersection.swift`: backend intersection model plus telemetry warning path
 - `Route+Realm.swift`: backend route persistence plus cloud sync and active-route behavior hooks
 - `RealmRoute.swift`: backend route model/mapping plus route runtime provider access
 
