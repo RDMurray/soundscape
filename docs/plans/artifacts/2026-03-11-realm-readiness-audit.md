@@ -16,7 +16,7 @@ The app-facing caller surface is largely contract-first, but the Realm backend i
 ## Coupling Clusters
 - `DataRuntimeProviderRegistry`: `SpatialDataContext.swift`
 - `NotificationCenter`: `SpatialDataContext.swift`
-- `GDATelemetry`: `SpatialDataCache.swift`, `SpatialDataContext.swift`
+- `GDATelemetry`: `SpatialDataContext.swift`
 - App lifecycle/resource globals: `SpatialDataContext.swift` uses `Bundle.main`, `UserDefaults`, and `UIApplication`
 - Preview/UI glue: `Samplable.swift` imports `SwiftUI` and bootstraps preview data
 
@@ -40,7 +40,7 @@ These can remain in the backend target once the mixed/runtime-owned files stop p
 ### Mixed
 These still combine backend persistence with runtime side effects and must be split or redirected before backend extraction.
 
-- `SpatialDataCache.swift`: backend search/cache logic plus bootstrap and telemetry hooks
+- `SpatialDataCache.swift`: backend search/cache logic plus bootstrap/composition hooks
 - `RealmSpatialWriteContract.swift`: backend writes plus destination-clearing runtime calls and cloud-removal dispatch during cache reset
 - `RealmReferenceEntity.swift`: backend marker model/mapping plus cloud sync, destination mutation, callout-history cleanup, and event dispatch
 - `Route+Realm.swift`: backend route persistence plus cloud sync and active-route behavior hooks

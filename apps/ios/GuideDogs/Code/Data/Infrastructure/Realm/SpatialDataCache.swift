@@ -12,6 +12,41 @@ import RealmSwift
 import MapKit
 
 @MainActor
+enum SpatialDataCacheRuntime {
+    struct Integration {
+        var didMissGeocodeCoordinateResults: () -> Void
+
+        static let unconfigured = Self(
+            didMissGeocodeCoordinateResults: {
+                SpatialDataCacheRuntime.debugAssertUnconfigured(#function)
+            }
+        )
+    }
+
+    private static var integration = Integration.unconfigured
+
+    static func configure(with integration: Integration) {
+        self.integration = integration
+    }
+
+    static func resetForTesting() {
+        integration = .unconfigured
+    }
+
+    static func didMissGeocodeCoordinateResults() {
+        integration.didMissGeocodeCoordinateResults()
+    }
+
+    nonisolated private static func debugAssertUnconfigured(_ method: StaticString) {
+#if DEBUG
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
+            assertionFailure("SpatialDataCacheRuntime is unconfigured when calling \(method)")
+        }
+#endif
+    }
+}
+
+@MainActor
 enum RealmSpatialSearchBootstrap {
     static func configureDefaults() {
         SpatialDataCache.useDefaultSearchProviders()
@@ -582,9 +617,7 @@ class SpatialDataCache: NSObject {
         geocoder.geocodeAddressString(address: address, in: region) { (results) in
             guard let results = results  else {
                 GDLogSpatialDataError("Geocode Coordinate Error - No results returned")
-                
-                GDATelemetry.track("geocode.coordinates.error.no_results")
-                
+                SpatialDataCacheRuntime.didMissGeocodeCoordinateResults()
                 completionHandler(nil)
                 return
             }

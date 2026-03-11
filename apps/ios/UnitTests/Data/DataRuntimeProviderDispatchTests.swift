@@ -173,6 +173,7 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         SpatialDataEntityDebugRuntime.resetForTesting()
         RouteRuntime.resetForTesting()
         IntersectionRuntime.resetForTesting()
+        SpatialDataCacheRuntime.resetForTesting()
         ReferenceEntityRuntime.resetForTesting()
         RealmMigrationRuntime.resetForTesting()
         DataRuntimeProviderRegistry.resetForTesting()
@@ -223,6 +224,21 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         IntersectionRuntime.didPreventMultipleIntersectionRepresentation(count: 3)
 
         XCTAssertEqual(preventedRepresentationCounts, [3])
+    }
+
+    func testSpatialDataCacheRuntimeDispatchesToConfiguredIntegration() {
+        var didMissGeocodeCoordinateResultsCount = 0
+        SpatialDataCacheRuntime.configure(
+            with: .init(
+                didMissGeocodeCoordinateResults: {
+                    didMissGeocodeCoordinateResultsCount += 1
+                }
+            )
+        )
+
+        SpatialDataCacheRuntime.didMissGeocodeCoordinateResults()
+
+        XCTAssertEqual(didMissGeocodeCoordinateResultsCount, 1)
     }
 
     func testReferenceEntityRuntimeDispatchesAndPropagatesErrors() async {

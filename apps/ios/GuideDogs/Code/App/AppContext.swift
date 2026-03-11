@@ -273,6 +273,17 @@ extension IntersectionRuntime.Integration {
 }
 
 @MainActor
+extension SpatialDataCacheRuntime.Integration {
+    static func appContext(_: AppContext) -> Self {
+        Self(
+            didMissGeocodeCoordinateResults: {
+                GDATelemetry.track("geocode.coordinates.error.no_results")
+            }
+        )
+    }
+}
+
+@MainActor
 extension ReferenceEntityRuntime.Integration {
     static func appContext(_ context: AppContext) -> Self {
         Self(
@@ -1502,6 +1513,7 @@ class AppContext {
         SpatialDataEntityDebugRuntime.configure(with: .appContext(self))
         RouteRuntime.configure(with: .appContext(self))
         IntersectionRuntime.configure(with: .appContext(self))
+        SpatialDataCacheRuntime.configure(with: .appContext(self))
         ReferenceEntityRuntime.configure(with: .appContext(self))
         DataRuntimeProviderRegistry.configure(with: AppContextDataRuntimeProviders(context: self))
         UIRuntimeProviderRegistry.configure(with: AppContextUIRuntimeProviders(context: self))
