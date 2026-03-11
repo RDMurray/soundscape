@@ -9,7 +9,6 @@ readonly REPO_ROOT="$(cd "${SCRIPT_DIR}/../../../.." && pwd)"
 readonly REALM_DIR="${REPO_ROOT}/apps/ios/GuideDogs/Code/Data/Infrastructure/Realm"
 readonly HOOK_FILE="${REPO_ROOT}/apps/ios/GuideDogs/Code/Data/Spatial Data/RealmBackendHooks.swift"
 readonly SECONDARY_ROADS_FILE="${REPO_ROOT}/apps/ios/GuideDogs/Code/Data/Spatial Data/SecondaryRoadsContext.swift"
-readonly DEFAULTS_FILE="${REPO_ROOT}/apps/ios/GuideDogs/Code/Data/Spatial Data/SpatialDataDefaults.swift"
 readonly CANDIDATE_DOC="${REPO_ROOT}/docs/plans/artifacts/2026-03-11-realm-backend-candidate.md"
 
 readonly -a BACKEND_READY_FILES=(
@@ -28,6 +27,7 @@ readonly -a BACKEND_READY_FILES=(
   "RealmString.swift"
   "Route+Realm.swift"
   "RouteRealmError.swift"
+  "SpatialDataDefaults.swift"
   "SpatialDataCache.swift"
   "TileData.swift"
 )
@@ -46,7 +46,6 @@ readonly -a REQUIRED_HOOK_PATTERNS=(
 
 readonly -a REQUIRED_SUPPORT_FILE_PATTERNS=(
   "${SECONDARY_ROADS_FILE}:enum SecondaryRoadsContext"
-  "${DEFAULTS_FILE}:enum SpatialDataDefaults"
 )
 
 readonly -a ISOLATED_HOOK_USAGES=(
@@ -114,7 +113,6 @@ main() {
   ensure_file_exists "${CANDIDATE_DOC}"
   ensure_file_exists "${HOOK_FILE}"
   ensure_file_exists "${SECONDARY_ROADS_FILE}"
-  ensure_file_exists "${DEFAULTS_FILE}"
 
   local actual_files=()
   while IFS= read -r line; do
@@ -143,7 +141,7 @@ main() {
     exit 1
   fi
 
-  [[ "${#BACKEND_READY_FILES[@]}" -eq 17 ]] || fail "expected 17 backend-ready files, found ${#BACKEND_READY_FILES[@]}"
+  [[ "${#BACKEND_READY_FILES[@]}" -eq 18 ]] || fail "expected 18 backend-ready files, found ${#BACKEND_READY_FILES[@]}"
   [[ "${#RUNTIME_OWNED_FILES[@]}" -eq 3 ]] || fail "expected 3 runtime-owned files, found ${#RUNTIME_OWNED_FILES[@]}"
 
   local pattern
@@ -181,7 +179,6 @@ main() {
   echo "Support surface:"
   printf '  - %s\n' "${REQUIRED_HOOK_PATTERNS[@]}"
   printf '  - %s\n' "enum SecondaryRoadsContext"
-  printf '  - %s\n' "enum SpatialDataDefaults"
   echo "Isolated hook usage:"
   printf '  - %s\n' "${ISOLATED_HOOK_USAGES[@]}"
   echo "Candidate document: ${CANDIDATE_DOC}"

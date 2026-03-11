@@ -9,7 +9,7 @@ Realm is not fully replaceable yet.
 
 The app-facing caller surface is largely contract-first, and the Realm backend inventory no longer has mixed files. Backend extraction is still a follow-on step because the runtime/composition files that should stay in `apps/ios` have not been split into a separate target/package boundary yet. The current inventory of `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm/**` is:
 
-- `17` backend-ready files
+- `18` backend-ready files
 - `0` mixed files
 - `3` runtime-owned files that should stay in `apps/ios` when a backend target/package is introduced
 
@@ -38,6 +38,7 @@ These can remain in the backend target once the mixed/runtime-owned files stop p
 - `GDASpatialDataResultEntity.swift`: backend entity model only; debug quick-look runtime moved into an iOS extension
 - `Intersection.swift`: backend intersection model; duplicate-intersection telemetry now routes through `IntersectionRuntime`
 - `Route+Realm.swift`: route persistence now delegates cloud-sync, notification, and active-route mutation side effects through semantic `RouteRuntime` operations
+- `SpatialDataDefaults.swift`: shared backend/runtime spatial-data constants only
 - `SpatialDataCache.swift`: backend search/cache logic only; telemetry routes through `SpatialDataCacheRuntime` and the bootstrap/reverse-geocoder composition entry points now live outside the backend file
 - `RealmRoute.swift`: backend route model/mapping only; `RouteRuntime` and route-active UI/runtime helpers now live outside the backend file
 - `RealmReferenceEntity.swift`: backend marker model/mapping only; marker cloud sync, destination mutation, callout-history cleanup, and cache-reset/remove dispatch now route through semantic `ReferenceEntityRuntime` helpers that live outside the backend file
@@ -61,5 +62,5 @@ After the route/reference runtime chokepoints and the remaining marker-side sequ
 
 1. Keep `SpatialDataContext.swift`, `DataContractRegistry+RealmDefaults.swift`, and `Samplable.swift` runtime-owned and out of the first backend target/package candidate.
 2. Use `docs/plans/artifacts/2026-03-11-realm-backend-candidate.md` and `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh` as the current source of truth for the first backend candidate boundary.
-3. Use the current executable boundary prototype: `17` backend-ready Realm files plus the small app-side support surface (`RealmBackendHooks.swift`, `SecondaryRoadsContext.swift`, and `SpatialDataDefaults.swift`) enforced by `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`.
-4. Decide whether `SecondaryRoadsContext.swift` and `SpatialDataDefaults.swift` move into the backend/common layer before a physical target/package extraction, then re-run the audit.
+3. Use the current executable boundary prototype: `18` backend-ready Realm files plus the small app-side support surface (`RealmBackendHooks.swift` and `SecondaryRoadsContext.swift`) enforced by `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`.
+4. Decide whether `SecondaryRoadsContext.swift` moves into the backend/common layer before a physical target/package extraction, then re-run the audit.

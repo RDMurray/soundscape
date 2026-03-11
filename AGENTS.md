@@ -90,7 +90,7 @@ bash apps/ios/Scripts/ci/check_spatial_data_cache_seam.sh
 bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh
 ```
 
-`check_realm_backend_candidate.sh` also verifies the current backend-boundary prototype support surface: `RealmBackendHooks.swift`, `SecondaryRoadsContext.swift`, and `SpatialDataDefaults.swift`, with hook usage isolated to `RealmMigrationTools.swift`, `Route+Realm.swift`, and `RealmReferenceEntity.swift`.
+`check_realm_backend_candidate.sh` also verifies the current backend-boundary prototype support surface: `RealmBackendHooks.swift` and `SecondaryRoadsContext.swift`, with hook usage isolated to `RealmMigrationTools.swift`, `Route+Realm.swift`, and `RealmReferenceEntity.swift`.
 
 ## Tool Output and Context Hygiene
 - Watch for high-volume tools (especially `xcodebuild`) polluting agent/user context with low-signal logs.
