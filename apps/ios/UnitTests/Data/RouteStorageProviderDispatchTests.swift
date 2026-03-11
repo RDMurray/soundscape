@@ -138,6 +138,8 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
     final class CloudDispatchProbeRuntimeProviders {
         private(set) var referenceUpdateMarkerParametersCalls = 0
         private(set) var referenceRemoveMarkerIDCalls = 0
+        private(set) var referenceDidRemoveEntityIDs: [String] = []
+        private(set) var clearDestinationForCacheResetCalls = 0
 
         func referenceIntegration() -> ReferenceEntityRuntime.Integration {
             .init(
@@ -151,9 +153,13 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                 didUpdateReferenceEntity: { _, _, _ in },
                 notifyReferenceEntityUpdated: { _ in },
                 notifyReferenceEntityRemoved: { _ in },
-                didRemoveReferenceEntity: { _ in },
+                didRemoveReferenceEntity: { [self] id in
+                    referenceDidRemoveEntityIDs.append(id)
+                },
                 setDestinationTemporaryIfMatchingID: { _ in false },
-                clearDestinationForCacheReset: {},
+                clearDestinationForCacheReset: { [self] in
+                    clearDestinationForCacheResetCalls += 1
+                },
                 removeCalloutHistoryForMarkerID: { _ in },
                 processEvent: { _ in }
             )
@@ -1093,6 +1099,38 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         try await DataContractRegistry.spatialWrite.removeReferenceEntity(id: removedMarkerID)
 
         XCTAssertEqual(runtimeProviders.referenceRemoveMarkerIDCalls, 1)
+    }
+
+    func testDefaultSpatialMaintenanceWriteRemovesAllReferenceEntitiesThroughReferenceRuntime() async throws {
+        let database = try RealmHelper.getDatabaseRealm()
+        let existingEntities = database.objects(RealmReferenceEntity.self)
+        if !existingEntities.isEmpty {
+            try database.write {
+                database.delete(existingEntities)
+            }
+        }
+
+        let firstMarkerID = "cache-reset-first-\(UUID().uuidString)"
+        let secondMarkerID = "cache-reset-second-\(UUID().uuidString)"
+        _ = try createPersistedMarker(id: firstMarkerID,
+                                      coordinate: makeUniqueCoordinate(baseLatitude: 41.6205,
+                                                                       baseLongitude: -116.3493))
+        _ = try createPersistedMarker(id: secondMarkerID,
+                                      coordinate: makeUniqueCoordinate(baseLatitude: 41.6301,
+                                                                       baseLongitude: -116.3402))
+
+        let runtimeProviders = CloudDispatchProbeRuntimeProviders()
+        ReferenceEntityRuntime.configure(with: runtimeProviders.referenceIntegration())
+
+        try await DataContractRegistry.spatialMaintenanceWrite.removeAllReferenceEntities()
+
+        XCTAssertEqual(runtimeProviders.clearDestinationForCacheResetCalls, 1)
+        XCTAssertEqual(runtimeProviders.referenceRemoveMarkerIDCalls, 2)
+        XCTAssertEqual(Set(runtimeProviders.referenceDidRemoveEntityIDs), Set([firstMarkerID, secondMarkerID]))
+
+        let refreshedDatabase = try RealmHelper.getDatabaseRealm()
+        XCTAssertNil(refreshedDatabase.object(ofType: RealmReferenceEntity.self, forPrimaryKey: firstMarkerID))
+        XCTAssertNil(refreshedDatabase.object(ofType: RealmReferenceEntity.self, forPrimaryKey: secondMarkerID))
     }
 
     func testDefaultSpatialWriteUpdateReferenceEntityHydratesFirstWaypointFromAsyncReadContract() async throws {

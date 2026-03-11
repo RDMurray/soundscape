@@ -129,23 +129,7 @@ struct RealmSpatialMaintenanceWriteContract: SpatialMaintenanceWriteContract {
     }
 
     func removeAllReferenceEntities() async throws {
-        // Clear the destination before deleting markers to preserve existing cache-reset behavior.
-        try await ReferenceEntityRuntime.clearDestinationForCacheReset()
-
-        let database = try RealmHelper.getDatabaseRealm()
-
-        // Route cleanup is handled separately by callers that invoke `removeAllRoutes`.
-        for entity in database.objects(RealmReferenceEntity.self) {
-            let id = entity.id
-
-            ReferenceEntityRuntime.removeReferenceFromCloud(markerID: id)
-
-            try database.write {
-                database.delete(entity)
-            }
-
-            ReferenceEntityRuntime.didRemoveReferenceEntity(id: id)
-        }
+        try await RealmReferenceEntity.removeAllForCacheReset()
     }
 
     func removeAllRoutes() async throws {

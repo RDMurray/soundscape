@@ -1225,6 +1225,27 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
         ReferenceEntityRuntime.didRemoveReferenceEntity(id: id)
     }
 
+    static func removeAllForCacheReset() async throws {
+        try await ReferenceEntityRuntime.clearDestinationForCacheReset()
+
+        let database = try RealmHelper.getDatabaseRealm()
+        let ids = database.objects(RealmReferenceEntity.self).map(\.id)
+
+        for id in ids {
+            guard let entity = database.object(ofType: RealmReferenceEntity.self, forPrimaryKey: id) else {
+                continue
+            }
+
+            ReferenceEntityRuntime.removeReferenceFromCloud(markerID: entity.id)
+
+            try database.write {
+                database.delete(entity)
+            }
+
+            ReferenceEntityRuntime.didRemoveReferenceEntity(id: id)
+        }
+    }
+
     static func removeAllTemporary() throws {
         let database = try RealmHelper.getDatabaseRealm()
         let temporaryEntities = database.objects(RealmReferenceEntity.self).filter("isTemp == true")
