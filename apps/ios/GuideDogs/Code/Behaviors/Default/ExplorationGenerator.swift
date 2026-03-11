@@ -434,7 +434,7 @@ private extension ExplorationGenerator {
     func makeCallouts(for event: ExplorationModeToggled, location loc: CLLocation) async -> [CalloutProtocol] {
         switch event.mode {
         case .locate:
-            if let dataView = data.getDataView(for: loc, searchDistance: SpatialDataContext.initialPOISearchDistance) {
+            if let dataView = data.getDataView(for: loc, searchDistance: SpatialDataDefaults.initialPOISearchDistance) {
                 GDLogGeocoderInfo("Reverse Geocode - from Locate command (\(loc.description))")
                 let result = geocoder.reverseGeocode(loc, data: dataView, heading: geo.collectionHeading)
                 setUserActivityIfNeeded(for: event)

@@ -61,5 +61,5 @@ After the route/reference runtime chokepoints and the remaining marker-side sequ
 
 1. Keep `SpatialDataContext.swift`, `DataContractRegistry+RealmDefaults.swift`, and `Samplable.swift` runtime-owned and out of the first backend target/package candidate.
 2. Use `docs/plans/artifacts/2026-03-11-realm-backend-candidate.md` and `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh` as the current source of truth for the first backend candidate boundary.
-3. Prototype the first backend target/package boundary around the `17` backend-ready Realm files plus the dedicated app-side hook file (`RealmBackendHooks.swift`).
-4. Re-run the audit after that boundary prototype; only then broaden extraction beyond the first backend candidate.
+3. Use the current executable boundary prototype: `17` backend-ready Realm files plus the small app-side support surface (`RealmBackendHooks.swift`, `SecondaryRoadsContext.swift`, and `SpatialDataDefaults.swift`) enforced by `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`.
+4. Decide whether `SecondaryRoadsContext.swift` and `SpatialDataDefaults.swift` move into the backend/common layer before a physical target/package extraction, then re-run the audit.

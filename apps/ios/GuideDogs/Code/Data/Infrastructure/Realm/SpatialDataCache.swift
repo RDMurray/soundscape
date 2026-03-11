@@ -146,7 +146,7 @@ extension SpatialDataCache {
                              span: CLLocationDistance? = nil,
                              latKey: String = "centroidLatitude",
                              lonKey: String = "centroidLongitude") -> NSPredicate {
-            let range = span ?? SpatialDataContext.cacheDistance * 2
+            let range = span ?? SpatialDataDefaults.cacheDistance * 2
             
             return NSPredicate(centerCoordinate: coordinate,
                                span: range, /* `span` is the diameter */
