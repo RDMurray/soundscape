@@ -92,6 +92,7 @@ Completed:
 - `RealmSpatialWriteContract.swift` is now backend-ready again: cache-reset destination clearing and marker-removal runtime side effects moved behind `RealmReferenceEntity.removeAllForCacheReset()`, and the readiness audit now stands at `13` backend-ready files, `4` mixed files, and `3` runtime-owned files.
 - `Route+Realm.swift` is now backend-ready again: route add/update/delete paths delegate cloud sync, notifications, and active-route mutation handling through semantic `RouteRuntime` operations, and the readiness audit now stands at `14` backend-ready files, `3` mixed files, and `3` runtime-owned files.
 - `SpatialDataCache.swift` is now backend-ready again: the bootstrap and reverse-geocoder entry points now route through `SpatialDataCacheRuntime` from app-side composition code, and the readiness audit now stands at `15` backend-ready files, `2` mixed files, and `3` runtime-owned files.
+- `RealmRoute.swift` is now backend-ready again: `RouteRuntime`, route notification names, and the route-active UI/runtime helper now live outside the backend file, and the readiness audit now stands at `16` backend-ready files, `1` mixed file, and `3` runtime-owned files.
 
 In progress:
 - Keep app-level storage usage readable, contract-first, and free of direct Realm object-model dependencies.
@@ -177,6 +178,7 @@ Remaining focus:
 - Moved cache-reset destination-clearing and marker-removal runtime dispatch out of `RealmSpatialWriteContract.swift` and behind `RealmReferenceEntity.removeAllForCacheReset()`, added regression coverage for the maintenance-write runtime path, and reclassified the contract adapter as backend-ready in the audit.
 - Moved route add/update/delete cloud-sync, notification, and active-route mutation sequencing behind semantic `RouteRuntime` helpers, added dispatch coverage for the composed runtime operations, and reclassified `Route+Realm.swift` as backend-ready in the audit.
 - Moved the search bootstrap and reverse-geocoder composition entry points out of `SpatialDataCache.swift` and onto `SpatialDataCacheRuntime`-backed app-side wrappers, extended runtime dispatch coverage for those lookups, and reclassified `SpatialDataCache.swift` as backend-ready in the audit.
+- Moved `RouteRuntime`, route-notification names, and the route-active UI/runtime helper out of `RealmRoute.swift` into app-side code so the backend file is model/mapping-only, and reclassified `RealmRoute.swift` as backend-ready in the audit.
 - Moved `Quadrant`, `CompassDirection`, and the heading-to-quadrant bucketing helpers into `SSGeo`, replaced the `SpatialDataView`-owned heading helper logic with the shared API, and reduced the iOS helper files to compatibility aliases.
 - Moved the runtime-neutral `GeometryUtils` path/bearing/interpolation/centroid math into `SSGeo`, left `GeometryUtils` in `apps/ios` as the Apple-framework bridge for polygon/VectorTile-specific work, and added focused `SSGeo` test coverage for the extracted path helpers.
 - Moved the shared Web-Mercator projection, closest-edge, and polygon-containment math into `SSGeo`, rewired `VectorTile` and `GeometryUtils` to delegate to those shared helpers, and restored the legacy two-point containment behavior covered by the iOS unit tests.
@@ -187,7 +189,7 @@ Remaining focus:
 
 ## Next Steps
 1. Keep `SpatialDataContext.swift` explicitly runtime-owned, and continue re-auditing only the files that still mix backend logic with app/runtime hooks.
-2. Continue peeling the remaining cloud-sync, destination-mutation, callout-history, and event-dispatch side effects out of `RealmReferenceEntity.swift` and the active-route/runtime-provider access out of `RealmRoute.swift` so the backend candidate depends on contracts/value types plus explicit runtime hooks only.
+2. Continue peeling the remaining cloud-sync, destination-mutation, callout-history, and event-dispatch side effects out of `RealmReferenceEntity.swift` so the backend candidate depends on contracts/value types plus explicit runtime hooks only.
 3. Keep `SpatialDataContext.swift`, `Samplable.swift`, and `DataContractRegistry+RealmDefaults.swift` in `apps/ios` runtime/composition code and exclude them from the first backend target/package candidate.
 4. Extract the remaining backend-ready Realm infrastructure into a backend target/package only after the mixed files above no longer depend on app/runtime globals.
 
