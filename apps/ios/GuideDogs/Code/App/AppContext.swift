@@ -275,7 +275,7 @@ extension IntersectionRuntime.Integration {
 @MainActor
 extension SpatialDataCacheRuntime.Integration {
     static func appContext(_: AppContext) -> Self {
-        Self(
+        .backendDefaults(
             didMissGeocodeCoordinateResults: {
                 GDATelemetry.track("geocode.coordinates.error.no_results")
             }

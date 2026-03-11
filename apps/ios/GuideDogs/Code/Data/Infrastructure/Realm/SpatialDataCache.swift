@@ -15,26 +15,85 @@ import MapKit
 enum SpatialDataCacheRuntime {
     struct Integration {
         var didMissGeocodeCoordinateResults: () -> Void
+        var configureDefaults: @MainActor () -> Void
+        var roadByKey: @MainActor (String?) -> Road?
+        var poiByKey: @MainActor (String?) -> POI?
+        var intersectionByKey: @MainActor (String?) -> Intersection?
+        var fetchEstimatedAddress: @MainActor (CLLocation, @escaping (GeocodedAddress?) -> Void) -> Void
 
-        static let unconfigured = Self(
-            didMissGeocodeCoordinateResults: {
+        static func backendDefaults(
+            didMissGeocodeCoordinateResults: @escaping () -> Void = {
                 SpatialDataCacheRuntime.debugAssertUnconfigured(#function)
             }
-        )
+        ) -> Self {
+            Self(
+                didMissGeocodeCoordinateResults: {
+                    didMissGeocodeCoordinateResults()
+                },
+                configureDefaults: {
+                    SpatialDataCache.useDefaultSearchProviders()
+                    SpatialDataCache.useDefaultGeocoder()
+                },
+                roadByKey: { key in
+                    guard let key else {
+                        return nil
+                    }
+
+                    return SpatialDataCache.road(withKey: key)
+                },
+                poiByKey: { key in
+                    guard let key else {
+                        return nil
+                    }
+
+                    return SpatialDataCache.searchByKey(key: key)
+                },
+                intersectionByKey: { key in
+                    guard let key else {
+                        return nil
+                    }
+
+                    return SpatialDataCache.intersectionByKey(key)
+                },
+                fetchEstimatedAddress: { location, completion in
+                    SpatialDataCache.fetchEstimatedAddress(location: location, completionHandler: completion)
+                }
+            )
+        }
     }
 
-    private static var integration = Integration.unconfigured
+    private static var integration = Integration.backendDefaults()
 
     static func configure(with integration: Integration) {
         self.integration = integration
     }
 
     static func resetForTesting() {
-        integration = .unconfigured
+        integration = .backendDefaults()
     }
 
     static func didMissGeocodeCoordinateResults() {
         integration.didMissGeocodeCoordinateResults()
+    }
+
+    static func configureDefaults() {
+        integration.configureDefaults()
+    }
+
+    static func road(by key: String?) -> Road? {
+        integration.roadByKey(key)
+    }
+
+    static func poi(by key: String?) -> POI? {
+        integration.poiByKey(key)
+    }
+
+    static func intersection(by key: String?) -> Intersection? {
+        integration.intersectionByKey(key)
+    }
+
+    static func fetchEstimatedAddress(for location: CLLocation, completion: @escaping (GeocodedAddress?) -> Void) {
+        integration.fetchEstimatedAddress(location, completion)
     }
 
     nonisolated private static func debugAssertUnconfigured(_ method: StaticString) {
@@ -46,68 +105,6 @@ enum SpatialDataCacheRuntime {
     }
 }
 
-@MainActor
-enum RealmSpatialSearchBootstrap {
-    static func configureDefaults() {
-        SpatialDataCache.useDefaultSearchProviders()
-        SpatialDataCache.useDefaultGeocoder()
-    }
-}
-
-@MainActor
-enum RealmReverseGeocoderLookup {
-    static func road(by key: String?) -> Road? {
-        guard let key else {
-            return nil
-        }
-
-        return SpatialDataCache.road(withKey: key)
-    }
-
-    static func poi(by key: String?) -> POI? {
-        guard let key else {
-            return nil
-        }
-
-        return SpatialDataCache.searchByKey(key: key)
-    }
-
-    static func intersection(by key: String?) -> Intersection? {
-        guard let key else {
-            return nil
-        }
-
-        return SpatialDataCache.intersectionByKey(key)
-    }
-
-    static func fetchEstimatedAddress(for location: CLLocation, completion: @escaping (GeocodedAddress?) -> Void) {
-        SpatialDataCache.fetchEstimatedAddress(location: location, completionHandler: completion)
-    }
-}
-
-extension SpatialSearchBootstrap {
-    static func configureDefaults() {
-        RealmSpatialSearchBootstrap.configureDefaults()
-    }
-}
-
-extension ReverseGeocoderLookup {
-    static func road(by key: String?) -> Road? {
-        RealmReverseGeocoderLookup.road(by: key)
-    }
-
-    static func poi(by key: String?) -> POI? {
-        RealmReverseGeocoderLookup.poi(by: key)
-    }
-
-    static func intersection(by key: String?) -> Intersection? {
-        RealmReverseGeocoderLookup.intersection(by: key)
-    }
-
-    static func fetchEstimatedAddress(for location: CLLocation, completion: @escaping (GeocodedAddress?) -> Void) {
-        RealmReverseGeocoderLookup.fetchEstimatedAddress(for: location, completion: completion)
-    }
-}
 
 extension OSMTileCacheLookup {
     static func etag(for tile: VectorTile) throws -> String {

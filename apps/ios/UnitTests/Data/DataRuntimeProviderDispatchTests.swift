@@ -249,17 +249,67 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
 
     func testSpatialDataCacheRuntimeDispatchesToConfiguredIntegration() {
         var didMissGeocodeCoordinateResultsCount = 0
+        var configureDefaultsCount = 0
+        var roadLookupKeys: [String?] = []
+        var poiLookupKeys: [String?] = []
+        var intersectionLookupKeys: [String?] = []
+        let expectedPOI = GenericLocation(lat: 47.61, lon: -122.33, name: "Runtime POI")
+        let expectedIntersection = Intersection()
+        let expectedAddress = GeocodedAddress(name: "Runtime Address",
+                                              location: CLLocation(latitude: 47.62, longitude: -122.34),
+                                              addressLine: "Runtime Address",
+                                              streetName: "Runtime Street",
+                                              subThoroughfare: nil)
+
         SpatialDataCacheRuntime.configure(
             with: .init(
                 didMissGeocodeCoordinateResults: {
                     didMissGeocodeCoordinateResultsCount += 1
+                },
+                configureDefaults: {
+                    configureDefaultsCount += 1
+                },
+                roadByKey: { key in
+                    roadLookupKeys.append(key)
+                    return nil
+                },
+                poiByKey: { key in
+                    poiLookupKeys.append(key)
+                    return key == "poi-key" ? expectedPOI : nil
+                },
+                intersectionByKey: { key in
+                    intersectionLookupKeys.append(key)
+                    return key == "intersection-key" ? expectedIntersection : nil
+                },
+                fetchEstimatedAddress: { location, completion in
+                    if location.coordinate.latitude == expectedAddress.location.coordinate.latitude,
+                       location.coordinate.longitude == expectedAddress.location.coordinate.longitude {
+                        completion(expectedAddress)
+                    } else {
+                        completion(nil)
+                    }
                 }
             )
         )
 
+        SpatialDataCacheRuntime.configureDefaults()
         SpatialDataCacheRuntime.didMissGeocodeCoordinateResults()
+        XCTAssertEqual(configureDefaultsCount, 1)
 
         XCTAssertEqual(didMissGeocodeCoordinateResultsCount, 1)
+        XCTAssertNil(SpatialDataCacheRuntime.road(by: "road-key"))
+        XCTAssertEqual(roadLookupKeys, ["road-key"])
+        XCTAssertEqual(SpatialDataCacheRuntime.poi(by: "poi-key")?.localizedName, expectedPOI.localizedName)
+        XCTAssertEqual(poiLookupKeys, ["poi-key"])
+        XCTAssertEqual(SpatialDataCacheRuntime.intersection(by: "intersection-key")?.key, expectedIntersection.key)
+        XCTAssertEqual(intersectionLookupKeys, ["intersection-key"])
+
+        let expectation = expectation(description: "estimated address completion")
+        SpatialDataCacheRuntime.fetchEstimatedAddress(for: expectedAddress.location) { address in
+            XCTAssertEqual(address?.addressLine, expectedAddress.addressLine)
+            expectation.fulfill()
+        }
+        wait(for: [expectation], timeout: 1.0)
     }
 
     func testReferenceEntityRuntimeDispatchesAndPropagatesErrors() async {
