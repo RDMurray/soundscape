@@ -119,8 +119,8 @@ Recommended split:
 Do not put `DataContractRegistry` in `apps/common`.
 Reason: the registry is where concrete backend selection happens, and moving that into the portable package would either leak backend knowledge upward or require unnecessary glue.
 
-Do not use `apps/ios/Package.swift` as a modularization boundary.
-Reason: it is editor/tooling scaffolding, not part of the architectural split.
+Do not use `apps/ios/GuideDogs/Package.swift` as a modularization boundary.
+Reason: it is placeholder/editor scaffolding, not part of the architectural split.
 
 ## Static Success Criteria
 - Non-infrastructure app code uses `DataContractRegistry` contracts for storage ingress.
