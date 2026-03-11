@@ -37,7 +37,7 @@ Progress is materially good:
 Current extraction decision:
 - `apps/common` remains the portable core for domain models, geo types, storage contracts, and runtime-neutral contract-side parameter models.
 - `DataContractRegistry` remains the single composition root in `apps/ios`; do not force it into the portable core.
-- Do not use `apps/ios/GuideDogs/Package.swift` as a modularization boundary; it is placeholder/editor scaffolding, not the extraction plan.
+- Do not use `apps/ios/Package.swift` as a modularization boundary; it is placeholder/editor scaffolding, not the extraction plan.
 - Realm replacement readiness now depends on two things: continuing pure-type extraction into `apps/common`, and eliminating non-infrastructure dependencies on Realm-backed entities/caches in favor of contracts plus shared value types.
 - Realm backend readiness audit result on 2026-03-11 now stands at `20` Realm infrastructure files classified as `17` backend-ready, `0` mixed, and `3` runtime-owned; see `docs/plans/artifacts/2026-03-11-realm-readiness-audit.md`.
 
@@ -102,7 +102,7 @@ Completed:
 - The preview/destination/location-detail adapters that were still living in Realm contract files now live in app-side `SpatialDataRuntimeEntrypoints.swift`: `RoadAdjacentDataStoreAdapter`, `SpatialDataDestinationEntityStore`, `LocationDetailStoreAdapter`, and the `Road` intersection extension no longer inflate the backend candidate's package-extraction dependency surface.
 - The compile-boundary audit now has cleaner signal because the remaining backend candidate files explicitly import the shared modules they already depend on (`SSDataContracts`, `SSDataDomain`), reducing standalone extraction noise to the genuinely iOS-only geometry/search support types.
 - The remaining geometry/search support cluster now lives adjacent to the backend under `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm/Support`, and the backend/support slice no longer reaches app-global localization/logging/network helpers directly; those calls now flow through `RealmBackendSupportRuntime` configured from `RealmBackend.install(with:)`.
-- The obsolete root iOS package scaffold at `apps/ios/Package.swift` has been removed; the placeholder package manifest now lives at `apps/ios/GuideDogs/Package.swift` so future package work starts from the app root rather than the `apps/ios` directory.
+- The placeholder iOS package manifest remains at `apps/ios/Package.swift`, but it now uses a neutral package identity so it does not imply that the app target itself is the extraction boundary.
 
 In progress:
 - Keep app-level storage usage readable, contract-first, and free of direct Realm object-model dependencies.
@@ -120,7 +120,7 @@ Known non-blocking local full-suite failures:
 4. No app-facing Realm model types in `Data/Contracts`.
 5. Keep cloud marker dispatch value-shaped (`MarkerParameters` updates, marker-ID deletes) unless a concrete production caller requires something else.
 6. Keep `DataContractRegistry` as the single composition root; do not add a second registry layer for modularization.
-7. Prefer moving runtime-neutral value types into `apps/common` and keep iOS-specific composition/runtime code in `apps/ios`; do not use `apps/ios/GuideDogs/Package.swift` as a modularization boundary.
+7. Prefer moving runtime-neutral value types into `apps/common` and keep iOS-specific composition/runtime code in `apps/ios`; do not use `apps/ios/Package.swift` as a modularization boundary.
 
 ## Validation Snapshot
 Preferred local workflow:
@@ -203,7 +203,7 @@ Remaining focus:
 - Added explicit shared-module imports to the remaining backend-candidate files (`RealmSpatialReadContract.swift`, `RealmSpatialWriteContract.swift`, `SpatialDataCache.swift`, and `TileData.swift`) so the standalone extraction audit now reports only true iOS-only support dependencies instead of same-target import leakage.
 - Moved the remaining geometry/search support files needed by the backend candidate (`GeoJsonFeature`, `GeoJsonGeometry`, `Geocoder`/`GeocodedAddress`, search providers, `Road`/`RoadDirection`, `DirectionRange`, and the CoreLocation bridge helpers) under `Data/Infrastructure/Realm/Support`, rewired the candidate/support slice away from app-global localization/logging/network helpers through `RealmBackendSupportRuntime`, and replaced the last `GeometryUtils` reach-backs in backend-ready files with shared `SSGeo`/`SSDataContracts` helpers.
 - Re-ran the low-noise validation flow after those boundary reductions: `swift test --package-path apps/common`, `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`, and `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet` are all currently green on the local `iPhone 17 Pro (iOS 26.2)` simulator.
-- Removed the obsolete placeholder/editor package at `apps/ios/Package.swift` and re-rooted that placeholder manifest at `apps/ios/GuideDogs/Package.swift`, so future backend package work no longer starts from the entire `apps/ios` directory.
+- Kept the placeholder/editor package at `apps/ios/Package.swift`, but renamed it to a neutral `SoundscapeIOSPlaceholder` package so it no longer signals `GuideDogs` as the package boundary for future backend extraction work.
 - Moved `Quadrant`, `CompassDirection`, and the heading-to-quadrant bucketing helpers into `SSGeo`, replaced the `SpatialDataView`-owned heading helper logic with the shared API, and reduced the iOS helper files to compatibility aliases.
 - Moved the runtime-neutral `GeometryUtils` path/bearing/interpolation/centroid math into `SSGeo`, left `GeometryUtils` in `apps/ios` as the Apple-framework bridge for polygon/VectorTile-specific work, and added focused `SSGeo` test coverage for the extracted path helpers.
 - Moved the shared Web-Mercator projection, closest-edge, and polygon-containment math into `SSGeo`, rewired `VectorTile` and `GeometryUtils` to delegate to those shared helpers, and restored the legacy two-point containment behavior covered by the iOS unit tests.
