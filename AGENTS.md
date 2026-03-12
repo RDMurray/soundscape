@@ -91,7 +91,7 @@ bash apps/ios/Scripts/ci/run_local_ios_build_test.sh
 bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh
 bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet
 
-# Focused seam/boundary spot check:
+# Focused seam/boundary spot check (`SpatialDataCache`, direct `RealmHelper` reach-backs, retired sync-store seam):
 bash apps/ios/Scripts/ci/check_spatial_data_cache_seam.sh
 
 # Realm backend candidate classification/boundary spot check:
