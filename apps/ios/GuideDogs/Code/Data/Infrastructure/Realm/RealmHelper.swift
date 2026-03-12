@@ -10,7 +10,7 @@
 import Foundation
 import RealmSwift
 
-public class RealmHelper {
+final class RealmHelper {
     
     // MARK: Properties
     
@@ -126,11 +126,11 @@ extension RealmHelper {
         }
     }
     
-    public static func incrementCacheConfig() {
+    static func incrementCacheConfig() {
         RealmHelper.shared.incrementCacheConfig()
     }
     
-    public static var cacheConfig: Realm.Configuration {
+    static var cacheConfig: Realm.Configuration {
         return RealmHelper.shared.cacheConfig
     }
     
@@ -146,7 +146,7 @@ extension RealmHelper {
         return try Realm(configuration: config)
     }
     
-    public class func getCacheRealm() throws -> Realm {
+    class func getCacheRealm() throws -> Realm {
         return try Realm(configuration: cacheConfig)
     }
     
