@@ -2,7 +2,7 @@
 
 # Modularization Plan
 
-Last updated: 2026-03-11
+Last updated: 2026-03-12
 
 ## Summary
 Continue extracting shared data/domain logic into `apps/common` while keeping Realm isolated behind a stable app-facing storage boundary.
@@ -37,8 +37,9 @@ Progress is materially good:
 Current extraction decision:
 - `apps/common` remains the portable core for domain models, geo types, storage contracts, and runtime-neutral contract-side parameter models.
 - `DataContractRegistry` remains the single composition root in `apps/ios`; do not force it into the portable core.
-- Do not use `apps/ios/Package.swift` as a modularization boundary; it is placeholder/editor scaffolding, not the extraction plan.
+- `apps/ios/Package.swift` is now a real local `SoundscapeIOS` package, but it should hold only iOS-specific bridge/support modules that sit above `apps/common`; it is not a license to keep runtime-neutral code out of `apps/common`.
 - Realm replacement readiness now depends on two things: continuing pure-type extraction into `apps/common`, and eliminating non-infrastructure dependencies on Realm-backed entities/caches in favor of contracts plus shared value types.
+- The first package extraction attempt proved that the audited `20` Realm files are structurally backend-ready but not yet SwiftPM-ready as a physical slice: the candidate still depends on the iOS bridge layer (`POI`/`GenericLocation`/`VectorTile`/`SuperCategory` shims plus small protocol helpers) and a narrower set of app-owned composition seams (`DataContractRegistry`, route/detail conversion helpers, and geocoder telemetry wiring).
 - Realm backend readiness audit result on 2026-03-11 now stands at `20` Realm infrastructure files classified as `17` backend-ready, `0` mixed, and `3` runtime-owned; see `docs/plans/artifacts/2026-03-11-realm-readiness-audit.md`.
 
 Local evidence as of 2026-03-10:
@@ -102,11 +103,11 @@ Completed:
 - The preview/destination/location-detail adapters that were still living in Realm contract files now live in app-side `SpatialDataRuntimeEntrypoints.swift`: `RoadAdjacentDataStoreAdapter`, `SpatialDataDestinationEntityStore`, `LocationDetailStoreAdapter`, and the `Road` intersection extension no longer inflate the backend candidate's package-extraction dependency surface.
 - The compile-boundary audit now has cleaner signal because the remaining backend candidate files explicitly import the shared modules they already depend on (`SSDataContracts`, `SSDataDomain`), reducing standalone extraction noise to the genuinely iOS-only geometry/search support types.
 - The remaining geometry/search support cluster now lives adjacent to the backend under `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm/Support`, and the backend/support slice no longer reaches app-global localization/logging/network helpers directly; those calls now flow through `RealmBackendSupportRuntime` configured from `RealmBackend.install(with:)`.
-- The placeholder iOS package manifest remains at `apps/ios/Package.swift`, but it now uses a neutral package identity so it does not imply that the app target itself is the extraction boundary.
+- Replaced the dummy `apps/ios/Package.swift` manifest with a real local `SoundscapeIOS` package and added the first `SoundscapeIOSData` product, which currently packages the iOS-only CoreLocation/data bridge shims that sit above `apps/common` and below the future backend split.
 
 In progress:
 - Keep app-level storage usage readable, contract-first, and free of direct Realm object-model dependencies.
-- Define the first physical backend target/package manifest around the existing `20` backend-ready Realm files plus the adjacent `Realm/Support` bundle.
+- Adopt `SoundscapeIOSData` as the shared bridge surface for app and backend extraction work, then cut the first physical backend product once the remaining app-owned seams are removed.
 - Close remaining migration steps in small validated slices.
 
 Known non-blocking local full-suite failures:
@@ -120,7 +121,7 @@ Known non-blocking local full-suite failures:
 4. No app-facing Realm model types in `Data/Contracts`.
 5. Keep cloud marker dispatch value-shaped (`MarkerParameters` updates, marker-ID deletes) unless a concrete production caller requires something else.
 6. Keep `DataContractRegistry` as the single composition root; do not add a second registry layer for modularization.
-7. Prefer moving runtime-neutral value types into `apps/common` and keep iOS-specific composition/runtime code in `apps/ios`; do not use `apps/ios/Package.swift` as a modularization boundary.
+7. Prefer moving runtime-neutral value types into `apps/common` and keep iOS-specific composition/runtime code in `apps/ios`; use the local `SoundscapeIOS` package only for iOS-specific bridge/support modules, not as a substitute for `apps/common`.
 
 ## Validation Snapshot
 Preferred local workflow:
@@ -128,7 +129,8 @@ Preferred local workflow:
 2. `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`
 3. Refresh dependency analysis only when dependency shape meaningfully changes.
 
-Latest local results on 2026-03-11:
+Latest local results on 2026-03-12:
+- `swift test --package-path apps/ios`: passed, `3` tests, `0` failures.
 - `bash apps/ios/Scripts/ci/check_spatial_data_cache_seam.sh`: passed.
 - `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`: passed.
 - `bash apps/ios/Scripts/ci/run_local_ios_build_test.sh --build-only --output quiet`: passed.
@@ -203,7 +205,7 @@ Remaining focus:
 - Added explicit shared-module imports to the remaining backend-candidate files (`RealmSpatialReadContract.swift`, `RealmSpatialWriteContract.swift`, `SpatialDataCache.swift`, and `TileData.swift`) so the standalone extraction audit now reports only true iOS-only support dependencies instead of same-target import leakage.
 - Moved the remaining geometry/search support files needed by the backend candidate (`GeoJsonFeature`, `GeoJsonGeometry`, `Geocoder`/`GeocodedAddress`, search providers, `Road`/`RoadDirection`, `DirectionRange`, and the CoreLocation bridge helpers) under `Data/Infrastructure/Realm/Support`, rewired the candidate/support slice away from app-global localization/logging/network helpers through `RealmBackendSupportRuntime`, and replaced the last `GeometryUtils` reach-backs in backend-ready files with shared `SSGeo`/`SSDataContracts` helpers.
 - Re-ran the low-noise validation flow after those boundary reductions: `swift test --package-path apps/common`, `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`, and `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet` are all currently green on the local `iPhone 17 Pro (iOS 26.2)` simulator.
-- Kept the placeholder/editor package at `apps/ios/Package.swift`, but renamed it to a neutral `SoundscapeIOSPlaceholder` package so it no longer signals `GuideDogs` as the package boundary for future backend extraction work.
+- Replaced the dummy `apps/ios/Package.swift` manifest with a real `SoundscapeIOS` local package and landed the first `SoundscapeIOSData` bridge target so future backend extraction work has a concrete iOS-specific package surface to build on.
 - Moved `Quadrant`, `CompassDirection`, and the heading-to-quadrant bucketing helpers into `SSGeo`, replaced the `SpatialDataView`-owned heading helper logic with the shared API, and reduced the iOS helper files to compatibility aliases.
 - Moved the runtime-neutral `GeometryUtils` path/bearing/interpolation/centroid math into `SSGeo`, left `GeometryUtils` in `apps/ios` as the Apple-framework bridge for polygon/VectorTile-specific work, and added focused `SSGeo` test coverage for the extracted path helpers.
 - Moved the shared Web-Mercator projection, closest-edge, and polygon-containment math into `SSGeo`, rewired `VectorTile` and `GeometryUtils` to delegate to those shared helpers, and restored the legacy two-point containment behavior covered by the iOS unit tests.
@@ -213,12 +215,12 @@ Remaining focus:
 - Revalidated targeted modularization coverage with simulator-backed local runs.
 
 ## Next Steps
-1. Keep `SpatialDataContext.swift`, `Samplable.swift`, and `DataContractRegistry+RealmDefaults.swift` in `apps/ios` runtime/composition code and exclude them from the first backend target/package candidate.
-2. Define the exact target/package manifest and build integration shape for the first extraction slice now that the support bundle is already co-located under `Realm/Support`.
-3. Keep the first extraction slice limited to the existing `20` backend-ready files plus the adjacent `Realm/Support` files, with `SpatialDataContext.swift`, `Samplable.swift`, and `DataContractRegistry+RealmDefaults.swift` staying in the app target.
+1. Adopt `SoundscapeIOSData` as the package-owned home for the remaining iOS bridge shims that the Realm backend candidate already depends on, and wire package consumption into the app/project incrementally.
+2. Remove the last app-owned backend blockers: `DataContractRegistry` reach-backs inside Realm adapters, route/detail conversion helpers (`LocationDetail`/`RouteDetail`-driven paths), and the direct geocoder telemetry call in `Realm/Support/Geocoder.swift`.
+3. Once those seams are clean, cut the first backend product around the existing `20` backend-ready Realm files plus the adjacent `Realm/Support` files, keeping `SpatialDataContext.swift`, `Samplable.swift`, and `DataContractRegistry+RealmDefaults.swift` in the app target.
 
 ## Handoff
 - Use `docs/plans/data_modularization_north_star.md` for the stable target.
 - Use this file for current status only.
-- Use `docs/plans/artifacts/2026-03-11-realm-readiness-audit.md` for the current file-by-file Realm replaceability inventory; the runtime-decoupling pass is complete and the next slice is the first physical backend target/package manifest.
-- Start the next slice by wiring one focused backend target/package around the audited `20` backend-ready files plus `Realm/Support`, validate with `--output quiet`, then update this file only if the current status or next steps materially changed.
+- Use `docs/plans/artifacts/2026-03-11-realm-readiness-audit.md` for the current file-by-file Realm replaceability inventory; the runtime-decoupling pass is complete and the next slice is bridge adoption plus the first physical backend product.
+- Start the next slice by adopting `SoundscapeIOSData` where the candidate already depends on it, then remove the remaining app-owned seams before wiring the focused backend product around the audited `20` Realm files plus `Realm/Support`.

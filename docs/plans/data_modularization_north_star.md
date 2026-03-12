@@ -2,7 +2,7 @@
 
 # Data Modularization North Star
 
-Last updated: 2026-03-11
+Last updated: 2026-03-12
 
 ## Document Contract
 - This document defines the stable modularization target for shared data/domain code and storage boundaries.
@@ -37,6 +37,7 @@ It should hold:
 - `DataContractRegistry` as the single storage composition root
 - platform services such as `CoreLocation`, audio, haptics, backgrounding, notifications, and UI integration
 - platform-specific conveniences and presentation mapping that wrap shared models
+- the local `SoundscapeIOS` package for iOS-only bridge/support modules that are not portable enough for `apps/common`
 
 ### Backend Layer
 Realm remains an infrastructure backend under `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm/**` until it is ready to be split behind the stabilized app-side surface.
@@ -111,7 +112,7 @@ Must not be used by non-infrastructure code:
 
 Recommended split:
 1. Keep `SSGeo`, `SSDataDomain`, and `SSDataContracts` as the shared portable core.
-2. Move pure domain/value/helper logic into `apps/common` instead of creating an intermediate iOS package layer.
+2. Move pure domain/value/helper logic into `apps/common`; use the local `SoundscapeIOS` package only for iOS-specific bridge/support modules.
 3. Keep `DataContractRegistry` in `apps/ios` as the single composition root that chooses the concrete backend.
 4. Keep platform-only wrappers in `apps/ios` until they are genuinely portable.
 5. Extract `Data/Infrastructure/Realm/**` into a backend target/package only after it depends on a stable shared/app-side surface rather than the full app runtime.
@@ -119,8 +120,8 @@ Recommended split:
 Do not put `DataContractRegistry` in `apps/common`.
 Reason: the registry is where concrete backend selection happens, and moving that into the portable package would either leak backend knowledge upward or require unnecessary glue.
 
-Do not use `apps/ios/Package.swift` as a modularization boundary.
-Reason: it is placeholder/editor scaffolding, not part of the architectural split.
+Do not move `DataContractRegistry` or general app composition into `apps/ios/Package.swift`.
+Reason: the local `SoundscapeIOS` package exists for iOS-only bridge/support modules, not as a second app-composition root.
 
 ## Static Success Criteria
 - Non-infrastructure app code uses `DataContractRegistry` contracts for storage ingress.

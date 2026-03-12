@@ -2,7 +2,7 @@
 
 # Realm Backend Candidate
 
-Date: 2026-03-11
+Date: 2026-03-12
 
 ## Summary
 This document defines the first concrete backend target/package candidate now that the Realm infrastructure audit has no mixed files.
@@ -99,4 +99,4 @@ This checker verifies:
 - backend-ready files do not reach unrelated runtime globals such as `SpatialDataContextRuntime`, `DataRuntimeProviderRegistry`, `UIRuntimeProviderRegistry`, or `AppContext`
 
 ## Next Step
-The next implementation step after this simplified executable boundary prototype is to physically extract the backend candidate as a separate target/package, using the `20` backend-ready Realm files plus the adjacent `Realm/Support` bundle as the first manifest slice.
+The next implementation step after this simplified executable boundary prototype is to adopt the real `apps/ios` package bridge surface (`SoundscapeIOSData`) and remove the remaining app-owned blockers (`DataContractRegistry` reach-backs, route/detail conversion helpers, and geocoder telemetry wiring). After that, the backend candidate can be extracted as a separate product/package using the `20` backend-ready Realm files plus the adjacent `Realm/Support` bundle.
