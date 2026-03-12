@@ -109,6 +109,7 @@ Completed:
 - The remaining geometry/search support cluster now lives adjacent to the backend under `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm/Support`, and the backend/support slice no longer reaches app-global localization/logging/network helpers directly; those calls now flow through `RealmBackendSupportRuntime` configured from `RealmBackend.install(with:)`.
 - Replaced the dummy `apps/ios/Package.swift` manifest with a real local `SoundscapeIOS` package and added the first `SoundscapeIOSData` product, which currently packages the iOS-only CoreLocation/data bridge shims that sit above `apps/common` and below the future backend split.
 - Removed the redundant app-owned `Road` extension from `SpatialDataRuntimeEntrypoints.swift`, so road-intersection lookup now resolves through the package's own `GDASpatialDataResultEntity: Road` conformance and `SpatialDataCache.intersections(forRoadKey:)` / `intersection(forRoadKey:atCoordinate:)` are package-internal again.
+- Demoted the async `Route.firstWaypointCoordinate(for: [RouteWaypoint], using:)` overload back to package-internal after confirming the app still legitimately needs the sync `[RouteWaypoint]` overload through its app-owned `Route` convenience shim.
 
 In progress:
 - Keep app-level storage usage readable, contract-first, and free of direct Realm object-model dependencies.
@@ -232,6 +233,7 @@ Remaining focus:
 - Trimmed the next package-support leak by demoting `Roundabout.init?(intersection:)` to package-internal while keeping the externally used `Roundabout` accessors/methods public; validation stayed green, confirming app code only needs the derived `Intersection.roundabout` entry point rather than direct construction.
 - Trimmed the next `Road` helper leaks by demoting `Road.bearing(maxRoadDistance:reversedDirection:)` and `Road.type` to package-internal helpers; validation stayed green, confirming those road-shape helpers are only needed inside the Realm package/support layer.
 - Removed the redundant app-owned `Road` protocol extension from `SpatialDataRuntimeEntrypoints.swift` and demoted `SpatialDataCache.intersections(forRoadKey:)` plus `intersection(forRoadKey:atCoordinate:)` back to package-internal helpers, keeping road-intersection reach-backs inside `SoundscapeIOSRealm` instead of app-owned compatibility glue.
+- Demoted the async `Route.firstWaypointCoordinate(for: [RouteWaypoint], using:)` helper to package-internal while keeping the sync overload public for the app-owned `Route` shim, trimming one more package-only route-persistence entry point without breaking app call sites.
 
 ## Next Steps
 1. Continue reducing app-owned runtime reach-backs to concrete Realm helpers, especially in `SpatialDataRuntimeEntrypoints.swift`, so `RealmReferenceEntity` and similar backend types can shed more public static helper surface without breaking destination/location-detail adapters.
