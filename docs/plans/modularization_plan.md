@@ -229,6 +229,7 @@ Remaining focus:
 - Trimmed the first declaration-level leaks after that split by demoting `GDASpatialDataResultEntity.searchString` and `Address.updateDistanceAndBearing(with:)` from public package API to package-internal helpers inside `RealmPOISupport.swift`; validation stayed green, confirming those members were not needed cross-module.
 - Trimmed the next `RealmPOISupport.swift` declaration leaks by demoting `Address.location`, `Address.geoCoordinate`, `Address.coordinates`, and `Address.entrances` to package-internal helpers; app/test validation stayed green, confirming the `SoundscapeIOSRealm` package did not need to export those address-only conveniences.
 - Trimmed the next package-support leak by demoting `Roundabout.init?(intersection:)` to package-internal while keeping the externally used `Roundabout` accessors/methods public; validation stayed green, confirming app code only needs the derived `Intersection.roundabout` entry point rather than direct construction.
+- Trimmed the next `Road` helper leaks by demoting `Road.bearing(maxRoadDistance:reversedDirection:)` and `Road.type` to package-internal helpers; validation stayed green, confirming those road-shape helpers are only needed inside the Realm package/support layer.
 
 ## Next Steps
 1. Continue reducing the backend-only helper scope in `RealmContractSupport.swift` and `RealmPOISupport.swift` so `SoundscapeIOSRealm` depends less on package-only compatibility glue and fewer backend internals need to stay public just for app/test consumption.
