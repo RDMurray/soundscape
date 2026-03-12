@@ -149,6 +149,7 @@ The first post-cutover surface cleanup is also in place:
 - `CLLocationCoordinate2D.coordinateBetween(coordinate:distance:)` is now package-internal too after confirming the helper had no callers outside the Realm support slice.
 - `SpatialReadContract` now composes the shared route/tile read contracts directly, and the unused intermediate `RouteReadContract` / `TileReadContract` exports are removed from the public package surface now that app code no longer names them directly.
 - `Road.roundabout` is no longer part of the public `Road` protocol and `RoadDirection` no longer exports `Comparable`; the package keeps those details internally for roundabout/direction ordering while the app-facing `Road` / `RoadDirection` value surface stays unchanged.
+- `GeocodedAddress.location` and the unused `CLHeading.isValid` helper are now package-internal too, keeping those support conveniences available to backend code and `@testable` coverage without exporting them as package API.
 
 Validated on 2026-03-12:
 - `bash apps/ios/Scripts/ci/run_local_ios_build_test.sh --build-only --output errors`
@@ -158,4 +159,4 @@ Validated on 2026-03-12:
 - `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`
 
 ## Next Step
-Continue shrinking the package-support helper surface by demoting the remaining test-only or runtime-delivered support members such as `GeocodedAddress.location`, and keep pushing backend-only helpers behind `@testable import SoundscapeIOSRealm` rather than leaving them public.
+Continue shrinking the package-support/helper surface by auditing the remaining public Apple-framework bridge helpers in `Support/CoreLocation+Extensions.swift` and keeping backend-only conveniences behind `@testable import SoundscapeIOSRealm` rather than leaving them public.

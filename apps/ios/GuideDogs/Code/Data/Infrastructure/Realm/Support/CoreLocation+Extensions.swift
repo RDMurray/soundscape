@@ -254,7 +254,7 @@ extension CLLocationCoordinate2D: CustomStringConvertible {
 
 extension CLHeading {
     // Apple documentation: If the `headingAccuracy` property contains a negative value, the value in `magneticHeading` should be considered unreliable.
-    public var isValid: Bool {
+    var isValid: Bool {
         return self.headingAccuracy.isValid
     }
 }
