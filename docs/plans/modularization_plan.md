@@ -40,8 +40,8 @@ Current extraction decision:
 - `apps/ios/Package.swift` is now a real local `SoundscapeIOS` package, and `SoundscapeIOSData` is already consumed by the app and unit-test targets; it should hold only iOS-specific bridge/support modules that sit above `apps/common`, not runtime-neutral code that belongs in `apps/common`.
 - `apps/ios/Package.swift` now also contains the first physical `SoundscapeIOSRealm` target/product around the audited Realm backend/support slice, currently compiled in Swift 5 mode with concurrency diagnostics left as warnings while the extraction is still shedding app-era assumptions.
 - Realm replacement readiness now depends on two things: continuing pure-type extraction into `apps/common`, and eliminating non-infrastructure dependencies on Realm-backed entities/caches in favor of contracts plus shared value types.
-- The first package extraction attempt proved that the audited `20` Realm files are structurally backend-ready but not yet SwiftPM-ready as a physical slice: the candidate now depends on the iOS bridge layer (`POI`/`GenericLocation`/`VectorTile`/`SuperCategory` shims plus small protocol helpers), and the latest extraction pass showed that the remaining work has shifted to support-slice/package-compatibility cleanup rather than app-owned route/detail conversion seams.
-- Realm backend readiness audit result on 2026-03-11 now stands at `20` Realm infrastructure files classified as `17` backend-ready, `0` mixed, and `3` runtime-owned; see `docs/plans/artifacts/2026-03-11-realm-readiness-audit.md`.
+- The first package extraction attempt proved that the audited Realm slice was structurally backend-ready but not yet SwiftPM-ready as a physical product: the current package boundary is now explicit as `20` backend-ready Realm files, `3` runtime-owned exclusions, and `7` package-support helpers, with only `RealmPackageContracts.swift` and `RealmPackagePOISupport.swift` still carrying temporary compatibility-bridge naming.
+- Use `docs/plans/artifacts/2026-03-11-realm-readiness-audit.md` for the historical readiness audit and `docs/plans/artifacts/2026-03-11-realm-backend-candidate.md` for the current physical package boundary/checker state.
 
 Local evidence as of 2026-03-10:
 - `RealmSwift` imports outside `Data/Infrastructure/Realm/**`: `0`
@@ -234,4 +234,4 @@ Remaining focus:
 - Use `docs/plans/data_modularization_north_star.md` for the stable target.
 - Use this file for current status only.
 - Use `docs/plans/artifacts/2026-03-11-realm-readiness-audit.md` for the current file-by-file Realm replaceability inventory; the runtime-decoupling pass, bridge-package adoption, contract-injection cleanup, and route/detail persistence cleanup are complete, and the next slice is the remaining support-slice/package-compatibility work before the first physical backend product.
-- Start the next slice by shrinking the temporary package-support shim layer and trimming the now-expanded package surface that was needed to complete app/test adoption of `SoundscapeIOSRealm`.
+- Start the next slice by replacing the remaining temporary compatibility bridges (`RealmPackageContracts.swift` and `RealmPackagePOISupport.swift`) and trimming the now-expanded package surface that was needed to complete app/test adoption of `SoundscapeIOSRealm`.
