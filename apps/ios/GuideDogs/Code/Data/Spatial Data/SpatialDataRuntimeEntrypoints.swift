@@ -119,15 +119,4 @@ enum LocationDetailStoreAdapter {
     static func poi(byKey key: String) -> POI? {
         SpatialDataCacheRuntime.poi(by: key)
     }
-
-    static func markPOISelected(_ entity: SelectablePOI) throws {
-        var selectablePOI = entity
-
-        try autoreleasepool {
-            let cache = try RealmHelper.getCacheRealm()
-            try cache.write {
-                selectablePOI.lastSelectedDate = Date()
-            }
-        }
-    }
 }
