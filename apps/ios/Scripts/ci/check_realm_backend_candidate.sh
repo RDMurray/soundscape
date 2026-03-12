@@ -43,8 +43,8 @@ readonly -a RUNTIME_OWNED_FILES=(
 readonly -a PACKAGE_SUPPORT_FILES=(
   "Array+Extensions.swift"
   "MKCoordinateRegion+Extensions.swift"
-  "RealmPackageContracts.swift"
-  "RealmPackagePOISupport.swift"
+  "RealmContracts.swift"
+  "RealmPOISupport.swift"
   "Roundabout.swift"
   "SecondaryRoadsContext.swift"
   "SpatialDataEntityDebugRuntime.swift"
