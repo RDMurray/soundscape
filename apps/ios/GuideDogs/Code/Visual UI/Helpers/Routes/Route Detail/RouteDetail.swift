@@ -145,11 +145,8 @@ class RouteDetail: ObservableObject, RouteDetailProtocol {
         
         switch source {
         case .database(let id):
-            if let route = Route.object(forPrimaryKey: id) {
-                name = route.name
-                description = route.routeDescription
-            }
-            
+            name = nil
+            description = nil
             waypoints = []
             refreshRouteProperties()
             

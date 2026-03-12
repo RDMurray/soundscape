@@ -285,11 +285,14 @@ extension RouteDetailsView {
             }
             
         case .startRouteReverse:
-            guard case .database = route.detail.source,
-                      let existingRoute = Route.object(forPrimaryKey: route.detail.id) else { return }
+            guard case .database = route.detail.source else { return }
 
             Task { @MainActor in
                 do {
+                    guard let existingRoute = await DataContractRegistry.spatialRead.route(byKey: route.detail.id) else {
+                        return
+                    }
+
                     if let reversedRoute = try await Route.createReversedRoute(from: existingRoute,
                                                                                using: DataContractRegistry.spatialRead) {
                         let targetDetail = RouteDetail(source: .cache(route: reversedRoute))

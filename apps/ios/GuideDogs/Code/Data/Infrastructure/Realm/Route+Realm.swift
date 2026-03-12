@@ -118,7 +118,7 @@ extension Route {
     
     // MARK: Query All Routes
     
-    public static func object(forPrimaryKey key: String) -> Route? {
+    static func object(forPrimaryKey key: String) -> Route? {
         return autoreleasepool {
             guard let database = try? RealmHelper.getDatabaseRealm() else {
                 return nil

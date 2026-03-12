@@ -164,6 +164,8 @@ The first post-cutover surface cleanup is also in place:
 - The direct-`UnitTests` `SoundscapeIOSRealm` linkage experiment was reverted after simulator-backed validation exposed a `RealmCore` linker failure for that configuration, so backend coverage currently continues to rely on the app target's package cutover while the package-specific boundary checks stay focused on the app target and audited fallback-shim list.
 - The package-cutover guard now also locks the remaining app-owned `#if !canImport(SoundscapeIOSRealm)` compatibility wrappers to the current audited fallback list (`MKCoordinateRegion+Extensions.swift`, `SecondaryRoadsContext.swift`, `GDASpatialDataResultEntity+Distance.swift`, and `Roundabout.swift`) so new no-package shims do not creep back in unnoticed.
 - App-owned spatial-data tuning no longer imports `SpatialDataDefaults` directly, and the app-owned cache-reset path no longer rotates the cache file through `RealmHelper`; it now uses narrower `SpatialDataCacheRuntime.currentCacheFileURL()` / `rotateCacheFile()` hooks while `SpatialDataDefaults` and `RealmHelper` stay package-internal again.
+- The route-detail reverse action no longer performs a synchronous `Route.object(forPrimaryKey:)` package reach-back before building a reversed route; it now loads the persisted route through `DataContractRegistry.spatialRead` inside the existing async flow and leaves `RouteDetail` initialization as the remaining app-owned sync route lookup.
+- `RouteDetail` initialization no longer performs that remaining synchronous `Route.object(forPrimaryKey:)` lookup either, so the helper is now package-internal/testable-only with app-owned route-detail flows fully on async contract-backed loading.
 
 Validated on 2026-03-12:
 - `bash apps/ios/Scripts/ci/run_local_ios_build_test.sh --build-only --output errors`
@@ -173,4 +175,4 @@ Validated on 2026-03-12:
 - `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`
 
 ## Next Step
-Continue shrinking the package-support/helper surface by focusing next on the remaining app-owned synchronous route/runtime reach-backs such as `Route.object(forPrimaryKey:)` call sites and on helper APIs that are still public only because runtime-owned files have not moved to narrower contract-backed or runtime-backed reads yet.
+Continue shrinking the package-support/helper surface by focusing next on helper APIs that are still public only because runtime-owned files or `@testable` coverage have not moved to narrower contract-backed or runtime-backed reads yet, especially around remaining route/runtime utility entry points.
