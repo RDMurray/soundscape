@@ -162,7 +162,7 @@ extension Route {
     }
     
     /// Async version of objectKeys for background sorting/filtering without blocking main actor
-    public static func asyncObjectKeys(sortedBy: SortStyle, using spatialRead: SpatialReadContract) async -> [String] {
+    private static func asyncObjectKeys(sortedBy: SortStyle, using spatialRead: SpatialReadContract) async -> [String] {
         if sortedBy == .distance {
             return await distanceSortedRouteIDs(using: spatialRead)
         }
