@@ -22,7 +22,7 @@ import CoreLocation
     
     // MARK: Initialization
     
-    public init(name: String, location: CLLocation, addressLine: String, streetName: String, subThoroughfare: String?) {
+    init(name: String, location: CLLocation, addressLine: String, streetName: String, subThoroughfare: String?) {
         self.name = name
         self.location = location
         self.addressLine = addressLine

@@ -17,7 +17,7 @@ public struct DirectionRange {
     let start: CLLocationDirection
     let end: CLLocationDirection
     
-    public init?(start: CLLocationDirection, end: CLLocationDirection) {
+    init?(start: CLLocationDirection, end: CLLocationDirection) {
         guard start >= 0, start <= 360, end >= 0, end <= 360 else {
             return nil
         }

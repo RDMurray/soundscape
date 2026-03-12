@@ -142,6 +142,8 @@ The first post-cutover surface cleanup is also in place:
 - With the remaining app-owned reads already routed through `SpatialDataCacheRuntime`, `SpatialDataCache` itself is now package-internal rather than part of the public package surface; only test-only `@testable import SoundscapeIOSRealm` coverage still reaches it from outside the package target.
 - `DirectionRange.start` / `end` are now package-internal stored state rather than exported package API, confirming external callers only need construction plus `contains(_:)`.
 - `GeocodedAddress.name` / `addressLine` are now package-internal stored state while the app-facing reverse-geocoder flow keeps the narrower public `location`, `streetName`, and `subThoroughfare` access it actually uses.
+- `DirectionRange.init(start:end:)` is now package-internal as well; external callers only use the higher-level `init(direction:windowRange:)` entry point.
+- `GeocodedAddress.init(...)` is now package-internal too, leaving reverse-geocoder construction inside the package and test-only construction reachable through `@testable import SoundscapeIOSRealm`.
 
 Validated on 2026-03-12:
 - `bash apps/ios/Scripts/ci/run_local_ios_build_test.sh --build-only --output errors`
