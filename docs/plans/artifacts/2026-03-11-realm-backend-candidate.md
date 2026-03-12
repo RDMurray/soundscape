@@ -139,6 +139,7 @@ The first post-cutover surface cleanup is also in place:
 - The remaining app-owned POI-key lookups now also go through `SpatialDataCacheRuntime.poi(by:)`, which allows `SpatialDataCache.searchByKey` to be package-internal again and keeps direct POI cache lookup out of the package's public surface.
 - The remaining app-owned tile-data and reference/destination tile-selection reads now go through public `SpatialDataCacheRuntime` wrappers too, which allows `SpatialDataCache.tileData(for:)` and `tiles(...)` to be package-internal again.
 - `SpatialDataCache.referenceEntityByEntityKey` and `referenceEntityByLocation` are now package-internal again as well; the remaining callers were already confined to backend/package-owned code, so they did not need to stay public after the app-side lookups moved behind runtime wrappers and contract surfaces.
+- With the remaining app-owned reads already routed through `SpatialDataCacheRuntime`, `SpatialDataCache` itself is now package-internal rather than part of the public package surface; only test-only `@testable import SoundscapeIOSRealm` coverage still reaches it from outside the package target.
 
 Validated on 2026-03-12:
 - `bash apps/ios/Scripts/ci/run_local_ios_build_test.sh --build-only --output errors`

@@ -263,7 +263,7 @@ extension AddressSearchProvider {
 }
 
 @MainActor
-public class SpatialDataCache: NSObject {
+class SpatialDataCache: NSObject {
     
     // MARK: Geocoders
     
