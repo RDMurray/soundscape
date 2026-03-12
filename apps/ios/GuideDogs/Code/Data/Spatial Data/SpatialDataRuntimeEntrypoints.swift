@@ -56,28 +56,24 @@ enum RoadAdjacentDataStoreAdapter {
 
 @MainActor
 struct SpatialDataDestinationEntityStore: DestinationEntityStore {
-    private func snapshot(forReferenceID id: String) -> ReferenceEntitySnapshot? {
-        ReferenceEntityLookup.snapshot(byID: id)
-    }
-
     func destinationPOI(forReferenceID id: String) -> POI? {
-        snapshot(forReferenceID: id)?.poi
+        ReferenceEntityLookup.poi(byID: id)
     }
 
     func destinationEntityKey(forReferenceID id: String) -> String? {
-        snapshot(forReferenceID: id)?.entityKey
+        ReferenceEntityLookup.entityKey(byID: id)
     }
 
     func destinationIsTemporary(forReferenceID id: String) -> Bool {
-        snapshot(forReferenceID: id)?.isTemporary ?? false
+        ReferenceEntityLookup.isTemporary(byID: id)
     }
 
     func destinationNickname(forReferenceID id: String) -> String? {
-        snapshot(forReferenceID: id)?.nickname
+        ReferenceEntityLookup.nickname(byID: id)
     }
 
     func destinationEstimatedAddress(forReferenceID id: String) -> String? {
-        snapshot(forReferenceID: id)?.estimatedAddress
+        ReferenceEntityLookup.estimatedAddress(byID: id)
     }
 
     func markReferenceEntitySelected(forReferenceID id: String) async throws {

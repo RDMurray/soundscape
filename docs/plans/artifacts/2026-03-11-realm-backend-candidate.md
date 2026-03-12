@@ -132,6 +132,7 @@ The first post-cutover surface cleanup is also in place:
 - Retained-destination temporary mutation now also routes through the async `spatialWrite.setReferenceEntityTemporary(id:temporary:)` contract from `DestinationManager` and `ReferenceEntityRuntime`, which lets `ReferenceEntityLookup` stay read-only and drops its former temporary-state mutation entry point from the package-support surface.
 - The app-side tile-ETag lookup now goes through `SpatialDataCacheRuntime.etag(for:)` instead of the standalone `OSMTileCacheLookup` helper, which allows `OSMTileCacheLookup` itself to be package-internal again while preserving the existing app behavior.
 - `Roundabout` now exposes a narrower public `location` accessor instead of exporting its backing `Intersection` directly, which trims one more package-support value surface while keeping the existing callout behavior intact.
+- `ReferenceEntityLookup` now exposes narrow per-field lookup helpers instead of exporting the `ReferenceEntitySnapshot` transport type, which removes another package-support bag type from the public surface while keeping the destination runtime adapter behavior unchanged.
 
 Validated on 2026-03-12:
 - `bash apps/ios/Scripts/ci/run_local_ios_build_test.sh --build-only --output errors`

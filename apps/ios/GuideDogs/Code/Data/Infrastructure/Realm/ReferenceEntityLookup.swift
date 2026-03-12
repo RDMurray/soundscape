@@ -8,12 +8,12 @@
 
 import SSDataDomain
 
-public struct ReferenceEntitySnapshot {
-    public let poi: POI
-    public let entityKey: String?
-    public let isTemporary: Bool
-    public let nickname: String?
-    public let estimatedAddress: String?
+struct ReferenceEntitySnapshot {
+    let poi: POI
+    let entityKey: String?
+    let isTemporary: Bool
+    let nickname: String?
+    let estimatedAddress: String?
 
     init(
         poi: POI,
@@ -32,7 +32,27 @@ public struct ReferenceEntitySnapshot {
 
 @MainActor
 public enum ReferenceEntityLookup {
-    public static func snapshot(byID id: String) -> ReferenceEntitySnapshot? {
+    public static func poi(byID id: String) -> POI? {
+        snapshot(byID: id)?.poi
+    }
+
+    public static func entityKey(byID id: String) -> String? {
+        snapshot(byID: id)?.entityKey
+    }
+
+    public static func isTemporary(byID id: String) -> Bool {
+        snapshot(byID: id)?.isTemporary ?? false
+    }
+
+    public static func nickname(byID id: String) -> String? {
+        snapshot(byID: id)?.nickname
+    }
+
+    public static func estimatedAddress(byID id: String) -> String? {
+        snapshot(byID: id)?.estimatedAddress
+    }
+
+    static func snapshot(byID id: String) -> ReferenceEntitySnapshot? {
         guard let entity = RealmReferenceEntity.entity(byID: id) else {
             return nil
         }
