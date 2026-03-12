@@ -117,7 +117,7 @@ struct SpatialDataDestinationEntityStore: DestinationEntityStore {
 @MainActor
 enum LocationDetailStoreAdapter {
     static func poi(byKey key: String) -> POI? {
-        SpatialDataCache.searchByKey(key: key)
+        SpatialDataCacheRuntime.poi(by: key)
     }
 
     static func markPOISelected(_ entity: SelectablePOI) throws {

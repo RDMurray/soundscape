@@ -147,7 +147,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
         }
 
         if let destinationEntityKey = ReferenceEntityLookup.entityKey(byID: destinationKey),
-           let destinationPOI = SpatialDataCache.searchByKey(key: destinationEntityKey) {
+           let destinationPOI = SpatialDataCacheRuntime.poi(by: destinationEntityKey) {
             return destinationPOI
         }
 

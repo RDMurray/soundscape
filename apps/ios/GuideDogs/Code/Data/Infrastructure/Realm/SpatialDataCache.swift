@@ -322,7 +322,7 @@ public class SpatialDataCache: NSObject {
     /// Returns nil when providers have not yet been configured, so runtime
     /// callers can safely resolve coordinate-only fallbacks without requiring
     /// bootstrap ordering guarantees.
-    public static func searchByKey(key: String) -> POI? {
+    static func searchByKey(key: String) -> POI? {
         guard !poiSearchProviders.isEmpty else {
             return nil
         }
