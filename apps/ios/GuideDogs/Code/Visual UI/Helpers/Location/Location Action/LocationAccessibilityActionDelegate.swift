@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import SoundscapeIOSData
 
 @MainActor
 protocol LocationAccessibilityActionDelegate: AnyObject {

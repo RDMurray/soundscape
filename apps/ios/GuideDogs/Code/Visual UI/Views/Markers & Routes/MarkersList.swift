@@ -8,6 +8,7 @@
 //
 
 import SwiftUI
+import SoundscapeIOSData
 
 struct MarkersList: View {
     @EnvironmentObject var navHelper: MarkersAndRoutesListNavigationHelper

@@ -11,6 +11,7 @@ import XCTest
 import CoreLocation
 import MapKit
 import SSGeo
+import SoundscapeIOSData
 @testable import Soundscape
 
 @MainActor

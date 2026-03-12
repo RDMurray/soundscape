@@ -9,6 +9,7 @@
 import XCTest
 import CoreLocation
 import CoreGPX
+import SoundscapeIOSData
 @testable import Soundscape
 
 final class AuthoredActivityContentTest: XCTestCase {

@@ -11,6 +11,7 @@ import Foundation
 import SwiftUI
 import CoreLocation
 import Combine
+import SoundscapeIOSData
 
 class SearchWaypointViewController: UIViewController {
     

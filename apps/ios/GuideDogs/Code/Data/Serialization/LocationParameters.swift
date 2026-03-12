@@ -9,6 +9,7 @@
 
 import Foundation
 import SSDataContracts
+import SoundscapeIOSData
 
 typealias LocationParameters = SSDataContracts.LocationParameters
 

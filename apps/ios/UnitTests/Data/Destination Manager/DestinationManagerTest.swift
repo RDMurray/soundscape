@@ -10,6 +10,7 @@
 import XCTest
 import CoreLocation
 import SSGeo
+import SoundscapeIOSData
 @testable import Soundscape
 
 @MainActor
@@ -28,11 +29,11 @@ final class DestinationManagerTest: XCTestCase {
     class TestSearchProvider: POISearchProviderProtocol {
         var providerName: String = "testsearchprovider123"
         
-        func search(byKey: String) -> Soundscape.POI? {
+        func search(byKey: String) -> POI? {
             return nil
         }
         
-        func objects(predicate: NSPredicate) -> [Soundscape.POI] {
+        func objects(predicate: NSPredicate) -> [POI] {
             return []
         }
     }

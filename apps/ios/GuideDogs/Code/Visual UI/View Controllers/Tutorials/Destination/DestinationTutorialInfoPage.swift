@@ -9,6 +9,7 @@
 
 import UIKit
 import CoreLocation
+import SoundscapeIOSData
 
 class DestinationTutorialInfoPage: DestinationTutorialPage {
     

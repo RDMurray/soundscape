@@ -9,6 +9,7 @@
 import Foundation
 import CoreLocation
 import MapKit
+import SoundscapeIOSData
 
 protocol SearchResultsUpdaterDelegate: AnyObject {
     func searchResultsDidStartUpdating()

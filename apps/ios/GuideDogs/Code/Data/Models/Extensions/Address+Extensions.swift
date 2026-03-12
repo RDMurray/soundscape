@@ -11,6 +11,7 @@ import Foundation
 import CoreLocation
 import SSGeo
 import SSLanguage
+import SoundscapeIOSData
 
 extension Address: SelectablePOI {
     

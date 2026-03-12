@@ -7,6 +7,8 @@
 //  Licensed under the MIT License.
 //
 
+import SoundscapeIOSData
+
 protocol SpatialDataViewProtocol {
     var pois: [POI] { get }
     var markedPoints: [ReferenceEntity] { get }

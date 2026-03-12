@@ -9,6 +9,7 @@
 
 import CoreLocation
 import SSGeo
+import SoundscapeIOSData
 
 struct ExplorationModeToggled: UserInitiatedEvent {
     let sender: AnyObject?

@@ -13,6 +13,7 @@ import RealmSwift
 import SSDataContracts
 import SSDataDomain
 import SSGeo
+import SoundscapeIOSData
 
 class LocalizedString: Object {
     /// Lowercase ISO 639-1 alpha2 code (second column), or a lowercase ISO 639-2 code if an ISO 639-1 code doesn't exist.
@@ -111,7 +112,7 @@ class GDASpatialDataResultEntity: Object {
             return nil
         }
         
-        var entranceObjects = [POI]()
+        var entranceObjects: [POI] = []
         for entranceID in entranceIDs {
             if let entrance = SpatialDataCache.searchByKey(key: entranceID) {
                 entranceObjects.append(entrance)

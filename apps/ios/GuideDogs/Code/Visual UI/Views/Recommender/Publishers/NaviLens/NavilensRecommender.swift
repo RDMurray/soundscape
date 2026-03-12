@@ -11,6 +11,7 @@ import Combine
 import SwiftUI
 import CoreLocation
 import SSGeo
+import SoundscapeIOSData
 
 /*
  * This recommender listens for location updates and queries for nearby NaviLens-enabled POIs.

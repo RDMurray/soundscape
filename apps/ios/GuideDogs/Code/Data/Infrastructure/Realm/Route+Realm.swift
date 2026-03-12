@@ -12,6 +12,7 @@ import RealmSwift
 import CoreLocation
 import SSDataContracts
 import SSDataDomain
+import SoundscapeIOSData
 
 @MainActor
 extension Route {

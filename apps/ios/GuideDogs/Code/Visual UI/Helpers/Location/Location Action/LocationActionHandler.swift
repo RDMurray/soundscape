@@ -10,6 +10,7 @@
 import Foundation
 import CoreLocation
 import MapKit
+import SoundscapeIOSData
 
 @MainActor
 struct LocationActionHandler {

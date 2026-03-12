@@ -4,7 +4,7 @@ import CoreLocation
 import Foundation
 import SSGeo
 
-public extension CLLocation {
+extension CLLocation {
     convenience init(_ coordinate: CLLocationCoordinate2D) {
         self.init(latitude: coordinate.latitude, longitude: coordinate.longitude)
     }
@@ -22,13 +22,13 @@ public extension CLLocation {
     }
 }
 
-public extension CLLocationCoordinate2D {
+extension CLLocationCoordinate2D {
     var ssGeoCoordinate: SSGeoCoordinate {
         SSGeoCoordinate(latitude: latitude, longitude: longitude)
     }
 }
 
-public extension SSGeoCoordinate {
+extension SSGeoCoordinate {
     var clCoordinate: CLLocationCoordinate2D {
         CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
     }
@@ -38,7 +38,7 @@ public extension SSGeoCoordinate {
     }
 }
 
-public extension SSGeoLocation {
+extension SSGeoLocation {
     var clLocation: CLLocation {
         guard let timestamp else {
             return coordinate.clLocation

@@ -10,6 +10,7 @@
 import CoreLocation
 import CocoaLumberjackSwift
 import SSGeo
+import SoundscapeIOSData
 
 struct IntersectionCallout: CalloutProtocol {
     

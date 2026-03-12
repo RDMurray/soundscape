@@ -11,6 +11,7 @@ import Foundation
 import AVFoundation
 import CoreLocation
 import SwiftUI
+import SoundscapeIOSData
 
 // TODO: handle other audio during tutorial
 class MarkerTutorialViewController: BaseTutorialViewController {

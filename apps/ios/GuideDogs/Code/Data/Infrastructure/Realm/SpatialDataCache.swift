@@ -12,6 +12,7 @@ import RealmSwift
 import MapKit
 import SSDataContracts
 import SSDataDomain
+import SoundscapeIOSData
 
 @MainActor
 enum SpatialDataCacheRuntime {

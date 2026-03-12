@@ -8,6 +8,7 @@
 //
 
 import SSGeo
+import SoundscapeIOSData
 
 @MainActor
 func launchNaviLens(detail: LocationDetail) {

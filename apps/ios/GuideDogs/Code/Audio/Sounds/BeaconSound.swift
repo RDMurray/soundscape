@@ -9,6 +9,7 @@
 import Foundation
 import AVFoundation
 import CoreLocation
+import SoundscapeIOSData
 
 /// Encapsulates a set of audio assets that are all components in an audio beacon. All
 /// assets should have the same format and the same length (i.e. same number of audio

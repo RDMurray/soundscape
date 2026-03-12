@@ -10,6 +10,7 @@ import CoreLocation
 import SSDataContracts
 import SSDataDomain
 import SSGeo
+import SoundscapeIOSData
 
 @MainActor
 struct RealmSpatialReadContract: SpatialReadContract {

@@ -11,6 +11,7 @@ import Foundation
 import CocoaLumberjackSwift
 import SSLanguage
 import SwiftUI
+import SoundscapeIOSData
 
 public func GDLocalizedString(_ key: String) -> String {
     return LocalizationContext.localizedString(key)

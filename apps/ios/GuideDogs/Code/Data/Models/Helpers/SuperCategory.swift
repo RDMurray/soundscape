@@ -7,13 +7,9 @@
 //  Licensed under the MIT License.
 //
 
-import Foundation
-import SSDataDomain
+import SoundscapeIOSData
 
-typealias SuperCategories = SSDataDomain.SuperCategories
-typealias SuperCategory = SSDataDomain.SuperCategory
-
-extension SSDataDomain.SuperCategory {
+extension SuperCategory {
     var glyph: StaticAudioEngineAsset {
         switch self {
         case .information:

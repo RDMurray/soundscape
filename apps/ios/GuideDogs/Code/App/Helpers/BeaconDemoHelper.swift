@@ -9,6 +9,7 @@
 
 import Combine
 import CoreLocation
+import SoundscapeIOSData
 
 @MainActor
 class BeaconDemoHelper {

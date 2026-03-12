@@ -11,6 +11,7 @@ import Foundation
 import CoreLocation
 import CocoaLumberjackSwift
 import SwiftUI
+import SoundscapeIOSData
 
 @MainActor
 struct LocationDetail {

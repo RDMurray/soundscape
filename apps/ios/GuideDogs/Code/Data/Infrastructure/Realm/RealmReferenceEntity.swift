@@ -12,6 +12,7 @@ import CoreLocation
 import RealmSwift
 import SSDataDomain
 import SSGeo
+import SoundscapeIOSData
 
 extension ReferenceEntity {
     @MainActor

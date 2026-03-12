@@ -14,6 +14,7 @@ import MessageUI
 import CocoaLumberjackSwift
 import SwiftUI
 import Combine
+import SoundscapeIOSData
 
 extension Notification.Name {
     static let homeViewControllerDidLoad = Notification.Name("HomeViewControllerDidLoad")

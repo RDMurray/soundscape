@@ -8,6 +8,7 @@
 
 import XCTest
 import CoreLocation
+import SoundscapeIOSData
 @testable import Soundscape
 
 // Note that while these mocked systems allow for some testing, they still cover a limited number of cases, since some would require that more complex systems be mocked.

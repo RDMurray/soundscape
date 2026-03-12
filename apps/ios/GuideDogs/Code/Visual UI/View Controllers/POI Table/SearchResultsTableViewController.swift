@@ -10,6 +10,7 @@
 import Foundation
 import CoreLocation
 import UIKit
+import SoundscapeIOSData
 
 protocol SearchResultsTableViewControllerDelegate: LocationActionDelegate {
     func didSelectSearchResult(_ searchResult: POI)
@@ -286,8 +287,9 @@ class SearchResultsTableViewController: UITableViewController {
             }
 
             let selectionDataSource = TableViewDataSource(header: nil, models: selections.asListItemWithoutIndex, cellConfigurator: cellConfigurator)
+            let emptyPOIs: [POI] = []
             let calloutDataSource = TableViewDataSource(header: GDLocalizedString("poi_screen.header.recent.callouts"),
-                                                        models: [POI]().asListItemWithoutIndex,
+                                                        models: emptyPOIs.asListItemWithoutIndex,
                                                         cellConfigurator: cellConfigurator)
 
             self.recentDataSource = SectionedTableViewDataSource(dataSources: [selectionDataSource, calloutDataSource])

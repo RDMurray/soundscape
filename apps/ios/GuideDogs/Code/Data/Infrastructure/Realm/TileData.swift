@@ -10,6 +10,7 @@ import Foundation
 import RealmSwift
 import SSDataContracts
 import SSDataDomain
+import SoundscapeIOSData
 
 /// Point is a class that acts like CLLocationCoordinate2D, but it is hashable. This
 /// class is only intended for use in TileData.findIntersections(...), hence the

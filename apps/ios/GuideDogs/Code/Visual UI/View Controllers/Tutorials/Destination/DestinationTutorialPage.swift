@@ -9,6 +9,7 @@
 
 import UIKit
 import AVFoundation
+import SoundscapeIOSData
 
 protocol DestinationTutorialPageDelegate: AnyObject {
     func getEntityKey() -> String?

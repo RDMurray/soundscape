@@ -7,6 +7,7 @@
 //
 
 import SSGeo
+import SoundscapeIOSData
 
 @MainActor
 struct PreviewGenerator<DecisionPoint: RootedPreviewGraph>: ManualGenerator {

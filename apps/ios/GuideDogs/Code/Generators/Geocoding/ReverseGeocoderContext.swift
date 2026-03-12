@@ -10,6 +10,7 @@
 import Foundation
 import CoreLocation
 import SSGeo
+import SoundscapeIOSData
 
 protocol ReverseGeocoder: AnyObject {
     func reverseGeocode(_ location: CLLocation) -> ReverseGeocoderResult?

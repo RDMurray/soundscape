@@ -10,6 +10,7 @@ import CoreLocation
 import SSDataContracts
 import SSDataDomain
 import SSGeo
+import SoundscapeIOSData
 
 @MainActor
 struct RealmSpatialWriteContract: SpatialWriteContract {
@@ -72,16 +73,14 @@ struct RealmSpatialWriteContract: SpatialWriteContract {
     }
 
     func markPointOfInterestSelected(entityKey: String) async throws {
-        guard let selectablePOI = await DataContractRegistry.spatialRead.poi(byKey: entityKey) as? SelectablePOI else {
+        guard var selectablePOI = SpatialDataCache.searchByKey(key: entityKey) as? any SelectablePOI else {
             return
         }
-
-        var mutablePOI = selectablePOI
 
         try autoreleasepool {
             let cache = try RealmHelper.getCacheRealm()
             try cache.write {
-                mutablePOI.lastSelectedDate = Date()
+                selectablePOI.lastSelectedDate = Date()
             }
         }
     }

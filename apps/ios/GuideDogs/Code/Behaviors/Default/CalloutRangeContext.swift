@@ -8,6 +8,7 @@
 
 import Foundation
 import CoreLocation
+import SoundscapeIOSData
 
 /// Used for representing distances at which we should detect or callout POIs for automatic callouts
 enum CalloutRangeContext {

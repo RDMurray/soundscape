@@ -1,5 +1,6 @@
 import XCTest
 import CoreLocation
+import SoundscapeIOSData
 @testable import Soundscape
 
 @MainActor

@@ -7,6 +7,7 @@
 
 import XCTest
 import SSGeo
+import SoundscapeIOSData
 @testable import Soundscape
 
 @MainActor

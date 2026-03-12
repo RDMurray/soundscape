@@ -8,6 +8,7 @@
 //
 
 import Foundation
+import SoundscapeIOSData
 
 class ShareMarkerAlertObserver: NotificationObserver {
     

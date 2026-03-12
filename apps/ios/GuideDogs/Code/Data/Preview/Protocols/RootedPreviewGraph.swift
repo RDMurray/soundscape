@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import SoundscapeIOSData
 
 /// A rooted graph data structure representing a point at which a user can make a decision
 /// about where to move next in a location preview.

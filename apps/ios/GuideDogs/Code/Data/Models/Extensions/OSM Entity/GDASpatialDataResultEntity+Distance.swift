@@ -10,6 +10,7 @@
 import Foundation
 import CoreLocation
 import SSGeo
+import SoundscapeIOSData
 
 @MainActor
 enum SpatialDataEntityDebugRuntime {

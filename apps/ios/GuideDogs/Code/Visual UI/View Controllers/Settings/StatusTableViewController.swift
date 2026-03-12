@@ -9,6 +9,7 @@
 
 import UIKit
 import CocoaLumberjackSwift
+import SoundscapeIOSData
 
 class StatusTableViewController: BaseTableViewController {
 

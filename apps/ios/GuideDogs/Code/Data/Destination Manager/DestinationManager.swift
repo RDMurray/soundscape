@@ -10,6 +10,7 @@
 import Foundation
 import AVFoundation
 import CoreLocation
+import SoundscapeIOSData
 
 extension Notification.Name {
     static let destinationChanged = Notification.Name("GDADestinationChanged")

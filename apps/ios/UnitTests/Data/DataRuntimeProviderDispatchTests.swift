@@ -10,6 +10,7 @@
 import XCTest
 import CoreLocation
 import SSGeo
+import SoundscapeIOSData
 @testable import Soundscape
 
 @MainActor

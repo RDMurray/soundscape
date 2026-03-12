@@ -11,6 +11,7 @@ import SwiftUI
 import Combine
 import CoreLocation
 import SSLanguage
+import SoundscapeIOSData
 
 @MainActor
 class MarkerModel: ObservableObject {

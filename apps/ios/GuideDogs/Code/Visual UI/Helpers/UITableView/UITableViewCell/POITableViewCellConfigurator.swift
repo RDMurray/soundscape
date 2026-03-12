@@ -10,6 +10,7 @@
 import Foundation
 import CoreLocation
 import SSLanguage
+import SoundscapeIOSData
 
 @MainActor
 class POITableViewCellConfigurator: TableViewCellConfigurator {

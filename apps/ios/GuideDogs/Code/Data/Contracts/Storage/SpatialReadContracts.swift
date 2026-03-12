@@ -8,6 +8,7 @@
 import Foundation
 import SSDataContracts
 import SSGeo
+import SoundscapeIOSData
 
 typealias SpatialIntersectionRegion = SSDataContracts.SpatialIntersectionRegion
 typealias RouteReadMetadata = SSDataContracts.RouteReadMetadata

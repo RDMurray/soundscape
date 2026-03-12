@@ -8,6 +8,7 @@
 
 import Foundation
 import CoreLocation
+import SoundscapeIOSData
 
 enum AssetSelectorInput {
     case heading(CLLocationDirection?, CLLocationDirection)

@@ -10,6 +10,7 @@
 import Foundation
 import SwiftUI
 import CoreLocation
+import SoundscapeIOSData
 
 /// Very simple subclass of `StaticTableViewDataSource` that allows for adding some
 /// custom accessibility actions to cells in the table.

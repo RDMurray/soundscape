@@ -11,6 +11,7 @@
 //
 
 import CoreLocation
+import SoundscapeIOSData
 
 @MainActor
 final class OnboardingCalloutGenerator: ManualGenerator {

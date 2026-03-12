@@ -8,6 +8,7 @@
 //
 
 import CoreLocation
+import SoundscapeIOSData
 
 @MainActor
 class SpatialDataView: SpatialDataViewProtocol {

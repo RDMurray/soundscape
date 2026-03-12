@@ -11,6 +11,7 @@ import SwiftUI
 import CoreLocation
 import SSDataDomain
 import SSGeo
+import SoundscapeIOSData
 
 struct WaypointAddList: View {
     

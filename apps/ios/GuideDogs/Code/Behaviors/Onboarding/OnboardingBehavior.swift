@@ -9,6 +9,7 @@
 
 import Foundation
 import CoreLocation
+import SoundscapeIOSData
 
 extension Notification.Name {
     static let onboardingDidComplete = Notification.Name("GDAOnboardingDidComplete")

@@ -7,6 +7,12 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A1C0D00F2F13000100000001 /* SoundscapeIOSData in Frameworks */ = {isa = PBXBuildFile; productRef = A1C0D00E2F13000100000001 /* SoundscapeIOSData */; };
+		A1C0D0102F13000100000001 /* SSDataStructures in Frameworks */ = {isa = PBXBuildFile; productRef = A1C0D0032F0A000100000001 /* SSDataStructures */; };
+		A1C0D0112F13000100000001 /* SSGeo in Frameworks */ = {isa = PBXBuildFile; productRef = A1C0D0052F0A000100000001 /* SSGeo */; };
+		A1C0D0122F13000100000001 /* SSDataDomain in Frameworks */ = {isa = PBXBuildFile; productRef = A1C0D0072F0A000100000001 /* SSDataDomain */; };
+		A1C0D0132F13000100000001 /* SSDataContracts in Frameworks */ = {isa = PBXBuildFile; productRef = A1C0D0092F0A000100000001 /* SSDataContracts */; };
+		A1C0D0142F13000100000001 /* SSLanguage in Frameworks */ = {isa = PBXBuildFile; productRef = A1C0D00B2F0A000100000001 /* SSLanguage */; };
 		2809B80C2379E95B00F6C9AC /* calibration_success.wav in Resources */ = {isa = PBXBuildFile; fileRef = 2809B80B2379E95B00F6C9AC /* calibration_success.wav */; };
 		2809B80E2379E9A000F6C9AC /* connection_success.wav in Resources */ = {isa = PBXBuildFile; fileRef = 2809B80D2379E9A000F6C9AC /* connection_success.wav */; };
 		2809B8102379E9C700F6C9AC /* low_confidence.wav in Resources */ = {isa = PBXBuildFile; fileRef = 2809B80F2379E9C700F6C9AC /* low_confidence.wav */; };
@@ -18,7 +24,6 @@
 		281602EA1F4B79AC00043216 /* MenuAnimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 281602E91F4B79AC00043216 /* MenuAnimator.swift */; };
 		281602F21F4BA5FC00043216 /* RoundedButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 281602F11F4BA5FC00043216 /* RoundedButton.swift */; };
 		28162B9C24CB50A300B05CCC /* SensorProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28162B9B24CB50A300B05CCC /* SensorProvider.swift */; };
-		28162B9E24CB6A0B00B05CCC /* Locatable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28162B9D24CB6A0B00B05CCC /* Locatable.swift */; };
 		28162BA824D1DC1800B05CCC /* TTSAudioBufferPublisher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28162BA724D1DC1800B05CCC /* TTSAudioBufferPublisher.swift */; };
 		2817389E22BBD7AF00EFDD62 /* Result+Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2817389D22BBD7AF00EFDD62 /* Result+Extensions.swift */; };
 		281A9A9623AAAEB1008E548D /* TTSSound.swift in Sources */ = {isa = PBXBuildFile; fileRef = 281A9A9523AAAEB1008E548D /* TTSSound.swift */; };
@@ -30,6 +35,7 @@
 		A1C0D0062F0A000100000001 /* SSDataDomain in Frameworks */ = {isa = PBXBuildFile; productRef = A1C0D0072F0A000100000001 /* SSDataDomain */; };
 		A1C0D0082F0A000100000001 /* SSDataContracts in Frameworks */ = {isa = PBXBuildFile; productRef = A1C0D0092F0A000100000001 /* SSDataContracts */; };
 		A1C0D00A2F0A000100000001 /* SSLanguage in Frameworks */ = {isa = PBXBuildFile; productRef = A1C0D00B2F0A000100000001 /* SSLanguage */; };
+		A1C0D00C2F13000100000001 /* SoundscapeIOSData in Frameworks */ = {isa = PBXBuildFile; productRef = A1C0D00E2F13000100000001 /* SoundscapeIOSData */; };
 		A1C0D1212F0C000100000001 /* SpatialReadContracts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0D1112F0C000100000001 /* SpatialReadContracts.swift */; };
 		A1C0D1222F0C000100000001 /* DataContractRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0D1122F0C000100000001 /* DataContractRegistry.swift */; };
 		A1C0D1232F0C000100000001 /* RealmSpatialReadContract.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0D1132F0C000100000001 /* RealmSpatialReadContract.swift */; };
@@ -61,7 +67,6 @@
 		282B62F024EC4FA6007E5F8A /* Travel_end_v2_spatial_48k.wav in Resources */ = {isa = PBXBuildFile; fileRef = 282B62E824EC4FA6007E5F8A /* Travel_end_v2_spatial_48k.wav */; };
 		282B62F124EC4FA6007E5F8A /* SS_logo4_48k.wav in Resources */ = {isa = PBXBuildFile; fileRef = 282B62E924EC4FA6007E5F8A /* SS_logo4_48k.wav */; };
 		282B62F224EC4FA6007E5F8A /* Travel_inter_v2_spatial_48k.wav in Resources */ = {isa = PBXBuildFile; fileRef = 282B62EA24EC4FA6007E5F8A /* Travel_inter_v2_spatial_48k.wav */; };
-		282B62F424EC64A7007E5F8A /* Localizable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 282B62F324EC64A7007E5F8A /* Localizable.swift */; };
 		282C03EC1F8D26CE00D9D7F5 /* CustomPageViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 282C03EB1F8D26CE00D9D7F5 /* CustomPageViewController.swift */; };
 		282C795026828A2400669555 /* BeaconUpdateFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 282C794F26828A2400669555 /* BeaconUpdateFilter.swift */; };
 		283068E8233BD1E80063198B /* HeadsetTestGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 283068E7233BD1E70063198B /* HeadsetTestGenerator.swift */; };
@@ -281,7 +286,6 @@
 		28CD232D275ABFD2006C9901 /* sense_safety.wav in Resources */ = {isa = PBXBuildFile; fileRef = 28CD232A275ABFD2006C9901 /* sense_safety.wav */; };
 		28CDCC9527D963C60099A2EB /* BeaconCalloutGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28CDCC9427D963C60099A2EB /* BeaconCalloutGenerator.swift */; };
 		28CDCC9727D9979D0099A2EB /* AutoCalloutSettingsProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28CDCC9627D9979D0099A2EB /* AutoCalloutSettingsProvider.swift */; };
-		28D07BF420B4C2BF00F314C5 /* GenericLocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28D07BF320B4C2BF00F314C5 /* GenericLocation.swift */; };
 		28D07BFA20B7103700F314C5 /* GenericLocationSearchProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28D07BF920B7103600F314C5 /* GenericLocationSearchProvider.swift */; };
 		28D2C25B22177628001A5512 /* DismissableViewControllerDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28D2C25A22177627001A5512 /* DismissableViewControllerDelegate.swift */; };
 		28D6E37D1E956EBE00DD6646 /* categories.json in Resources */ = {isa = PBXBuildFile; fileRef = 28D6E37C1E956EBE00DD6646 /* categories.json */; };
@@ -293,7 +297,6 @@
 		28E60D421FE4903A00EAB5C0 /* Quadrant.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28E60D411FE4903A00EAB5C0 /* Quadrant.swift */; };
 		28E60D441FE4905F00EAB5C0 /* CompassDirection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28E60D431FE4905F00EAB5C0 /* CompassDirection.swift */; };
 		28E60D461FE490D900EAB5C0 /* POICallout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28E60D451FE490D900EAB5C0 /* POICallout.swift */; };
-		28E60D551FE9816500EAB5C0 /* POI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28E60D541FE9816500EAB5C0 /* POI.swift */; };
 		28E60D5A1FE99BBE00EAB5C0 /* RealmMigrationTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28E60D591FE99BBE00EAB5C0 /* RealmMigrationTools.swift */; };
 		28EB441426B4A16700D5BBE4 /* DeleteModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28EB441326B4A16700D5BBE4 /* DeleteModifier.swift */; };
 		28EB9C75237CBA3A0064E7EF /* ExperimentConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28EB9C74237CBA3A0064E7EF /* ExperimentConfiguration.swift */; };
@@ -694,7 +697,6 @@
 		C38841CF2268DDBE00F6DFA5 /* GDASpatialDataResultEntity+Distance.swift in Sources */ = {isa = PBXBuildFile; fileRef = C38841CE2268DDBE00F6DFA5 /* GDASpatialDataResultEntity+Distance.swift */; };
 		C38841D22268FC0400F6DFA5 /* String+Similarity.swift in Sources */ = {isa = PBXBuildFile; fileRef = C38841D12268FC0400F6DFA5 /* String+Similarity.swift */; };
 		C38841D52268FCC400F6DFA5 /* POI+Similarity.swift in Sources */ = {isa = PBXBuildFile; fileRef = C38841D42268FCC400F6DFA5 /* POI+Similarity.swift */; };
-		C38841D72268FCD100F6DFA5 /* POI+Distance.swift in Sources */ = {isa = PBXBuildFile; fileRef = C38841D62268FCD100F6DFA5 /* POI+Distance.swift */; };
 		C38841DE22697C6100F6DFA5 /* Fetchable.swift in Sources */ = {isa = PBXBuildFile; fileRef = C38841DD22697C6100F6DFA5 /* Fetchable.swift */; };
 		C38B7B2B2193828F00A6F1BE /* Sounds.swift in Sources */ = {isa = PBXBuildFile; fileRef = C38B7B2A2193828F00A6F1BE /* Sounds.swift */; };
 		C3942C5B23BFE3F300299CCC /* SearchTableViewCellConfigurator.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3942C5A23BFE3F300299CCC /* SearchTableViewCellConfigurator.swift */; };
@@ -711,7 +713,6 @@
 		C3A5848F22BAFAE80014C55E /* Device.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3A5848E22BAFAE80014C55E /* Device.swift */; };
 		C3A5849722BC286F0014C55E /* OfflineContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3A5849522BC286F0014C55E /* OfflineContext.swift */; };
 		C3A5849822BC286F0014C55E /* OfflineState.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3A5849622BC286F0014C55E /* OfflineState.swift */; };
-		C3A6E810204621E100C221E8 /* POI+Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3A6E80F204621E100C221E8 /* POI+Extensions.swift */; };
 		C3B33115200EFE5700CD20F9 /* SpatialDataCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3B33114200EFE5700CD20F9 /* SpatialDataCache.swift */; };
 		C3B33117200FC2CC00CD20F9 /* Road.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3B33116200FC2CC00CD20F9 /* Road.swift */; };
 		C3B3311C20100E3900CD20F9 /* GeocodedAddress.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3B3311B20100E3900CD20F9 /* GeocodedAddress.swift */; };
@@ -749,7 +750,6 @@
 		D1B48D7B2C1E4F2D00D5CF3E /* AudioPlaybackActor.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B48D7A2C1E4F2D00D5CF3E /* AudioPlaybackActor.swift */; };
 		D225D72E1E493A9700289270 /* LocationUpdateFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D225D72D1E493A9700289270 /* LocationUpdateFilter.swift */; };
 		D22A38351E6100ED00C3AA71 /* ReverseGeocoderContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = D22A38341E6100ED00C3AA71 /* ReverseGeocoderContext.swift */; };
-		D22E23AF1E27EDE700E66FC6 /* VectorTile.swift in Sources */ = {isa = PBXBuildFile; fileRef = D22E23AE1E27EDE700E66FC6 /* VectorTile.swift */; };
 		D235E5091E2709C500D45AE0 /* TileData.swift in Sources */ = {isa = PBXBuildFile; fileRef = D235E5081E2709C500D45AE0 /* TileData.swift */; };
 		D298328C1E4A960300352A5A /* Intersection.swift in Sources */ = {isa = PBXBuildFile; fileRef = D298328B1E4A960300352A5A /* Intersection.swift */; };
 		D29832901E4BF80600352A5A /* GeoJsonFeature.swift in Sources */ = {isa = PBXBuildFile; fileRef = D298328F1E4BF80600352A5A /* GeoJsonFeature.swift */; };
@@ -1585,6 +1585,12 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1C0D0102F13000100000001 /* SSDataStructures in Frameworks */,
+				A1C0D0112F13000100000001 /* SSGeo in Frameworks */,
+				A1C0D0122F13000100000001 /* SSDataDomain in Frameworks */,
+				A1C0D0132F13000100000001 /* SSDataContracts in Frameworks */,
+				A1C0D0142F13000100000001 /* SSLanguage in Frameworks */,
+				A1C0D00F2F13000100000001 /* SoundscapeIOSData in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1597,6 +1603,7 @@
 					A1C0D0062F0A000100000001 /* SSDataDomain in Frameworks */,
 					A1C0D0082F0A000100000001 /* SSDataContracts in Frameworks */,
 					A1C0D00A2F0A000100000001 /* SSLanguage in Frameworks */,
+					A1C0D00C2F13000100000001 /* SoundscapeIOSData in Frameworks */,
 					283B0307264B03920092F74F /* SDWebImageSwiftUI in Frameworks */,
 					2866A7CF2625028600EBA2D8 /* Reachability in Frameworks */,
 					286F409D2624FF6000C3F80B /* NVActivityIndicatorView in Frameworks */,
@@ -4369,6 +4376,14 @@
 				DC15837C2ED202A500E4EEF4 /* UnitTests */,
 			);
 			name = UnitTests;
+			packageProductDependencies = (
+				A1C0D0032F0A000100000001 /* SSDataStructures */,
+				A1C0D0052F0A000100000001 /* SSGeo */,
+				A1C0D0072F0A000100000001 /* SSDataDomain */,
+				A1C0D0092F0A000100000001 /* SSDataContracts */,
+				A1C0D00B2F0A000100000001 /* SSLanguage */,
+				A1C0D00E2F13000100000001 /* SoundscapeIOSData */,
+			);
 			productName = UnitTests;
 			productReference = 914DEBCD2A3CE6B9007B161C /* UnitTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
@@ -4397,6 +4412,7 @@
 					A1C0D0072F0A000100000001 /* SSDataDomain */,
 					A1C0D0092F0A000100000001 /* SSDataContracts */,
 					A1C0D00B2F0A000100000001 /* SSLanguage */,
+					A1C0D00E2F13000100000001 /* SoundscapeIOSData */,
 					286F409C2624FF6000C3F80B /* NVActivityIndicatorView */,
 					2866A7C02625013400EBA2D8 /* DZNEmptyDataSet */,
 					2866A7CE2625028600EBA2D8 /* Reachability */,
@@ -4476,6 +4492,7 @@
 			);
 			mainGroup = D3D7CFBF1B3D96460020B5E9;
 			packageReferences = (
+				A1C0D00D2F13000100000001 /* XCLocalSwiftPackageReference "." */,
 				A1C0D0022F0A000100000001 /* XCLocalSwiftPackageReference "../common" */,
 				286F409B2624FF6000C3F80B /* XCRemoteSwiftPackageReference "NVActivityIndicatorView" */,
 				2866A7BF2625013400EBA2D8 /* XCRemoteSwiftPackageReference "DZNEmptyDataSet" */,
@@ -4698,7 +4715,6 @@
 				C3265D2A1FB271CF001D82EA /* WaveAudioParser.swift in Sources */,
 				568480931CBC9CEE004B4227 /* SettingsViewController.swift in Sources */,
 				C3A5848522BAF9E80014C55E /* DeviceHeadingProviderDelegate.swift in Sources */,
-				C38841D72268FCD100F6DFA5 /* POI+Distance.swift in Sources */,
 				2870DA7D20447EA700971F75 /* NibLoadableView.swift in Sources */,
 				C30DDAC32252BAF000104085 /* RealmString.swift in Sources */,
 				C3F4E4B222EA6EB7009C5E70 /* CoreLocationManager.swift in Sources */,
@@ -4769,7 +4785,6 @@
 				C37E33BD2367783E0033D640 /* NotificationServer.swift in Sources */,
 				281602EA1F4B79AC00043216 /* MenuAnimator.swift in Sources */,
 				629F53C426BDEE2E00796B23 /* View+Modifiers.swift in Sources */,
-				28E60D551FE9816500EAB5C0 /* POI.swift in Sources */,
 				B93629AE1FCC4C9300BAF3A6 /* MKCoordinateRegion+Extensions.swift in Sources */,
 				28863A7424C8E9D400194458 /* PreparableAudioLayer.swift in Sources */,
 				287D3E9A22E0D7FB0084B92B /* ButtonTableViewCell.swift in Sources */,
@@ -4788,7 +4803,6 @@
 				627004F126055AE000FBF5E5 /* DeviceReachabilityAlertObserver.swift in Sources */,
 				28E60D5A1FE99BBE00EAB5C0 /* RealmMigrationTools.swift in Sources */,
 				31F1370422B867B800FC1860 /* GeolocationManager.swift in Sources */,
-				282B62F424EC64A7007E5F8A /* Localizable.swift in Sources */,
 				6277B9C925A5354F0022A937 /* HeadphoneCalibrationManager.swift in Sources */,
 				31CA500E21715F7700049ADF /* Array+Extensions.swift in Sources */,
 				629821B0251049AC00775CC2 /* NearbyData.swift in Sources */,
@@ -4860,7 +4874,6 @@
 				286A251A22F2446F008F8327 /* DevicesViewController.swift in Sources */,
 				C3A5847622BAF8CD0014C55E /* LocationProvider.swift in Sources */,
 				28F0F9301F86C38400B6A64F /* DestinationTutorialViewController.swift in Sources */,
-				D22E23AF1E27EDE700E66FC6 /* VectorTile.swift in Sources */,
 				62549237243BE95600DC49E5 /* RecreationalActivityLinkHandler.swift in Sources */,
 				568480981CBD6A19004B4227 /* Colors.swift in Sources */,
 				286A2AE32252B8A300A74724 /* BLEManager.swift in Sources */,
@@ -4930,6 +4943,7 @@
 				B93629B01FCDE25000BAF3A6 /* UIViewController+Extensions.swift in Sources */,
 				C38841D52268FCC400F6DFA5 /* POI+Similarity.swift in Sources */,
 				C363227D22DFB6B700715374 /* Heading+Order.swift in Sources */,
+				D29832921E4CF18100352A5A /* SuperCategory.swift in Sources */,
 				D29832941E4CF27900352A5A /* OsmTag.swift in Sources */,
 				623E0102244767BB0081CA5B /* CoordinateParameters.swift in Sources */,
 				C36527A1224BF50E0056F570 /* Type.swift in Sources */,
@@ -4994,7 +5008,6 @@
 				C365E645220E1E9600049216 /* NavigationController.swift in Sources */,
 				C355858A21B7188F00218FF0 /* EnableMotionFitnessViewController.swift in Sources */,
 				316C1D5A211CDDB3006EBB0B /* StandbyViewController.swift in Sources */,
-				28162B9E24CB6A0B00B05CCC /* Locatable.swift in Sources */,
 				28F94F66248845690010D2B3 /* CustomDisclosureTableViewCell.swift in Sources */,
 				62B428F72626379D005101DC /* EditableMapViewController.swift in Sources */,
 				626789B626FA58570007E566 /* RouteCompleteViewRepresentable.swift in Sources */,
@@ -5067,7 +5080,6 @@
 				C36BAD60224EE0E600182747 /* SearchResultsTableViewController.swift in Sources */,
 				6277B9BD25A525C70022A937 /* Array+FloatingPoint.swift in Sources */,
 				3146035E2242A42000617F5C /* UIAlertAction+Extensions.swift in Sources */,
-				28D07BF420B4C2BF00F314C5 /* GenericLocation.swift in Sources */,
 				62E92B4A26546452001C5AC2 /* GPXResourceHandler.swift in Sources */,
 				28F0F92C1F86AE4F00B6A64F /* DestinationTutorialInfoPage.swift in Sources */,
 				28F94F5C2485AD6A0010D2B3 /* PreviewBehavior.swift in Sources */,
@@ -5120,7 +5132,6 @@
 				C317F2732372307A000579BA /* OfflineBannerViewController.swift in Sources */,
 				288A3AB0255F0506007F1A57 /* AVSpeehSynthesisVoice+Extensions.swift in Sources */,
 				62403FFE24CF4452005CB80D /* PreviewControlViewController.swift in Sources */,
-				D29832921E4CF18100352A5A /* SuperCategory.swift in Sources */,
 				28246D2521EF9508004C8F09 /* AuthoredActivityMetadata.swift in Sources */,
 				C324BBE122A1E19400C83439 /* SortPredicate.swift in Sources */,
 				629F53B926BDED1B00796B23 /* AccessibleTextFormat.swift in Sources */,
@@ -5221,7 +5232,6 @@
 				283ED6CB2200BAF8005A4949 /* CardStateViewController.swift in Sources */,
 				C3B3311C20100E3900CD20F9 /* GeocodedAddress.swift in Sources */,
 				28F93A8E211A56B300994402 /* UITextField+Extensions.swift in Sources */,
-				C3A6E810204621E100C221E8 /* POI+Extensions.swift in Sources */,
 				286D18B7206C0F55006D1925 /* NewFeatures.swift in Sources */,
 				62B11A6C27B46F820094FE66 /* BeaconOption+Strings.swift in Sources */,
 				283F160B202233A0009C2FFA /* POICalloutProtocol.swift in Sources */,
@@ -5864,6 +5874,10 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
+		A1C0D00D2F13000100000001 /* XCLocalSwiftPackageReference "." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = .;
+		};
 		A1C0D0022F0A000100000001 /* XCLocalSwiftPackageReference "../common" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = ../common;
@@ -5938,6 +5952,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		A1C0D00E2F13000100000001 /* SoundscapeIOSData */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1C0D00D2F13000100000001 /* XCLocalSwiftPackageReference "." */;
+			productName = SoundscapeIOSData;
+		};
 		A1C0D0032F0A000100000001 /* SSDataStructures */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = A1C0D0022F0A000100000001 /* XCLocalSwiftPackageReference "../common" */;

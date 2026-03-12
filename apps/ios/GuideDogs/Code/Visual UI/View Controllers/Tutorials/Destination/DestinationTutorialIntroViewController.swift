@@ -10,6 +10,7 @@
 import UIKit
 import AVFoundation
 import CoreLocation
+import SoundscapeIOSData
 
 class DestinationTutorialIntroViewController: DestinationTutorialPage {
     

@@ -7,6 +7,7 @@
 //
 
 import CoreLocation
+import SoundscapeIOSData
 
 enum SoundDistanceRenderingStyle: String {
     /// Sound is mapped onto a ring at head height surrounding the user

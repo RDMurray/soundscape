@@ -12,6 +12,7 @@ import DZNEmptyDataSet
 import CoreLocation
 import Combine
 import SwiftUI
+import SoundscapeIOSData
 
 class NearbyTableViewController: BaseTableViewController, POITableViewController {
     

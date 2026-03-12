@@ -11,6 +11,7 @@ import Foundation
 import CoreLocation
 import CoreGPX
 import SSGeo
+import SoundscapeIOSData
 
 // MARK: - Data Models
 

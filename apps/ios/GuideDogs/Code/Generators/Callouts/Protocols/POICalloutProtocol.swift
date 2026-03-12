@@ -8,6 +8,7 @@
 //
 
 import CoreLocation
+import SoundscapeIOSData
 
 protocol POICalloutProtocol: CalloutProtocol {
     var key: String { get }

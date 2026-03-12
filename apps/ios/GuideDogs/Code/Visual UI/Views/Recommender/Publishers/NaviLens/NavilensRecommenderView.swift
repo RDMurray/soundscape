@@ -7,6 +7,7 @@
 //
 
 import SwiftUI
+import SoundscapeIOSData
 
 struct NavilensRecommenderView: View {
     

@@ -11,6 +11,7 @@ import Foundation
 import CoreLocation
 import SSDataDomain
 import SSGeo
+import SoundscapeIOSData
 
 protocol Road: POI {
     

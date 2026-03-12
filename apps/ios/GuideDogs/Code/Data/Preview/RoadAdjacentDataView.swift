@@ -14,6 +14,7 @@ import CoreGPX
 import SSDataDomain
 import SSGeo
 import SSLanguage
+import SoundscapeIOSData
 
 @MainActor
 struct RoadAdjacentDataView: AdjacentDataView, Equatable {

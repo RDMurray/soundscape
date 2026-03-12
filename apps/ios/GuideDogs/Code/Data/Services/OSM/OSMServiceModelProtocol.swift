@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import SoundscapeIOSData
 
 protocol OSMServiceModelProtocol {
     // MARK: Type Alias

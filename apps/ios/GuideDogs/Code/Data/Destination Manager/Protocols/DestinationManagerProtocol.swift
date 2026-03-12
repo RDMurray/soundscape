@@ -9,6 +9,7 @@
 
 import CoreLocation
 import SSGeo
+import SoundscapeIOSData
 
 protocol DestinationManagerProtocol: AnyObject {
     

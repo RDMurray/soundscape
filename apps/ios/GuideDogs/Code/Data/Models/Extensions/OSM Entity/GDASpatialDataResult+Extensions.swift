@@ -9,6 +9,7 @@
 import CoreLocation
 import CocoaLumberjackSwift
 import SSGeo
+import SoundscapeIOSData
 
 @MainActor
 extension GDASpatialDataResultEntity: SelectablePOI {

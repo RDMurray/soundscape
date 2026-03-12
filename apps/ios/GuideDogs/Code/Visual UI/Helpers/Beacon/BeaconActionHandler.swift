@@ -10,6 +10,7 @@
 import Foundation
 import SwiftUI
 import SSGeo
+import SoundscapeIOSData
 
 @MainActor
 struct BeaconActionHandler {

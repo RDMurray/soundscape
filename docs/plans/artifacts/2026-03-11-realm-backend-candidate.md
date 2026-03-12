@@ -99,4 +99,4 @@ This checker verifies:
 - backend-ready files do not reach unrelated runtime globals such as `SpatialDataContextRuntime`, `DataRuntimeProviderRegistry`, `UIRuntimeProviderRegistry`, or `AppContext`
 
 ## Next Step
-The next implementation step after this simplified executable boundary prototype is to adopt the real `apps/ios` package bridge surface (`SoundscapeIOSData`) and remove the remaining app-owned blockers (`DataContractRegistry` reach-backs, route/detail conversion helpers, and geocoder telemetry wiring). After that, the backend candidate can be extracted as a separate product/package using the `20` backend-ready Realm files plus the adjacent `Realm/Support` bundle.
+`SoundscapeIOSData` is now wired into the app and unit-test targets as the real `apps/ios` package bridge surface. The next implementation step is to remove the remaining app-owned blockers (`DataContractRegistry` reach-backs, route/detail conversion helpers, and geocoder telemetry wiring). After that, the backend candidate can be extracted as a separate product/package using the `20` backend-ready Realm files plus the adjacent `Realm/Support` bundle.

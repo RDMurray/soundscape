@@ -8,6 +8,7 @@
 
 import Foundation
 import CoreLocation
+import SoundscapeIOSData
 
 protocol POITableViewController: AnyObject {
     var delegate: POITableViewDelegate? { get set }

@@ -10,6 +10,7 @@
 import AVFoundation.AVFAudio
 import CoreLocation
 import Combine
+import SoundscapeIOSData
 
 struct BeaconCalloutEvent: UserInitiatedEvent {
     let beaconId: String

@@ -10,6 +10,7 @@
 import Foundation
 import CoreLocation
 import SSDataContracts
+import SoundscapeIOSData
 
 enum ImportMarkerError: Error {
     case invalidParameter

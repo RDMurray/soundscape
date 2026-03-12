@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import SoundscapeIOSData
 
 enum SearchResult {
     case suggestion(String)

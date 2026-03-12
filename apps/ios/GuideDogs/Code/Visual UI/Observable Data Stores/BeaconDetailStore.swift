@@ -9,6 +9,7 @@
 
 import Foundation
 import Combine
+import SoundscapeIOSData
 
 @MainActor
 class BeaconDetailStore: ObservableObject {

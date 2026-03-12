@@ -8,6 +8,7 @@
 //
 
 import SwiftUI
+import SoundscapeIOSData
 
 @MainActor
 class MarkersAndRoutesListNavigationHelper: ViewNavigationHelper, LocationAccessibilityActionDelegate {

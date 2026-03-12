@@ -7,5 +7,6 @@
 //
 
 import Foundation
+import SoundscapeIOSData
 
 protocol Path: POI { }
