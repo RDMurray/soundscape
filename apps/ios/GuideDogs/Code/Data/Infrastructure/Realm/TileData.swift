@@ -65,16 +65,28 @@ public class TileData: Object {
     @objc dynamic var etag = ""
     
     // One week TTL for the time being
-    @objc public dynamic var ttl = Date(timeIntervalSinceNow: 7 * 24 * 60 * 60)
+    @objc dynamic var ttl = Date(timeIntervalSinceNow: 7 * 24 * 60 * 60)
     
-    public static var ttlLength: TimeInterval {
-        return 7 * 24 * 60 * 60
+    static var ttlLength: TimeInterval {
+        7 * 24 * 60 * 60
     }
     
     private var entrances: [String: GeoJsonFeature] = [:]
     
     var tile: VectorTile {
         return VectorTile(quadKey: quadkey)
+    }
+
+    public func isExpired(at referenceDate: Date = Date()) -> Bool {
+        ttl <= referenceDate
+    }
+
+    public func refreshExpiration() {
+        ttl = Date(timeIntervalSinceNow: Self.ttlLength)
+    }
+
+    public func expire() {
+        ttl = Date(timeIntervalSinceNow: -1)
     }
     
     public convenience init(withParsedData json: [String: Any], quadkey: String, etag: String, superCategories: SuperCategories) {
@@ -84,7 +96,7 @@ public class TileData: Object {
         self.quadkey = quadkey
         
         // Update the TTL based on the `ttlLength` property
-        self.ttl = Date(timeIntervalSinceNow: TileData.ttlLength)
+        refreshExpiration()
         
         // Store the etag for checking future updates
         self.etag = etag

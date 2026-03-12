@@ -685,7 +685,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
                     return true
                 }
                 
-                guard cachedTile.ttl as Date > Date() else {
+                guard !cachedTile.isExpired() else {
                     // The tile is in the cache, but the cache has expired
                     GDLogSpatialDataVerbose("Tile Expired: (\(tile.x), \(tile.y), \(tile.zoom))")
                     return true
@@ -774,7 +774,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
                 }
                 
                 try cache.write {
-                    existingTile.ttl = Date(timeIntervalSinceNow: TileData.ttlLength)
+                    existingTile.refreshExpiration()
                 }
             }
         } catch {
@@ -792,7 +792,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
                 
                 try cache.write {
                     for tile in tiles {
-                        tile.ttl = Date(timeIntervalSinceNow: -1)
+                        tile.expire()
                     }
                 }
             } catch {
