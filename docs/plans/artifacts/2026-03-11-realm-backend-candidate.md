@@ -144,6 +144,7 @@ The first post-cutover surface cleanup is also in place:
 - `GeocodedAddress.name` / `addressLine` are now package-internal stored state while the app-facing reverse-geocoder flow keeps the narrower public `location`, `streetName`, and `subThoroughfare` access it actually uses.
 - `DirectionRange.init(start:end:)` is now package-internal as well; external callers only use the higher-level `init(direction:windowRange:)` entry point.
 - `GeocodedAddress.init(...)` is now package-internal too, leaving reverse-geocoder construction inside the package and test-only construction reachable through `@testable import SoundscapeIOSRealm`.
+- `CLLocationCoordinate2D.coordinateBetween(coordinate:distance:)` is now package-internal too after confirming the helper had no callers outside the Realm support slice.
 
 Validated on 2026-03-12:
 - `bash apps/ios/Scripts/ci/run_local_ios_build_test.sh --build-only --output errors`

@@ -198,7 +198,7 @@ extension CLLocationCoordinate2D {
     ///   - coordinate: The reference coordinate.
     ///   - distance: The reference distance.
     /// - Returns: Destination coordinate.
-    public nonisolated func coordinateBetween(coordinate: CLLocationCoordinate2D, distance: CLLocationDistance) -> CLLocationCoordinate2D {
+    nonisolated func coordinateBetween(coordinate: CLLocationCoordinate2D, distance: CLLocationDistance) -> CLLocationCoordinate2D {
         return self.destination(distance: distance, bearing: self.bearing(to: coordinate))
     }
 
