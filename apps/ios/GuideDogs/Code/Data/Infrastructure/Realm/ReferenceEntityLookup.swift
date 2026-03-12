@@ -45,8 +45,4 @@ public enum ReferenceEntityLookup {
             estimatedAddress: entity.estimatedAddress
         )
     }
-
-    public static func setTemporary(id: String, temporary: Bool) throws {
-        try RealmReferenceEntity.setTemporary(id: id, temporary: temporary)
-    }
 }

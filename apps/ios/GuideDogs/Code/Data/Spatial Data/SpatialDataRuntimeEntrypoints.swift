@@ -84,8 +84,8 @@ struct SpatialDataDestinationEntityStore: DestinationEntityStore {
         try await DataContractRegistry.spatialWrite.markReferenceEntitySelected(id: id)
     }
 
-    func setReferenceEntityTemporary(forReferenceID id: String, temporary: Bool) throws {
-        try ReferenceEntityLookup.setTemporary(id: id, temporary: temporary)
+    func setReferenceEntityTemporary(forReferenceID id: String, temporary: Bool) async throws {
+        try await DataContractRegistry.spatialWrite.setReferenceEntityTemporary(id: id, temporary: temporary)
     }
 
     func referenceEntityID(forGenericLocation location: GenericLocation) async -> String? {

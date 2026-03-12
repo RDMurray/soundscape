@@ -49,7 +49,7 @@ final class DestinationManagerTest: XCTestCase {
         var destinationNicknameForReferenceIDHandler: ((String) -> String?)?
         var destinationEstimatedAddressForReferenceIDHandler: ((String) -> String?)?
         var markReferenceEntitySelectedHandler: ((String) async throws -> Void)?
-        var setReferenceEntityTemporaryHandler: ((String, Bool) throws -> Void)?
+        var setReferenceEntityTemporaryHandler: ((String, Bool) async throws -> Void)?
         var referenceEntityIDForGenericLocationHandler: ((GenericLocation) -> String?)?
         var referenceEntityIDForEntityKeyHandler: ((String) -> String?)?
         var addTemporaryReferenceEntityHandler: ((GenericLocation, String?) throws -> String)?
@@ -81,9 +81,9 @@ final class DestinationManagerTest: XCTestCase {
             try await markReferenceEntitySelectedHandler?(id)
         }
 
-        func setReferenceEntityTemporary(forReferenceID id: String, temporary: Bool) throws {
+        func setReferenceEntityTemporary(forReferenceID id: String, temporary: Bool) async throws {
             if let setReferenceEntityTemporaryHandler {
-                try setReferenceEntityTemporaryHandler(id, temporary)
+                try await setReferenceEntityTemporaryHandler(id, temporary)
             }
         }
 
@@ -342,8 +342,11 @@ final class DestinationManagerTest: XCTestCase {
         let dm = DestinationManager(audioEngine: basic_audio_engine, collectionHeading: empty_heading, destinationStore: store)
         try await dm.setDestinationAsync(referenceID: testID, enableAudio: false, userLocation: nil, logContext: nil)
 
-        XCTAssertTrue(try dm.setDestinationTemporaryIfMatchingID(testID))
-        XCTAssertFalse(try dm.setDestinationTemporaryIfMatchingID("different-id"))
+        let matchedDestinationWasRetained = try await dm.setDestinationTemporaryIfMatchingID(testID)
+        let differentDestinationWasRetained = try await dm.setDestinationTemporaryIfMatchingID("different-id")
+
+        XCTAssertTrue(matchedDestinationWasRetained)
+        XCTAssertFalse(differentDestinationWasRetained)
         XCTAssertEqual(setTemporaryCalls.count, 1)
         XCTAssertEqual(setTemporaryCalls.first?.id, testID)
         XCTAssertEqual(setTemporaryCalls.first?.temporary, true)

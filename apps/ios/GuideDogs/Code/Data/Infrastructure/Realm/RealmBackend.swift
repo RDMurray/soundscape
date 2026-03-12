@@ -50,7 +50,7 @@ public enum RealmBackend {
         let notifyReferenceEntityUpdated: (String) -> Void
         let notifyReferenceEntityRemoved: (String) -> Void
         let didRemoveReferenceEntity: (String) -> Void
-        let setDestinationTemporaryIfMatchingID: (String) throws -> Bool
+        let setDestinationTemporaryIfMatchingID: (String) async throws -> Bool
         let clearDestinationForCacheReset: () async throws -> Void
         let removeCalloutHistoryForMarkerID: (String) -> Void
 
@@ -75,7 +75,7 @@ public enum RealmBackend {
                     notifyReferenceEntityUpdated: @escaping (String) -> Void,
                     notifyReferenceEntityRemoved: @escaping (String) -> Void,
                     didRemoveReferenceEntity: @escaping (String) -> Void,
-                    setDestinationTemporaryIfMatchingID: @escaping (String) throws -> Bool,
+                    setDestinationTemporaryIfMatchingID: @escaping (String) async throws -> Bool,
                     clearDestinationForCacheReset: @escaping () async throws -> Void,
                     removeCalloutHistoryForMarkerID: @escaping (String) -> Void) {
             self.debugCurrentUserLocation = debugCurrentUserLocation
@@ -214,7 +214,7 @@ public enum RealmBackend {
                     integration.didRemoveReferenceEntity(id)
                 },
                 setDestinationTemporaryIfMatchingID: { id in
-                    try integration.setDestinationTemporaryIfMatchingID(id)
+                    try await integration.setDestinationTemporaryIfMatchingID(id)
                 },
                 clearDestinationForCacheReset: {
                     try await integration.clearDestinationForCacheReset()

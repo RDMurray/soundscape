@@ -173,7 +173,7 @@ enum ReferenceEntityRuntime {
         var notifyReferenceEntityUpdated: (String) -> Void
         var notifyReferenceEntityRemoved: (String) -> Void
         var didRemoveReferenceEntity: (String) -> Void
-        var setDestinationTemporaryIfMatchingID: (String) throws -> Bool
+        var setDestinationTemporaryIfMatchingID: (String) async throws -> Bool
         var clearDestinationForCacheReset: () async throws -> Void
         var removeCalloutHistoryForMarkerID: (String) -> Void
 
@@ -256,8 +256,8 @@ enum ReferenceEntityRuntime {
         integration.didRemoveReferenceEntity(id)
     }
 
-    static func setDestinationTemporaryIfMatchingID(_ id: String) throws -> Bool {
-        try integration.setDestinationTemporaryIfMatchingID(id)
+    static func setDestinationTemporaryIfMatchingID(_ id: String) async throws -> Bool {
+        try await integration.setDestinationTemporaryIfMatchingID(id)
     }
 
     static func clearDestinationForCacheReset() async throws {
@@ -311,8 +311,8 @@ enum ReferenceEntityRuntime {
     }
 
     static func prepareToRemoveReferenceEntity(id: String,
-                                               entityKey: String??) throws -> RemovalPreparationResult {
-        if try setDestinationTemporaryIfMatchingID(id) {
+                                               entityKey: String??) async throws -> RemovalPreparationResult {
+        if try await setDestinationTemporaryIfMatchingID(id) {
             notifyReferenceEntityRemoved(id: id)
             return .retainedAsTemporaryDestination
         }

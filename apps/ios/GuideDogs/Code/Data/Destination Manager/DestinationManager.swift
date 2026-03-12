@@ -57,7 +57,7 @@ protocol DestinationEntityStore {
     func destinationNickname(forReferenceID id: String) -> String?
     func destinationEstimatedAddress(forReferenceID id: String) -> String?
     func markReferenceEntitySelected(forReferenceID id: String) async throws
-    func setReferenceEntityTemporary(forReferenceID id: String, temporary: Bool) throws
+    func setReferenceEntityTemporary(forReferenceID id: String, temporary: Bool) async throws
     func referenceEntityID(forGenericLocation location: GenericLocation) async -> String?
     func referenceEntityID(forEntityKey key: String) async -> String?
     func addTemporaryReferenceEntity(location: GenericLocation, estimatedAddress: String?) async throws -> String
@@ -443,12 +443,12 @@ class DestinationManager: DestinationManagerProtocol {
     }
 
     @discardableResult
-    func setDestinationTemporaryIfMatchingID(_ id: String) throws -> Bool {
+    func setDestinationTemporaryIfMatchingID(_ id: String) async throws -> Bool {
         guard destinationKey == id else {
             return false
         }
 
-        try destinationStore.setReferenceEntityTemporary(forReferenceID: id, temporary: true)
+        try await destinationStore.setReferenceEntityTemporary(forReferenceID: id, temporary: true)
         return true
     }
     

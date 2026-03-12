@@ -1078,8 +1078,8 @@ public class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
         let database = try RealmHelper.getDatabaseRealm()
         let persistedEntity = database.object(ofType: RealmReferenceEntity.self, forPrimaryKey: id)
 
-        if try ReferenceEntityRuntime.prepareToRemoveReferenceEntity(id: id,
-                                                                     entityKey: persistedEntity.map(\.entityKey)) == .retainedAsTemporaryDestination {
+        if try await ReferenceEntityRuntime.prepareToRemoveReferenceEntity(id: id,
+                                                                           entityKey: persistedEntity.map(\.entityKey)) == .retainedAsTemporaryDestination {
             return
         }
 

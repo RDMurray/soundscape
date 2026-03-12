@@ -358,7 +358,7 @@ extension RealmBackend.RuntimeIntegration {
                     return false
                 }
 
-                return try destinationManager.setDestinationTemporaryIfMatchingID(id)
+                return try await destinationManager.setDestinationTemporaryIfMatchingID(id)
             },
             clearDestinationForCacheReset: { [unowned context] in
                 try await context.spatialDataContext.destinationManager.clearDestinationAsync(logContext: "settings.clear_cache")

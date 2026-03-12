@@ -327,7 +327,8 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
                                      estimatedAddress: nil,
                                      annotation: nil)
 
-        XCTAssertTrue((try? ReferenceEntityRuntime.setDestinationTemporaryIfMatchingID("destination-1")) ?? false)
+        let destinationWasRetained = (try? await ReferenceEntityRuntime.setDestinationTemporaryIfMatchingID("destination-1")) ?? false
+        XCTAssertTrue(destinationWasRetained)
 
         let cloudEntity = GenericLocation(lat: 47.63,
                                           lon: -122.32,
@@ -375,7 +376,12 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         XCTAssertEqual(provider.referenceRemovedCalloutMarkerIDs, ["marker-1"])
 
         provider.referenceSetDestinationError = MockError.expected
-        XCTAssertThrowsError(try ReferenceEntityRuntime.setDestinationTemporaryIfMatchingID("destination-2"))
+        do {
+            _ = try await ReferenceEntityRuntime.setDestinationTemporaryIfMatchingID("destination-2")
+            XCTFail("Expected setDestinationTemporaryIfMatchingID to throw")
+        } catch {
+            // expected
+        }
 
         provider.referenceClearError = MockError.expected
         do {
@@ -431,8 +437,8 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         ReferenceEntityRuntime.didPersistReferenceEntitySelection(id: "selected-marker")
         ReferenceEntityRuntime.didPersistReferenceEntityTemporaryState(id: "temporary-marker")
 
-        let removalResult = try ReferenceEntityRuntime.prepareToRemoveReferenceEntity(id: "marker-history",
-                                                                                      entityKey: .some(nil))
+        let removalResult = try await ReferenceEntityRuntime.prepareToRemoveReferenceEntity(id: "marker-history",
+                                                                                            entityKey: .some(nil))
         XCTAssertEqual(removalResult, .readyForDeletion)
         ReferenceEntityRuntime.willDeletePersistedReferenceEntity(id: entity.id)
         ReferenceEntityRuntime.didDeletePersistedReferenceEntity(id: entity.id)
@@ -618,8 +624,8 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
                                                                 includesAnnotation: false,
                                                                 context: "test",
                                                                 markerParameters: markerParameters)
-        let removalResult = try ReferenceEntityRuntime.prepareToRemoveReferenceEntity(id: "marker-id",
-                                                                                      entityKey: .some(nil))
+        let removalResult = try await ReferenceEntityRuntime.prepareToRemoveReferenceEntity(id: "marker-id",
+                                                                                            entityKey: .some(nil))
         ReferenceEntityRuntime.willDeletePersistedReferenceEntity(id: "marker-id")
         ReferenceEntityRuntime.didDeletePersistedReferenceEntity(id: "marker-id")
 
