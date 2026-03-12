@@ -15,10 +15,10 @@ extension DataContractRegistry {
         installDefaults(
             spatialRead: spatialRead,
             spatialWriteFactory: { spatialRead in
-                RealmSpatialWriteContract(spatialRead: spatialRead)
+                RealmBackend.makeDefaultSpatialWrite(spatialRead: spatialRead)
             },
             spatialMaintenanceWriteFactory: { spatialRead in
-                RealmSpatialMaintenanceWriteContract(spatialRead: spatialRead)
+                RealmBackend.makeDefaultSpatialMaintenanceWrite(spatialRead: spatialRead)
             }
         )
     }

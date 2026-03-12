@@ -147,6 +147,18 @@ public enum RealmBackend {
         RealmSpatialReadContract()
     }
 
+    public static func makeDefaultSpatialWrite(
+        spatialRead: any SpatialReadContract
+    ) -> any SpatialWriteContract {
+        RealmSpatialWriteContract(spatialRead: spatialRead)
+    }
+
+    public static func makeDefaultSpatialMaintenanceWrite(
+        spatialRead: any SpatialReadContract
+    ) -> any SpatialMaintenanceWriteContract {
+        RealmSpatialMaintenanceWriteContract(spatialRead: spatialRead)
+    }
+
     public static func install(with integration: RuntimeIntegration) {
         SpatialDataEntityDebugRuntime.configure(
             with: .init(

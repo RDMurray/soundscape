@@ -13,25 +13,25 @@ import SSGeo
 import SoundscapeIOSData
 
 @MainActor
-public struct RealmSpatialWriteContract: SpatialWriteContract {
+struct RealmSpatialWriteContract: SpatialWriteContract {
     private let spatialRead: any SpatialReadContract
 
-    public init(spatialRead: any SpatialReadContract) {
+    init(spatialRead: any SpatialReadContract) {
         self.spatialRead = spatialRead
     }
 
-    public func addRoute(_ route: Route) async throws {
+    func addRoute(_ route: Route) async throws {
         let firstWaypointCoordinate = await resolveFirstWaypointCoordinate(for: route, using: spatialRead)
         try await Route.add(route,
                             firstWaypointCoordinate: firstWaypointCoordinate,
                             using: spatialRead)
     }
 
-    public func deleteRoute(id: String) async throws {
+    func deleteRoute(id: String) async throws {
         try Route.delete(id)
     }
 
-    public func updateRoute(_ route: Route) async throws {
+    func updateRoute(_ route: Route) async throws {
         let firstWaypointCoordinate = await resolveFirstWaypointCoordinate(for: route,
                                                                            using: spatialRead)
         try Route.update(id: route.id,
@@ -41,7 +41,7 @@ public struct RealmSpatialWriteContract: SpatialWriteContract {
                          firstWaypointCoordinate: firstWaypointCoordinate)
     }
 
-    public func addReferenceEntity(entityKey: String, nickname: String?, estimatedAddress: String?, annotation: String?) async throws -> String {
+    func addReferenceEntity(entityKey: String, nickname: String?, estimatedAddress: String?, annotation: String?) async throws -> String {
         try await RealmReferenceEntity.add(entityKey: entityKey,
                                            nickname: nickname,
                                            estimatedAddress: estimatedAddress,
@@ -50,7 +50,7 @@ public struct RealmSpatialWriteContract: SpatialWriteContract {
                                            using: spatialRead)
     }
 
-    public func addReferenceEntity(location: GenericLocation, nickname: String?, estimatedAddress: String?, annotation: String?) async throws -> String {
+    func addReferenceEntity(location: GenericLocation, nickname: String?, estimatedAddress: String?, annotation: String?) async throws -> String {
         try await RealmReferenceEntity.add(location: location,
                                            nickname: nickname,
                                            estimatedAddress: estimatedAddress,
@@ -60,7 +60,7 @@ public struct RealmSpatialWriteContract: SpatialWriteContract {
                                            using: spatialRead)
     }
 
-    public func addTemporaryReferenceEntity(entityKey: String, estimatedAddress: String?) async throws -> String {
+    func addTemporaryReferenceEntity(entityKey: String, estimatedAddress: String?) async throws -> String {
         try await RealmReferenceEntity.add(entityKey: entityKey,
                                            nickname: nil,
                                            estimatedAddress: estimatedAddress,
@@ -70,7 +70,7 @@ public struct RealmSpatialWriteContract: SpatialWriteContract {
                                            using: spatialRead)
     }
 
-    public func addTemporaryReferenceEntity(location: GenericLocation, nickname: String?, estimatedAddress: String?) async throws -> String {
+    func addTemporaryReferenceEntity(location: GenericLocation, nickname: String?, estimatedAddress: String?) async throws -> String {
         try await RealmReferenceEntity.add(location: location,
                                            nickname: nickname,
                                            estimatedAddress: estimatedAddress,
@@ -80,7 +80,7 @@ public struct RealmSpatialWriteContract: SpatialWriteContract {
                                            using: spatialRead)
     }
 
-    public func updateReferenceEntity(id: String, location: SSGeoCoordinate?, nickname: String?, estimatedAddress: String?, annotation: String?) async throws {
+    func updateReferenceEntity(id: String, location: SSGeoCoordinate?, nickname: String?, estimatedAddress: String?, annotation: String?) async throws {
         try await RealmReferenceEntity.update(id: id,
                                               location: location?.clCoordinate,
                                               nickname: nickname,
@@ -91,15 +91,15 @@ public struct RealmSpatialWriteContract: SpatialWriteContract {
                                               using: spatialRead)
     }
 
-    public func markReferenceEntitySelected(id: String) async throws {
+    func markReferenceEntitySelected(id: String) async throws {
         try RealmReferenceEntity.markSelected(id: id)
     }
 
-    public func setReferenceEntityTemporary(id: String, temporary: Bool) async throws {
+    func setReferenceEntityTemporary(id: String, temporary: Bool) async throws {
         try RealmReferenceEntity.setTemporary(id: id, temporary: temporary)
     }
 
-    public func markPointOfInterestSelected(entityKey: String) async throws {
+    func markPointOfInterestSelected(entityKey: String) async throws {
         guard var selectablePOI = SpatialDataCache.searchByKey(key: entityKey) as? any SelectablePOI else {
             return
         }
@@ -112,7 +112,7 @@ public struct RealmSpatialWriteContract: SpatialWriteContract {
         }
     }
 
-    public func removeReferenceEntity(id: String) async throws {
+    func removeReferenceEntity(id: String) async throws {
         try await RealmReferenceEntity.remove(id: id, using: spatialRead)
     }
 
@@ -123,26 +123,26 @@ public struct RealmSpatialWriteContract: SpatialWriteContract {
 }
 
 @MainActor
-public struct RealmSpatialMaintenanceWriteContract: SpatialMaintenanceWriteContract {
+struct RealmSpatialMaintenanceWriteContract: SpatialMaintenanceWriteContract {
     private let spatialRead: any SpatialReadContract
 
-    public init(spatialRead: any SpatialReadContract) {
+    init(spatialRead: any SpatialReadContract) {
         self.spatialRead = spatialRead
     }
 
-    public func importRouteFromCloud(_ route: Route) async throws {
+    func importRouteFromCloud(_ route: Route) async throws {
         let firstWaypointCoordinate = await resolveFirstWaypointCoordinate(for: route,
                                                                            using: spatialRead)
         try Route.importFromCloud(route, firstWaypointCoordinate: firstWaypointCoordinate)
     }
 
-    public func importReferenceEntityFromCloud(markerParameters: MarkerParameters, entity: POI) async throws {
+    func importReferenceEntityFromCloud(markerParameters: MarkerParameters, entity: POI) async throws {
         try await RealmReferenceEntity.importFromCloud(markerParameters: markerParameters,
                                                        entity: entity,
                                                        using: spatialRead)
     }
 
-    public func materializePointOfInterest(from location: LocationParameters) async throws -> POI {
+    func materializePointOfInterest(from location: LocationParameters) async throws -> POI {
         if let entity = location.entity {
             switch entity.source {
             case .osm:
@@ -162,15 +162,15 @@ public struct RealmSpatialMaintenanceWriteContract: SpatialMaintenanceWriteContr
                                name: location.name)
     }
 
-    public func removeTemporaryReferenceEntities() async throws {
+    func removeTemporaryReferenceEntities() async throws {
         try RealmReferenceEntity.removeAllTemporary()
     }
 
-    public func removeAllReferenceEntities() async throws {
+    func removeAllReferenceEntities() async throws {
         try await RealmReferenceEntity.removeAllForCacheReset()
     }
 
-    public func removeAllRoutes() async throws {
+    func removeAllRoutes() async throws {
         let routes = await spatialRead.routes()
 
         for route in routes {
@@ -178,12 +178,12 @@ public struct RealmSpatialMaintenanceWriteContract: SpatialMaintenanceWriteContr
         }
     }
 
-    public func clearNewReferenceEntitiesAndRoutes() async throws {
+    func clearNewReferenceEntitiesAndRoutes() async throws {
         try RealmReferenceEntity.clearNew()
         try Route.clearNew()
     }
 
-    public func restoreCachedAddresses(_ addresses: [AddressCacheRecord]) async throws {
+    func restoreCachedAddresses(_ addresses: [AddressCacheRecord]) async throws {
         guard let cache = try? RealmHelper.getCacheRealm() else {
             throw RouteDataError.databaseError
         }
@@ -206,7 +206,7 @@ public struct RealmSpatialMaintenanceWriteContract: SpatialMaintenanceWriteContr
         }
     }
 
-    public func cleanCorruptReferenceEntities() async throws {
+    func cleanCorruptReferenceEntities() async throws {
         try await RealmReferenceEntity.cleanCorruptEntities(using: spatialRead)
     }
 
