@@ -130,6 +130,7 @@ The first post-cutover surface cleanup is also in place:
 - The destination/runtime adapter cleanup now routes marker selection and temporary-marker cleanup through `DataContractRegistry` contracts instead of direct app-owned `RealmReferenceEntity` calls, trims the unused `LocationDetailStoreAdapter` Realm reach-backs, and keeps `RealmReferenceEntity.markSelected` plus `RealmReferenceEntity.removeAllTemporary` package-internal again.
 - Destination reference snapshot and temporary-state lookup now route through package-owned `ReferenceEntityLookup`, which removes the last app-owned direct calls to `RealmReferenceEntity.entity(byID:)` and allows both that helper and `RealmReferenceEntity.setTemporary(id:temporary:)` to be package-internal again.
 - Retained-destination temporary mutation now also routes through the async `spatialWrite.setReferenceEntityTemporary(id:temporary:)` contract from `DestinationManager` and `ReferenceEntityRuntime`, which lets `ReferenceEntityLookup` stay read-only and drops its former temporary-state mutation entry point from the package-support surface.
+- The app-side tile-ETag lookup now goes through `SpatialDataCacheRuntime.etag(for:)` instead of the standalone `OSMTileCacheLookup` helper, which allows `OSMTileCacheLookup` itself to be package-internal again while preserving the existing app behavior.
 
 Validated on 2026-03-12:
 - `bash apps/ios/Scripts/ci/run_local_ios_build_test.sh --build-only --output errors`

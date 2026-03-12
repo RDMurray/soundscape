@@ -99,6 +99,10 @@ public enum SpatialDataCacheRuntime {
         integration.fetchEstimatedAddress(location, completion)
     }
 
+    nonisolated public static func etag(for tile: VectorTile) throws -> String {
+        try OSMTileCacheLookup.etag(for: tile)
+    }
+
     nonisolated private static func debugAssertUnconfigured(_ method: StaticString) {
 #if DEBUG
         if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
@@ -110,7 +114,7 @@ public enum SpatialDataCacheRuntime {
 
 
 extension OSMTileCacheLookup {
-    public static func etag(for tile: VectorTile) throws -> String {
+    static func etag(for tile: VectorTile) throws -> String {
         try autoreleasepool {
             let cache = try RealmHelper.getCacheRealm()
             return cache.object(ofType: TileData.self, forPrimaryKey: tile.quadKey)?.etag ?? ""

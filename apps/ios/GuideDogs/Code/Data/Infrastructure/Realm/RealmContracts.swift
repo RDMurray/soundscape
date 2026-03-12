@@ -63,7 +63,7 @@ public protocol SpatialMaintenanceWriteContract: SSDataContracts.SpatialMaintena
 where MarkerParametersValue == MarkerParameters,
       PointOfInterestValue == POI {}
 
-public enum OSMTileCacheLookup {}
+enum OSMTileCacheLookup {}
 
 public enum SortStyle: String {
     case alphanumeric
