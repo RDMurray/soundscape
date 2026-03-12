@@ -9,6 +9,7 @@
 
 import CoreLocation
 import Foundation
+import SSDataContracts
 import SwiftUI
 import SSGeo
 import SoundscapeIOSData

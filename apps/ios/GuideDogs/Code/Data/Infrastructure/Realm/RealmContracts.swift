@@ -7,16 +7,6 @@ import SSDataDomain
 import SSGeo
 import SoundscapeIOSData
 
-public typealias MarkerParameters = SSDataContracts.MarkerParameters
-public typealias RouteParameters = SSDataContracts.RouteParameters
-public typealias RouteWaypointParameters = SSDataContracts.RouteWaypointParameters
-public typealias SpatialIntersectionRegion = SSDataContracts.SpatialIntersectionRegion
-public typealias RouteReadMetadata = SSDataContracts.RouteReadMetadata
-public typealias ReferenceReadMetadata = SSDataContracts.ReferenceReadMetadata
-public typealias ReferenceCalloutReadData = SSDataContracts.ReferenceCalloutReadData
-public typealias EstimatedAddressReadData = SSDataContracts.EstimatedAddressReadData
-public typealias AddressCacheRecord = SSDataContracts.AddressCacheRecord
-
 @MainActor
 public protocol RouteReadContract: SSDataContracts.SpatialRouteReadContract,
                                    SSDataContracts.SpatialRouteParametersReadContract

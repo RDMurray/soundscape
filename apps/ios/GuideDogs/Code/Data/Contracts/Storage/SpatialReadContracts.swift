@@ -14,12 +14,12 @@ import SoundscapeIOSRealm
 #endif
 
 #if canImport(SoundscapeIOSRealm)
-typealias SpatialIntersectionRegion = SoundscapeIOSRealm.SpatialIntersectionRegion
-typealias RouteReadMetadata = SoundscapeIOSRealm.RouteReadMetadata
-typealias ReferenceReadMetadata = SoundscapeIOSRealm.ReferenceReadMetadata
-typealias ReferenceCalloutReadData = SoundscapeIOSRealm.ReferenceCalloutReadData
-typealias EstimatedAddressReadData = SoundscapeIOSRealm.EstimatedAddressReadData
-typealias AddressCacheRecord = SoundscapeIOSRealm.AddressCacheRecord
+typealias SpatialIntersectionRegion = SSDataContracts.SpatialIntersectionRegion
+typealias RouteReadMetadata = SSDataContracts.RouteReadMetadata
+typealias ReferenceReadMetadata = SSDataContracts.ReferenceReadMetadata
+typealias ReferenceCalloutReadData = SSDataContracts.ReferenceCalloutReadData
+typealias EstimatedAddressReadData = SSDataContracts.EstimatedAddressReadData
+typealias AddressCacheRecord = SSDataContracts.AddressCacheRecord
 
 typealias RouteReadContract = SoundscapeIOSRealm.RouteReadContract
 typealias ReferenceReadContract = SoundscapeIOSRealm.ReferenceReadContract
