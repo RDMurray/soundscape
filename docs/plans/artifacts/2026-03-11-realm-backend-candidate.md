@@ -122,6 +122,7 @@ The first post-cutover surface cleanup is also in place:
 - `RealmBackend.RuntimeIntegration` and `RealmBackendSupportRuntime.Integration` now expose public initializers without exporting their stored callback closures as mutable public API.
 - The former `RealmPackage*` layer now uses stable file names throughout (`RealmContracts.swift`, `RealmPOISupport.swift`, `Roundabout.swift`, `SecondaryRoadsContext.swift`, `Array+Extensions.swift`, `MKCoordinateRegion+Extensions.swift`, and `SpatialDataEntityDebugRuntime.swift`), so follow-on cleanup can focus on surface area instead of temporary bridge naming.
 - `RealmContracts.swift` now contains only the stable package-facing contract/typealias surface, with backend-only route/marker helper extensions split into `RealmContractSupport.swift`.
+- The first declaration-level helper trim is also in place: `GDASpatialDataResultEntity.searchString` and `Address.updateDistanceAndBearing(with:)` are package-internal now, confirming those convenience members were not needed by app/test consumers outside the package.
 
 Validated on 2026-03-12:
 - `bash apps/ios/Scripts/ci/run_local_ios_build_test.sh --build-only --output errors`

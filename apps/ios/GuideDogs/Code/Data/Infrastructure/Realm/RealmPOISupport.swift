@@ -35,7 +35,7 @@ extension Address: SelectablePOI {
         latitude == location.latitude && longitude == location.longitude
     }
 
-    public func updateDistanceAndBearing(with location: CLLocation) {
+    func updateDistanceAndBearing(with location: CLLocation) {
         // Address distances are computed on demand from stored coordinates.
     }
 
@@ -154,7 +154,7 @@ extension GDASpatialDataResultEntity: SelectablePOI {
         return closestLocationCoordinate?.clLocation
     }
 
-    public var searchString: String? {
+    var searchString: String? {
         nil
     }
 

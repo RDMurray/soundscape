@@ -226,6 +226,7 @@ Remaining focus:
 - Stabilized the helper-only subset of the former `RealmPackage*` layer by renaming those files to normal package helper names (`Roundabout.swift`, `SecondaryRoadsContext.swift`, `Array+Extensions.swift`, `MKCoordinateRegion+Extensions.swift`, and `SpatialDataEntityDebugRuntime.swift`) while keeping the remaining package-support logic behaviorally unchanged.
 - Renamed the last temporary package bridge filenames to stable package support names (`RealmContracts.swift` and `RealmPOISupport.swift`), so the remaining extraction work can focus on reducing helper/API scope rather than filename-level compatibility shims.
 - Split the stable package-facing contract surface in `RealmContracts.swift` away from backend-only route/marker convenience helpers in new file `RealmContractSupport.swift`, so follow-on cleanup can trim helper scope without muddying the public package API declaration file.
+- Trimmed the first declaration-level leaks after that split by demoting `GDASpatialDataResultEntity.searchString` and `Address.updateDistanceAndBearing(with:)` from public package API to package-internal helpers inside `RealmPOISupport.swift`; validation stayed green, confirming those members were not needed cross-module.
 
 ## Next Steps
 1. Continue reducing the backend-only helper scope in `RealmContractSupport.swift` and `RealmPOISupport.swift` so `SoundscapeIOSRealm` depends less on package-only compatibility glue and fewer backend internals need to stay public just for app/test consumption.
