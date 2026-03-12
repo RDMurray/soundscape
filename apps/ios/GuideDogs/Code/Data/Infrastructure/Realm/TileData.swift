@@ -56,7 +56,7 @@ public class TileData: Object {
     public let roads = List<GDASpatialDataResultEntity>()
     
     // Array of the pois which represent walking paths
-    public let paths = List<GDASpatialDataResultEntity>()
+    let paths = List<GDASpatialDataResultEntity>()
     
     // Array of the pois which represent intersections
     public let intersections = List<Intersection>()
