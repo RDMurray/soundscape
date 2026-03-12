@@ -17,7 +17,7 @@ public struct Roundabout {
         Self.maxDistance(from: intersection, to: Array(exits.keys)) > Self.minDistanceForLargeRoundabout
     }
 
-    public init?(intersection: Intersection) {
+    init?(intersection: Intersection) {
         guard intersection.isPartOfRoundabout else {
             return nil
         }
