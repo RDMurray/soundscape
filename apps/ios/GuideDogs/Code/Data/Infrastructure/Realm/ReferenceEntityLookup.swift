@@ -31,24 +31,24 @@ struct ReferenceEntitySnapshot {
 }
 
 @MainActor
-public enum ReferenceEntityLookup {
-    public static func poi(byID id: String) -> POI? {
+enum ReferenceEntityLookup {
+    static func poi(byID id: String) -> POI? {
         snapshot(byID: id)?.poi
     }
 
-    public static func entityKey(byID id: String) -> String? {
+    static func entityKey(byID id: String) -> String? {
         snapshot(byID: id)?.entityKey
     }
 
-    public static func isTemporary(byID id: String) -> Bool {
+    static func isTemporary(byID id: String) -> Bool {
         snapshot(byID: id)?.isTemporary ?? false
     }
 
-    public static func nickname(byID id: String) -> String? {
+    static func nickname(byID id: String) -> String? {
         snapshot(byID: id)?.nickname
     }
 
-    public static func estimatedAddress(byID id: String) -> String? {
+    static func estimatedAddress(byID id: String) -> String? {
         snapshot(byID: id)?.estimatedAddress
     }
 

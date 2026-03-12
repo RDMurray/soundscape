@@ -23,6 +23,11 @@ public enum SpatialDataCacheRuntime {
         var poiByKey: @MainActor (String?) -> POI?
         var intersectionByKey: @MainActor (String?) -> Intersection?
         var fetchEstimatedAddress: @MainActor (CLLocation, @escaping (GeocodedAddress?) -> Void) -> Void
+        var referenceEntityPOIByID: @MainActor (String) -> POI?
+        var referenceEntityKeyByID: @MainActor (String) -> String?
+        var referenceEntityIsTemporaryByID: @MainActor (String) -> Bool
+        var referenceEntityNicknameByID: @MainActor (String) -> String?
+        var referenceEntityEstimatedAddressByID: @MainActor (String) -> String?
 
         static func backendDefaults(
             didMissGeocodeCoordinateResults: @escaping () -> Void = {
@@ -60,6 +65,21 @@ public enum SpatialDataCacheRuntime {
                 },
                 fetchEstimatedAddress: { location, completion in
                     SpatialDataCache.fetchEstimatedAddress(location: location, completionHandler: completion)
+                },
+                referenceEntityPOIByID: { id in
+                    ReferenceEntityLookup.poi(byID: id)
+                },
+                referenceEntityKeyByID: { id in
+                    ReferenceEntityLookup.entityKey(byID: id)
+                },
+                referenceEntityIsTemporaryByID: { id in
+                    ReferenceEntityLookup.isTemporary(byID: id)
+                },
+                referenceEntityNicknameByID: { id in
+                    ReferenceEntityLookup.nickname(byID: id)
+                },
+                referenceEntityEstimatedAddressByID: { id in
+                    ReferenceEntityLookup.estimatedAddress(byID: id)
                 }
             )
         }
@@ -97,6 +117,26 @@ public enum SpatialDataCacheRuntime {
 
     public static func fetchEstimatedAddress(for location: CLLocation, completion: @escaping (GeocodedAddress?) -> Void) {
         integration.fetchEstimatedAddress(location, completion)
+    }
+
+    public static func referenceEntityPOI(byID id: String) -> POI? {
+        integration.referenceEntityPOIByID(id)
+    }
+
+    public static func referenceEntityKey(byID id: String) -> String? {
+        integration.referenceEntityKeyByID(id)
+    }
+
+    public static func referenceEntityIsTemporary(byID id: String) -> Bool {
+        integration.referenceEntityIsTemporaryByID(id)
+    }
+
+    public static func referenceEntityNickname(byID id: String) -> String? {
+        integration.referenceEntityNicknameByID(id)
+    }
+
+    public static func referenceEntityEstimatedAddress(byID id: String) -> String? {
+        integration.referenceEntityEstimatedAddressByID(id)
     }
 
     public static func referenceEntities(near coordinate: CLLocationCoordinate2D, range: CLLocationDistance) -> [ReferenceEntity] {

@@ -287,7 +287,12 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
                     } else {
                         completion(nil)
                     }
-                }
+                },
+                referenceEntityPOIByID: { _ in nil },
+                referenceEntityKeyByID: { _ in nil },
+                referenceEntityIsTemporaryByID: { _ in false },
+                referenceEntityNicknameByID: { _ in nil },
+                referenceEntityEstimatedAddressByID: { _ in nil }
             )
         )
 

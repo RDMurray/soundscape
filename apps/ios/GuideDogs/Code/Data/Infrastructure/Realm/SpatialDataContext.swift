@@ -146,12 +146,12 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
             return nil
         }
 
-        if let destinationEntityKey = ReferenceEntityLookup.entityKey(byID: destinationKey),
+        if let destinationEntityKey = SpatialDataCacheRuntime.referenceEntityKey(byID: destinationKey),
            let destinationPOI = SpatialDataCacheRuntime.poi(by: destinationEntityKey) {
             return destinationPOI
         }
 
-        return ReferenceEntityLookup.poi(byID: destinationKey)
+        return SpatialDataCacheRuntime.referenceEntityPOI(byID: destinationKey)
     }
     
     var loadedSpatialData: Bool {
