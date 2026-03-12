@@ -62,7 +62,7 @@ public class TileData: Object {
     public let intersections = List<Intersection>()
     
     // Temporary set the etag to an empty string - eventually, we will need to actually implement an etag for checking if data has changed
-    @objc public dynamic var etag = ""
+    @objc dynamic var etag = ""
     
     // One week TTL for the time being
     @objc public dynamic var ttl = Date(timeIntervalSinceNow: 7 * 24 * 60 * 60)

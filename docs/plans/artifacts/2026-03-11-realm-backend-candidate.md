@@ -151,6 +151,8 @@ The first post-cutover surface cleanup is also in place:
 - `Road.roundabout` is no longer part of the public `Road` protocol and `RoadDirection` no longer exports `Comparable`; the package keeps those details internally for roundabout/direction ordering while the app-facing `Road` / `RoadDirection` value surface stays unchanged.
 - `GeocodedAddress.location` and the unused `CLHeading.isValid` helper are now package-internal too, keeping those support conveniences available to backend code and `@testable` coverage without exporting them as package API.
 - `TileData.paths` is package-internal now as well, leaving only the externally consumed tile collections (`pois`, `roads`, `intersections`) on the public tile model surface.
+- `TileData.etag` is now package-internal too; the app-facing ETag lookup already goes through `SpatialDataCacheRuntime.etag(for:)`, and the follow-on audit confirmed the remaining public `TileData` members plus the current Realm CoreLocation helper surface are still needed by app-owned callers.
+- `Roundabout.contains(_:)` remains public because the app-owned intersection callout flow still uses that roundabout-membership check even though the broader `Intersection` helper cleanup stayed package-internal.
 
 Validated on 2026-03-12:
 - `bash apps/ios/Scripts/ci/run_local_ios_build_test.sh --build-only --output errors`
@@ -160,4 +162,4 @@ Validated on 2026-03-12:
 - `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`
 
 ## Next Step
-Continue shrinking the package-support/helper surface by auditing the remaining public `TileData` / CoreLocation bridge members for app-facing necessity and keeping backend-only conveniences behind `@testable import SoundscapeIOSRealm` rather than leaving them public.
+Continue shrinking the package-support/helper surface by focusing next on the remaining public `TileData` members and adjacent support helpers whose app-owned callers may be able to move behind narrower runtime surfaces; the current Realm CoreLocation helper surface appears to still be app-facing today.
