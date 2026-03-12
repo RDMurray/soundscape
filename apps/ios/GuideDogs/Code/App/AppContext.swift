@@ -1510,6 +1510,7 @@ class AppContext {
             )
         }
 
+        DataContractRegistry.configureWithRealmDefaults()
         RealmBackend.install(with: .appContext(self))
         DataRuntimeProviderRegistry.configure(with: AppContextDataRuntimeProviders(context: self))
         UIRuntimeProviderRegistry.configure(with: AppContextUIRuntimeProviders(context: self))

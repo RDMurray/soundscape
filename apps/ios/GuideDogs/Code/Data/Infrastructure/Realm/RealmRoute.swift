@@ -56,7 +56,7 @@ extension Route {
             return markerCoordinate
         }
 
-        return await first.locationDetail(using: spatialRead)?.location.coordinate
+        return first.importedReferenceEntity?.coordinate.clCoordinate
     }
 
     @MainActor

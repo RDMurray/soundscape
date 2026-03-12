@@ -34,11 +34,10 @@ struct RealmSpatialWriteContract: SpatialWriteContract {
     func updateRoute(_ route: Route) async throws {
         let firstWaypointCoordinate = await resolveFirstWaypointCoordinate(for: route,
                                                                            using: spatialRead)
-        let waypointDetails = await route.waypoints.locationDetails(using: spatialRead)
         try Route.update(id: route.id,
                          name: route.name,
                          description: route.routeDescription,
-                         waypoints: waypointDetails,
+                         waypoints: route.waypoints,
                          firstWaypointCoordinate: firstWaypointCoordinate)
     }
 

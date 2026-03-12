@@ -10,6 +10,15 @@ import Foundation
 @MainActor
 extension DataContractRegistry {
     static func configureWithRealmDefaults() {
-        RealmBackend.installDefaults()
+        let defaults = RealmBackend.makeDefaultContracts()
+        installDefaults(
+            spatialRead: defaults.spatialRead,
+            spatialWriteFactory: { spatialRead in
+                RealmSpatialWriteContract(spatialRead: spatialRead)
+            },
+            spatialMaintenanceWriteFactory: { spatialRead in
+                RealmSpatialMaintenanceWriteContract(spatialRead: spatialRead)
+            }
+        )
     }
 }

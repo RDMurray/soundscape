@@ -68,22 +68,7 @@ enum RealmBackend {
         )
     }
 
-    static func installDefaults() {
-        let defaults = makeDefaultContracts()
-        DataContractRegistry.installDefaults(
-            spatialRead: defaults.spatialRead,
-            spatialWriteFactory: { spatialRead in
-                RealmSpatialWriteContract(spatialRead: spatialRead)
-            },
-            spatialMaintenanceWriteFactory: { spatialRead in
-                RealmSpatialMaintenanceWriteContract(spatialRead: spatialRead)
-            }
-        )
-    }
-
     static func install(with integration: RuntimeIntegration) {
-        installDefaults()
-
         SpatialDataEntityDebugRuntime.configure(
             with: .init(
                 currentUserLocation: {

@@ -44,46 +44,47 @@ extension Route {
         return (name: finalName, existingRoute: nil)
     }
 
-    private static func addReferenceEntity(for locationDetail: LocationDetail,
+    private static func addReferenceEntity(for waypoint: RouteWaypoint,
                                            telemetryContext: String?,
                                            notify: Bool,
-                                           using spatialRead: ReferenceReadContract) async throws -> String {
-        if let id = locationDetail.markerId,
-           await spatialRead.referenceEntity(byID: id) != nil {
-            try await RealmReferenceEntity.update(id: id,
-                                                  location: locationDetail.location.coordinate,
-                                                  nickname: locationDetail.nickname,
-                                                  address: locationDetail.estimatedAddress,
-                                                  annotation: locationDetail.annotation,
+                                           using spatialRead: ReferenceReadContract) async throws -> String? {
+        if let marker = await spatialRead.referenceEntity(byID: waypoint.markerId) {
+            try await RealmReferenceEntity.update(id: marker.id,
+                                                  location: marker.coordinate.clCoordinate,
+                                                  nickname: marker.nickname,
+                                                  address: marker.estimatedAddress,
+                                                  annotation: marker.annotation,
                                                   context: telemetryContext,
                                                   isTemp: false,
                                                   using: spatialRead)
-            return id
+            return marker.id
         }
 
-        switch locationDetail.source {
-        case .coordinate(let at):
-            let location = GenericLocation(lat: at.coordinate.latitude,
-                                           lon: at.coordinate.longitude)
-            return try await RealmReferenceEntity.add(location: location,
-                                                      nickname: locationDetail.nickname,
-                                                      estimatedAddress: locationDetail.estimatedAddress,
-                                                      annotation: locationDetail.annotation,
-                                                      temporary: false,
-                                                      context: telemetryContext,
-                                                      notify: notify,
-                                                      using: spatialRead)
-        case .entity(let id):
-            return try await RealmReferenceEntity.add(entityKey: id,
-                                                      nickname: locationDetail.nickname,
-                                                      estimatedAddress: locationDetail.estimatedAddress,
-                                                      annotation: locationDetail.annotation,
-                                                      context: telemetryContext,
-                                                      notify: notify,
-                                                      using: spatialRead)
-        case .designData, .screenshots:
-            throw ReferenceEntityError.cannotAddMarker
+        guard let importedReferenceEntity = waypoint.importedReferenceEntity else {
+            return nil
         }
+
+        if let entityKey = importedReferenceEntity.entityKey {
+            return try await RealmReferenceEntity.add(entityKey: entityKey,
+                                                      nickname: importedReferenceEntity.nickname,
+                                                      estimatedAddress: importedReferenceEntity.estimatedAddress,
+                                                      annotation: importedReferenceEntity.annotation,
+                                                      context: telemetryContext,
+                                                      notify: notify,
+                                                      using: spatialRead)
+        }
+
+        let location = GenericLocation(coordinate: importedReferenceEntity.coordinate,
+                                       name: importedReferenceEntity.nickname ?? "",
+                                       address: importedReferenceEntity.estimatedAddress)
+        return try await RealmReferenceEntity.add(location: location,
+                                                  nickname: importedReferenceEntity.nickname,
+                                                  estimatedAddress: importedReferenceEntity.estimatedAddress,
+                                                  annotation: importedReferenceEntity.annotation,
+                                                  temporary: false,
+                                                  context: telemetryContext,
+                                                  notify: notify,
+                                                  using: spatialRead)
     }
 
     private static func persistAddedRoute(_ route: Route,
@@ -242,14 +243,13 @@ extension Route {
         var route = route
 
         for index in route.waypoints.indices {
-            guard let locationDetail = await route.waypoints[index].locationDetail(using: spatialRead) else {
+            guard let markerId = try await addReferenceEntity(for: route.waypoints[index],
+                                                              telemetryContext: "add_route",
+                                                              notify: false,
+                                                              using: spatialRead) else {
                 continue
             }
 
-            let markerId = try await addReferenceEntity(for: locationDetail,
-                                                        telemetryContext: "add_route",
-                                                        notify: false,
-                                                        using: spatialRead)
             route.waypoints[index].markerId = markerId
         }
 
@@ -392,21 +392,6 @@ extension Route {
                    description: description,
                    waypoints: waypoints,
                    firstWaypointCoordinate: resolvedFirstWaypointCoordinate)
-    }
-    
-    static func update(id: String,
-                       name: String,
-                       description: String?,
-                       waypoints: [LocationDetail],
-                       firstWaypointCoordinate: CLLocationCoordinate2D? = nil) throws {
-        // `LocationDetail` -> `RouteWaypoint`
-        let wRealmObjects = waypoints.enumerated().compactMap({ return RouteWaypoint(index: $0, locationDetail: $1) })
-
-        try update(id: id,
-                   name: name,
-                   description: description,
-                   waypoints: wRealmObjects,
-                   firstWaypointCoordinate: firstWaypointCoordinate)
     }
     
     // MARK: Add, Delete or Update Route Waypoints

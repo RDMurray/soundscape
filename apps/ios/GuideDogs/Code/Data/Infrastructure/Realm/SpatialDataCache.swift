@@ -136,7 +136,6 @@ extension GDASpatialDataResultEntity {
 }
 
 extension SpatialDataCache {
-    
     struct Predicates {
         
         static func nickname(_ text: String) -> NSPredicate {

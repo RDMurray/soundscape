@@ -35,7 +35,7 @@ This file is the canonical instruction source for coding agents in this reposito
 - Marker cloud write/update paths are value-shaped (`MarkerParameters` updates, marker-ID deletes) rather than entity-shaped compatibility helpers.
 - `apps/ios/Package.swift` is now the real local `SoundscapeIOS` package; its first product is `SoundscapeIOSData`, which hosts the iOS-only bridge/shim types now consumed by the app and unit-test targets above the shared common modules.
 - The first backend target/package candidate is currently defined as `20` backend-ready Realm files, with `SpatialDataContext.swift`, `DataContractRegistry+RealmDefaults.swift`, and `Samplable.swift` kept runtime-owned in `apps/ios`.
-- The audited Realm backend candidate is not yet SwiftPM-ready as-is; it now depends on the packaged `SoundscapeIOSData` bridge layer plus a smaller set of app-owned composition/runtime seams centered on the remaining route/detail conversion helpers that must be cleaned up before the backend package product is cut.
+- The audited Realm backend candidate is structurally clean of app-owned route/detail conversion seams, but the first SwiftPM extraction attempt still exposed additional support-slice/package-compatibility work before the backend package product can be cut cleanly.
 - The remaining iOS-only geometry/search support files needed by that candidate now live under `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm/Support`, with backend-side locale/logging/network access routed through `RealmBackendSupportRuntime`.
 - Boundary rule: keep `apps/common` platform-agnostic. Do not import Apple UI/platform frameworks in `apps/common/Sources`.
 - Boundary enforcement script: `bash apps/common/Scripts/check_forbidden_imports.sh`.
