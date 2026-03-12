@@ -218,6 +218,7 @@ final class DataContractRegistryDispatchTests: XCTestCase {
         private(set) var addReferenceEntityByLocationCalls: [String] = []
         private(set) var updateReferenceEntityCalls: [String] = []
         private(set) var markReferenceEntitySelectedCalls: [String] = []
+        private(set) var setReferenceEntityTemporaryCalls: [(id: String, temporary: Bool)] = []
         private(set) var markPointOfInterestSelectedCalls: [String] = []
         private(set) var removeReferenceEntityCalls: [String] = []
 
@@ -252,6 +253,10 @@ final class DataContractRegistryDispatchTests: XCTestCase {
             markReferenceEntitySelectedCalls.append(id)
         }
 
+        func setReferenceEntityTemporary(id: String, temporary: Bool) async throws {
+            setReferenceEntityTemporaryCalls.append((id, temporary))
+        }
+
         func markPointOfInterestSelected(entityKey: String) async throws {
             markPointOfInterestSelectedCalls.append(entityKey)
         }
@@ -264,6 +269,7 @@ final class DataContractRegistryDispatchTests: XCTestCase {
     private final class MockSpatialMaintenanceWriteContract: SpatialMaintenanceWriteContract {
         private(set) var importRouteFromCloudCalls: [String] = []
         private(set) var importReferenceEntityFromCloudCalls: [String?] = []
+        private(set) var removeTemporaryReferenceEntitiesCalls = 0
         private(set) var removeAllReferenceEntitiesCalls = 0
         private(set) var removeAllRoutesCalls = 0
         private(set) var clearNewReferenceEntitiesAndRoutesCalls = 0
@@ -282,6 +288,10 @@ final class DataContractRegistryDispatchTests: XCTestCase {
             GenericLocation(lat: location.coordinate.latitude,
                             lon: location.coordinate.longitude,
                             name: location.name)
+        }
+
+        func removeTemporaryReferenceEntities() async throws {
+            removeTemporaryReferenceEntitiesCalls += 1
         }
 
         func removeAllReferenceEntities() async throws {
@@ -499,7 +509,9 @@ final class DataContractRegistryDispatchTests: XCTestCase {
                                                                           estimatedAddress: "1st Ave",
                                                                           annotation: nil)
         try await DataContractRegistry.spatialWrite.markReferenceEntitySelected(id: markerFromEntity)
+        try await DataContractRegistry.spatialWrite.setReferenceEntityTemporary(id: markerFromEntity, temporary: true)
         try await DataContractRegistry.spatialWrite.markPointOfInterestSelected(entityKey: "entity-1")
+        try await DataContractRegistry.spatialMaintenanceWrite.removeTemporaryReferenceEntities()
         try await DataContractRegistry.spatialMaintenanceWrite.removeAllReferenceEntities()
         try await DataContractRegistry.spatialMaintenanceWrite.removeAllRoutes()
         try await DataContractRegistry.spatialMaintenanceWrite.clearNewReferenceEntitiesAndRoutes()
@@ -538,7 +550,10 @@ final class DataContractRegistryDispatchTests: XCTestCase {
         XCTAssertEqual(writeMock.addReferenceEntityByLocationCalls, ["47.62,-122.35"])
         XCTAssertEqual(writeMock.updateReferenceEntityCalls, ["marker-1"])
         XCTAssertEqual(writeMock.markReferenceEntitySelectedCalls, ["marker-1"])
+        XCTAssertEqual(writeMock.setReferenceEntityTemporaryCalls.map(\.id), ["marker-1"])
+        XCTAssertEqual(writeMock.setReferenceEntityTemporaryCalls.map(\.temporary), [true])
         XCTAssertEqual(writeMock.markPointOfInterestSelectedCalls, ["entity-1"])
+        XCTAssertEqual(maintenanceMock.removeTemporaryReferenceEntitiesCalls, 1)
         XCTAssertEqual(maintenanceMock.removeAllReferenceEntitiesCalls, 1)
         XCTAssertEqual(maintenanceMock.removeAllRoutesCalls, 1)
         XCTAssertEqual(maintenanceMock.clearNewReferenceEntitiesAndRoutesCalls, 1)
@@ -630,6 +645,10 @@ private final class InMemorySpatialContractStore: SpatialReadContract, SpatialWr
         if let destinationReferenceID, temporaryReferenceIDs.contains(destinationReferenceID) {
             self.destinationReferenceID = nil
         }
+    }
+
+    func removeTemporaryReferenceEntities() async throws {
+        try await removeAllTemporaryReferenceEntities()
     }
 
     // MARK: - Route Reads
@@ -1017,6 +1036,24 @@ private final class InMemorySpatialContractStore: SpatialReadContract, SpatialWr
     }
 
     func markReferenceEntitySelected(id: String) async throws {}
+
+    func setReferenceEntityTemporary(id: String, temporary: Bool) async throws {
+        guard let existing = referenceByID[id] else {
+            return
+        }
+
+        let updated = ReferenceEntity(id: existing.id,
+                                      entityKey: existing.entityKey,
+                                      lastUpdatedDate: existing.lastUpdatedDate,
+                                      lastSelectedDate: existing.lastSelectedDate,
+                                      isNew: temporary ? false : existing.isNew,
+                                      isTemp: temporary,
+                                      coordinate: existing.coordinate,
+                                      nickname: existing.nickname,
+                                      estimatedAddress: existing.estimatedAddress,
+                                      annotation: existing.annotation)
+        store(updated)
+    }
 
     func markPointOfInterestSelected(entityKey: String) async throws {}
 

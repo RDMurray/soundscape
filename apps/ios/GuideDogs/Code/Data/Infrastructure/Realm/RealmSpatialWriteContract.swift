@@ -75,6 +75,10 @@ public struct RealmSpatialWriteContract: SpatialWriteContract {
         try RealmReferenceEntity.markSelected(id: id)
     }
 
+    public func setReferenceEntityTemporary(id: String, temporary: Bool) async throws {
+        try RealmReferenceEntity.setTemporary(id: id, temporary: temporary)
+    }
+
     public func markPointOfInterestSelected(entityKey: String) async throws {
         guard var selectablePOI = SpatialDataCache.searchByKey(key: entityKey) as? any SelectablePOI else {
             return
@@ -136,6 +140,10 @@ public struct RealmSpatialMaintenanceWriteContract: SpatialMaintenanceWriteContr
         return GenericLocation(lat: location.coordinate.latitude,
                                lon: location.coordinate.longitude,
                                name: location.name)
+    }
+
+    public func removeTemporaryReferenceEntities() async throws {
+        try RealmReferenceEntity.removeAllTemporary()
     }
 
     public func removeAllReferenceEntities() async throws {

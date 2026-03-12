@@ -94,6 +94,7 @@ private final class StorageContractMock: SpatialRouteReadContract,
     func addReferenceEntity(location: GenericLocationStub, nickname: String?, estimatedAddress: String?, annotation: String?) async throws -> String { "marker-2" }
     func updateReferenceEntity(id: String, location: SSGeoCoordinate?, nickname: String?, estimatedAddress: String?, annotation: String?) async throws {}
     func markReferenceEntitySelected(id: String) async throws {}
+    func setReferenceEntityTemporary(id: String, temporary: Bool) async throws {}
     func markPointOfInterestSelected(entityKey: String) async throws {}
     func removeReferenceEntity(id: String) async throws {}
 
@@ -103,6 +104,7 @@ private final class StorageContractMock: SpatialRouteReadContract,
     func materializePointOfInterest(from location: LocationParameters) async throws -> PointOfInterestStub {
         PointOfInterestStub(id: location.entity?.lookupInformation ?? location.name)
     }
+    func removeTemporaryReferenceEntities() async throws {}
     func removeAllReferenceEntities() async throws {}
     func clearNewReferenceEntitiesAndRoutes() async throws {}
     func cleanCorruptReferenceEntities() async throws {}
@@ -278,11 +280,13 @@ struct SSDataContractsTests {
                                              estimatedAddress: nil,
                                              annotation: nil)
         try await mock.markReferenceEntitySelected(id: "marker-1")
+        try await mock.setReferenceEntityTemporary(id: "marker-1", temporary: true)
         try await mock.markPointOfInterestSelected(entityKey: "entity-1")
         try await mock.removeReferenceEntity(id: "marker-1")
         try await routeMaintenance.removeAllRoutes()
         try await mock.importReferenceEntityFromCloud(markerParameters: .init(id: "marker-1"),
                                                       entity: .init(id: "poi-1"))
+        try await mock.removeTemporaryReferenceEntities()
         try await mock.removeAllReferenceEntities()
         try await mock.clearNewReferenceEntitiesAndRoutes()
         try await mock.cleanCorruptReferenceEntities()

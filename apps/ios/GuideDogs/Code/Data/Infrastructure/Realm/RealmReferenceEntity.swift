@@ -419,7 +419,7 @@ public class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
         return database.object(ofType: RealmReferenceEntity.self, forPrimaryKey: id)
     }
 
-    public static func markSelected(id: String) throws {
+    static func markSelected(id: String) throws {
         guard let entity = entity(byID: id) else {
             return
         }
@@ -1119,7 +1119,7 @@ public class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
         }
     }
 
-    public static func removeAllTemporary() throws {
+    static func removeAllTemporary() throws {
         let database = try RealmHelper.getDatabaseRealm()
         let temporaryEntities = database.objects(RealmReferenceEntity.self).filter("isTemp == true")
 

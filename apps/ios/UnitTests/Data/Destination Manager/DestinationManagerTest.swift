@@ -48,7 +48,7 @@ final class DestinationManagerTest: XCTestCase {
         var destinationIsTemporaryForReferenceIDHandler: ((String) -> Bool)?
         var destinationNicknameForReferenceIDHandler: ((String) -> String?)?
         var destinationEstimatedAddressForReferenceIDHandler: ((String) -> String?)?
-        var markReferenceEntitySelectedHandler: ((String) throws -> Void)?
+        var markReferenceEntitySelectedHandler: ((String) async throws -> Void)?
         var setReferenceEntityTemporaryHandler: ((String, Bool) throws -> Void)?
         var referenceEntityIDForGenericLocationHandler: ((GenericLocation) -> String?)?
         var referenceEntityIDForEntityKeyHandler: ((String) -> String?)?
@@ -77,8 +77,8 @@ final class DestinationManagerTest: XCTestCase {
             destinationEstimatedAddressForReferenceIDHandler?(id)
         }
 
-        func markReferenceEntitySelected(forReferenceID id: String) throws {
-            try markReferenceEntitySelectedHandler?(id)
+        func markReferenceEntitySelected(forReferenceID id: String) async throws {
+            try await markReferenceEntitySelectedHandler?(id)
         }
 
         func setReferenceEntityTemporary(forReferenceID id: String, temporary: Bool) throws {

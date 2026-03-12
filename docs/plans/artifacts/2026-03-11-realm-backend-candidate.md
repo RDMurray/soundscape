@@ -126,6 +126,7 @@ The first post-cutover surface cleanup is also in place:
 - The next declaration-level trim is also in place: `Address.location`, `Address.geoCoordinate`, `Address.coordinates`, and `Address.entrances` are package-internal now, confirming the package can keep those address-only conveniences backend-local while the app/test cutover remains green.
 - The package-support cleanup also now keeps `Roundabout.init?(intersection:)` package-internal, confirming app callers only need `Intersection.roundabout` rather than direct package construction of `Roundabout` values.
 - The support-layer cleanup now also keeps `Road.bearing(maxRoadDistance:reversedDirection:)` and `Road.type` package-internal, confirming those road-shape helpers are used only within the backend/support slice rather than by app/test consumers outside the package.
+- The destination/runtime adapter cleanup now routes marker selection and temporary-marker cleanup through `DataContractRegistry` contracts instead of direct app-owned `RealmReferenceEntity` calls, trims the unused `LocationDetailStoreAdapter` Realm reach-backs, and keeps `RealmReferenceEntity.markSelected` plus `RealmReferenceEntity.removeAllTemporary` package-internal again.
 
 Validated on 2026-03-12:
 - `bash apps/ios/Scripts/ci/run_local_ios_build_test.sh --build-only --output errors`
@@ -135,4 +136,4 @@ Validated on 2026-03-12:
 - `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`
 
 ## Next Step
-Continue shrinking the package-support helper surface by trimming or relocating the remaining backend-only conveniences that still live in `RealmPOISupport.swift`, then keep trimming back package symbols that became public only to finish the first app/test cutover.
+Continue shrinking the package-support helper surface by trimming or relocating the remaining backend-only conveniences that still live in `RealmPOISupport.swift`, then finish migrating the last destination temporary-state reach-back off direct `RealmReferenceEntity.setTemporary(...)` so that helper can also drop back to package-internal scope.

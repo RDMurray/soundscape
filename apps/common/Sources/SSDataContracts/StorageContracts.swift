@@ -94,6 +94,7 @@ public protocol SpatialReferenceWriteContract {
                                estimatedAddress: String?,
                                annotation: String?) async throws
     func markReferenceEntitySelected(id: String) async throws
+    func setReferenceEntityTemporary(id: String, temporary: Bool) async throws
     func markPointOfInterestSelected(entityKey: String) async throws
     func removeReferenceEntity(id: String) async throws
 }
@@ -117,6 +118,7 @@ public protocol SpatialReferenceMaintenanceWriteContract {
     func importReferenceEntityFromCloud(markerParameters: MarkerParametersValue,
                                         entity: PointOfInterestValue) async throws
     func materializePointOfInterest(from location: LocationParameters) async throws -> PointOfInterestValue
+    func removeTemporaryReferenceEntities() async throws
     func removeAllReferenceEntities() async throws
     func clearNewReferenceEntitiesAndRoutes() async throws
     func cleanCorruptReferenceEntities() async throws

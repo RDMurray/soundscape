@@ -76,8 +76,8 @@ struct SpatialDataDestinationEntityStore: DestinationEntityStore {
         RealmReferenceEntity.entity(byID: id)?.estimatedAddress
     }
 
-    func markReferenceEntitySelected(forReferenceID id: String) throws {
-        try RealmReferenceEntity.markSelected(id: id)
+    func markReferenceEntitySelected(forReferenceID id: String) async throws {
+        try await DataContractRegistry.spatialWrite.markReferenceEntitySelected(id: id)
     }
 
     func setReferenceEntityTemporary(forReferenceID id: String, temporary: Bool) throws {
@@ -123,7 +123,7 @@ struct SpatialDataDestinationEntityStore: DestinationEntityStore {
     }
 
     func removeAllTemporaryReferenceEntities() async throws {
-        try RealmReferenceEntity.removeAllTemporary()
+        try await DataContractRegistry.spatialMaintenanceWrite.removeTemporaryReferenceEntities()
     }
 }
 
@@ -131,22 +131,6 @@ struct SpatialDataDestinationEntityStore: DestinationEntityStore {
 enum LocationDetailStoreAdapter {
     static func poi(byKey key: String) -> POI? {
         SpatialDataCache.searchByKey(key: key)
-    }
-
-    static func referenceEntity(byID id: String) -> ReferenceEntity? {
-        RealmReferenceEntity.entity(byID: id)?.domainEntity
-    }
-
-    static func referenceEntity(byEntityKey key: String) -> ReferenceEntity? {
-        SpatialDataCache.referenceEntityByEntityKey(key)?.domainEntity
-    }
-
-    static func referenceEntity(byLocation coordinate: CLLocationCoordinate2D) -> ReferenceEntity? {
-        SpatialDataCache.referenceEntityByLocation(coordinate)?.domainEntity
-    }
-
-    static func markReferenceEntitySelected(forReferenceID id: String) throws {
-        try RealmReferenceEntity.markSelected(id: id)
     }
 
     static func markPOISelected(_ entity: SelectablePOI) throws {

@@ -56,7 +56,7 @@ protocol DestinationEntityStore {
     func destinationIsTemporary(forReferenceID id: String) -> Bool
     func destinationNickname(forReferenceID id: String) -> String?
     func destinationEstimatedAddress(forReferenceID id: String) -> String?
-    func markReferenceEntitySelected(forReferenceID id: String) throws
+    func markReferenceEntitySelected(forReferenceID id: String) async throws
     func setReferenceEntityTemporary(forReferenceID id: String, temporary: Bool) throws
     func referenceEntityID(forGenericLocation location: GenericLocation) async -> String?
     func referenceEntityID(forEntityKey key: String) async -> String?
@@ -255,13 +255,13 @@ class DestinationManager: DestinationManagerProtocol {
     ///   - logContext: The context of the call that will be passed to the telemetry service
     /// - Throws: If the destination cannot be set
     func setDestinationAsync(referenceID: String, enableAudio: Bool, userLocation: CLLocation?, logContext: String?) async throws {
-        try setDestination(referenceID: referenceID,
-                           enableAudio: enableAudio,
-                           userLocation: userLocation,
-                           logContext: logContext)
+        try await setDestination(referenceID: referenceID,
+                                 enableAudio: enableAudio,
+                                 userLocation: userLocation,
+                                 logContext: logContext)
     }
 
-    private func setDestination(referenceID: String, enableAudio: Bool, userLocation: CLLocation?, logContext: String?) throws {
+    private func setDestination(referenceID: String, enableAudio: Bool, userLocation: CLLocation?, logContext: String?) async throws {
         guard let destinationPOI = destinationStore.destinationPOI(forReferenceID: referenceID) else {
             throw DestinationManagerError.referenceEntityDoesNotExist
         }
@@ -293,7 +293,7 @@ class DestinationManager: DestinationManagerProtocol {
             disableDestinationAudio()
         }
         
-        try destinationStore.markReferenceEntitySelected(forReferenceID: referenceID)
+        try await destinationStore.markReferenceEntitySelected(forReferenceID: referenceID)
         
         notifyDestinationChanged(id: referenceID, destinationPOI: destinationPOI)
         

@@ -110,6 +110,7 @@ Completed:
 - Replaced the dummy `apps/ios/Package.swift` manifest with a real local `SoundscapeIOS` package and added the first `SoundscapeIOSData` product, which currently packages the iOS-only CoreLocation/data bridge shims that sit above `apps/common` and below the future backend split.
 - Removed the redundant app-owned `Road` extension from `SpatialDataRuntimeEntrypoints.swift`, so road-intersection lookup now resolves through the package's own `GDASpatialDataResultEntity: Road` conformance and `SpatialDataCache.intersections(forRoadKey:)` / `intersection(forRoadKey:atCoordinate:)` are package-internal again.
 - Demoted the async `Route.firstWaypointCoordinate(for: [RouteWaypoint], using:)` overload back to package-internal after confirming the app still legitimately needs the sync `[RouteWaypoint]` overload through its app-owned `Route` convenience shim.
+- Rewired app-owned destination marker selection and temporary-marker cleanup through `DataContractRegistry.spatialWrite` / `spatialMaintenanceWrite`, removed the unused `LocationDetailStoreAdapter` methods that still called concrete `RealmReferenceEntity` helpers directly, and demoted `RealmReferenceEntity.markSelected` plus `RealmReferenceEntity.removeAllTemporary` back to package-internal scope.
 
 In progress:
 - Keep app-level storage usage readable, contract-first, and free of direct Realm object-model dependencies.
@@ -234,9 +235,10 @@ Remaining focus:
 - Trimmed the next `Road` helper leaks by demoting `Road.bearing(maxRoadDistance:reversedDirection:)` and `Road.type` to package-internal helpers; validation stayed green, confirming those road-shape helpers are only needed inside the Realm package/support layer.
 - Removed the redundant app-owned `Road` protocol extension from `SpatialDataRuntimeEntrypoints.swift` and demoted `SpatialDataCache.intersections(forRoadKey:)` plus `intersection(forRoadKey:atCoordinate:)` back to package-internal helpers, keeping road-intersection reach-backs inside `SoundscapeIOSRealm` instead of app-owned compatibility glue.
 - Demoted the async `Route.firstWaypointCoordinate(for: [RouteWaypoint], using:)` helper to package-internal while keeping the sync overload public for the app-owned `Route` shim, trimming one more package-only route-persistence entry point without breaking app call sites.
+- Added contract-backed temporary-marker mutation helpers (`setReferenceEntityTemporary`, `removeTemporaryReferenceEntities`), rewired `SpatialDataDestinationEntityStore` to use those contracts for marker selection and temporary cleanup, removed the unused `LocationDetailStoreAdapter` Realm reach-backs, and demoted `RealmReferenceEntity.markSelected` plus `RealmReferenceEntity.removeAllTemporary` once app/test consumers no longer needed them public.
 
 ## Next Steps
-1. Continue reducing app-owned runtime reach-backs to concrete Realm helpers, especially in `SpatialDataRuntimeEntrypoints.swift`, so `RealmReferenceEntity` and similar backend types can shed more public static helper surface without breaking destination/location-detail adapters.
+1. Continue reducing app-owned runtime reach-backs to concrete Realm helpers, especially the remaining destination temporary-state path in `SpatialDataRuntimeEntrypoints.swift`, so `RealmReferenceEntity` and similar backend types can shed more public static helper surface without breaking destination/runtime behavior.
 2. Continue tightening the remaining `SoundscapeIOSRealm` public/testable surface after the cutover by pushing test-only reachability through `@testable import SoundscapeIOSRealm` where appropriate and demoting symbols that still do not need to be public API.
 3. Expand package-oriented validation around the backend split so the app target continues consuming explicit `SoundscapeIOS` products rather than drifting back to direct Realm-source ownership.
 
