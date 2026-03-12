@@ -163,6 +163,7 @@ The first post-cutover surface cleanup is also in place:
 - `Roundabout.contains(_:)` remains public because the app-owned intersection callout flow still uses that roundabout-membership check even though the broader `Intersection` helper cleanup stayed package-internal.
 - The direct-`UnitTests` `SoundscapeIOSRealm` linkage experiment was reverted after simulator-backed validation exposed a `RealmCore` linker failure for that configuration, so backend coverage currently continues to rely on the app target's package cutover while the package-specific boundary checks stay focused on the app target and audited fallback-shim list.
 - The package-cutover guard now also locks the remaining app-owned `#if !canImport(SoundscapeIOSRealm)` compatibility wrappers to the current audited fallback list (`MKCoordinateRegion+Extensions.swift`, `SecondaryRoadsContext.swift`, `GDASpatialDataResultEntity+Distance.swift`, and `Roundabout.swift`) so new no-package shims do not creep back in unnoticed.
+- App-owned spatial-data tuning no longer imports `SpatialDataDefaults` directly, and the app-owned cache-reset path no longer rotates the cache file through `RealmHelper`; it now uses narrower `SpatialDataCacheRuntime.currentCacheFileURL()` / `rotateCacheFile()` hooks while `SpatialDataDefaults` and `RealmHelper` stay package-internal again.
 
 Validated on 2026-03-12:
 - `bash apps/ios/Scripts/ci/run_local_ios_build_test.sh --build-only --output errors`
@@ -172,4 +173,4 @@ Validated on 2026-03-12:
 - `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`
 
 ## Next Step
-Continue shrinking the package-support/helper surface by focusing next on the remaining runtime lookup/helpers around `SpatialDataCacheRuntime` and adjacent support APIs whose app-owned callers may be able to move behind narrower runtime surfaces; the current Realm CoreLocation helper surface appears to still be app-facing today.
+Continue shrinking the package-support/helper surface by focusing next on the remaining app-owned synchronous route/runtime reach-backs such as `Route.object(forPrimaryKey:)` call sites and on helper APIs that are still public only because runtime-owned files have not moved to narrower contract-backed or runtime-backed reads yet.

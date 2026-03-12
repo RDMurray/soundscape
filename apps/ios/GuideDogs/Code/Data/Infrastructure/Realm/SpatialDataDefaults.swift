@@ -9,11 +9,11 @@
 import Foundation
 import CoreLocation
 
-public enum SpatialDataDefaults {
-    public static let zoomLevel: UInt = 16
-    public static let cacheDistance: CLLocationDistance = 1000
-    public static let initialPOISearchDistance: CLLocationDistance = 200
-    public static let expansionPOISearchDistance: CLLocationDistance = 200
-    public static let refreshTimeInterval: TimeInterval = 5.0
-    public static let refreshDistanceInterval: CLLocationDistance = 5.0
+enum SpatialDataDefaults {
+    static let zoomLevel: UInt = 16
+    static let cacheDistance: CLLocationDistance = 1000
+    static let initialPOISearchDistance: CLLocationDistance = 200
+    static let expansionPOISearchDistance: CLLocationDistance = 200
+    static let refreshTimeInterval: TimeInterval = 5.0
+    static let refreshDistanceInterval: CLLocationDistance = 5.0
 }

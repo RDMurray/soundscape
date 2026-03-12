@@ -44,7 +44,7 @@ class NearbyDataContext {
         // Fetch nearby data
         let dataView = UIRuntimeProviderRegistry.providers
             .uiSpatialDataContext()?
-            .getCurrentDataView(initialSearchDistance: SpatialDataDefaults.initialPOISearchDistance) { dataView in
+            .getCurrentDataView(initialSearchDistance: SpatialDataContext.initialPOISearchDistance) { dataView in
                 dataView.pois.count < 100
             }
         

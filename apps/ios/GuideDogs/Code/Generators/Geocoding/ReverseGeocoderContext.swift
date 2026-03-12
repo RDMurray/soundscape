@@ -74,7 +74,7 @@ class ReverseGeocoderContext: ReverseGeocoder {
     /// - Parameters:
     ///   - location: The user's current location
     func reverseGeocode(_ location: CLLocation) -> ReverseGeocoderResult? {
-        guard let dataView = spatialDataContext?.getDataView(for: location, searchDistance: SpatialDataDefaults.initialPOISearchDistance) else {
+        guard let dataView = spatialDataContext?.getDataView(for: location, searchDistance: SpatialDataContext.initialPOISearchDistance) else {
             GDLogGeocoderInfo("Unable to get POIs, can't reverse geocode")
             return nil
         }

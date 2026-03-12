@@ -167,6 +167,14 @@ public enum SpatialDataCacheRuntime {
         integration.configureDefaults()
     }
 
+    public static func currentCacheFileURL() -> URL? {
+        RealmHelper.cacheConfig.fileURL
+    }
+
+    public static func rotateCacheFile() {
+        RealmHelper.incrementCacheConfig()
+    }
+
     public static func road(by key: String?) -> Road? {
         integration.roadByKey(key)
     }

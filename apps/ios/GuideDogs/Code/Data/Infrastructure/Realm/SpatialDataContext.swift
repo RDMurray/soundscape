@@ -26,6 +26,15 @@ enum SpatialDataContextError: Error {
     case missingData
 }
 
+enum SpatialDataContextDefaults {
+    static let zoomLevel: UInt = 16
+    static let cacheDistance: CLLocationDistance = 1000
+    static let initialPOISearchDistance: CLLocationDistance = 200
+    static let expansionPOISearchDistance: CLLocationDistance = 200
+    static let refreshTimeInterval: TimeInterval = 5.0
+    static let refreshDistanceInterval: CLLocationDistance = 5.0
+}
+
 @MainActor
 enum SpatialDataContextRuntime {
     static func currentUserLocation() -> CLLocation? {
@@ -74,12 +83,12 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     
     // MARK: - Properties
 
-    nonisolated(unsafe) static var zoomLevel: UInt { SpatialDataDefaults.zoomLevel }
-    nonisolated(unsafe) static var cacheDistance: CLLocationDistance { SpatialDataDefaults.cacheDistance }
-    nonisolated(unsafe) static var initialPOISearchDistance: CLLocationDistance { SpatialDataDefaults.initialPOISearchDistance }
-    nonisolated(unsafe) static var expansionPOISearchDistance: CLLocationDistance { SpatialDataDefaults.expansionPOISearchDistance }
-    nonisolated(unsafe) static var refreshTimeInterval: TimeInterval { SpatialDataDefaults.refreshTimeInterval }
-    nonisolated(unsafe) static var refreshDistanceInterval: CLLocationDistance { SpatialDataDefaults.refreshDistanceInterval }
+    nonisolated(unsafe) static var zoomLevel: UInt { SpatialDataContextDefaults.zoomLevel }
+    nonisolated(unsafe) static var cacheDistance: CLLocationDistance { SpatialDataContextDefaults.cacheDistance }
+    nonisolated(unsafe) static var initialPOISearchDistance: CLLocationDistance { SpatialDataContextDefaults.initialPOISearchDistance }
+    nonisolated(unsafe) static var expansionPOISearchDistance: CLLocationDistance { SpatialDataContextDefaults.expansionPOISearchDistance }
+    nonisolated(unsafe) static var refreshTimeInterval: TimeInterval { SpatialDataContextDefaults.refreshTimeInterval }
+    nonisolated(unsafe) static var refreshDistanceInterval: CLLocationDistance { SpatialDataContextDefaults.refreshDistanceInterval }
 
     private(set) weak var geolocationManager: GeolocationManagerProtocol?
     private(set) var motionActivityContext: MotionActivityProtocol
@@ -138,7 +147,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
             return nil
         }
         
-        return VectorTile.tileForLocation(location, zoom: SpatialDataDefaults.zoomLevel)
+        return VectorTile.tileForLocation(location, zoom: Self.zoomLevel)
     }
 
     private var activeDestinationPOI: POI? {
@@ -180,8 +189,8 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
         destinationManager = destinations
         settings = settingsContext
         
-        updateFilter = MotionActivityUpdateFilter(minTime: SpatialDataDefaults.refreshTimeInterval,
-                                                  minDistance: SpatialDataDefaults.refreshDistanceInterval,
+        updateFilter = MotionActivityUpdateFilter(minTime: Self.refreshTimeInterval,
+                                                  minDistance: Self.refreshDistanceInterval,
                                                   motionActivity: motionActivity)
 
         super.init()
@@ -228,7 +237,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
         
         // There is no point to try updating if we don't have a network connection
         guard deviceContext.isNetworkConnectionAvailable else {
-            let tile = VectorTile.tileForLocation(location, zoom: SpatialDataDefaults.zoomLevel)
+            let tile = VectorTile.tileForLocation(location, zoom: Self.zoomLevel)
             
             // This is only an error if the current tile isn't cached
             if SpatialDataContext.isCached(tile: tile) {
@@ -269,15 +278,13 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     @MainActor
     func clearCache() -> Bool {
         let manager = FileManager.default
-        let config = RealmHelper.cacheConfig
-        
-        guard let fileURL = config.fileURL else {
+        guard let fileURL = SpatialDataCacheRuntime.currentCacheFileURL() else {
             return false
         }
         
         // Recreate the cached data in a new
         // Realm file
-        RealmHelper.incrementCacheConfig()
+        SpatialDataCacheRuntime.rotateCacheFile()
         
         let realmFiles = [fileURL,
                           fileURL.appendingPathExtension("lock"),
@@ -311,15 +318,15 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
         return !failed
     }
     
-    func getDataView(for location: CLLocation, searchDistance: CLLocationDistance = SpatialDataDefaults.initialPOISearchDistance) -> SpatialDataViewProtocol? {
+    func getDataView(for location: CLLocation, searchDistance: CLLocationDistance = SpatialDataContext.initialPOISearchDistance) -> SpatialDataViewProtocol? {
         var results: SpatialDataView?
         
-        let tile = VectorTile.tileForLocation(location, zoom: SpatialDataDefaults.zoomLevel)
+        let tile = VectorTile.tileForLocation(location, zoom: Self.zoomLevel)
         guard SpatialDataContext.isCached(tile: tile) else {
             return nil
         }
         
-        let vectorTiles = VectorTile.tilesForRegion(location, radius: searchDistance, zoom: SpatialDataDefaults.zoomLevel)
+        let vectorTiles = VectorTile.tilesForRegion(location, radius: searchDistance, zoom: Self.zoomLevel)
         let tileData = SpatialDataCacheRuntime.tileData(for: vectorTiles)
         let markedPoints = SpatialDataCacheRuntime.referenceEntities(near: location.coordinate, range: searchDistance)
         let genericLocations = SpatialDataCacheRuntime.genericLocations(near: location, range: searchDistance)
@@ -332,7 +339,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
         return results
     }
     
-    func getCurrentDataView(searchDistance: CLLocationDistance = SpatialDataDefaults.initialPOISearchDistance) -> SpatialDataViewProtocol? {
+    func getCurrentDataView(searchDistance: CLLocationDistance = SpatialDataContext.initialPOISearchDistance) -> SpatialDataViewProtocol? {
         guard let location = currentLocation else {
             return nil
         }
@@ -341,7 +348,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     }
     
     @MainActor
-    func getCurrentDataView(initialSearchDistance: CLLocationDistance = SpatialDataDefaults.initialPOISearchDistance, shouldExpandDataView: (SpatialDataViewProtocol) -> Bool) -> SpatialDataViewProtocol? {
+    func getCurrentDataView(initialSearchDistance: CLLocationDistance = SpatialDataContext.initialPOISearchDistance, shouldExpandDataView: (SpatialDataViewProtocol) -> Bool) -> SpatialDataViewProtocol? {
         // Fetch cached data
         var expansions = 0
         var range = initialSearchDistance
@@ -351,9 +358,9 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
         //
         // Progressively expand search distance until 50 results are returned of
         // seach distance reaches `cacheDistance`.
-        while range <= SpatialDataDefaults.cacheDistance {
+        while range <= Self.cacheDistance {
             defer {
-                range += SpatialDataDefaults.expansionPOISearchDistance
+                range += Self.expansionPOISearchDistance
             }
             
             // Get the spatial data view and filter POIs into quadrants
@@ -432,7 +439,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     
     @discardableResult
     fileprivate func updateSpatialDataAsync(location: CLLocation, reloadPORs: Bool = false, overridePrioritizeCurrent: Bool? = nil, dispatchGroup: DispatchGroup? = nil) -> Progress? {
-        let current = VectorTile.tileForLocation(location, zoom: SpatialDataDefaults.zoomLevel)
+        let current = VectorTile.tileForLocation(location, zoom: Self.zoomLevel)
         let currentCached = SpatialDataContext.isCached(tile: current)
         
         if let overridePrioritizeCurrent = overridePrioritizeCurrent {
@@ -700,26 +707,26 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     ///   - location: User's current location
     ///   - tiles: The set of tiles currently downloaded around the user
     /// - Returns: The set of tiles currently downloaded that should still be tracked, and a list of new tiles to download and track.
-    public class func checkForTiles(location: CLLocation, tiles: Set<VectorTile>, includePORs: Bool, prioritizeCurrent: Bool = false, destinationCoordinate: CLLocationCoordinate2D? = nil) -> (Set<VectorTile>, [VectorTile]) {
+    class func checkForTiles(location: CLLocation, tiles: Set<VectorTile>, includePORs: Bool, prioritizeCurrent: Bool = false, destinationCoordinate: CLLocationCoordinate2D? = nil) -> (Set<VectorTile>, [VectorTile]) {
         guard !prioritizeCurrent else {
-            var needed = [VectorTile.tileForLocation(location, zoom: SpatialDataDefaults.zoomLevel)]
+            var needed = [VectorTile.tileForLocation(location, zoom: Self.zoomLevel)]
             
             if includePORs {
                 needed = Array(SpatialDataCacheRuntime.tiles(forDestinations: true,
                                                              forReferences: true,
-                                                             at: SpatialDataDefaults.zoomLevel,
+                                                             at: Self.zoomLevel,
                                                              destinationCoordinate: destinationCoordinate).union(needed))
             }
             
             return (Set<VectorTile>(), needed)
         }
         
-        var neededTiles = VectorTile.tilesForRegion(location, radius: SpatialDataDefaults.cacheDistance, zoom: SpatialDataDefaults.zoomLevel)
+        var neededTiles = VectorTile.tilesForRegion(location, radius: Self.cacheDistance, zoom: Self.zoomLevel)
         
         if includePORs {
             neededTiles = Array(SpatialDataCacheRuntime.tiles(forDestinations: true,
                                                               forReferences: true,
-                                                              at: SpatialDataDefaults.zoomLevel,
+                                                              at: Self.zoomLevel,
                                                               destinationCoordinate: destinationCoordinate).union(neededTiles))
         }
         
