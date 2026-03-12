@@ -14,9 +14,14 @@ let package = Package(
             name: "SoundscapeIOSData",
             targets: ["SoundscapeIOSData"]
         ),
+        .library(
+            name: "SoundscapeIOSRealm",
+            targets: ["SoundscapeIOSRealm"]
+        ),
     ],
     dependencies: [
         .package(path: "../common"),
+        .package(url: "https://github.com/realm/realm-cocoa", exact: "10.11.0"),
     ],
     targets: [
         .target(
@@ -27,9 +32,30 @@ let package = Package(
                 .product(name: "SSGeo", package: "common"),
             ]
         ),
+        .target(
+            name: "SoundscapeIOSRealm",
+            dependencies: [
+                "SoundscapeIOSData",
+                .product(name: "RealmSwift", package: "realm-cocoa"),
+                .product(name: "SSDataContracts", package: "common"),
+                .product(name: "SSDataDomain", package: "common"),
+                .product(name: "SSGeo", package: "common"),
+                .product(name: "SSLanguage", package: "common"),
+            ],
+            path: "GuideDogs/Code/Data/Infrastructure/Realm",
+            exclude: [
+                "DataContractRegistry+RealmDefaults.swift",
+                "Samplable.swift",
+                "SpatialDataContext.swift",
+            ],
+            swiftSettings: [
+                .unsafeFlags(["-Xfrontend", "-warn-concurrency"]),
+            ]
+        ),
         .testTarget(
             name: "SoundscapeIOSDataTests",
             dependencies: ["SoundscapeIOSData"]
         ),
-    ]
+    ],
+    swiftLanguageModes: [.v5]
 )

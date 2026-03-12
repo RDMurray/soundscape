@@ -10,6 +10,7 @@
 import XCTest
 import CoreLocation
 import SSGeo
+@testable import SoundscapeIOSRealm
 import SoundscapeIOSData
 @testable import Soundscape
 
@@ -331,17 +332,21 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         let cloudEntity = GenericLocation(lat: 47.63,
                                           lon: -122.32,
                                           name: "Cloud Marker")
-        if let markerParameters = MarkerParameters(entity: cloudEntity,
-                                                   markerId: entity.id,
-                                                   estimatedAddress: nil,
-                                                   nickname: entity.nickname,
-                                                   annotation: entity.annotation,
-                                                   lastUpdatedDate: entity.lastUpdatedDate) {
-            ReferenceEntityRuntime.updateReferenceInCloud(markerParameters)
-        } else {
-            XCTFail("Expected marker parameters for cloud dispatch")
-            return
-        }
+        let cloudLocation = LocationParameters(
+            name: cloudEntity.name,
+            address: cloudEntity.addressLine,
+            coordinate: CoordinateParameters(latitude: cloudEntity.latitude, longitude: cloudEntity.longitude),
+            entity: nil
+        )
+        let markerParameters = MarkerParameters(
+            id: entity.id,
+            nickname: entity.nickname,
+            annotation: entity.annotation,
+            estimatedAddress: nil,
+            lastUpdatedDate: entity.lastUpdatedDate,
+            location: cloudLocation
+        )
+        ReferenceEntityRuntime.updateReferenceInCloud(markerParameters)
         ReferenceEntityRuntime.removeReferenceFromCloud(markerID: entity.id)
         ReferenceEntityRuntime.didAddReferenceEntity(id: entity.id,
                                                      type: .poi,
@@ -398,13 +403,19 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         let cloudEntity = GenericLocation(lat: 47.63,
                                           lon: -122.32,
                                           name: "Cloud Marker")
-        let markerParameters = try XCTUnwrap(
-            MarkerParameters(entity: cloudEntity,
-                             markerId: entity.id,
-                             estimatedAddress: entity.estimatedAddress,
-                             nickname: entity.nickname,
-                             annotation: entity.annotation,
-                             lastUpdatedDate: entity.lastUpdatedDate)
+        let cloudLocation = LocationParameters(
+            name: cloudEntity.name,
+            address: cloudEntity.addressLine,
+            coordinate: CoordinateParameters(latitude: cloudEntity.latitude, longitude: cloudEntity.longitude),
+            entity: nil
+        )
+        let markerParameters = MarkerParameters(
+            id: entity.id,
+            nickname: entity.nickname,
+            annotation: entity.annotation,
+            estimatedAddress: entity.estimatedAddress,
+            lastUpdatedDate: entity.lastUpdatedDate,
+            location: cloudLocation
         )
 
         ReferenceEntityRuntime.didPersistAddedReferenceEntity(id: entity.id,
@@ -539,6 +550,7 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
                     localizedString: { key, arguments in
                         arguments.isEmpty ? key : "\(key):\(arguments.count)"
                     },
+                    localizedStringExists: { _ in true },
                     lowercasedWithCurrentLocale: { $0.lowercased(with: Locale(identifier: "en_US")) },
                     isNetworkConnectionAvailable: { true },
                     trackAppleGeocoderRateLimitExceeded: {},

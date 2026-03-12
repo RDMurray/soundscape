@@ -3,8 +3,11 @@
 //  Soundscape
 //
 //  Copyright (c) Microsoft Corporation.
+//  Copyright (c) Soundscape Community Contributers.
 //  Licensed under the MIT License.
 //
+
+import SoundscapeIOSRealm
 
 protocol WandDelegate: AnyObject {
     func wandDidStart(_ wand: Wand)

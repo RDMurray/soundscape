@@ -9,8 +9,7 @@
 
 import Foundation
 import SoundscapeIOSData
-
-enum OSMTileCacheLookup { }
+import SoundscapeIOSRealm
 
 enum HTTPStatusCode: Int {
     case unknown = 0

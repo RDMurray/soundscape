@@ -118,7 +118,7 @@ extension Route {
     
     // MARK: Query All Routes
     
-    static func object(forPrimaryKey key: String) -> Route? {
+    public static func object(forPrimaryKey key: String) -> Route? {
         return autoreleasepool {
             guard let database = try? RealmHelper.getDatabaseRealm() else {
                 return nil
@@ -128,7 +128,7 @@ extension Route {
         }
     }
     
-    static func objectKeys(sortedBy: SortStyle) -> [String] {
+    public static func objectKeys(sortedBy: SortStyle) -> [String] {
         return autoreleasepool {
             guard let database = try? RealmHelper.getDatabaseRealm() else {
                 return []
@@ -162,7 +162,7 @@ extension Route {
     }
     
     /// Async version of objectKeys for background sorting/filtering without blocking main actor
-    static func asyncObjectKeys(sortedBy: SortStyle, using spatialRead: SpatialReadContract) async -> [String] {
+    public static func asyncObjectKeys(sortedBy: SortStyle, using spatialRead: SpatialReadContract) async -> [String] {
         if sortedBy == .distance {
             return await distanceSortedRouteIDs(using: spatialRead)
         }
@@ -318,7 +318,7 @@ extension Route {
         RouteRuntime.didPersistUpdatedRoute(route.domainModel)
     }
     
-    static func updateLastSelectedDate(id: String, _ lastSelectedDate: Date = Date()) throws {
+    public static func updateLastSelectedDate(id: String, _ lastSelectedDate: Date = Date()) throws {
         try autoreleasepool {
             guard let database = try? RealmHelper.getDatabaseRealm() else {
                 throw RouteDataError.databaseError
@@ -503,7 +503,7 @@ extension Route {
         return route1IDs == route2IDs
     }
     
-    static func createReversedRoute(from route: Route, using spatialRead: ReferenceReadContract) async throws -> Route? {
+    public static func createReversedRoute(from route: Route, using spatialRead: ReferenceReadContract) async throws -> Route? {
         if let reversedId = route.reversedRouteId,
            let existing = Route.object(forPrimaryKey: reversedId) {
             return existing

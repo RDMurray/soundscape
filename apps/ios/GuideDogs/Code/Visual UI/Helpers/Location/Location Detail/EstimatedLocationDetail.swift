@@ -9,6 +9,7 @@
 
 import Foundation
 import SoundscapeIOSData
+import SoundscapeIOSRealm
 
 @MainActor
 struct EstimatedLocationDetail {

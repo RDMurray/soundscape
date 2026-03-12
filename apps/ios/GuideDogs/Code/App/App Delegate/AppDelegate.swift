@@ -9,6 +9,7 @@
 
 import UIKit
 import CocoaLumberjackSwift
+import SoundscapeIOSRealm
 
 // Uncomment for Siri use:
 // import Intents.NSUserActivity_IntentsAdditions

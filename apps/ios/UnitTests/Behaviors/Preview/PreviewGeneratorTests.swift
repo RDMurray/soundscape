@@ -1,6 +1,9 @@
+// Copyright (c) Soundscape Community Contributers.
+
 import XCTest
 import CoreLocation
 import SoundscapeIOSData
+@testable import SoundscapeIOSRealm
 @testable import Soundscape
 
 @MainActor

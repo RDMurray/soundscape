@@ -8,6 +8,7 @@
 
 import XCTest
 import SoundscapeIOSData
+@testable import SoundscapeIOSRealm
 @testable import Soundscape
 import CoreLocation
 import AVFAudio

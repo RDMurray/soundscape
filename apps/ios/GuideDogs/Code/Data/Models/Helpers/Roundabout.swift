@@ -12,7 +12,9 @@ import MapKit
 import CocoaLumberjackSwift
 import SSDataDomain
 import SSGeo
+import SoundscapeIOSRealm
 
+#if !canImport(SoundscapeIOSRealm)
 /// Roundabouts are synthesized objects we calculate from specific intersections
 @MainActor
 struct Roundabout {
@@ -251,3 +253,4 @@ private extension MKCoordinateRegion {
             && coordinate.longitude < bottomRight.longitude
     }
 }
+#endif

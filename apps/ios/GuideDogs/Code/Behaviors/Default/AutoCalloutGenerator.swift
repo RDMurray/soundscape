@@ -11,6 +11,7 @@ import AVFoundation.AVFAudio
 import CoreLocation
 import Combine
 import SoundscapeIOSData
+import SoundscapeIOSRealm
 
 extension Notification.Name {
     static let automaticCalloutsDidChangeWithAudioState = Notification.Name("GDAAutomaticCalloutsDidChangeWithAudioState")

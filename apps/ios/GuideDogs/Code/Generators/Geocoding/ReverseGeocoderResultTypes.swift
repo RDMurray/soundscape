@@ -11,6 +11,7 @@ import Foundation
 import CoreLocation
 import SSGeo
 import SoundscapeIOSData
+import SoundscapeIOSRealm
 
 extension Notification.Name {
     static let estimatedAddressDidComplete = Notification.Name("EstimatedAddressDidComplete")

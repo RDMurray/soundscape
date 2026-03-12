@@ -3,12 +3,14 @@
 //  Soundscape
 //
 //  Copyright (c) Microsoft Corporation.
+//  Copyright (c) Soundscape Community Contributers.
 //  Licensed under the MIT License.
 //
 
 import Foundation
 import CoreLocation
 import SSDataDomain
+import SoundscapeIOSRealm
 
 /// A helper to find nearby intersections
 @MainActor

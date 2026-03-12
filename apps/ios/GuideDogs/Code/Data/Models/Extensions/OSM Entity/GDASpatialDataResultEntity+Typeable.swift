@@ -3,16 +3,18 @@
 //  Soundscape
 //
 //  Copyright (c) Microsoft Corporation.
+//  Copyright (c) Soundscape Community Contributers.
 //  Licensed under the MIT License.
 //
 
 import Foundation
 import SoundscapeIOSData
+import SoundscapeIOSRealm
 
 @MainActor
 extension GDASpatialDataResultEntity: Typeable {
     
-    func isOfType(_ type: PrimaryType) -> Bool {
+    public func isOfType(_ type: PrimaryType) -> Bool {
         switch type {
         case .transit:
             return isOfType(.transitStop)
@@ -29,7 +31,7 @@ extension GDASpatialDataResultEntity: Typeable {
         }
     }
     
-    func isOfType(_ type: SecondaryType) -> Bool {
+    public func isOfType(_ type: SecondaryType) -> Bool {
         switch type {
         case .transitStop:
             return isTransitStop()

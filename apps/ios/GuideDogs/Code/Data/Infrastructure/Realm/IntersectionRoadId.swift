@@ -3,6 +3,7 @@
 //  Soundscape
 //
 //  Copyright (c) Microsoft Corporation.
+//  Copyright (c) Soundscape Community Contributers.
 //  Licensed under the MIT License.
 //
 
@@ -11,10 +12,10 @@ import RealmSwift
 
 /// This class is simply a String wrapper that allows us to have an array of strings
 /// stored in Realm with the Intersection object
-class IntersectionRoadId: Object {
-    @objc dynamic var id: String = ""
+public class IntersectionRoadId: Object {
+    @objc public dynamic var id: String = ""
     
-    convenience init(withId id: String) {
+    public convenience init(withId id: String) {
         self.init()
         
         self.id = id
@@ -23,7 +24,7 @@ class IntersectionRoadId: Object {
     /// Indicates which property represents the primary key of this object
     ///
     /// - Returns: The name of the property that represents the primary key of this object
-    override static func primaryKey() -> String {
+    public override static func primaryKey() -> String {
         return "id"
     }
 }

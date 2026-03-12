@@ -9,6 +9,7 @@
 
 import CoreLocation
 import Combine
+import SoundscapeIOSRealm
 
 @MainActor
 class RouteDetail: ObservableObject, RouteDetailProtocol {

@@ -10,6 +10,7 @@
 import Combine
 import CoreLocation
 import SSGeo
+import SoundscapeIOSRealm
 
 // MARK: Events
 

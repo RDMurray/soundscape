@@ -4,10 +4,12 @@
 //
 //  Created by Kai on 6/16/23.
 //  Copyright © 2023 Microsoft. All rights reserved.
+//  Copyright (c) Soundscape Community Contributers.
 //
 
 import XCTest
 import CoreLocation
+import SSDataContracts
 @testable import Soundscape
 
 @MainActor

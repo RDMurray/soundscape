@@ -9,6 +9,7 @@
 import Foundation
 import CoreLocation
 import CoreGPX
+import SoundscapeIOSRealm
 
 /// An object representing a result of an intersection search along a road at a specific coordinate
 struct IntersectionSearchResult {

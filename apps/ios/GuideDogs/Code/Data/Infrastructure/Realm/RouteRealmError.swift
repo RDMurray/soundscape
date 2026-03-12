@@ -9,7 +9,7 @@
 
 import Foundation
 
-enum RouteDataError: Error {
+public enum RouteDataError: Error {
     case databaseError
     case doesNotExist
     case invalidReadContract

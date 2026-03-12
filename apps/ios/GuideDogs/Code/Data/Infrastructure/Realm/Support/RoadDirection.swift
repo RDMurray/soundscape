@@ -11,16 +11,16 @@ import Foundation
 import CoreLocation
 import SSLanguage
 
-protocol Orientable {
+public protocol Orientable {
     var bearing: CLLocationDirection { get }
 }
 
-struct RoadDirection: Orientable {
-    let road: Road
-    let bearing: CLLocationDirection
-    let direction: Direction
+public struct RoadDirection: Orientable {
+    public let road: Road
+    public let bearing: CLLocationDirection
+    public let direction: Direction
     
-    init(_ road: Road, _ bearing: CLLocationDirection, _ direction: Direction) {
+    public init(_ road: Road, _ bearing: CLLocationDirection, _ direction: Direction) {
         self.road = road
         self.bearing = bearing
         self.direction = direction
@@ -48,11 +48,11 @@ extension Direction {
 
 extension RoadDirection: Comparable {
     /// Compares the road directions using a clockwise sort order starting with `.behind`
-    static func < (lhs: RoadDirection, rhs: RoadDirection) -> Bool {
+    public static func < (lhs: RoadDirection, rhs: RoadDirection) -> Bool {
         return lhs.direction.clockwiseSortOrder < rhs.direction.clockwiseSortOrder
     }
     
-    static func == (lhs: RoadDirection, rhs: RoadDirection) -> Bool {
+    public static func == (lhs: RoadDirection, rhs: RoadDirection) -> Bool {
         return lhs.road.key == rhs.road.key && lhs.bearing == rhs.bearing && lhs.direction == rhs.direction
     }
 }

@@ -13,7 +13,7 @@ import SSDataDomain
 import SSGeo
 import SoundscapeIOSData
 
-protocol Road: POI {
+public protocol Road: POI {
     
     var roundabout: Bool { get set }
     @MainActor var intersections: [Intersection] { get }
@@ -23,7 +23,7 @@ protocol Road: POI {
 
 // MARK: - Main Road Detection Type
 
-enum MainRoadDetectionType {
+public enum MainRoadDetectionType {
     /// Detect a main road by its name
     case roadName
     
@@ -74,8 +74,8 @@ extension Road {
     ///   - reversedDirection: If set to `true`, the bearing will be calculated for the reverse road path.
     /// - Returns: The bearing from the first coordinate on the road path to another reference
     /// coordinate along the path, cauclualted with the `maxRoadDistance` value.
-    func bearing(maxRoadDistance: CLLocationDistance = SSGeoPath.maxDistanceForBearingCalculation,
-                 reversedDirection: Bool = false) -> CLLocationDirection? {
+    public func bearing(maxRoadDistance: CLLocationDistance = SSGeoPath.maxDistanceForBearingCalculation,
+                        reversedDirection: Bool = false) -> CLLocationDirection? {
         guard let coordinates = self.coordinates, !coordinates.isEmpty else { return nil }
 
         return SSGeoPath.pathBearing(
@@ -92,18 +92,18 @@ extension Road {
 extension Road {
     
     /// Road type (via openscape custom tag), such as "walking_path", "service_road", "road", etc.
-    var type: String {
+    public var type: String {
         guard let osmObject = self as? GDASpatialDataResultEntity else { return "road" }
         return osmObject.nameTag
     }
     
-    var coordinates: [CLLocationCoordinate2D]? {
+    public var coordinates: [CLLocationCoordinate2D]? {
         guard let osmEntity = self as? GDASpatialDataResultEntity else { return nil }
         guard let points = osmEntity.coordinates as? GALine else { return nil }
         return points.map { CLLocationCoordinate2D(latitude: $0[1], longitude: $0[0]) }
     }
     
-    func isMainRoad(context: SecondaryRoadsContext = .standard, detectionType: MainRoadDetectionType = .roadName) -> Bool {
+    public func isMainRoad(context: SecondaryRoadsContext = .standard, detectionType: MainRoadDetectionType = .roadName) -> Bool {
         switch detectionType {
         case .roadName:
             // If the road has a given name, it is a main road.
@@ -123,7 +123,7 @@ extension Road {
     ///
     /// This returns the next road segments for a road at an intersection.
     /// - note: Roads can split into multiple road segments, such as this [OSM node](https://www.openstreetmap.org/node/539666019).
-    func nextRoadSegments(atIntersection intersection: Intersection) -> [Road] {
+    public func nextRoadSegments(atIntersection intersection: Intersection) -> [Road] {
         let roadDirection = self.direction(at: intersection)
         
         return intersection.roads

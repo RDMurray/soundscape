@@ -40,6 +40,16 @@ readonly -a RUNTIME_OWNED_FILES=(
   "SpatialDataContext.swift"
 )
 
+readonly -a PACKAGE_SUPPORT_FILES=(
+  "RealmPackageCollectionSupport.swift"
+  "RealmPackageContracts.swift"
+  "RealmPackageMapKitSupport.swift"
+  "RealmPackagePOISupport.swift"
+  "RealmPackageRoundabout.swift"
+  "RealmPackageSecondaryRoadsContext.swift"
+  "RealmPackageSpatialDataEntityDebugRuntime.swift"
+)
+
 readonly -a REQUIRED_HOOK_PATTERNS=(
   "enum RouteRuntime"
   "enum ReferenceEntityRuntime"
@@ -136,7 +146,7 @@ main() {
   local accounted_files=()
   while IFS= read -r line; do
     accounted_files+=("${line}")
-  done < <(printf '%s\n' "${BACKEND_READY_FILES[@]}" "${RUNTIME_OWNED_FILES[@]}" | LC_ALL=C sort)
+  done < <(printf '%s\n' "${BACKEND_READY_FILES[@]}" "${RUNTIME_OWNED_FILES[@]}" "${PACKAGE_SUPPORT_FILES[@]}" | LC_ALL=C sort)
 
   local duplicate_files
   duplicate_files="$(printf '%s\n' "${accounted_files[@]}" | uniq -d || true)"
@@ -157,6 +167,7 @@ main() {
 
   [[ "${#BACKEND_READY_FILES[@]}" -eq 20 ]] || fail "expected 20 backend-ready files, found ${#BACKEND_READY_FILES[@]}"
   [[ "${#RUNTIME_OWNED_FILES[@]}" -eq 3 ]] || fail "expected 3 runtime-owned files, found ${#RUNTIME_OWNED_FILES[@]}"
+  [[ "${#PACKAGE_SUPPORT_FILES[@]}" -eq 7 ]] || fail "expected 7 package-support files, found ${#PACKAGE_SUPPORT_FILES[@]}"
 
   local pattern
   for pattern in "${REQUIRED_HOOK_PATTERNS[@]}"; do
@@ -187,6 +198,7 @@ main() {
   echo "Realm backend candidate is classified and consistent."
   echo "Backend-ready files: ${#BACKEND_READY_FILES[@]}"
   echo "Runtime-owned files: ${#RUNTIME_OWNED_FILES[@]}"
+  echo "Package-support files: ${#PACKAGE_SUPPORT_FILES[@]}"
   echo "Support surface:"
   printf '  - %s\n' "${REQUIRED_HOOK_PATTERNS[@]}"
   echo "Isolated hook usage:"

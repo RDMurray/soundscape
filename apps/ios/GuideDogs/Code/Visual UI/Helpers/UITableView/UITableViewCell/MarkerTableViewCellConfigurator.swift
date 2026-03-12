@@ -11,6 +11,7 @@ import Foundation
 import CoreLocation
 import UIKit
 import SoundscapeIOSData
+import SoundscapeIOSRealm
 
 @MainActor
 class MarkerTableViewCellConfigurator: TableViewCellConfigurator {

@@ -17,6 +17,7 @@ import SoundscapeIOSData
 
 @MainActor
 enum IntersectionRuntime {
+    @MainActor
     struct Integration {
         var didPreventMultipleIntersectionRepresentation: (Int) -> Void
 
@@ -175,17 +176,17 @@ enum IntersectionRuntime {
 // Example: (51.455464, -0.975333) Multi (cross) intersection with roads:
 // Oxford Road, West Street, Broad Street and St Mary's Butts.
 
-class Intersection: Object, Locatable, Localizable {
+public class Intersection: Object, Locatable, Localizable {
     
     // MARK: Types
     
-    enum Style: CustomStringConvertible {
+    public enum Style: CustomStringConvertible {
         case standard
         case roundabout
         case roadEnd
         case circleDrive
         
-        var description: String {
+        public var description: String {
             switch self {
             case .standard:
                 return "standard"
@@ -202,29 +203,29 @@ class Intersection: Object, Locatable, Localizable {
     // MARK: Realm properties
     
     /// Synthesized primary key for this intersection
-    @objc dynamic var key: String = ""
+    @objc public dynamic var key: String = ""
     
     /// Array of the road POIs that meet at this intersection
-    let roadIds = List<IntersectionRoadId>()
+    public let roadIds = List<IntersectionRoadId>()
     
     /// Latitude of the intersection
-    @objc dynamic var latitude: CLLocationDegrees = 0.0
+    @objc public dynamic var latitude: CLLocationDegrees = 0.0
     
     /// Longitude of the intersection
-    @objc dynamic var longitude: CLLocationDegrees = 0.0
+    @objc public dynamic var longitude: CLLocationDegrees = 0.0
     
     // MARK: Non-Realm Properties
     
     /// The set of roads that participate in this intersection
     @MainActor
-    var roads: [Road] {
+    public var roads: [Road] {
         roadIds.compactMap { SpatialDataCache.road(withKey: $0.id) }
     }
     
     // Some intersections can contain the same road more than once, for example if one road loops back to the intersection.
     // Example: https://www.openstreetmap.org/way/189315310
     @MainActor
-    var distinctRoads: [Road] {
+    public var distinctRoads: [Road] {
         return roadIds
             .map { $0.id }
             .dropDuplicates()
@@ -232,7 +233,7 @@ class Intersection: Object, Locatable, Localizable {
     }
     
     @MainActor
-    var localizedRoadNames: [String] {
+    public var localizedRoadNames: [String] {
         return self.roads
             .map { $0.localizedName }
             .filter { !$0.isEmpty }
@@ -242,7 +243,7 @@ class Intersection: Object, Locatable, Localizable {
     /// Name of the intersection
     private var _localizedName = ""
     @MainActor
-    var localizedName: String {
+    public var localizedName: String {
         if _localizedName.isEmpty {
             _localizedName = localizedName()
         }
@@ -251,12 +252,12 @@ class Intersection: Object, Locatable, Localizable {
     }
     
     /// Calculated property which synthesizes a `CLLocation` object for the location of the intersection
-    var location: CLLocation {
+    public var location: CLLocation {
         return CLLocation(latitude: self.latitude, longitude: self.longitude)
     }
     
     /// Calculated property which synthesizes a `CLLocationCoordinate2D` object for the coordinate of the intersection
-    var coordinate: CLLocationCoordinate2D {
+    public var coordinate: CLLocationCoordinate2D {
         return CLLocationCoordinate2D(latitude: self.latitude, longitude: self.longitude)
     }
     
@@ -290,7 +291,7 @@ class Intersection: Object, Locatable, Localizable {
     /// Returns the names of properties which Realm should ignore
     ///
     /// - Returns: List of ignored properties
-    static override func ignoredProperties() -> [String] {
+    public static override func ignoredProperties() -> [String] {
         return ["roads",
                 "distinctRoads",
                 "localizedRoadNames",
@@ -303,7 +304,7 @@ class Intersection: Object, Locatable, Localizable {
     /// Indicates which property represents the primary key of this object
     ///
     /// - Returns: The name of the property that represents the primary key of this object
-    override static func primaryKey() -> String {
+    public override static func primaryKey() -> String {
         return "key"
     }
     
@@ -317,7 +318,7 @@ class Intersection: Object, Locatable, Localizable {
     /// - Parameter excludedRoadName: A road name to exclude from the intersection name.
     /// - Returns: The localized name for the intersection.
     @MainActor
-    func localizedName(excluding excludedRoadName: String? = nil) -> String {
+    public func localizedName(excluding excludedRoadName: String? = nil) -> String {
         var localizedRoadNames = self.localizedRoadNames
         
         // Exclude road name if needed
@@ -340,12 +341,12 @@ class Intersection: Object, Locatable, Localizable {
     }
     
     @MainActor
-    func includesRoad(withLocalizedName localizedName: String) -> Bool {
+    public func includesRoad(withLocalizedName localizedName: String) -> Bool {
         return self.roads.contains { $0.localizedName == localizedName }
     }
     
     @MainActor
-    func isMainIntersection(context: SecondaryRoadsContext = .standard) -> Bool {
+    public func isMainIntersection(context: SecondaryRoadsContext = .standard) -> Bool {
         return containAtLeastTwoDistinctMainRoads(context: context)
             || isMainIntersectionWithAClose(context: context)
             || isMainIntersectionOnRoundabout(context: context)
@@ -354,7 +355,7 @@ class Intersection: Object, Locatable, Localizable {
     }
     
     @MainActor
-    func containAtLeastTwoDistinctMainRoads(context: SecondaryRoadsContext = .standard) -> Bool {
+    public func containAtLeastTwoDistinctMainRoads(context: SecondaryRoadsContext = .standard) -> Bool {
         return self.roads
             .filter { $0.isMainRoad(context: context) } // Main roads
             .map { $0.localizedName } // Main road names
@@ -370,7 +371,7 @@ class Intersection: Object, Locatable, Localizable {
     /// - Parameter context: Context that determines which roads should be considered main roads
     /// - Returns: True if this intersection is a main intersection with a close
     @MainActor
-    func isMainIntersectionWithAClose(context: SecondaryRoadsContext = .standard) -> Bool {
+    public func isMainIntersectionWithAClose(context: SecondaryRoadsContext = .standard) -> Bool {
         let main = roads.filter { $0.isMainRoad(context: context) } // Main roads
         
         // There must be at least 2 unique road segments (they can have the same name)
@@ -392,7 +393,7 @@ class Intersection: Object, Locatable, Localizable {
     /// - Parameter context: Context that determines which roads should be considered main roads
     /// - Returns: True if the intersection is between a main road and a roundabout
     @MainActor
-    func isMainIntersectionOnRoundabout(context: SecondaryRoadsContext = .standard) -> Bool {
+    public func isMainIntersectionOnRoundabout(context: SecondaryRoadsContext = .standard) -> Bool {
         guard isPartOfRoundabout else {
             return false
         }
@@ -408,7 +409,7 @@ class Intersection: Object, Locatable, Localizable {
     /// - Example: "Bell Street" (service road) intersects with "Bell Street" (primary road).
     /// [OSM node](https://www.openstreetmap.org/node/420339377).
     @MainActor
-    func containRoadChangeToDifferentType() -> Bool {
+    public func containRoadChangeToDifferentType() -> Bool {
         /// Filter all roads that are named
         let roads = self.roads.filter { !$0.name.isEmpty }
         
@@ -423,7 +424,7 @@ class Intersection: Object, Locatable, Localizable {
     /// - Example: "The Chase" intersects with "The Chase".
     /// [OSM node](https://www.openstreetmap.org/node/60371908).
     @MainActor
-    func isTIntersectionWithSameRoad() -> Bool {
+    public func isTIntersectionWithSameRoad() -> Bool {
         let roads = self.roads
         let intersectionCoordinate = self.coordinate
         
@@ -475,13 +476,13 @@ extension Intersection {
     /// //      ↑       - (↑) direction
     /// //      o       - (o) location
     /// ```
-    static func filter(intersections: [Intersection],
-                       for location: CLLocation,
-                       direction: CLLocationDirection?,
-                       directionalFieldOfViewAngle: CLLocationDirection = Intersection.defaultDirectionalFieldOfViewAngle,
-                       maxDistance: CLLocationDistance?,
-                       includingRoadName roadName: String? = nil,
-                       secondaryRoadsContext: SecondaryRoadsContext = .standard) -> [Intersection] {
+    public static func filter(intersections: [Intersection],
+                              for location: CLLocation,
+                              direction: CLLocationDirection?,
+                              directionalFieldOfViewAngle: CLLocationDirection = 60.0,
+                              maxDistance: CLLocationDistance?,
+                              includingRoadName roadName: String? = nil,
+                              secondaryRoadsContext: SecondaryRoadsContext = .standard) -> [Intersection] {
         guard intersections.count > 0 else {
             return []
         }
@@ -538,7 +539,7 @@ extension Intersection {
             .map({ $0.intersection })
     }
     
-    static func findClosest(intersections: [Intersection], location: CLLocation) -> Intersection? {
+    public static func findClosest(intersections: [Intersection], location: CLLocation) -> Intersection? {
         var closest: Intersection?
         var minDistance: CLLocationDistance = CLLocationDistance.greatestFiniteMagnitude
         
@@ -567,7 +568,7 @@ extension Intersection {
      This function finds the intersection objects that represent the same coordinate and returns
      the one with the most roads.
      */
-    static func similarIntersectionWithMaxRoads(intersection: Intersection, intersections: [Intersection]) -> Intersection {
+    public static func similarIntersectionWithMaxRoads(intersection: Intersection, intersections: [Intersection]) -> Intersection {
         guard intersections.count > 1 else {
             return intersection
         }
@@ -603,7 +604,7 @@ extension Intersection {
      The returned array is sorted by `Direction` enum order (behind, left, ahead, right, unknown)
      See `roadDirection()` for specific direction calculation info.
      */
-    func directions(relativeTo heading: CLLocationDirection) -> [RoadDirection]? {
+    public func directions(relativeTo heading: CLLocationDirection) -> [RoadDirection]? {
         let roads = self.roads
         guard roads.count > 0 else { return nil }
         
@@ -635,7 +636,7 @@ extension Intersection {
      Calculate the direction of a road in an intersection, relative to a reference heading.
      For example, if the reference heading is 90°, and the road's bearing is 180°, the road's direction will be `right`.
      */
-    func directions(for road: Road, relativeTo heading: CLLocationDirection) -> [RoadDirection]? {
+    public func directions(for road: Road, relativeTo heading: CLLocationDirection) -> [RoadDirection]? {
         guard let roadCoordinates = road.coordinates, roadCoordinates.count > 1 else {
             RealmBackendSupportRuntime.logIntersectionInfo("Road coordinates not valid for road: \(road.name)")
             return nil
@@ -722,18 +723,18 @@ extension Intersection {
     
     /// Indicating if the intersection is a part of a roundabout.
     /// Returns `true` if at least one of the roads is part of a roundabout.
-    var isPartOfRoundabout: Bool {
+    public var isPartOfRoundabout: Bool {
         return !roundaboutRoads.isEmpty
     }
     
     /// Returns the roundabout object the intersection is a part of.
     /// - note: Only valid for intersections which are part of roundabouts.
-    var roundabout: Roundabout? {
+    public var roundabout: Roundabout? {
         return Roundabout(intersection: self)
     }
     
     /// Returns the roads that connect to the intersection and are a part of a roundabout.
-    var roundaboutRoads: [Road] {
+    public var roundaboutRoads: [Road] {
         return self.roads.filter { $0.roundabout }
     }
     

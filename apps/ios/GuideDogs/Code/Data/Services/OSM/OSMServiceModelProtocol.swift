@@ -3,11 +3,13 @@
 //  Soundscape
 //
 //  Copyright (c) Microsoft Corporation.
+//  Copyright (c) Soundscape Community Contributers.
 //  Licensed under the MIT License.
 //
 
 import Foundation
 import SoundscapeIOSData
+import SoundscapeIOSRealm
 
 protocol OSMServiceModelProtocol {
     // MARK: Type Alias

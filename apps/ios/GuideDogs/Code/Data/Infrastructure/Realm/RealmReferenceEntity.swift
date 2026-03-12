@@ -14,7 +14,7 @@ import SSDataDomain
 import SSGeo
 import SoundscapeIOSData
 
-extension ReferenceEntity {
+public extension ReferenceEntity {
     @MainActor
     init(realmEntity: RealmReferenceEntity) {
         self.init(id: realmEntity.id,
@@ -31,7 +31,7 @@ extension ReferenceEntity {
 }
 
 @MainActor
-extension ReferenceEntity {
+public extension ReferenceEntity {
     private var poi: POI? {
         guard let entityKey else {
             return nil
@@ -103,21 +103,21 @@ extension ReferenceEntity {
     }
 }
 
-enum ReferenceEntityError: Error {
+public enum ReferenceEntityError: Error {
     case entityKeyDoesNotExist
     case entityDoesNotExist
     case cannotCacheEntity
     case cannotAddMarker
 }
 
-extension Notification.Name {
+public extension Notification.Name {
     static let markerAdded = Notification.Name("GDAMarkerAdded")
     static let markerRemoved = Notification.Name("GDAMarkerRemoved")
     static let markerUpdated = Notification.Name("GDAMarkerUpdated")
 }
 
 @MainActor
-class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
+public class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
     // MARK: Constants
     
     struct Keys {
@@ -126,18 +126,18 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
     
     // MARK: Properties
 
-    @Persisted(primaryKey: true) var id: String = UUID().uuidString // Primary key
-    @Persisted var entityKey: String?
+    @Persisted(primaryKey: true) public var id: String = UUID().uuidString // Primary key
+    @Persisted public var entityKey: String?
     @Persisted var lastUpdatedDate: Date?
     @Persisted var lastSelectedDate: Date? = Date()
-    @Persisted var isNew: Bool = true
-    @Persisted var isTemp: Bool = true
+    @Persisted public var isNew: Bool = true
+    @Persisted public var isTemp: Bool = true
     
     @Persisted var latitude: CLLocationDegrees = 0.0
     @Persisted var longitude: CLLocationDegrees = 0.0
     
-    @Persisted var nickname: String?
-    @Persisted var estimatedAddress: String?
+    @Persisted public var nickname: String?
+    @Persisted public var estimatedAddress: String?
     @Persisted var annotation: String?
     
     private lazy var _poi: POI? = {
@@ -214,7 +214,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
     ///   - entityKey: Primary key of the backing POI for this reference entity
     ///   - coordinate: The lat/lon of the reference entity. This parameter is used for re-caching the backing POI information if the cached data is deleted but the reference entity is not.
     ///   - name: Optional nickname for the reference entity
-    convenience init(coordinate: CLLocationCoordinate2D, entityKey: String? = nil, name: String? = nil, estimatedAddress: String? = nil, annotation: String? = nil, temp: Bool = false) {
+    public convenience init(coordinate: CLLocationCoordinate2D, entityKey: String? = nil, name: String? = nil, estimatedAddress: String? = nil, annotation: String? = nil, temp: Bool = false) {
         self.init()
         
         // Set entity
@@ -249,7 +249,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
         isTemp = temp
     }
 
-    convenience init(coordinate: SSGeoCoordinate, entityKey: String? = nil, name: String? = nil, estimatedAddress: String? = nil, annotation: String? = nil, temp: Bool = false) {
+    public convenience init(coordinate: SSGeoCoordinate, entityKey: String? = nil, name: String? = nil, estimatedAddress: String? = nil, annotation: String? = nil, temp: Bool = false) {
         self.init(
             coordinate: coordinate.clCoordinate,
             entityKey: entityKey,
@@ -260,7 +260,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
         )
     }
     
-    convenience init(location: GenericLocation, name: String? = nil, estimatedAddress: String? = nil, annotation: String? = nil, temp: Bool = false) {
+    public convenience init(location: GenericLocation, name: String? = nil, estimatedAddress: String? = nil, annotation: String? = nil, temp: Bool = false) {
         self.init()
         
         // Set location info for re-caching
@@ -370,7 +370,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
     /// Gets the POI for the reference entity.
     ///
     /// - Returns: A POI referenced by this RealmReferenceEntity
-    func getPOI() -> POI {
+    public func getPOI() -> POI {
         return _poi ?? GenericLocation(ref: domainEntity)
     }
     
@@ -411,7 +411,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
     
     // MARK: Static Methods
 
-    static func entity(byID id: String) -> RealmReferenceEntity? {
+    public static func entity(byID id: String) -> RealmReferenceEntity? {
         guard let database = try? RealmHelper.getDatabaseRealm() else {
             return nil
         }
@@ -419,7 +419,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
         return database.object(ofType: RealmReferenceEntity.self, forPrimaryKey: id)
     }
 
-    static func markSelected(id: String) throws {
+    public static func markSelected(id: String) throws {
         guard let entity = entity(byID: id) else {
             return
         }
@@ -521,7 +521,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
                                                      notify: notify)
     }
 
-    static func add(entityKey: String,
+    public static func add(entityKey: String,
                     nickname: String? = nil,
                     estimatedAddress: String? = nil,
                     annotation: String? = nil,
@@ -878,7 +878,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
                                                     notify: notify)
     }
 
-    static func add(location: GenericLocation,
+    public static func add(location: GenericLocation,
                     nickname: String? = nil,
                     estimatedAddress: String? = nil,
                     annotation: String? = nil,
@@ -1119,7 +1119,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
         }
     }
 
-    static func removeAllTemporary() throws {
+    public static func removeAllTemporary() throws {
         let database = try RealmHelper.getDatabaseRealm()
         let temporaryEntities = database.objects(RealmReferenceEntity.self).filter("isTemp == true")
 
@@ -1132,7 +1132,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
         }
     }
 
-    static func setTemporary(id: String, temporary: Bool) throws {
+    public static func setTemporary(id: String, temporary: Bool) throws {
         let database = try RealmHelper.getDatabaseRealm()
 
         guard let entity = database.object(ofType: RealmReferenceEntity.self, forPrimaryKey: id) else {
@@ -1185,7 +1185,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
 
 extension RealmReferenceEntity {
     @MainActor
-    var domainEntity: ReferenceEntity {
+    public var domainEntity: ReferenceEntity {
         ReferenceEntity(realmEntity: self)
     }
 }

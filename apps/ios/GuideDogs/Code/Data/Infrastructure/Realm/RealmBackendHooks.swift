@@ -13,6 +13,7 @@ import SSDataDomain
 
 @MainActor
 enum RouteRuntime {
+    @MainActor
     struct Integration {
         var currentUserLocation: () -> CLLocation?
         var activeRouteDatabaseID: () -> String?
@@ -151,8 +152,8 @@ enum RouteRuntime {
 }
 
 @MainActor
-enum ReferenceEntityRuntime {
-    enum AddedTelemetryType: String {
+public enum ReferenceEntityRuntime {
+    public enum AddedTelemetryType: String {
         case address
         case poi
         case genericLocation = "generic_location"
@@ -163,6 +164,7 @@ enum ReferenceEntityRuntime {
         case readyForDeletion
     }
 
+    @MainActor
     struct Integration {
         var updateReferenceInCloud: (MarkerParameters) -> Void
         var removeReferenceFromCloud: (String) -> Void
@@ -343,13 +345,13 @@ enum ReferenceEntityRuntime {
     }
 }
 
-extension Notification.Name {
+public extension Notification.Name {
     static let routeAdded = Notification.Name("GDARouteAdded")
     static let routeUpdated = Notification.Name("GDARouteUpdated")
     static let routeDeleted = Notification.Name("GDARouteDeleted")
 }
 
-extension Route {
+public extension Route {
     @MainActor
     var isActive: Bool {
         RouteRuntime.isRouteActive(id: id)

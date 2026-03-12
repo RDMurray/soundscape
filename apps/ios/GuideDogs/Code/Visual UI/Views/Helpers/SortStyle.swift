@@ -3,15 +3,23 @@
 //  Soundscape
 //
 //  Copyright (c) Microsoft Corporation.
+//  Copyright (c) Soundscape Community Contributers.
 //  Licensed under the MIT License.
 //
 
 import SwiftUI
+import SoundscapeIOSRealm
 
+#if canImport(SoundscapeIOSRealm)
+typealias SortStyle = SoundscapeIOSRealm.SortStyle
+#else
 enum SortStyle: String {
     case alphanumeric
     case distance
-    
+}
+#endif
+
+extension SortStyle {
     func toggled() -> SortStyle {
         if self == .alphanumeric {
             return .distance

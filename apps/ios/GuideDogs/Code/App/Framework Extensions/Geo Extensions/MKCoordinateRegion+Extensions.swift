@@ -3,12 +3,14 @@
 //  Soundscape
 //
 //  Copyright (c) Microsoft Corporation.
+//  Copyright (c) Soundscape Community Contributers.
 //  Licensed under the MIT License.
 //
 
 import Foundation
 import MapKit
 
+#if !canImport(SoundscapeIOSRealm)
 extension MKCoordinateRegion {
 
     /// The top-left coordinate of the region
@@ -53,3 +55,4 @@ extension NSPredicate {
     }
 
 }
+#endif

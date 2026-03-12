@@ -14,6 +14,7 @@ import CoreBluetooth
 import AVFoundation
 import SSDataDomain
 import SSGeo
+import SoundscapeIOSRealm
 
 /// Enumeration describing the running state of the app.
 ///
@@ -262,6 +263,9 @@ extension RealmBackend.RuntimeIntegration {
                 },
                 localizedString: { key, arguments in
                     LocalizationContext.localizedString(key, arguments: arguments.map(String.init(describing:)))
+                },
+                localizedStringExists: { key in
+                    LocalizationContext.localizedStringExists(key, locale: LocalizationContext.currentAppLocale)
                 },
                 lowercasedWithCurrentLocale: { text in
                     text.lowercased(with: LocalizationContext.currentAppLocale)

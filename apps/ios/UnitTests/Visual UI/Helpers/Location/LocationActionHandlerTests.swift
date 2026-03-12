@@ -8,6 +8,7 @@
 import XCTest
 import CoreLocation
 import SSGeo
+@testable import SoundscapeIOSRealm
 @testable import Soundscape
 
 @MainActor

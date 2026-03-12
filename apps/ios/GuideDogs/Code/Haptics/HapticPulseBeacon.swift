@@ -3,11 +3,13 @@
 //  Soundscape
 //
 //  Copyright (c) Microsoft Corporation.
+//  Copyright (c) Soundscape Community Contributers.
 //  Licensed under the MIT License.
 //
 
 import CoreLocation
 import Combine
+import SoundscapeIOSRealm
 
 class HapticPulseBeacon: HapticBeacon {
     /// Haptic engine for rendering haptics for the physical UI at decision points

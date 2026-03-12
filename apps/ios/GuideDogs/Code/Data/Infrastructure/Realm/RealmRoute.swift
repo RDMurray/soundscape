@@ -15,7 +15,7 @@ import SSDataDomain
 import SSGeo
 
 extension Route {
-    var realmObject: RealmRoute {
+    public var realmObject: RealmRoute {
         RealmRoute(route: self)
     }
 
@@ -34,7 +34,7 @@ extension Route {
     }
 
     @MainActor
-    static func firstWaypointCoordinate(for waypoints: [RouteWaypoint]) -> CLLocationCoordinate2D? {
+    public static func firstWaypointCoordinate(for waypoints: [RouteWaypoint]) -> CLLocationCoordinate2D? {
         guard let first = waypoints.ordered.first else {
             return nil
         }
@@ -47,7 +47,7 @@ extension Route {
     }
 
     @MainActor
-    static func firstWaypointCoordinate(for waypoints: [RouteWaypoint], using spatialRead: ReferenceReadContract) async -> CLLocationCoordinate2D? {
+    public static func firstWaypointCoordinate(for waypoints: [RouteWaypoint], using spatialRead: ReferenceReadContract) async -> CLLocationCoordinate2D? {
         guard let first = waypoints.ordered.first else {
             return nil
         }
@@ -60,7 +60,7 @@ extension Route {
     }
 
     @MainActor
-    static func firstWaypointCoordinate(for waypoints: [RouteWaypointParameters], using spatialRead: ReferenceReadContract) async -> CLLocationCoordinate2D? {
+    public static func firstWaypointCoordinate(for waypoints: [RouteWaypointParameters], using spatialRead: ReferenceReadContract) async -> CLLocationCoordinate2D? {
         guard let first = waypoints.min(by: { $0.index < $1.index }) else {
             return nil
         }
@@ -88,11 +88,11 @@ extension Route {
     }
 }
 
-class RealmRoute: Object, ObjectKeyIdentifiable {
+public class RealmRoute: Object, ObjectKeyIdentifiable {
 
     // MARK: Properties
 
-    @Persisted(primaryKey: true) var id: String = UUID().uuidString
+    @Persisted(primaryKey: true) public var id: String = UUID().uuidString
     @Persisted var name: String
     @Persisted var routeDescription: String?
     @Persisted var waypoints: List<RealmRouteWaypoint>

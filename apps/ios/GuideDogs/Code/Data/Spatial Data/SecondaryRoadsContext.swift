@@ -9,9 +9,11 @@
 
 import SSDataDomain
 
+#if !canImport(SoundscapeIOSRealm)
 extension SecondaryRoadsContext {
     /// A list of localized road names openscape considers secondary, depending on the context.
     var localizedSecondaryRoadNames: [String] {
         secondaryRoadTypes.map { GDLocalizedString("osm.tag.\($0)") }
     }
 }
+#endif

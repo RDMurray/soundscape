@@ -29,14 +29,14 @@ class LocalizedString: Object {
     }
 }
 
-class GDASpatialDataResultEntity: Object {
+public class GDASpatialDataResultEntity: Object {
     
     // MARK: - Realm properties
     
-    @objc dynamic var key: String = UUID().uuidString
-    @objc dynamic var lastSelectedDate: Date?
+    @objc dynamic public var key: String = UUID().uuidString
+    @objc dynamic public var lastSelectedDate: Date?
     /// The default entity name
-    @objc dynamic var name: String = ""
+    @objc dynamic public var name: String = ""
     /// Array of localized entity names. e.g. `["en": "Louvre Museum", "fr": "Musée du Louvre"]`
     let names = List<LocalizedString>()
     /// For some OSM entities (i.e. "Road", "Walking Path" and "Bus stop")
@@ -48,20 +48,20 @@ class GDASpatialDataResultEntity: Object {
     /// that are numbered officially as part of a retail brand or network respectively.
     /// - note: https://wiki.openstreetmap.org/wiki/Key:ref
     @objc dynamic var ref: String = ""
-    @objc dynamic var superCategory: String = SuperCategory.undefined.rawValue
-    @objc dynamic var amenity: String!
+    @objc dynamic public var superCategory: String = SuperCategory.undefined.rawValue
+    @objc public dynamic var amenity: String!
     @objc dynamic var phone: String?
-    @objc dynamic var addressLine: String?
-    @objc dynamic var streetName: String?
-    @objc dynamic var roundabout: Bool = false
+    @objc dynamic public var addressLine: String?
+    @objc dynamic public var streetName: String?
+    @objc dynamic public var roundabout: Bool = false
     @objc dynamic var coordinatesJson: String?
     @objc dynamic var entrancesJson: String?
     @objc dynamic var dynamicURL: String?
     @objc dynamic var dynamicData: String?
     @objc dynamic var latitude: CLLocationDegrees = 0.0
     @objc dynamic var longitude: CLLocationDegrees = 0.0
-    @objc dynamic var centroidLatitude: CLLocationDegrees = 0.0
-    @objc dynamic var centroidLongitude: CLLocationDegrees = 0.0
+    @objc dynamic public var centroidLatitude: CLLocationDegrees = 0.0
+    @objc dynamic public var centroidLongitude: CLLocationDegrees = 0.0
     
     // MARK: - Computed & Non-Realm Properties
     
@@ -127,12 +127,12 @@ class GDASpatialDataResultEntity: Object {
     // MARK: - Realm Related
     
     /// Indicates which property represents the primary key of this object
-    override static func primaryKey() -> String {
+    public override static func primaryKey() -> String {
         return "key"
     }
     
     /// Returns the names of properties which Realm should ignore
-    static override func ignoredProperties() -> [String] {
+    public static override func ignoredProperties() -> [String] {
         return ["geometryType",
                 "_coordinates",
                 "coordinates",
@@ -249,7 +249,7 @@ class GDASpatialDataResultEntity: Object {
     
     // MARK: `NSObject`
     
-    override var description: String {
+    public override var description: String {
         return "{\tName: \(name)\n\tID: \(key)"
     }
     

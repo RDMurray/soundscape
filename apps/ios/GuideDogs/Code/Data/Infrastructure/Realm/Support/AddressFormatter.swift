@@ -8,8 +8,7 @@
 //
 
 import Foundation
-import ContactsUI
-import AddressBook
+import Contacts
 import CoreLocation
 
 /// The `AddressFormatter` class handles international formatting of postal addresses.

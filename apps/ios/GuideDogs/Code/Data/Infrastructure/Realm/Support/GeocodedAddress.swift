@@ -10,19 +10,19 @@
 import Foundation
 import CoreLocation
 
-@objcMembers class GeocodedAddress: NSObject {
+@objcMembers public class GeocodedAddress: NSObject {
     
     // MARK: Properties
     
-    let name: String
-    let location: CLLocation
-    let addressLine: String
-    let streetName: String
-    let subThoroughfare: String?
+    public let name: String
+    public let location: CLLocation
+    public let addressLine: String
+    public let streetName: String
+    public let subThoroughfare: String?
     
     // MARK: Initialization
     
-    init(name: String, location: CLLocation, addressLine: String, streetName: String, subThoroughfare: String?) {
+    public init(name: String, location: CLLocation, addressLine: String, streetName: String, subThoroughfare: String?) {
         self.name = name
         self.location = location
         self.addressLine = addressLine

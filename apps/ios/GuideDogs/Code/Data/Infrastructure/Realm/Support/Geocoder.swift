@@ -11,87 +11,137 @@ import Foundation
 import CoreLocation
 import Contacts
 
-enum RealmBackendSupportRuntime {
-    struct Integration {
-        var currentLocale: () -> Locale
-        var localizedString: (String, [CVarArg]) -> String
-        var lowercasedWithCurrentLocale: (String) -> String
-        var isNetworkConnectionAvailable: () -> Bool
-        var trackAppleGeocoderRateLimitExceeded: () -> Void
-        var logAppInfo: (String) -> Void
-        var logAppError: (String) -> Void
-        var logSpatialDataError: (String) -> Void
-        var logIntersectionInfo: (String) -> Void
-        var logIntersectionWarning: (String) -> Void
-        var logIntersectionError: (String) -> Void
+public enum RealmBackendSupportRuntime {
+    public struct Integration {
+        public var currentLocale: () -> Locale
+        public var localizedString: (String, [CVarArg]) -> String
+        public var localizedStringExists: (String) -> Bool
+        public var lowercasedWithCurrentLocale: (String) -> String
+        public var isNetworkConnectionAvailable: () -> Bool
+        public var trackAppleGeocoderRateLimitExceeded: () -> Void
+        public var logAppInfo: (String) -> Void
+        public var logAppError: (String) -> Void
+        public var logSpatialDataError: (String) -> Void
+        public var logIntersectionInfo: (String) -> Void
+        public var logIntersectionWarning: (String) -> Void
+        public var logIntersectionError: (String) -> Void
 
-        static let disabled = Self(
-            currentLocale: { .current },
-            localizedString: { key, _ in key },
-            lowercasedWithCurrentLocale: { $0.lowercased(with: .current) },
-            isNetworkConnectionAvailable: { true },
-            trackAppleGeocoderRateLimitExceeded: {},
-            logAppInfo: { _ in },
-            logAppError: { _ in },
-            logSpatialDataError: { _ in },
-            logIntersectionInfo: { _ in },
-            logIntersectionWarning: { _ in },
-            logIntersectionError: { _ in }
-        )
+        public init(currentLocale: @escaping () -> Locale,
+                    localizedString: @escaping (String, [CVarArg]) -> String,
+                    localizedStringExists: @escaping (String) -> Bool,
+                    lowercasedWithCurrentLocale: @escaping (String) -> String,
+                    isNetworkConnectionAvailable: @escaping () -> Bool,
+                    trackAppleGeocoderRateLimitExceeded: @escaping () -> Void,
+                    logAppInfo: @escaping (String) -> Void,
+                    logAppError: @escaping (String) -> Void,
+                    logSpatialDataError: @escaping (String) -> Void,
+                    logIntersectionInfo: @escaping (String) -> Void,
+                    logIntersectionWarning: @escaping (String) -> Void,
+                    logIntersectionError: @escaping (String) -> Void) {
+            self.currentLocale = currentLocale
+            self.localizedString = localizedString
+            self.localizedStringExists = localizedStringExists
+            self.lowercasedWithCurrentLocale = lowercasedWithCurrentLocale
+            self.isNetworkConnectionAvailable = isNetworkConnectionAvailable
+            self.trackAppleGeocoderRateLimitExceeded = trackAppleGeocoderRateLimitExceeded
+            self.logAppInfo = logAppInfo
+            self.logAppError = logAppError
+            self.logSpatialDataError = logSpatialDataError
+            self.logIntersectionInfo = logIntersectionInfo
+            self.logIntersectionWarning = logIntersectionWarning
+            self.logIntersectionError = logIntersectionError
+        }
+
+        static func disabled() -> Self {
+            Self(
+                currentLocale: { .current },
+                localizedString: { key, _ in key },
+                localizedStringExists: { _ in false },
+                lowercasedWithCurrentLocale: { $0.lowercased(with: .current) },
+                isNetworkConnectionAvailable: { true },
+                trackAppleGeocoderRateLimitExceeded: {},
+                logAppInfo: { _ in },
+                logAppError: { _ in },
+                logSpatialDataError: { _ in },
+                logIntersectionInfo: { _ in },
+                logIntersectionWarning: { _ in },
+                logIntersectionError: { _ in }
+            )
+        }
     }
 
-    private static var integration = Integration.disabled
+    private final class Storage: @unchecked Sendable {
+        let lock = NSLock()
+        var integration = Integration.disabled()
+    }
+
+    private static let storage = Storage()
 
     static func configure(with integration: Integration) {
-        self.integration = integration
+        storage.lock.lock()
+        storage.integration = integration
+        storage.lock.unlock()
     }
 
     static func resetForTesting() {
-        integration = .disabled
+        storage.lock.lock()
+        storage.integration = .disabled()
+        storage.lock.unlock()
+    }
+
+    private static func withIntegration<T>(_ body: (Integration) -> T) -> T {
+        storage.lock.lock()
+        let integration = storage.integration
+        storage.lock.unlock()
+        return body(integration)
     }
 
     static func currentLocale() -> Locale {
-        integration.currentLocale()
+        withIntegration { $0.currentLocale() }
     }
 
     static func localizedString(_ key: String, _ arguments: CVarArg...) -> String {
-        integration.localizedString(key, arguments)
+        withIntegration { $0.localizedString(key, arguments) }
+    }
+
+    static func localizedStringExists(_ key: String) -> Bool {
+        withIntegration { $0.localizedStringExists(key) }
     }
 
     static func lowercasedWithCurrentLocale(_ string: String) -> String {
-        integration.lowercasedWithCurrentLocale(string)
+        withIntegration { $0.lowercasedWithCurrentLocale(string) }
     }
 
     static func isNetworkConnectionAvailable() -> Bool {
-        integration.isNetworkConnectionAvailable()
+        withIntegration { $0.isNetworkConnectionAvailable() }
     }
 
     static func trackAppleGeocoderRateLimitExceeded() {
-        integration.trackAppleGeocoderRateLimitExceeded()
+        withIntegration { $0.trackAppleGeocoderRateLimitExceeded() }
     }
 
     static func logAppInfo(_ message: String) {
-        integration.logAppInfo(message)
+        withIntegration { $0.logAppInfo(message) }
     }
 
     static func logAppError(_ message: String) {
-        integration.logAppError(message)
+        withIntegration { $0.logAppError(message) }
     }
 
     static func logSpatialDataError(_ message: String) {
-        integration.logSpatialDataError(message)
+        withIntegration { $0.logSpatialDataError(message) }
     }
 
     static func logIntersectionInfo(_ message: String) {
-        integration.logIntersectionInfo(message)
+        withIntegration { $0.logIntersectionInfo(message) }
     }
 
     static func logIntersectionWarning(_ message: String) {
-        integration.logIntersectionWarning(message)
+        withIntegration { $0.logIntersectionWarning(message) }
     }
 
     static func logIntersectionError(_ message: String) {
-        integration.logIntersectionError(message)
+        withIntegration { $0.logIntersectionError(message) }
     }
 }
 
@@ -172,7 +222,7 @@ class Geocoder {
             return
         }
         
-        var timeoutTask: Task<Void, Never>? = Task { [weak self] in
+        let timeoutTask: Task<Void, Never>? = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 2_000_000_000)
             guard let self = self, !Task.isCancelled else { return }
             self.geocoder.cancelGeocode()

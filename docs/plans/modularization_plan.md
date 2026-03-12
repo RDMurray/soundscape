@@ -38,6 +38,7 @@ Current extraction decision:
 - `apps/common` remains the portable core for domain models, geo types, storage contracts, and runtime-neutral contract-side parameter models.
 - `DataContractRegistry` remains the single composition root in `apps/ios`; do not force it into the portable core.
 - `apps/ios/Package.swift` is now a real local `SoundscapeIOS` package, and `SoundscapeIOSData` is already consumed by the app and unit-test targets; it should hold only iOS-specific bridge/support modules that sit above `apps/common`, not runtime-neutral code that belongs in `apps/common`.
+- `apps/ios/Package.swift` now also contains the first physical `SoundscapeIOSRealm` target/product around the audited Realm backend/support slice, currently compiled in Swift 5 mode with concurrency diagnostics left as warnings while the extraction is still shedding app-era assumptions.
 - Realm replacement readiness now depends on two things: continuing pure-type extraction into `apps/common`, and eliminating non-infrastructure dependencies on Realm-backed entities/caches in favor of contracts plus shared value types.
 - The first package extraction attempt proved that the audited `20` Realm files are structurally backend-ready but not yet SwiftPM-ready as a physical slice: the candidate now depends on the iOS bridge layer (`POI`/`GenericLocation`/`VectorTile`/`SuperCategory` shims plus small protocol helpers), and the latest extraction pass showed that the remaining work has shifted to support-slice/package-compatibility cleanup rather than app-owned route/detail conversion seams.
 - Realm backend readiness audit result on 2026-03-11 now stands at `20` Realm infrastructure files classified as `17` backend-ready, `0` mixed, and `3` runtime-owned; see `docs/plans/artifacts/2026-03-11-realm-readiness-audit.md`.
@@ -219,14 +220,16 @@ Remaining focus:
 - Kept `DataContractRegistry` as the single iOS composition root and moved default Realm installation behind infrastructure-owned setup (`configureWithRealmDefaults()`).
 - Renamed the stable-target doc to `docs/plans/data_modularization_north_star.md` so it matches the broader shared-domain extraction work and future Android goal.
 - Revalidated targeted modularization coverage with simulator-backed local runs.
+- Added the first physical `SoundscapeIOSRealm` library target/product to `apps/ios/Package.swift`, wired it to the audited Realm root plus `Realm/Support`, restored the app-shaped typed contract aliases/package-only helper shims that the standalone package build still needed, and got `swift build --package-path apps/ios --target SoundscapeIOSRealm` green under Swift 5 mode with warning-only concurrency diagnostics.
+- Wired `SoundscapeIOSRealm` into the `Soundscape` app target and `UnitTests`, removed the audited Realm source files from direct app-target compilation, reconciled the remaining package-visible backend/runtime support surface, and got `bash apps/ios/Scripts/ci/run_local_ios_build_test.sh --build-only --output errors`, `swift test --package-path apps/ios`, `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`, and `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet` green with Swift 5 mode still intentional and warnings non-blocking.
 
 ## Next Steps
-1. Resume the physical `SoundscapeIOSRealm` package cut, focusing on the support-slice/package-compatibility issues the first SwiftPM attempt exposed (`OSMTileCacheLookup`, shared predicate helpers, support/runtime actor isolation, and other app-era helper assumptions still outside the candidate root).
-2. Once that support slice is package-visible, cut the first backend product around the existing `20` backend-ready Realm files plus the adjacent `Realm/Support` files, keeping `SpatialDataContext.swift`, `Samplable.swift`, and `DataContractRegistry+RealmDefaults.swift` in the app target.
-3. Expand package-oriented validation around the backend split so the app target stays a consumer of explicit `SoundscapeIOS` products rather than a fallback owner of bridge/backend sources.
+1. Replace the temporary `RealmPackage*` support shims with stable package-visible helpers or real extracted sources so `SoundscapeIOSRealm` depends less on package-only compatibility glue and fewer backend internals need to stay public just for app/test consumption.
+2. Tighten the `SoundscapeIOSRealm` public/testable surface after the cutover by pushing test-only reachability through `@testable import SoundscapeIOSRealm` where appropriate and demoting symbols that no longer need to be public API.
+3. Expand package-oriented validation around the backend split so the app target continues consuming explicit `SoundscapeIOS` products rather than drifting back to direct Realm-source ownership.
 
 ## Handoff
 - Use `docs/plans/data_modularization_north_star.md` for the stable target.
 - Use this file for current status only.
 - Use `docs/plans/artifacts/2026-03-11-realm-readiness-audit.md` for the current file-by-file Realm replaceability inventory; the runtime-decoupling pass, bridge-package adoption, contract-injection cleanup, and route/detail persistence cleanup are complete, and the next slice is the remaining support-slice/package-compatibility work before the first physical backend product.
-- Start the next slice by making the remaining support helpers package-visible and package-safe, then wire the focused backend product around the audited `20` Realm files plus `Realm/Support`.
+- Start the next slice by shrinking the temporary package-support shim layer and trimming the now-expanded package surface that was needed to complete app/test adoption of `SoundscapeIOSRealm`.

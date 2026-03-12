@@ -3,6 +3,7 @@
 //  Soundscape
 //
 //  Copyright (c) Microsoft Corporation.
+//  Copyright (c) Soundscape Community Contributers.
 //  Licensed under the MIT License.
 //
 
@@ -10,20 +11,20 @@ import Foundation
 import CoreLocation
 import RealmSwift
 
-class Address: Object {
+public class Address: Object {
     
     // MARK: Realm Properties
     
-    @objc dynamic var key: String = UUID().uuidString
-    @objc dynamic var lastSelectedDate: Date?
-    @objc dynamic var name: String = ""
-    @objc dynamic var addressLine: String?
-    @objc dynamic var streetName: String?
-    @objc dynamic var latitude: CLLocationDegrees = 0.0
-    @objc dynamic var longitude: CLLocationDegrees = 0.0
-    @objc dynamic var centroidLatitude: CLLocationDegrees = 0.0
-    @objc dynamic var centroidLongitude: CLLocationDegrees = 0.0
-    @objc dynamic var searchString: String?
+    @objc public dynamic var key: String = UUID().uuidString
+    @objc public dynamic var lastSelectedDate: Date?
+    @objc public dynamic var name: String = ""
+    @objc public dynamic var addressLine: String?
+    @objc public dynamic var streetName: String?
+    @objc public dynamic var latitude: CLLocationDegrees = 0.0
+    @objc public dynamic var longitude: CLLocationDegrees = 0.0
+    @objc public dynamic var centroidLatitude: CLLocationDegrees = 0.0
+    @objc public dynamic var centroidLongitude: CLLocationDegrees = 0.0
+    @objc public dynamic var searchString: String?
     
     // MARK: Initialization
     
@@ -43,7 +44,7 @@ class Address: Object {
     // MARK: Realm
     
     /// Indicates which property represents the primary key of this object
-    override static func primaryKey() -> String {
+    public override static func primaryKey() -> String {
         return "key"
     }
     

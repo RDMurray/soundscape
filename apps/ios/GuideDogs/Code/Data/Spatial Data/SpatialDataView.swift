@@ -9,6 +9,7 @@
 
 import CoreLocation
 import SoundscapeIOSData
+import SoundscapeIOSRealm
 
 @MainActor
 class SpatialDataView: SpatialDataViewProtocol {

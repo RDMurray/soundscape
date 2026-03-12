@@ -33,7 +33,8 @@ This file is the canonical instruction source for coding agents in this reposito
 - Current replaceability focus: Realm may remain in the iOS app target for now, but non-infrastructure code should reach storage only through `DataContractRegistry` contracts and shared value types.
 - `SpatialDataCache` usage is confined to Realm infrastructure and the retired sync-store seam (`SpatialDataStoreRegistry`, `DefaultSpatialDataStore`, `SpatialDataStore`) must not be reintroduced.
 - Marker cloud write/update paths are value-shaped (`MarkerParameters` updates, marker-ID deletes) rather than entity-shaped compatibility helpers.
-- `apps/ios/Package.swift` is now the real local `SoundscapeIOS` package; its first product is `SoundscapeIOSData`, which hosts the iOS-only bridge/shim types now consumed by the app and unit-test targets above the shared common modules.
+- `apps/ios/Package.swift` is now the real local `SoundscapeIOS` package; it currently exposes `SoundscapeIOSData` for iOS bridge/shim types and the first physical `SoundscapeIOSRealm` backend target/product for the audited Realm slice.
+- The `Soundscape` app target and `UnitTests` now consume `SoundscapeIOSRealm`; keep `SpatialDataContext.swift`, `Samplable.swift`, and `DataContractRegistry+RealmDefaults.swift` app-owned while shrinking the package-support shim layer instead of moving the whole runtime into the package.
 - The first backend target/package candidate is currently defined as `20` backend-ready Realm files, with `SpatialDataContext.swift`, `DataContractRegistry+RealmDefaults.swift`, and `Samplable.swift` kept runtime-owned in `apps/ios`.
 - The audited Realm backend candidate is structurally clean of app-owned route/detail conversion seams, but the first SwiftPM extraction attempt still exposed additional support-slice/package-compatibility work before the backend package product can be cut cleanly.
 - The remaining iOS-only geometry/search support files needed by that candidate now live under `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm/Support`, with backend-side locale/logging/network access routed through `RealmBackendSupportRuntime`.
@@ -42,6 +43,7 @@ This file is the canonical instruction source for coding agents in this reposito
 - Backend candidate enforcement script: `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`.
 - Package tests for extracted modules: `swift test --package-path apps/common`.
 - Package tests for iOS bridge modules: `swift test --package-path apps/ios`.
+- Package build for the first Realm backend product candidate: `swift build --package-path apps/ios --target SoundscapeIOSRealm`.
 
 ## Common Module Naming
 - Use `SS` + concise domain noun for modules in `apps/common` (for example: `SSDataStructures`, `SSUniversalLinks`).
@@ -93,6 +95,9 @@ bash apps/ios/Scripts/ci/check_spatial_data_cache_seam.sh
 
 # Realm backend candidate classification/boundary spot check:
 bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh
+
+# First physical Realm package target (currently Swift 5 mode with warning-only concurrency diagnostics):
+swift build --package-path apps/ios --target SoundscapeIOSRealm
 ```
 
 `check_realm_backend_candidate.sh` also verifies the backend-owned runtime-hook declarations in `RealmBackendHooks.swift`, with hook usage isolated to `RealmBackend.swift`, `Route+Realm.swift`, and `RealmReferenceEntity.swift`.
@@ -216,6 +221,8 @@ Historical planning docs are valuable context, but commands and tooling details 
 - `GeometryType`, the raw GeoJSON coordinate-shape aliases, and the shared `GeoJSONGeometryParser` now live in `apps/common/Sources/SSDataContracts`; keep `GeometryUtils` and `GeoJsonGeometry` in `apps/ios` only as compatibility wrappers over that shared parser plus app-specific model behavior.
 - `POI`, `GenericLocation`, `SuperCategory`, portable POI equality/matching, type/filter/sort/queue/query helpers, and generic `[POI]` array helper logic now live in `apps/common/Sources/SSDataDomain`; keep only Realm keys, CoreLocation conveniences/bridges, quadrant-specific wrappers, and glyph/audio presentation mapping in `apps/ios`.
 - `SoundscapeIOSData` is the package-owned home for the remaining iOS-only `POI`/`GenericLocation`/`VectorTile`/`Locatable`/`Localizable` bridge shims; keep app-owned files such as `SuperCategory.swift` focused on presentation-only extensions like glyph mapping.
+- `SoundscapeIOSRealm` is the first physical package target for the audited Realm backend slice; during the extraction phase it intentionally stays in Swift 5 language mode so strict-concurrency issues surface as warnings while package-visibility and boundary work continues.
+- Because `UnitTests` now consume `SoundscapeIOSRealm`, prefer `@testable import SoundscapeIOSRealm` for backend-internal/runtime-hook coverage instead of making additional Realm backend internals permanently public just for tests.
 - Realm default installation now rebuilds its default write adapters from the currently active `spatialRead` contract, so registry-level read overrides keep flowing through the Realm-backed write/maintenance paths without backend-owned `DataContractRegistry` reach-backs.
 - `Quadrant`, `CompassDirection`, the shared heading-to-quadrant bucketing logic, the portable path/centroid helpers, and the shared Web-Mercator projection/closest-edge/polygon-containment math now live in `apps/common/Sources/SSGeo`; keep `GeometryUtils` and `VectorTile` as wrappers only where app- or contract-specific compatibility is still required.
 - Shared distance/direction/intersection/street-address/cardinal-movement/location-summary localization helper keys are owned by `SSLanguage`; do not duplicate those key families back into `apps/ios/GuideDogs/Assets/Localization/**`.

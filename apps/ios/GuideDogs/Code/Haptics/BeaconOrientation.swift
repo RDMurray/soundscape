@@ -3,11 +3,13 @@
 //  Soundscape
 //
 //  Copyright (c) Microsoft Corporation.
+//  Copyright (c) Soundscape Community Contributers.
 //  Licensed under the MIT License.
 //
 
 import CoreLocation
 import Combine
+import SoundscapeIOSRealm
 
 /// Private implementation of an orientable for building the beacon feedback
 @MainActor

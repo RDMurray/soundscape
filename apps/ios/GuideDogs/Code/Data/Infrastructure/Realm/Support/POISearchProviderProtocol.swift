@@ -7,8 +7,10 @@
 //  Licensed under the MIT License.
 //
 
+import Foundation
 import SoundscapeIOSData
 
+@MainActor
 protocol POISearchProviderProtocol {
     var providerName: String { get }
     

@@ -53,7 +53,7 @@ extension CLLocation {
     
     /// A convenience method to calculate the breading of one location's coordinate to another.
     /// See `bearing(to coordinate: CLLocationCoordinate2D)` in `CLLocationCoordinate2D`.
-    func bearing(to location: CLLocation) -> CLLocationDirection {
+    public func bearing(to location: CLLocation) -> CLLocationDirection {
         return self.coordinate.bearing(to: location.coordinate)
     }
     
@@ -73,7 +73,7 @@ extension CLLocation {
     /// //      ↑       - Course
     /// //      o       - Location
     /// ```
-    func isTraveling(towards coordinate: CLLocationCoordinate2D, angularWindowRange: Double) -> Bool {
+    public func isTraveling(towards coordinate: CLLocationCoordinate2D, angularWindowRange: Double) -> Bool {
         guard course >= 0 && angularWindowRange >= 0 else {
             return false
         }
@@ -149,7 +149,7 @@ extension Array where Element == CLLocation {
 
 extension CLLocationCoordinate2D {
     
-    var isValidLocationCoordinate: Bool {
+    public var isValidLocationCoordinate: Bool {
         return CLLocationCoordinate2DIsValid(self) && self != CLLocationCoordinate2D(latitude: 0.0, longitude: 0.0)
     }
     
@@ -167,7 +167,7 @@ extension CLLocationCoordinate2D {
     /// //   ↘︎    - bearing
     /// //     x  - other coordinate
     /// ```
-    nonisolated func bearing(to coordinate: CLLocationCoordinate2D) -> CLLocationDirection {
+    public nonisolated func bearing(to coordinate: CLLocationCoordinate2D) -> CLLocationDirection {
         // Check that the coordinates are valid
         guard self.isValidLocationCoordinate, coordinate.isValidLocationCoordinate else {
             return -1
@@ -187,7 +187,7 @@ extension CLLocationCoordinate2D {
     ///   - bearing: Initial bearing in degrees from north.
     /// - Returns: Destination point.
     /// - note: Source: http://www.movable-type.co.uk/scripts/latlong.html
-    nonisolated func destination(distance: CLLocationDistance, bearing: CLLocationDirection) -> CLLocationCoordinate2D {
+    public nonisolated func destination(distance: CLLocationDistance, bearing: CLLocationDirection) -> CLLocationCoordinate2D {
         return ssGeoCoordinate
             .destination(distanceMeters: distance, initialBearingDegrees: bearing)
             .clCoordinate
@@ -198,7 +198,7 @@ extension CLLocationCoordinate2D {
     ///   - coordinate: The reference coordinate.
     ///   - distance: The reference distance.
     /// - Returns: Destination coordinate.
-    nonisolated func coordinateBetween(coordinate: CLLocationCoordinate2D, distance: CLLocationDistance) -> CLLocationCoordinate2D {
+    public nonisolated func coordinateBetween(coordinate: CLLocationCoordinate2D, distance: CLLocationDistance) -> CLLocationCoordinate2D {
         return self.destination(distance: distance, bearing: self.bearing(to: coordinate))
     }
 
@@ -254,7 +254,7 @@ extension CLLocationCoordinate2D: CustomStringConvertible {
 
 extension CLHeading {
     // Apple documentation: If the `headingAccuracy` property contains a negative value, the value in `magneticHeading` should be considered unreliable.
-    var isValid: Bool {
+    public var isValid: Bool {
         return self.headingAccuracy.isValid
     }
 }
@@ -263,20 +263,20 @@ extension CLLocationDirection {
     
     // MARK: Compass Directions
     
-    static let north: CLLocationDirection = 0.0
-    static let east: CLLocationDirection = 90.0
-    static let south: CLLocationDirection = 180.0
-    static let west: CLLocationDirection = 270.0
+    public static let north: CLLocationDirection = 0.0
+    public static let east: CLLocationDirection = 90.0
+    public static let south: CLLocationDirection = 180.0
+    public static let west: CLLocationDirection = 270.0
     
     // MARK: Relative Directions
     
-    static let ahead: CLLocationDirection = 0.0
-    static let right: CLLocationDirection = 90.0
-    static let behind: CLLocationDirection = 180.0
-    static let left: CLLocationDirection = 270.0
+    public static let ahead: CLLocationDirection = 0.0
+    public static let right: CLLocationDirection = 90.0
+    public static let behind: CLLocationDirection = 180.0
+    public static let left: CLLocationDirection = 270.0
     
     /// A negative value indicates an invalid direction.
-    var isValid: Bool {
+    public var isValid: Bool {
         return self >= 0
     }
     
@@ -286,7 +286,7 @@ extension CLLocationDirection {
     /// Examples:
     /// - 45°, bearing to 135° => 90°
     /// - 315°, bearing to 15° => 60°
-    func bearing(to direction: CLLocationDirection) -> CLLocationDirection {
+    public func bearing(to direction: CLLocationDirection) -> CLLocationDirection {
         return direction.add(degrees: -self)
     }
     
@@ -297,23 +297,23 @@ extension CLLocationDirection {
     /// - 45°, adding 90° => 135°
     /// - 315°, adding 60° => 15°
     /// - 10°, adding -90° => 280°
-    func add(degrees: Double) -> CLLocationDirection {
+    public func add(degrees: Double) -> CLLocationDirection {
         return fmod(self + degrees + 360.0, 360.0)
     }
     
 }
 
 extension CLLocationSpeed {
-    static let averageWalkingSpeed: CLLocationSpeed = 1.4
+    public static let averageWalkingSpeed: CLLocationSpeed = 1.4
 }
 
 extension Double {
     
-    var degreesToRadians: Double {
+    public var degreesToRadians: Double {
         return convert(from: UnitAngle.degrees, to: UnitAngle.radians)
     }
     
-    var radiansToDegrees: Double {
+    public var radiansToDegrees: Double {
         return convert(from: UnitAngle.radians, to: UnitAngle.degrees)
     }
     

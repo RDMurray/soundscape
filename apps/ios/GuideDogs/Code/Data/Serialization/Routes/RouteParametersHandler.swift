@@ -9,6 +9,7 @@
 
 import Foundation
 import CoreLocation
+import SoundscapeIOSRealm
 
 enum RouteParametersHandlerError: Error {
     case tasksInProgress

@@ -3,6 +3,7 @@
 //  Soundscape
 //
 //  Copyright (c) Microsoft Corporation.
+//  Copyright (c) Soundscape Community Contributers.
 //  Licensed under the MIT License.
 //
 
@@ -44,39 +45,39 @@ private class Point: Hashable {
 /// TileData is a model object for storing all of the POI data belonging to a single
 /// vector tile. It stores POIs, roads, and intersections in separate arrays allowing for
 /// simple access to the fundamentally different types of OSM data.
-class TileData: Object {
+public class TileData: Object {
     
-    @objc dynamic var quadkey = ""
+    @objc public dynamic var quadkey = ""
     
     // Array of the pois which have a super category in our super category mapping table
-    let pois = List<GDASpatialDataResultEntity>()
+    public let pois = List<GDASpatialDataResultEntity>()
     
     // Array of the pois which represent roads
-    let roads = List<GDASpatialDataResultEntity>()
+    public let roads = List<GDASpatialDataResultEntity>()
     
     // Array of the pois which represent walking paths
-    let paths = List<GDASpatialDataResultEntity>()
+    public let paths = List<GDASpatialDataResultEntity>()
     
     // Array of the pois which represent intersections
-    let intersections = List<Intersection>()
+    public let intersections = List<Intersection>()
     
     // Temporary set the etag to an empty string - eventually, we will need to actually implement an etag for checking if data has changed
-    @objc dynamic var etag = ""
+    @objc public dynamic var etag = ""
     
     // One week TTL for the time being
-    @objc dynamic var ttl = Date(timeIntervalSinceNow: 7 * 24 * 60 * 60)
+    @objc public dynamic var ttl = Date(timeIntervalSinceNow: 7 * 24 * 60 * 60)
     
-    static var ttlLength: TimeInterval {
+    public static var ttlLength: TimeInterval {
         return 7 * 24 * 60 * 60
     }
     
     private var entrances: [String: GeoJsonFeature] = [:]
     
-    var tile: VectorTile {
+    public var tile: VectorTile {
         return VectorTile(quadKey: quadkey)
     }
     
-    convenience init(withParsedData json: [String: Any], quadkey: String, etag: String, superCategories: SuperCategories) {
+    public convenience init(withParsedData json: [String: Any], quadkey: String, etag: String, superCategories: SuperCategories) {
         self.init()
         
         // Get the vector tile info
@@ -133,22 +134,22 @@ class TileData: Object {
         }
     }
     
-    override static func ignoredProperties() -> [String] {
+    public override static func ignoredProperties() -> [String] {
         return ["entrances"]
     }
     
     /// Indicates which property represents the primary key of this object
     ///
     /// - Returns: The name of the property that represents the primary key of this object
-    override static func primaryKey() -> String {
+    public override static func primaryKey() -> String {
         return "quadkey"
     }
     
-    static func getNewExpiration() -> Date {
+    public static func getNewExpiration() -> Date {
         return Date(timeIntervalSinceNow: TileData.ttlLength)
     }
     
-    static func getExpiredTtl() -> Date {
+    public static func getExpiredTtl() -> Date {
         return Date(timeIntervalSinceNow: -1)
     }
 }

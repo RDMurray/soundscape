@@ -12,7 +12,7 @@ The candidate is intentionally narrow:
 - exclude the `3` runtime-owned iOS composition/preview files
 - keep the remaining non-backend production caller surface to the startup-only `RealmBackend` entrypoints
 
-This is a boundary-definition artifact, not the package split itself.
+This began as a boundary-definition artifact and now also records the first successful app/test-target consumption of the physical package product.
 
 ## Adjacent Support Bundle
 The remaining iOS-only geometry/search support files that the candidate still needs are now co-located under `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm/Support/`:
@@ -33,6 +33,19 @@ The remaining iOS-only geometry/search support files that the candidate still ne
 - `RoadDirection.swift`
 
 The backend-ready Realm files plus this adjacent support bundle now avoid direct reach-backs to app-global localization/logging/network helpers; those calls dispatch through `RealmBackendSupportRuntime`, configured from `RealmBackend.install(with:)`.
+
+## Package-Support Files
+The first physical `SoundscapeIOSRealm` package target now also uses a small package-only support layer that lives beside the Realm root so SwiftPM can compile the audited backend slice without pulling the full app target into the package:
+
+- `RealmPackageCollectionSupport.swift`
+- `RealmPackageContracts.swift`
+- `RealmPackageMapKitSupport.swift`
+- `RealmPackagePOISupport.swift`
+- `RealmPackageRoundabout.swift`
+- `RealmPackageSecondaryRoadsContext.swift`
+- `RealmPackageSpatialDataEntityDebugRuntime.swift`
+
+These files are package-support shims, not part of the audited `20` backend-ready file count and not part of the `3` runtime-owned exclusions. They currently exist to restore the app-shaped typed contract aliases, route/marker parameter conveniences, and a few lightweight POI/geometry helpers that the standalone package build still expected from the monolithic app target.
 
 ## Candidate Files
 `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm/**`
@@ -93,10 +106,21 @@ bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh
 
 This checker verifies:
 - every Swift file under `Data/Infrastructure/Realm` is classified as either backend-ready or runtime-owned
+- package-support helper files are explicitly classified and accounted for separately
 - the file counts still match the audited boundary (`20` backend-ready, `3` runtime-owned)
 - the required backend-owned runtime-hook declarations still exist in `RealmBackendHooks.swift`
 - only `RealmBackend.swift`, `Route+Realm.swift`, and `RealmReferenceEntity.swift` consume the runtime-hook declarations
 - backend-ready files do not reach unrelated runtime globals such as `SpatialDataContextRuntime`, `DataRuntimeProviderRegistry`, `UIRuntimeProviderRegistry`, or `AppContext`
 
+## Current Cutover State
+`SoundscapeIOSData` is wired into the app and unit-test targets as the real `apps/ios` package bridge surface, and `SoundscapeIOSRealm` is now also consumed by the `Soundscape` app target plus `UnitTests` while the runtime-owned files (`SpatialDataContext.swift`, `Samplable.swift`, and `DataContractRegistry+RealmDefaults.swift`) remain app-owned. The package still builds in Swift 5 mode with concurrency diagnostics left as warnings during the extraction phase.
+
+Validated on 2026-03-12:
+- `bash apps/ios/Scripts/ci/run_local_ios_build_test.sh --build-only --output errors`
+- `swift build --package-path apps/ios --target SoundscapeIOSRealm`
+- `swift test --package-path apps/ios`
+- `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`
+- `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`
+
 ## Next Step
-`SoundscapeIOSData` is now wired into the app and unit-test targets as the real `apps/ios` package bridge surface, and the backend candidate no longer reaches directly into `DataContractRegistry`, app-side geocoder telemetry, or route/detail persistence helpers. The next implementation step is the remaining support-slice/package-compatibility cleanup that the first SwiftPM extraction attempt exposed. After that, the backend candidate can be extracted as a separate product/package using the `20` backend-ready Realm files plus the adjacent `Realm/Support` bundle.
+Shrink or replace the package-support shim files above by promoting the remaining helper behavior into stable package-visible surfaces, then trim back any package symbols that became public only to finish the first app/test cutover.

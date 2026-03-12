@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import SoundscapeIOSRealm
 
 /// Represents an edge in the rooted graph that Location Previews operate over
 protocol AdjacentDataView {

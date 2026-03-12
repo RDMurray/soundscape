@@ -11,7 +11,9 @@ import Foundation
 import CoreLocation
 import SSGeo
 import SoundscapeIOSData
+import SoundscapeIOSRealm
 
+#if !canImport(SoundscapeIOSRealm)
 @MainActor
 enum SpatialDataEntityDebugRuntime {
     struct Integration {
@@ -137,3 +139,4 @@ extension GDASpatialDataResultEntity {
         return closestLocation(from: userLocation)
     }
 }
+#endif

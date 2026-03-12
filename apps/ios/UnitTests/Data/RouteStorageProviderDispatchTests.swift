@@ -10,6 +10,7 @@
 import XCTest
 import CoreLocation
 import MapKit
+@testable import SoundscapeIOSRealm
 import SSGeo
 import SoundscapeIOSData
 @testable import Soundscape
@@ -136,6 +137,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         func poi(byKey key: String) async -> POI? { nil }
     }
 
+    @MainActor
     final class CloudDispatchProbeRuntimeProviders {
         private(set) var referenceUpdateMarkerParametersCalls = 0
         private(set) var referenceRemoveMarkerIDCalls = 0
@@ -373,7 +375,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                                                                    lastSelectedDate: nil,
                                                                    isNew: false,
                                                                    isTemp: false,
-                                                                   coordinate: asyncReadCoordinate.ssGeoCoordinate,
+                                                                   coordinate: makeSSGeoCoordinate(asyncReadCoordinate),
                                                                    nickname: nil,
                                                                    estimatedAddress: nil,
                                                                    annotation: nil)
@@ -418,7 +420,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                                                                    lastSelectedDate: nil,
                                                                    isNew: false,
                                                                    isTemp: false,
-                                                                   coordinate: asyncReadCoordinate.ssGeoCoordinate,
+                                                                   coordinate: makeSSGeoCoordinate(asyncReadCoordinate),
                                                                    nickname: nil,
                                                                    estimatedAddress: nil,
                                                                    annotation: nil)
@@ -480,7 +482,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                                                                    lastSelectedDate: nil,
                                                                    isNew: false,
                                                                    isTemp: false,
-                                                                   coordinate: coordinate.ssGeoCoordinate,
+                                                                   coordinate: makeSSGeoCoordinate(coordinate),
                                                                    nickname: "Route Detail Marker",
                                                                    estimatedAddress: nil,
                                                                    annotation: nil)
@@ -550,7 +552,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                                                                            lastSelectedDate: nil,
                                                                            isNew: false,
                                                                            isTemp: false,
-                                                                           coordinate: entityCoordinate.ssGeoCoordinate,
+                                                                           coordinate: makeSSGeoCoordinate(entityCoordinate),
                                                                            nickname: "Stored Marker",
                                                                            estimatedAddress: nil,
                                                                            annotation: nil)
@@ -686,7 +688,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         let lookupKey = "\(coordinate.latitude),\(coordinate.longitude)@\(50.0)"
         DataContractRegistry.resetForTesting()
 
-        let entities = await DataContractRegistry.spatialRead.referenceEntities(near: coordinate.ssGeoCoordinate,
+        let entities = await DataContractRegistry.spatialRead.referenceEntities(near: makeSSGeoCoordinate(coordinate),
                                                                                 rangeMeters: 50.0)
 
         XCTAssertTrue(entities.contains(where: { $0.id == markerID }))
@@ -790,7 +792,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                                                                               lastSelectedDate: nil,
                                                                               isNew: false,
                                                                               isTemp: false,
-                                                                              coordinate: location.location.coordinate.ssGeoCoordinate,
+                                                                              coordinate: makeSSGeoCoordinate(location.location.coordinate),
                                                                               nickname: nil,
                                                                               estimatedAddress: nil,
                                                                               annotation: nil)
@@ -853,7 +855,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                                              lastSelectedDate: nil,
                                              isNew: false,
                                              isTemp: false,
-                                             coordinate: waypointLocation.coordinate.ssGeoCoordinate,
+                                             coordinate: makeSSGeoCoordinate(waypointLocation.coordinate),
                                              nickname: nil,
                                              estimatedAddress: nil,
                                              annotation: nil)
@@ -887,7 +889,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                                                                            lastSelectedDate: nil,
                                                                            isNew: false,
                                                                            isTemp: false,
-                                                                           coordinate: markerCoordinate.ssGeoCoordinate,
+                                                                           coordinate: makeSSGeoCoordinate(markerCoordinate),
                                                                            nickname: nil,
                                                                            estimatedAddress: nil,
                                                                            annotation: nil)
@@ -1004,7 +1006,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                                                                          lastSelectedDate: nil,
                                                                          isNew: false,
                                                                          isTemp: false,
-                                                                         coordinate: asyncCoordinate.ssGeoCoordinate,
+                                                                         coordinate: makeSSGeoCoordinate(asyncCoordinate),
                                                                          nickname: nil,
                                                                          estimatedAddress: nil,
                                                                          annotation: nil)
@@ -1036,7 +1038,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                                                                             lastSelectedDate: nil,
                                                                             isNew: false,
                                                                             isTemp: false,
-                                                                            coordinate: asyncCoordinate.ssGeoCoordinate,
+                                                                            coordinate: makeSSGeoCoordinate(asyncCoordinate),
                                                                             nickname: nil,
                                                                             estimatedAddress: nil,
                                                                             annotation: nil)
@@ -1083,7 +1085,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                                                                             lastSelectedDate: nil,
                                                                             isNew: false,
                                                                             isTemp: false,
-                                                                            coordinate: asyncCoordinate.ssGeoCoordinate,
+                                                                            coordinate: makeSSGeoCoordinate(asyncCoordinate),
                                                                             nickname: nil,
                                                                             estimatedAddress: nil,
                                                                             annotation: nil)
@@ -1152,7 +1154,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                                                                         lastSelectedDate: nil,
                                                                         isNew: false,
                                                                         isTemp: false,
-                                                                        coordinate: asyncCoordinate.ssGeoCoordinate,
+                                                                        coordinate: makeSSGeoCoordinate(asyncCoordinate),
                                                                         nickname: nil,
                                                                         estimatedAddress: nil,
                                                                         annotation: nil)
@@ -1373,7 +1375,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                                                                         lastSelectedDate: nil,
                                                                         isNew: false,
                                                                         isTemp: false,
-                                                                        coordinate: asyncCoordinate.ssGeoCoordinate,
+                                                                        coordinate: makeSSGeoCoordinate(asyncCoordinate),
                                                                         nickname: nil,
                                                                         estimatedAddress: nil,
                                                                         annotation: nil)
@@ -1424,7 +1426,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                                                                             lastSelectedDate: nil,
                                                                             isNew: false,
                                                                             isTemp: false,
-                                                                            coordinate: asyncCoordinate.ssGeoCoordinate,
+                                                                            coordinate: makeSSGeoCoordinate(asyncCoordinate),
                                                                             nickname: nil,
                                                                             estimatedAddress: nil,
                                                                             annotation: nil)
@@ -1527,6 +1529,10 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
     private func makeUniqueCoordinate(baseLatitude: Double, baseLongitude: Double) -> CLLocationCoordinate2D {
         let offset = Double(abs(UUID().uuidString.hashValue % 1_000)) / 1_000_000.0
         return CLLocationCoordinate2D(latitude: baseLatitude + offset, longitude: baseLongitude - offset)
+    }
+
+    private func makeSSGeoCoordinate(_ coordinate: CLLocationCoordinate2D) -> SSGeoCoordinate {
+        SSGeoCoordinate(latitude: coordinate.latitude, longitude: coordinate.longitude)
     }
 
     private func createRoadEntity(key: String) -> GDASpatialDataResultEntity {

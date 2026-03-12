@@ -15,7 +15,7 @@ import SSDataDomain
 import SoundscapeIOSData
 
 @MainActor
-enum SpatialDataCacheRuntime {
+public enum SpatialDataCacheRuntime {
     struct Integration {
         var didMissGeocodeCoordinateResults: () -> Void
         var configureDefaults: @MainActor () -> Void
@@ -79,23 +79,23 @@ enum SpatialDataCacheRuntime {
         integration.didMissGeocodeCoordinateResults()
     }
 
-    static func configureDefaults() {
+    public static func configureDefaults() {
         integration.configureDefaults()
     }
 
-    static func road(by key: String?) -> Road? {
+    public static func road(by key: String?) -> Road? {
         integration.roadByKey(key)
     }
 
-    static func poi(by key: String?) -> POI? {
+    public static func poi(by key: String?) -> POI? {
         integration.poiByKey(key)
     }
 
-    static func intersection(by key: String?) -> Intersection? {
+    public static func intersection(by key: String?) -> Intersection? {
         integration.intersectionByKey(key)
     }
 
-    static func fetchEstimatedAddress(for location: CLLocation, completion: @escaping (GeocodedAddress?) -> Void) {
+    public static func fetchEstimatedAddress(for location: CLLocation, completion: @escaping (GeocodedAddress?) -> Void) {
         integration.fetchEstimatedAddress(location, completion)
     }
 
@@ -110,7 +110,7 @@ enum SpatialDataCacheRuntime {
 
 
 extension OSMTileCacheLookup {
-    static func etag(for tile: VectorTile) throws -> String {
+    public static func etag(for tile: VectorTile) throws -> String {
         try autoreleasepool {
             let cache = try RealmHelper.getCacheRealm()
             return cache.object(ofType: TileData.self, forPrimaryKey: tile.quadKey)?.etag ?? ""
@@ -223,7 +223,7 @@ extension AddressSearchProvider {
                 return nil
             }
 
-            return cache.object(ofType: Address.self, forPrimaryKey: key)
+            return cache.object(ofType: Address.self, forPrimaryKey: key).map { $0 as any POI }
         }
     }
 
@@ -234,13 +234,13 @@ extension AddressSearchProvider {
                 return []
             }
 
-            return Array(cache.objects(Address.self).filter(predicate))
+            return cache.objects(Address.self).filter(predicate).map { $0 as any POI }
         }
     }
 }
 
 @MainActor
-class SpatialDataCache: NSObject {
+public class SpatialDataCache: NSObject {
     
     // MARK: Geocoders
     
@@ -292,7 +292,7 @@ class SpatialDataCache: NSObject {
         return pois
     }
     
-    static func genericLocationsNear(_ location: CLLocation, range: CLLocationDistance? = nil) -> [POI] {
+    public static func genericLocationsNear(_ location: CLLocation, range: CLLocationDistance? = nil) -> [POI] {
         guard let index = poiSearchProviders.firstIndex(where: { $0.providerName == "GenericLocationSearchProvider" }) else {
             return []
         }
@@ -310,7 +310,7 @@ class SpatialDataCache: NSObject {
     /// Returns nil when providers have not yet been configured, so runtime
     /// callers can safely resolve coordinate-only fallbacks without requiring
     /// bootstrap ordering guarantees.
-    static func searchByKey(key: String) -> POI? {
+    public static func searchByKey(key: String) -> POI? {
         guard !poiSearchProviders.isEmpty else {
             return nil
         }
@@ -424,7 +424,7 @@ class SpatialDataCache: NSObject {
         return referenceEntities(with: Predicates.isTemporary(isTemp))
     }
     
-    static func referenceEntityByKey(_ key: String) -> RealmReferenceEntity? {
+    public static func referenceEntityByKey(_ key: String) -> RealmReferenceEntity? {
         return autoreleasepool {
             guard let database = try? RealmHelper.getDatabaseRealm() else {
                 return nil
@@ -434,7 +434,7 @@ class SpatialDataCache: NSObject {
         }
     }
     
-    static func referenceEntityByEntityKey(_ key: String) -> RealmReferenceEntity? {
+    public static func referenceEntityByEntityKey(_ key: String) -> RealmReferenceEntity? {
         return referenceEntities(with: NSPredicate(format: "entityKey = %@", key)).first ?? referenceEntityByKey(key)
     }
     
@@ -445,7 +445,7 @@ class SpatialDataCache: NSObject {
     /// - coordinate returns objects near the given coordiante
     /// - isTemp `nil` if objects should not be filtered by `isTemp`,  true if the returned objects should be marked as temporary and  false if the returned objects should not be marked as temporary
     ///
-    static func referenceEntityByLocation(_ coordinate: CLLocationCoordinate2D, isTemp: Bool? = false) -> RealmReferenceEntity? {
+    public static func referenceEntityByLocation(_ coordinate: CLLocationCoordinate2D, isTemp: Bool? = false) -> RealmReferenceEntity? {
         return referenceEntitiesNear(coordinate, range: 1.0, isTemp: isTemp).first
     }
     
@@ -468,7 +468,7 @@ class SpatialDataCache: NSObject {
     /// - range search distance in meters
     /// - isTemp `nil` if objects should not be filtered by `isTemp`,  true if the returned objects should be marked as temporary and  false if the returned objects should not be marked as temporary
     ///
-    static func referenceEntitiesNear(_ coordinate: CLLocationCoordinate2D, range: CLLocationDistance, isTemp: Bool? = false) -> [RealmReferenceEntity] {
+    public static func referenceEntitiesNear(_ coordinate: CLLocationCoordinate2D, range: CLLocationDistance, isTemp: Bool? = false) -> [RealmReferenceEntity] {
         var predicate: NSPredicate
         
         if let isTemp = isTemp {
@@ -523,12 +523,12 @@ class SpatialDataCache: NSObject {
     }
     
     /// Returns all the intersections that connect to a given road
-    static func intersections(forRoadKey roadKey: String) -> [Intersection]? {
+    public static func intersections(forRoadKey roadKey: String) -> [Intersection]? {
         return intersections(forRoadKey: roadKey, inRegion: nil)
     }
     
     /// Returns all the intersections that connect to a given road
-    static func intersection(forRoadKey roadKey: String, atCoordinate coordinate: CLLocationCoordinate2D) -> Intersection? {
+    public static func intersection(forRoadKey roadKey: String, atCoordinate coordinate: CLLocationCoordinate2D) -> Intersection? {
         return intersections(forRoadKey: roadKey)?.first(where: { $0.coordinate == coordinate })
     }
     
@@ -551,7 +551,7 @@ class SpatialDataCache: NSObject {
     // MARK: VectorTile Tools
     
     @MainActor
-    static func tiles(forDestinations: Bool, forReferences: Bool, at zoomLevel: UInt, destinationCoordinate: CLLocationCoordinate2D? = nil) -> Set<VectorTile> {
+    public static func tiles(forDestinations: Bool, forReferences: Bool, at zoomLevel: UInt, destinationCoordinate: CLLocationCoordinate2D? = nil) -> Set<VectorTile> {
         var tiles: Set<VectorTile> = []
         
         if forReferences {
@@ -576,7 +576,7 @@ class SpatialDataCache: NSObject {
         return Set(tiles)
     }
     
-    static func tileData(for tiles: [VectorTile]) -> [TileData] {
+    public static func tileData(for tiles: [VectorTile]) -> [TileData] {
         do {
             let cache = try RealmHelper.getCacheRealm()
             return Array(cache.objects(TileData.self).filter(NSPredicate(format: "quadkey IN %@", tiles.map({ $0.quadKey }))))

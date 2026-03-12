@@ -10,6 +10,7 @@
 import CoreLocation
 import SSLanguage
 import SoundscapeIOSData
+import SoundscapeIOSRealm
 
 struct LocationCallout: LocationCalloutProtocol {
     

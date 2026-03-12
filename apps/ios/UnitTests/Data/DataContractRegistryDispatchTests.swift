@@ -9,7 +9,12 @@ import XCTest
 import CoreLocation
 import SSGeo
 import SoundscapeIOSData
+@testable import SoundscapeIOSRealm
 @testable import Soundscape
+
+private func makeSSGeoCoordinate(_ coordinate: CLLocationCoordinate2D) -> SSGeoCoordinate {
+    SSGeoCoordinate(latitude: coordinate.latitude, longitude: coordinate.longitude)
+}
 
 @MainActor
 final class DataContractRegistryDispatchTests: XCTestCase {
@@ -760,7 +765,7 @@ private final class InMemorySpatialContractStore: SpatialReadContract, SpatialWr
     }
 
     func referenceEntity(byGenericLocation location: GenericLocation) async -> ReferenceEntity? {
-        let coordinate = location.location.coordinate.ssGeoCoordinate
+        let coordinate = makeSSGeoCoordinate(location.location.coordinate)
         return referenceByID.values.first(where: { $0.coordinate == coordinate })
     }
 
@@ -883,7 +888,7 @@ private final class InMemorySpatialContractStore: SpatialReadContract, SpatialWr
     func addReferenceEntity(location: GenericLocation, nickname: String?, estimatedAddress: String?, annotation: String?) async throws -> String {
         let reference = makeReferenceEntity(id: UUID().uuidString,
                                             entityKey: nil,
-                                            coordinate: location.location.coordinate.ssGeoCoordinate,
+                                            coordinate: makeSSGeoCoordinate(location.location.coordinate),
                                             nickname: nickname,
                                             estimatedAddress: estimatedAddress,
                                             annotation: annotation,
@@ -1614,15 +1619,22 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
                                              address: "1 Cloud Way")
         importedEntity.key = importedEntityKey
 
-        guard let markerParameters = MarkerParameters(entity: importedEntity,
-                                                      markerId: importedMarkerID,
-                                                      estimatedAddress: "1 Cloud Way",
-                                                      nickname: "Cloud Nickname",
-                                                      annotation: "Cloud Annotation",
-                                                      lastUpdatedDate: importedLastUpdatedDate) else {
-            XCTFail("Expected MarkerParameters from imported entity")
-            return
-        }
+        let markerParameters = MarkerParameters(
+            id: importedMarkerID,
+            nickname: "Cloud Nickname",
+            annotation: "Cloud Annotation",
+            estimatedAddress: "1 Cloud Way",
+            lastUpdatedDate: importedLastUpdatedDate,
+            location: LocationParameters(
+                name: importedEntity.name,
+                address: importedEntity.addressLine,
+                coordinate: CoordinateParameters(
+                    latitude: importedCoordinate.latitude,
+                    longitude: importedCoordinate.longitude
+                ),
+                entity: nil
+            )
+        )
 
         try await DataContractRegistry.spatialMaintenanceWrite.importReferenceEntityFromCloud(markerParameters: markerParameters,
                                                                                               entity: importedEntity)
@@ -2012,7 +2024,7 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
                                                                                                      estimatedAddress: "1 Main",
                                                                                                      annotation: nil)
         try await DataContractRegistry.spatialWrite.updateReferenceEntity(id: destinationReferenceID,
-                                                                          location: firstMarkerLocation.location.coordinate.ssGeoCoordinate,
+                                                                          location: makeSSGeoCoordinate(firstMarkerLocation.location.coordinate),
                                                                           nickname: nil,
                                                                           estimatedAddress: nil,
                                                                           annotation: nil)

@@ -11,6 +11,7 @@ import Foundation
 import RealmSwift
 import CoreLocation
 import SoundscapeIOSData
+import SoundscapeIOSRealm
 
 enum SpatialDataState {
     case error
