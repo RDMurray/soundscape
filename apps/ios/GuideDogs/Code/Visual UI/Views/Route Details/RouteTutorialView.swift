@@ -101,6 +101,9 @@ struct RouteTutorialView: View {
 
 struct RouteTutorialView_Previews: PreviewProvider {
     static var previews: some View {
-        RouteTutorialView(detail: RouteDetail(source: .database(id: Route.sample.id)), isShown: .constant(true))
+        SpatialPreviewSamples.bootstrap()
+
+        return RouteTutorialView(detail: RouteDetail(source: .cache(route: SpatialPreviewSamples.sampleRoute())),
+                                 isShown: .constant(true))
     }
 }

@@ -15,7 +15,7 @@ import SSDataDomain
 import SSGeo
 
 extension Route {
-    public var realmObject: RealmRoute {
+    var realmObject: RealmRoute {
         RealmRoute(route: self)
     }
 

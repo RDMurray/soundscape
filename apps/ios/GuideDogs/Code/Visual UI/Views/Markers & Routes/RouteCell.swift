@@ -125,7 +125,7 @@ struct RouteCell_Previews: PreviewProvider {
         SpatialPreviewSamples.bootstrap()
         
         return Group {
-            RouteCell(model: RouteModel(id: Route.sample.id))
+            RouteCell(model: RouteModel(id: SpatialPreviewSamples.sampleRoute().id))
         }
     }
 }

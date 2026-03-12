@@ -167,11 +167,9 @@ extension Route {
             return await distanceSortedRouteIDs(using: spatialRead)
         }
 
-        return await Task.detached(priority: .utility) {
-            await MainActor.run {
-                objectKeys(sortedBy: sortedBy)
-            }
-        }.value
+        return await spatialRead.routes()
+            .sorted { $0.name < $1.name }
+            .map(\.id)
     }
 
     private static func distanceSortedRouteIDs(using spatialRead: SpatialReadContract) async -> [String] {

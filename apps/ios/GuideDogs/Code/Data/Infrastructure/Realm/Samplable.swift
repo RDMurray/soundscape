@@ -7,11 +7,11 @@
 //  Licensed under the MIT License.
 //
 
-import RealmSwift
 import CoreLocation
+import Foundation
 import SwiftUI
+import SSGeo
 import SoundscapeIOSData
-import SoundscapeIOSRealm
 
 protocol Samplable {
     associatedtype Item
@@ -21,157 +21,563 @@ protocol Samplable {
 
 extension CLLocation: Samplable {
     static var samples: [CLLocation] { [sample] }
-    
+
     static var sample: CLLocation {
         // Near 9th Ave N and Harrison in SLU Seattle
         CLLocation(latitude: 47.622491, longitude: -122.339840)
     }
 }
 
-extension RealmReferenceEntity: Samplable {
-    static var samples: [RealmReferenceEntity] { [sample, sample2, sample3, sample4] }
-    
-    static var sample: RealmReferenceEntity {
-        RealmReferenceEntity(location: .init(lat: 47.622918, lon: -122.338521, name: "Republic"),
-                        name: "Republic",
-                        estimatedAddress: "429 Westlake Ave N, Seattle, WA 98109",
-                        annotation: "This is my favorite restaurant",
-                        temp: false)
-    }
-    
-    static var sample2: RealmReferenceEntity {
-        RealmReferenceEntity(location: .init(lat: 47.618433, lon: -122.338346, name: "Whole Foods"),
-                        name: "Grocery Store",
-                        estimatedAddress: nil,
-                        annotation: nil,
-                        temp: false)
-    }
-    
-    static var sample3: RealmReferenceEntity {
-        let entity = RealmReferenceEntity(location: .init(lat: 47.620226, lon: -122.349204),
-                                     name: "Space Needle",
-                                     estimatedAddress: "400 Broad St, Seattle, WA 98109",
-                                     annotation: nil,
-                                     temp: false)
-        entity.isNew = false
-        return entity
-    }
-    
-    static var sample4: RealmReferenceEntity {
-        let entity = RealmReferenceEntity(location: .init(lat: 47.627578, lon: -122.337055),
-                                     name: "Museum of History & Industry",
-                                     estimatedAddress: nil,
-                                     annotation: nil,
-                                     temp: false)
-        entity.isNew = false
-        return entity
+private enum SpatialPreviewFixture {
+    static let sampleMarker = makeReferenceEntity(
+        id: "preview-marker-1",
+        coordinate: .init(latitude: 47.622918, longitude: -122.338521),
+        nickname: "Republic",
+        estimatedAddress: "429 Westlake Ave N, Seattle, WA 98109",
+        annotation: "This is my favorite restaurant",
+        isNew: true
+    )
+
+    static let secondaryMarker = makeReferenceEntity(
+        id: "preview-marker-2",
+        coordinate: .init(latitude: 47.618433, longitude: -122.338346),
+        nickname: "Grocery Store",
+        estimatedAddress: nil,
+        annotation: nil,
+        isNew: true
+    )
+
+    static let tertiaryMarker = makeReferenceEntity(
+        id: "preview-marker-3",
+        coordinate: .init(latitude: 47.620226, longitude: -122.349204),
+        nickname: "Space Needle",
+        estimatedAddress: "400 Broad St, Seattle, WA 98109",
+        annotation: nil,
+        isNew: false
+    )
+
+    static let quaternaryMarker = makeReferenceEntity(
+        id: "preview-marker-4",
+        coordinate: .init(latitude: 47.627578, longitude: -122.337055),
+        nickname: "Museum of History & Industry",
+        estimatedAddress: nil,
+        annotation: nil,
+        isNew: false
+    )
+
+    static let markers: [ReferenceEntity] = [
+        sampleMarker,
+        secondaryMarker,
+        tertiaryMarker,
+        quaternaryMarker,
+    ]
+
+    static let route = Route(
+        id: "preview-route-1",
+        name: "Seattle Sightseeing Tour",
+        routeDescription: "This is a little walk through Seattle's South Lake Union neighborhood",
+        waypoints: [
+            RouteWaypoint(index: 0, markerId: sampleMarker.id, importedReferenceEntity: nil),
+            RouteWaypoint(index: 1, markerId: secondaryMarker.id, importedReferenceEntity: nil),
+            RouteWaypoint(index: 2, markerId: tertiaryMarker.id, importedReferenceEntity: nil),
+            RouteWaypoint(index: 3, markerId: quaternaryMarker.id, importedReferenceEntity: nil),
+        ],
+        firstWaypointLatitude: sampleMarker.coordinate.latitude,
+        firstWaypointLongitude: sampleMarker.coordinate.longitude,
+        isNew: false
+    )
+
+    static func makeReferenceEntity(
+        id: String,
+        coordinate: SSGeoCoordinate,
+        nickname: String?,
+        estimatedAddress: String?,
+        annotation: String?,
+        isNew: Bool
+    ) -> ReferenceEntity {
+        ReferenceEntity(
+            id: id,
+            entityKey: nil,
+            lastUpdatedDate: nil,
+            lastSelectedDate: nil,
+            isNew: isNew,
+            isTemp: false,
+            coordinate: coordinate,
+            nickname: nickname,
+            estimatedAddress: estimatedAddress,
+            annotation: annotation
+        )
     }
 }
 
-extension RouteWaypoint: Samplable {
-    @MainActor
-    static var samples: [RouteWaypoint] { [sample, sample2, sample3, sample4] }
-    
-    @MainActor
-    static var sample: RouteWaypoint {
-        RouteWaypoint(index: 0, markerId: RealmReferenceEntity.sample.id)
-    }
-    
-    @MainActor
-    static var sample2: RouteWaypoint {
-        RouteWaypoint(index: 1, markerId: RealmReferenceEntity.sample2.id)
-    }
-    
-    @MainActor
-    static var sample3: RouteWaypoint {
-        RouteWaypoint(index: 2, markerId: RealmReferenceEntity.sample3.id)
-    }
-    
-    @MainActor
-    static var sample4: RouteWaypoint {
-        RouteWaypoint(index: 3, markerId: RealmReferenceEntity.sample4.id)
-    }
-}
+@MainActor
+private final class PreviewSpatialContractStore: SpatialReadContract, SpatialWriteContract, SpatialMaintenanceWriteContract {
+    private var routesByID: [String: Route]
+    private var referenceByID: [String: ReferenceEntity]
 
-extension Route: Samplable {
-    @MainActor
-    static var samples: [Route] { [sample] }
-    
-    @MainActor
-    static var sample: Route {
-        Route(name: "Seattle Sightseeing Tour", description: "This is a little walk through Seattle's South Lake Union neighborhood", waypoints: RouteWaypoint.samples)
+    init() {
+        routesByID = [SpatialPreviewFixture.route.id: SpatialPreviewFixture.route]
+        referenceByID = Dictionary(uniqueKeysWithValues: SpatialPreviewFixture.markers.map { ($0.id, $0) })
     }
-}
 
-extension Realm: Samplable {
-    @MainActor
-    static var samples: [Realm] { [sample] }
-    @MainActor
-    static var sample: Realm {
-        do {
-            let realm = try Realm(configuration: RealmHelper.databaseConfig)
-            try realm.write {
-                realm.deleteAll()
-                RealmReferenceEntity.samples.forEach { entity in
-                    realm.add(entity)
-                }
-                
-                Route.samples.forEach { route in
-                    realm.add(route.realmObject)
-                }
+    func routes() async -> [Route] {
+        routesByID.values.sorted { $0.name < $1.name }
+    }
+
+    func route(byKey key: String) async -> Route? {
+        routesByID[key]
+    }
+
+    func routeMetadata(byKey key: String) async -> RouteReadMetadata? {
+        guard let route = routesByID[key] else {
+            return nil
+        }
+
+        return RouteReadMetadata(id: route.id, lastUpdatedDate: route.lastUpdatedDate)
+    }
+
+    func routeParameters(byKey key: String, context: RouteParameters.Context) async -> RouteParameters? {
+        guard let route = routesByID[key] else {
+            return nil
+        }
+
+        let waypoints = route.waypoints.compactMap { waypoint -> RouteWaypointParameters? in
+            if context == .backup {
+                return RouteWaypointParameters(index: waypoint.index, markerId: waypoint.markerId, marker: nil)
             }
-            return realm
-        } catch {
-            fatalError("Failed to create a test Realm")
+
+            guard let marker = referenceByID[waypoint.markerId] else {
+                return nil
+            }
+
+            return RouteWaypointParameters(
+                index: waypoint.index,
+                markerId: waypoint.markerId,
+                marker: MarkerParameters(
+                    id: marker.id,
+                    nickname: marker.nickname,
+                    annotation: marker.annotation,
+                    estimatedAddress: marker.estimatedAddress,
+                    lastUpdatedDate: marker.lastUpdatedDate,
+                    location: .init(
+                        name: displayName(for: marker),
+                        address: marker.estimatedAddress,
+                        coordinate: .init(latitude: marker.latitude, longitude: marker.longitude),
+                        entity: nil
+                    )
+                )
+            )
+        }
+
+        guard waypoints.count == route.waypoints.count else {
+            return nil
+        }
+
+        return RouteParameters(
+            id: route.id,
+            name: route.name,
+            routeDescription: route.routeDescription,
+            waypoints: waypoints,
+            createdDate: context == .backup ? route.createdDate : nil,
+            lastUpdatedDate: context == .backup ? route.lastUpdatedDate : nil,
+            lastSelectedDate: context == .backup ? route.lastSelectedDate : nil
+        )
+    }
+
+    func routeParametersForBackup() async -> [RouteParameters] {
+        var parameters: [RouteParameters] = []
+
+        for route in await routes() {
+            if let parameter = await routeParameters(byKey: route.id, context: .backup) {
+                parameters.append(parameter)
+            }
+        }
+
+        return parameters
+    }
+
+    func routes(containingMarkerID markerID: String) async -> [Route] {
+        routesByID.values
+            .filter { route in route.waypoints.contains(where: { $0.markerId == markerID }) }
+            .sorted { $0.name < $1.name }
+    }
+
+    func referenceEntity(byID id: String) async -> ReferenceEntity? {
+        referenceByID[id]
+    }
+
+    func referenceCallout(byID id: String) async -> ReferenceCalloutReadData? {
+        guard let reference = referenceByID[id] else {
+            return nil
+        }
+
+        return ReferenceCalloutReadData(name: displayName(for: reference), superCategory: SuperCategory.places.rawValue)
+    }
+
+    func distanceToClosestLocation(forMarkerID id: String, from location: SSGeoLocation) async -> Double? {
+        guard let reference = referenceByID[id] else {
+            return nil
+        }
+
+        return SSGeoMath.distanceMeters(from: location.coordinate, to: reference.coordinate)
+    }
+
+    func referenceMetadata(byID id: String) async -> ReferenceReadMetadata? {
+        guard let reference = referenceByID[id] else {
+            return nil
+        }
+
+        return ReferenceReadMetadata(id: reference.id, lastUpdatedDate: reference.lastUpdatedDate)
+    }
+
+    func referenceMetadata(byEntityKey key: String) async -> ReferenceReadMetadata? {
+        guard let reference = referenceByID.values.first(where: { $0.entityKey == key }) else {
+            return nil
+        }
+
+        return ReferenceReadMetadata(id: reference.id, lastUpdatedDate: reference.lastUpdatedDate)
+    }
+
+    func markerParameters(byID id: String) async -> MarkerParameters? {
+        guard let reference = referenceByID[id] else {
+            return nil
+        }
+
+        return markerParameters(for: reference)
+    }
+
+    func markerParameters(byCoordinate coordinate: SSGeoCoordinate) async -> MarkerParameters? {
+        guard let reference = referenceByID.values.first(where: { $0.coordinate == coordinate }) else {
+            return nil
+        }
+
+        return markerParameters(for: reference)
+    }
+
+    func markerParameters(byEntityKey key: String) async -> MarkerParameters? {
+        guard let reference = referenceByID.values.first(where: { $0.entityKey == key }) else {
+            return nil
+        }
+
+        return markerParameters(for: reference)
+    }
+
+    func markerParametersForBackup() async -> [MarkerParameters] {
+        referenceByID.values.sorted { $0.id < $1.id }.map(markerParameters(for:))
+    }
+
+    func referenceEntity(byEntityKey key: String) async -> ReferenceEntity? {
+        referenceByID.values.first(where: { $0.entityKey == key })
+    }
+
+    func referenceEntity(byCoordinate coordinate: SSGeoCoordinate) async -> ReferenceEntity? {
+        referenceByID.values.first(where: { $0.coordinate == coordinate })
+    }
+
+    func referenceEntity(byGenericLocation location: GenericLocation) async -> ReferenceEntity? {
+        let coordinate = location.location.coordinate.ssGeoCoordinate
+        return referenceByID.values.first(where: { $0.coordinate == coordinate })
+    }
+
+    func referenceEntities() async -> [ReferenceEntity] {
+        referenceByID.values.sorted { $0.id < $1.id }
+    }
+
+    func recentlySelectedPOIs() async -> [POI] {
+        []
+    }
+
+    func estimatedAddress(near location: SSGeoLocation) async -> EstimatedAddressReadData? {
+        nil
+    }
+
+    func referenceEntities(near coordinate: SSGeoCoordinate, rangeMeters: Double) async -> [ReferenceEntity] {
+        referenceByID.values
+            .filter { SSGeoMath.distanceMeters(from: $0.coordinate, to: coordinate) <= rangeMeters }
+            .sorted { $0.id < $1.id }
+    }
+
+    func poi(byKey key: String) async -> POI? {
+        guard let reference = referenceByID.values.first(where: { $0.entityKey == key }) else {
+            return nil
+        }
+
+        return GenericLocation(ref: reference)
+    }
+
+    func tiles(forDestinations: Bool, forReferences: Bool, at zoomLevel: UInt, destination: ReferenceEntity?) async -> Set<VectorTile> {
+        []
+    }
+
+    func genericLocations(near location: SSGeoLocation, rangeMeters: Double?) async -> [POI] {
+        let maxRange = rangeMeters ?? .greatestFiniteMagnitude
+
+        return referenceByID.values.compactMap { reference in
+            let distance = SSGeoMath.distanceMeters(from: location.coordinate, to: reference.coordinate)
+            guard distance <= maxRange else {
+                return nil
+            }
+
+            return GenericLocation(ref: reference)
         }
     }
-    
-    @MainActor
-    static func bootstrap() {
-        do {
-            if let fileURL = RealmHelper.databaseConfig.fileURL, FileManager.default.fileExists(atPath: fileURL.path) {
-                // Delete cached Realm file
-                try FileManager.default.removeItem(at: fileURL)
-            }
-            
-            let realm = try Realm(configuration: RealmHelper.databaseConfig)
-            try realm.write {
-                realm.deleteAll()
-                realm.add(RealmReferenceEntity.samples)
-                realm.add(Route.samples.map(\.realmObject))
-            }
-        } catch {
-            print("Failed to bootstrap the default realm")
+
+    func addRoute(_ route: Route) async throws {
+        routesByID[route.id] = route
+    }
+
+    func deleteRoute(id: String) async throws {
+        routesByID.removeValue(forKey: id)
+    }
+
+    func updateRoute(_ route: Route) async throws {
+        routesByID[route.id] = route
+    }
+
+    func addReferenceEntity(entityKey: String, nickname: String?, estimatedAddress: String?, annotation: String?) async throws -> String {
+        try await addReferenceEntity(
+            location: GenericLocation(lat: 0, lon: 0, name: nickname ?? estimatedAddress ?? "Preview Marker"),
+            nickname: nickname,
+            estimatedAddress: estimatedAddress,
+            annotation: annotation
+        )
+    }
+
+    func addReferenceEntity(location: GenericLocation, nickname: String?, estimatedAddress: String?, annotation: String?) async throws -> String {
+        let reference = makeReferenceEntity(
+            id: UUID().uuidString,
+            coordinate: location.location.coordinate.ssGeoCoordinate,
+            nickname: nickname ?? location.name,
+            estimatedAddress: estimatedAddress ?? location.addressLine,
+            annotation: annotation,
+            isTemp: false,
+            isNew: false
+        )
+        referenceByID[reference.id] = reference
+        return reference.id
+    }
+
+    func addTemporaryReferenceEntity(entityKey: String, estimatedAddress: String?) async throws -> String {
+        try await addTemporaryReferenceEntity(
+            location: GenericLocation(lat: 0, lon: 0, name: estimatedAddress ?? "Preview Beacon"),
+            nickname: nil,
+            estimatedAddress: estimatedAddress
+        )
+    }
+
+    func addTemporaryReferenceEntity(location: GenericLocation, nickname: String?, estimatedAddress: String?) async throws -> String {
+        let reference = makeReferenceEntity(
+            id: UUID().uuidString,
+            coordinate: location.location.coordinate.ssGeoCoordinate,
+            nickname: nickname ?? location.name,
+            estimatedAddress: estimatedAddress ?? location.addressLine,
+            annotation: nil,
+            isTemp: true,
+            isNew: false
+        )
+        referenceByID[reference.id] = reference
+        return reference.id
+    }
+
+    func updateReferenceEntity(id: String, location: SSGeoCoordinate?, nickname: String?, estimatedAddress: String?, annotation: String?) async throws {
+        guard let existing = referenceByID[id] else {
+            return
         }
+
+        referenceByID[id] = makeReferenceEntity(
+            id: existing.id,
+            coordinate: location ?? existing.coordinate,
+            nickname: nickname ?? existing.nickname,
+            estimatedAddress: estimatedAddress ?? existing.estimatedAddress,
+            annotation: annotation ?? existing.annotation,
+            isTemp: existing.isTemp,
+            isNew: existing.isNew,
+            lastUpdatedDate: Date(),
+            lastSelectedDate: existing.lastSelectedDate
+        )
+    }
+
+    func markReferenceEntitySelected(id: String) async throws {}
+
+    func setReferenceEntityTemporary(id: String, temporary: Bool) async throws {
+        guard let existing = referenceByID[id] else {
+            return
+        }
+
+        referenceByID[id] = makeReferenceEntity(
+            id: existing.id,
+            coordinate: existing.coordinate,
+            nickname: existing.nickname,
+            estimatedAddress: existing.estimatedAddress,
+            annotation: existing.annotation,
+            isTemp: temporary,
+            isNew: existing.isNew,
+            lastUpdatedDate: existing.lastUpdatedDate,
+            lastSelectedDate: existing.lastSelectedDate
+        )
+    }
+
+    func markPointOfInterestSelected(entityKey: String) async throws {}
+
+    func removeReferenceEntity(id: String) async throws {
+        referenceByID.removeValue(forKey: id)
+    }
+
+    func importRouteFromCloud(_ route: Route) async throws {
+        routesByID[route.id] = route
+    }
+
+    func importReferenceEntityFromCloud(markerParameters: MarkerParameters, entity: POI) async throws {
+        let coordinate = markerParameters.location.coordinate
+        let reference = makeReferenceEntity(
+            id: markerParameters.id ?? UUID().uuidString,
+            coordinate: .init(latitude: coordinate.latitude, longitude: coordinate.longitude),
+            nickname: markerParameters.nickname ?? entity.localizedName,
+            estimatedAddress: markerParameters.estimatedAddress,
+            annotation: markerParameters.annotation,
+            isTemp: false,
+            isNew: false
+        )
+        referenceByID[reference.id] = reference
+    }
+
+    func materializePointOfInterest(from location: LocationParameters) async throws -> POI {
+        GenericLocation(lat: location.coordinate.latitude,
+                        lon: location.coordinate.longitude,
+                        name: location.name,
+                        address: location.address)
+    }
+
+    func removeTemporaryReferenceEntities() async throws {
+        referenceByID = referenceByID.filter { !$0.value.isTemp }
+    }
+
+    func removeAllReferenceEntities() async throws {
+        referenceByID.removeAll()
+    }
+
+    func removeAllRoutes() async throws {
+        routesByID.removeAll()
+    }
+
+    func clearNewReferenceEntitiesAndRoutes() async throws {
+        routesByID = Dictionary(uniqueKeysWithValues: routesByID.map { id, route in
+            var updatedRoute = route
+            updatedRoute.isNew = false
+            return (id, updatedRoute)
+        })
+
+        referenceByID = Dictionary(uniqueKeysWithValues: referenceByID.map { id, reference in
+            (
+                id,
+                makeReferenceEntity(
+                    id: reference.id,
+                    coordinate: reference.coordinate,
+                    nickname: reference.nickname,
+                    estimatedAddress: reference.estimatedAddress,
+                    annotation: reference.annotation,
+                    isTemp: reference.isTemp,
+                    isNew: false,
+                    lastUpdatedDate: reference.lastUpdatedDate,
+                    lastSelectedDate: reference.lastSelectedDate
+                )
+            )
+        })
+    }
+
+    func restoreCachedAddresses(_ addresses: [AddressCacheRecord]) async throws {}
+
+    func cleanCorruptReferenceEntities() async throws {}
+
+    private func markerParameters(for reference: ReferenceEntity) -> MarkerParameters {
+        MarkerParameters(
+            id: reference.id,
+            nickname: reference.nickname,
+            annotation: reference.annotation,
+            estimatedAddress: reference.estimatedAddress,
+            lastUpdatedDate: reference.lastUpdatedDate,
+            location: .init(
+                name: displayName(for: reference),
+                address: reference.estimatedAddress,
+                coordinate: .init(latitude: reference.latitude, longitude: reference.longitude),
+                entity: nil
+            )
+        )
+    }
+
+    private func displayName(for reference: ReferenceEntity) -> String {
+        if let nickname = reference.nickname, !nickname.isEmpty {
+            return nickname
+        }
+
+        if let estimatedAddress = reference.estimatedAddress, !estimatedAddress.isEmpty {
+            return estimatedAddress
+        }
+
+        return "Preview Marker"
+    }
+
+    private func makeReferenceEntity(
+        id: String,
+        coordinate: SSGeoCoordinate,
+        nickname: String?,
+        estimatedAddress: String?,
+        annotation: String?,
+        isTemp: Bool,
+        isNew: Bool,
+        lastUpdatedDate: Date? = nil,
+        lastSelectedDate: Date? = nil
+    ) -> ReferenceEntity {
+        ReferenceEntity(
+            id: id,
+            entityKey: nil,
+            lastUpdatedDate: lastUpdatedDate,
+            lastSelectedDate: lastSelectedDate,
+            isNew: isNew,
+            isTemp: isTemp,
+            coordinate: coordinate,
+            nickname: nickname,
+            estimatedAddress: estimatedAddress,
+            annotation: annotation
+        )
     }
 }
 
 @MainActor
 enum RealmSampleDataBootstrap {
     static func bootstrap() {
-        Realm.bootstrap()
+        let store = PreviewSpatialContractStore()
+        DataContractRegistry.installDefaults(
+            spatialRead: store,
+            spatialWriteFactory: { _ in store },
+            spatialMaintenanceWriteFactory: { _ in store }
+        )
     }
 }
 
 @MainActor
 enum RealmPreviewSamples {
     static func markerIDs() -> [String] {
-        RealmReferenceEntity.samples.map(\.id)
+        SpatialPreviewFixture.markers.map(\.id)
     }
 
     static func sampleMarkerID() -> String {
-        RealmReferenceEntity.sample.id
+        SpatialPreviewFixture.sampleMarker.id
     }
 
     static func secondarySampleMarkerID() -> String {
-        RealmReferenceEntity.sample3.id
+        SpatialPreviewFixture.tertiaryMarker.id
+    }
+
+    static func sampleRoute() -> Route {
+        SpatialPreviewFixture.route
     }
 }
 
 @MainActor
 enum RealmPreviewEnvironment {
     static func configure<Content: View>(_ view: Content) -> some View {
-        view.environment(\.realmConfiguration, RealmHelper.databaseConfig)
+        view
     }
 }
 
@@ -190,6 +596,10 @@ extension SpatialPreviewSamples {
 
     static func secondarySampleMarkerID() -> String {
         RealmPreviewSamples.secondarySampleMarkerID()
+    }
+
+    static func sampleRoute() -> Route {
+        RealmPreviewSamples.sampleRoute()
     }
 }
 
