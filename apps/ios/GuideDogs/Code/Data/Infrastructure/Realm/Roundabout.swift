@@ -10,11 +10,15 @@ public struct Roundabout {
     private static let minDistanceForLargeRoundabout = CLLocationDistance(90)
 
     public let localizedName: String?
-    public let intersection: Intersection
+    let intersection: Intersection
     private let exits: [Intersection: [Road]]
 
     public var isLarge: Bool {
         Self.maxDistance(from: intersection, to: Array(exits.keys)) > Self.minDistanceForLargeRoundabout
+    }
+
+    public var location: CLLocation {
+        intersection.location
     }
 
     init?(intersection: Intersection) {

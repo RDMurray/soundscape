@@ -224,7 +224,7 @@ extension IntersectionCallout {
                 includesRoundaboutInName: hasRoundaboutInName
             )
             
-            return [TTSSound(string + ".", at: roundabout.intersection.location)]
+            return [TTSSound(string + ".", at: roundabout.location)]
         }
         
         string = LanguageFormatter.approachingRoundaboutString(
@@ -232,7 +232,7 @@ extension IntersectionCallout {
             includesRoundaboutInName: hasRoundaboutInName
         )
         
-        var sounds: [Sound] = [TTSSound(string + ".", at: roundabout.intersection.location)]
+        var sounds: [Sound] = [TTSSound(string + ".", at: roundabout.location)]
         
         guard let exitDirections = roundabout.exitDirections(relativeTo: direction) else { return sounds }
         guard let exitSounds = IntersectionCallout.directionSounds(roadDirections: exitDirections, relativeTo: direction) else { return sounds }
@@ -246,7 +246,7 @@ extension IntersectionCallout {
                 exitCount: exitDirections.count
             )
             
-            sounds = [TTSSound(string + ".", at: roundabout.intersection.location)]
+            sounds = [TTSSound(string + ".", at: roundabout.location)]
         } else {
             sounds.append(contentsOf: exitSounds)
         }
