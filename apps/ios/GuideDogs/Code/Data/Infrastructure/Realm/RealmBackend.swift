@@ -13,12 +13,6 @@ import SSDataDomain
 
 @MainActor
 public enum RealmBackend {
-    public enum AddedReferenceEntityType: String {
-        case address
-        case poi
-        case genericLocation = "generic_location"
-    }
-
     public struct DefaultContracts {
         public let spatialRead: any SpatialReadContract
         public let spatialWrite: any SpatialWriteContract
@@ -86,7 +80,7 @@ public enum RealmBackend {
 
         let updateReferenceInCloud: (MarkerParameters) -> Void
         let removeReferenceFromCloud: (String) -> Void
-        let didAddReferenceEntity: (String, AddedReferenceEntityType?, Bool, String?, Bool) -> Void
+        let didAddReferenceEntity: (String, String?, Bool, String?, Bool) -> Void
         let didUpdateReferenceEntity: (String, Bool, String?) -> Void
         let notifyReferenceEntityUpdated: (String) -> Void
         let notifyReferenceEntityRemoved: (String) -> Void
@@ -111,7 +105,7 @@ public enum RealmBackend {
                     support: RuntimeSupport,
                     updateReferenceInCloud: @escaping (MarkerParameters) -> Void,
                     removeReferenceFromCloud: @escaping (String) -> Void,
-                    didAddReferenceEntity: @escaping (String, AddedReferenceEntityType?, Bool, String?, Bool) -> Void,
+                    didAddReferenceEntity: @escaping (String, String?, Bool, String?, Bool) -> Void,
                     didUpdateReferenceEntity: @escaping (String, Bool, String?) -> Void,
                     notifyReferenceEntityUpdated: @escaping (String) -> Void,
                     notifyReferenceEntityRemoved: @escaping (String) -> Void,
@@ -237,7 +231,7 @@ public enum RealmBackend {
                 },
                 didAddReferenceEntity: { id, type, includesAnnotation, context, notify in
                     integration.didAddReferenceEntity(id,
-                                                     type.flatMap { AddedReferenceEntityType(rawValue: $0.rawValue) },
+                                                     type?.rawValue,
                                                      includesAnnotation,
                                                      context,
                                                      notify)

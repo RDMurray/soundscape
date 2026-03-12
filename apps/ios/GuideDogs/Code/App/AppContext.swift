@@ -304,16 +304,18 @@ extension RealmBackend.RuntimeIntegration {
             didAddReferenceEntity: { [unowned context] id, type, includesAnnotation, eventContext, notify in
                 if let type {
                     GDATelemetry.track("markers.added",
-                                       with: ["type": type.rawValue,
+                                       with: ["type": type,
                                               "includesAnnotation": String(includesAnnotation),
                                               "context": eventContext ?? "none"])
                     switch type {
-                    case .address:
+                    case "address":
                         GDATelemetry.helper?.markerCountAddress += 1
-                    case .poi:
+                    case "poi":
                         GDATelemetry.helper?.markerCountPOI += 1
-                    case .genericLocation:
+                    case "generic_location":
                         GDATelemetry.helper?.markerCountLocation += 1
+                    default:
+                        break
                     }
 
                     NSUserActivity(userAction: .saveMarker).becomeCurrent()
