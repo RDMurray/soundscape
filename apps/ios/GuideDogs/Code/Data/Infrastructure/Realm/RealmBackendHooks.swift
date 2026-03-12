@@ -351,7 +351,7 @@ extension Notification.Name {
     static let routeDeleted = Notification.Name("GDARouteDeleted")
 }
 
-public extension Route {
+extension Route {
     @MainActor
     var isActive: Bool {
         RouteRuntime.isRouteActive(id: id)
