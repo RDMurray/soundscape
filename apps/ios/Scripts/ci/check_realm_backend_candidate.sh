@@ -43,6 +43,7 @@ readonly -a RUNTIME_OWNED_FILES=(
 readonly -a PACKAGE_SUPPORT_FILES=(
   "Array+Extensions.swift"
   "MKCoordinateRegion+Extensions.swift"
+  "RealmContractSupport.swift"
   "RealmContracts.swift"
   "RealmPOISupport.swift"
   "Roundabout.swift"
@@ -167,7 +168,7 @@ main() {
 
   [[ "${#BACKEND_READY_FILES[@]}" -eq 20 ]] || fail "expected 20 backend-ready files, found ${#BACKEND_READY_FILES[@]}"
   [[ "${#RUNTIME_OWNED_FILES[@]}" -eq 3 ]] || fail "expected 3 runtime-owned files, found ${#RUNTIME_OWNED_FILES[@]}"
-  [[ "${#PACKAGE_SUPPORT_FILES[@]}" -eq 7 ]] || fail "expected 7 package-support files, found ${#PACKAGE_SUPPORT_FILES[@]}"
+  [[ "${#PACKAGE_SUPPORT_FILES[@]}" -eq 8 ]] || fail "expected 8 package-support files, found ${#PACKAGE_SUPPORT_FILES[@]}"
 
   local pattern
   for pattern in "${REQUIRED_HOOK_PATTERNS[@]}"; do
