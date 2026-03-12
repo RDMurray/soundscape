@@ -18,8 +18,8 @@ import SSDataContracts
     let name: String
     let location: CLLocation
     let addressLine: String
-    public let streetName: String
-    public let subThoroughfare: String?
+    let streetName: String
+    let subThoroughfare: String?
     
     // MARK: Initialization
     
