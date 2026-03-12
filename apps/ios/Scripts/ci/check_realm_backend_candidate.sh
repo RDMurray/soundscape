@@ -15,6 +15,8 @@ readonly PROJECT_FILE="${REPO_ROOT}/apps/ios/GuideDogs.xcodeproj/project.pbxproj
 readonly SOUNDSCAPE_TARGET_BLOCK='D3D7CFC71B3D96460020B5E9 /* Soundscape */ = {'
 readonly SOUNDSCAPE_FRAMEWORKS_BLOCK='D3D7CFC51B3D96460020B5E9 /* Frameworks */ = {'
 readonly SOUNDSCAPE_SOURCES_BLOCK='D3D7CFC41B3D96460020B5E9 /* Sources */ = {'
+readonly UNIT_TESTS_TARGET_BLOCK='914DEBCC2A3CE6B9007B161C /* UnitTests */ = {'
+readonly UNIT_TESTS_FRAMEWORKS_BLOCK='914DEBCA2A3CE6B9007B161C /* Frameworks */ = {'
 
 readonly -a BACKEND_READY_FILES=(
   "Address.swift"
@@ -216,6 +218,10 @@ main() {
   ensure_project_block_contains "${SOUNDSCAPE_TARGET_BLOCK}" 'SoundscapeIOSRealm' 'Soundscape target package dependency on SoundscapeIOSRealm'
   ensure_project_block_contains "${SOUNDSCAPE_FRAMEWORKS_BLOCK}" 'SoundscapeIOSData in Frameworks' 'Soundscape frameworks link to SoundscapeIOSData'
   ensure_project_block_contains "${SOUNDSCAPE_FRAMEWORKS_BLOCK}" 'SoundscapeIOSRealm in Frameworks' 'Soundscape frameworks link to SoundscapeIOSRealm'
+  ensure_project_block_contains "${UNIT_TESTS_TARGET_BLOCK}" 'SoundscapeIOSData' 'UnitTests target package dependency on SoundscapeIOSData'
+  ensure_project_block_contains "${UNIT_TESTS_TARGET_BLOCK}" 'SoundscapeIOSRealm' 'UnitTests target package dependency on SoundscapeIOSRealm'
+  ensure_project_block_contains "${UNIT_TESTS_FRAMEWORKS_BLOCK}" 'SoundscapeIOSData in Frameworks' 'UnitTests frameworks link to SoundscapeIOSData'
+  ensure_project_block_contains "${UNIT_TESTS_FRAMEWORKS_BLOCK}" 'SoundscapeIOSRealm in Frameworks' 'UnitTests frameworks link to SoundscapeIOSRealm'
 
   local candidate_paths=()
   local candidate_file

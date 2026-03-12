@@ -113,11 +113,11 @@ This checker verifies:
 - the required backend-owned runtime-hook declarations still exist in `RealmBackendHooks.swift`
 - only `RealmBackend.swift`, `Route+Realm.swift`, and `RealmReferenceEntity.swift` consume the runtime-hook declarations
 - backend-ready files do not reach unrelated runtime globals such as `SpatialDataContextRuntime`, `DataRuntimeProviderRegistry`, `UIRuntimeProviderRegistry`, or `AppContext`
-- the `Soundscape` Xcode target keeps explicit `SoundscapeIOSData` / `SoundscapeIOSRealm` package-product dependencies and framework links
+- the `Soundscape` and `UnitTests` Xcode targets keep explicit `SoundscapeIOSData` package-product dependencies and framework links, and both targets keep explicit `SoundscapeIOSRealm` package-product dependencies and framework links where required for app/runtime and backend-test coverage
 - package-owned Realm files do not drift back into the `Soundscape` app target's direct sources build phase
 
 ## Current Cutover State
-`SoundscapeIOSData` is wired into the app and unit-test targets as the real `apps/ios` package bridge surface, and `SoundscapeIOSRealm` is now consumed explicitly by the `Soundscape` app target while the runtime-owned files (`SpatialDataContext.swift`, `Samplable.swift`, and `DataContractRegistry+RealmDefaults.swift`) remain app-owned. The package still builds in Swift 5 mode with concurrency diagnostics left as warnings during the extraction phase.
+`SoundscapeIOSData` is wired into the app and unit-test targets as the real `apps/ios` package bridge surface, and `SoundscapeIOSRealm` is now consumed explicitly by both the `Soundscape` app target and the `UnitTests` target while the runtime-owned files (`SpatialDataContext.swift`, `Samplable.swift`, and `DataContractRegistry+RealmDefaults.swift`) remain app-owned. The package still builds in Swift 5 mode with concurrency diagnostics left as warnings during the extraction phase.
 
 The first post-cutover surface cleanup is also in place:
 - `ReferenceEntityRuntime` is back to package-internal/testable-only reachability instead of being exported as part of the package API.
@@ -157,6 +157,7 @@ The first post-cutover surface cleanup is also in place:
 - `TileData.init(withParsedData:...)` is now package-internal too; the network layer now constructs parsed tiles through the narrower public `TileData.make(withParsedData:...)` factory.
 - The public reverse-geocoder runtime surface now returns shared `EstimatedAddressReadData` values instead of exporting the Realm-side `GeocodedAddress` class, which lets `GeocodedAddress` itself stay package-internal again while the app-owned callout flow keeps the same behavior.
 - `Roundabout.contains(_:)` remains public because the app-owned intersection callout flow still uses that roundabout-membership check even though the broader `Intersection` helper cleanup stayed package-internal.
+- The project-side cutover guard now also requires explicit `SoundscapeIOSRealm` linkage on `UnitTests`, preventing backend coverage from drifting back to transitive app-target package linkage.
 
 Validated on 2026-03-12:
 - `bash apps/ios/Scripts/ci/run_local_ios_build_test.sh --build-only --output errors`

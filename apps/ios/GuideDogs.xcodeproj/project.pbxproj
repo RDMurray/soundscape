@@ -1593,6 +1593,7 @@
 				A1C0D0132F13000100000001 /* SSDataContracts in Frameworks */,
 				A1C0D0142F13000100000001 /* SSLanguage in Frameworks */,
 				A1C0D00F2F13000100000001 /* SoundscapeIOSData in Frameworks */,
+				A1C0D6012F14000100000001 /* SoundscapeIOSRealm in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -4386,6 +4387,7 @@
 				A1C0D0092F0A000100000001 /* SSDataContracts */,
 				A1C0D00B2F0A000100000001 /* SSLanguage */,
 				A1C0D00E2F13000100000001 /* SoundscapeIOSData */,
+				A1C0D6002F14000100000001 /* SoundscapeIOSRealm */,
 			);
 			productName = UnitTests;
 			productReference = 914DEBCD2A3CE6B9007B161C /* UnitTests.xctest */;
