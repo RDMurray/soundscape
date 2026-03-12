@@ -28,6 +28,11 @@ public enum SpatialDataCacheRuntime {
         var referenceEntityIsTemporaryByID: @MainActor (String) -> Bool
         var referenceEntityNicknameByID: @MainActor (String) -> String?
         var referenceEntityEstimatedAddressByID: @MainActor (String) -> String?
+        var containsTile: @MainActor (VectorTile) throws -> Bool
+        var tileNeedsFetching: @MainActor (VectorTile) throws -> Bool
+        var replaceTile: @MainActor (VectorTile, TileData) throws -> Void
+        var extendTileExpiration: @MainActor (VectorTile) throws -> Void
+        var expireAllTiles: @MainActor () throws -> Void
 
         static func backendDefaults(
             didMissGeocodeCoordinateResults: @escaping () -> Void = {
@@ -82,6 +87,63 @@ public enum SpatialDataCacheRuntime {
                 },
                 referenceEntityEstimatedAddressByID: { id in
                     ReferenceEntityLookup.estimatedAddress(byID: id)
+                },
+                containsTile: { tile in
+                    try autoreleasepool {
+                        let cache = try RealmHelper.getCacheRealm()
+                        return cache.object(ofType: TileData.self, forPrimaryKey: tile.quadKey) != nil
+                    }
+                },
+                tileNeedsFetching: { tile in
+                    try autoreleasepool {
+                        let cache = try RealmHelper.getCacheRealm()
+
+                        guard let cachedTile = cache.object(ofType: TileData.self, forPrimaryKey: tile.quadKey) else {
+                            return true
+                        }
+
+                        return cachedTile.isExpired()
+                    }
+                },
+                replaceTile: { tile, data in
+                    try autoreleasepool {
+                        let cache = try RealmHelper.getCacheRealm()
+
+                        if let existingTile = cache.object(ofType: TileData.self, forPrimaryKey: tile.quadKey) {
+                            try cache.write {
+                                cache.delete(existingTile.intersectionEntities)
+                            }
+                        }
+
+                        try cache.write {
+                            cache.add(data, update: .modified)
+                        }
+                    }
+                },
+                extendTileExpiration: { tile in
+                    try autoreleasepool {
+                        let cache = try RealmHelper.getCacheRealm()
+
+                        guard let existingTile = cache.object(ofType: TileData.self, forPrimaryKey: tile.quadKey) else {
+                            return
+                        }
+
+                        try cache.write {
+                            existingTile.refreshExpiration()
+                        }
+                    }
+                },
+                expireAllTiles: {
+                    try autoreleasepool {
+                        let cache = try RealmHelper.getCacheRealm()
+                        let tiles = cache.objects(TileData.self)
+
+                        try cache.write {
+                            for tile in tiles {
+                                tile.expire()
+                            }
+                        }
+                    }
                 }
             )
         }
@@ -139,6 +201,26 @@ public enum SpatialDataCacheRuntime {
 
     public static func referenceEntityEstimatedAddress(byID id: String) -> String? {
         integration.referenceEntityEstimatedAddressByID(id)
+    }
+
+    public static func containsTile(_ tile: VectorTile) throws -> Bool {
+        try integration.containsTile(tile)
+    }
+
+    public static func tileNeedsFetching(_ tile: VectorTile) throws -> Bool {
+        try integration.tileNeedsFetching(tile)
+    }
+
+    public static func replaceTile(_ tile: VectorTile, with data: TileData) throws {
+        try integration.replaceTile(tile, data)
+    }
+
+    public static func extendTileExpiration(for tile: VectorTile) throws {
+        try integration.extendTileExpiration(tile)
+    }
+
+    public static func expireAllTiles() throws {
+        try integration.expireAllTiles()
     }
 
     public static func referenceEntities(near coordinate: CLLocationCoordinate2D, range: CLLocationDistance) -> [ReferenceEntity] {

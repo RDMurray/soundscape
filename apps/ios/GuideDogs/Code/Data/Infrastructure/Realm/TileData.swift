@@ -89,15 +89,15 @@ public class TileData: Object {
         Array(intersections)
     }
 
-    public func isExpired(at referenceDate: Date = Date()) -> Bool {
+    func isExpired(at referenceDate: Date = Date()) -> Bool {
         ttl <= referenceDate
     }
 
-    public func refreshExpiration() {
+    func refreshExpiration() {
         ttl = Date(timeIntervalSinceNow: Self.ttlLength)
     }
 
-    public func expire() {
+    func expire() {
         ttl = Date(timeIntervalSinceNow: -1)
     }
 

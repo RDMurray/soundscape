@@ -653,19 +653,10 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     /// - Parameter tile: The VectorTile to check for
     private class func isCached(tile: VectorTile) -> Bool {
         do {
-            return try autoreleasepool {
-                let cache = try RealmHelper.getCacheRealm()
-                
-                guard cache.object(ofType: TileData.self, forPrimaryKey: tile.quadKey) != nil else {
-                    // The tile isn't in the cache
-                    GDLogSpatialDataVerbose("Tile Miss: (\(tile.x), \(tile.y), \(tile.zoom))")
-                    return false
-                }
-                
-                // The tile is cached and still has time to live, so return the cached version
-                GDLogSpatialDataVerbose("Tile Hit: (\(tile.x), \(tile.y), \(tile.zoom))")
-                return true
-            }
+            let isCached = try SpatialDataCacheRuntime.containsTile(tile)
+
+            GDLogSpatialDataVerbose("\(isCached ? "Tile Hit" : "Tile Miss"): (\(tile.x), \(tile.y), \(tile.zoom))")
+            return isCached
         } catch {
             GDLogSpatialDataError("Failed `isCached(tile)` with error: \(error)")
             return false
@@ -676,49 +667,24 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     /// - Parameter tile: VectorTile to check for
     private class func needsFetching(tile: VectorTile) -> Bool {
         do {
-            return try autoreleasepool {
-                let cache = try RealmHelper.getCacheRealm()
-                
-                guard let cachedTile = cache.object(ofType: TileData.self, forPrimaryKey: tile.quadKey) else {
-                    // The tile isn't in the cache
-                    GDLogSpatialDataVerbose("Tile Miss: (\(tile.x), \(tile.y), \(tile.zoom))")
-                    return true
-                }
-                
-                guard !cachedTile.isExpired() else {
-                    // The tile is in the cache, but the cache has expired
-                    GDLogSpatialDataVerbose("Tile Expired: (\(tile.x), \(tile.y), \(tile.zoom))")
-                    return true
-                }
-                
-                // The tile is cached and still has time to live, so it doesn't need fetched
-                GDLogSpatialDataVerbose("Tile Hit: (\(tile.x), \(tile.y), \(tile.zoom))")
-                return false
+            let needsFetching = try SpatialDataCacheRuntime.tileNeedsFetching(tile)
+
+            if needsFetching, isCached(tile: tile) {
+                GDLogSpatialDataVerbose("Tile Expired: (\(tile.x), \(tile.y), \(tile.zoom))")
+            } else {
+                GDLogSpatialDataVerbose("\(needsFetching ? "Tile Miss" : "Tile Hit"): (\(tile.x), \(tile.y), \(tile.zoom))")
             }
+
+            return needsFetching
         } catch {
-            GDLogSpatialDataError("Failed `needsFetching(tile:`")
+            GDLogSpatialDataError("Failed `needsFetching(tile:)` with error: \(error)")
             return false
         }
     }
     
     private class func storeTile(_ tile: VectorTile, data: TileData) {
         do {
-            try autoreleasepool {
-                let cache = try RealmHelper.getCacheRealm()
-                
-                // Remove the existing tiles before storing the updated tile so that we remove old (bad)
-                // intersection data from before we fixed the server intersection code (where multiple versions
-                // of the same intersection were being returned in adjacent tiles)
-                if let existingTile = SpatialDataCacheRuntime.tileData(for: [tile]).first {
-                    try cache.write {
-                        cache.delete(existingTile.intersectionEntities)
-                    }
-                }
-                
-                try cache.write {
-                    cache.add(data, update: .modified)
-                }
-            }
+            try SpatialDataCacheRuntime.replaceTile(tile, with: data)
         } catch {
             GDLogSpatialDataWarn("Unable to store tile (\(tile.x), \(tile.y), \(tile.zoom))")
         }
@@ -765,18 +731,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     
     private class func extendTileExpiration(_ tile: VectorTile) {
         do {
-            
-            try autoreleasepool {
-                let cache = try RealmHelper.getCacheRealm()
-                
-                guard let existingTile = cache.object(ofType: TileData.self, forPrimaryKey: tile.quadKey) else {
-                    return
-                }
-                
-                try cache.write {
-                    existingTile.refreshExpiration()
-                }
-            }
+            try SpatialDataCacheRuntime.extendTileExpiration(for: tile)
         } catch {
             GDLogSpatialDataWarn("Unable to extend tile's expiration (\(tile.x), \(tile.y), \(tile.zoom))")
         }
@@ -785,19 +740,10 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     private class func expireAllTiles() {
         GDLogAppInfo("Expiring all stored tiles")
         
-        autoreleasepool {
-            do {
-                let cache = try RealmHelper.getCacheRealm()
-                let tiles = cache.objects(TileData.self)
-                
-                try cache.write {
-                    for tile in tiles {
-                        tile.expire()
-                    }
-                }
-            } catch {
-                GDLogAppError("Unable to expire all tiles...")
-            }
+        do {
+            try SpatialDataCacheRuntime.expireAllTiles()
+        } catch {
+            GDLogAppError("Unable to expire all tiles...")
         }
     }
     

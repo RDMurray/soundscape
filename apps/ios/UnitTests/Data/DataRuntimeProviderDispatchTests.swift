@@ -54,6 +54,11 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         var routeOrTourGuidanceActive = false
         var beaconCalloutBlocked = false
         var destinationProcessedEventNames: [String] = []
+        var spatialTilePresenceByQuadKey: [String: Bool] = [:]
+        var spatialTileNeedsFetchByQuadKey: [String: Bool] = [:]
+        var spatialReplacedTiles: [(VectorTile, TileData)] = []
+        var spatialExtendedTileExpirations: [VectorTile] = []
+        var spatialExpiredAllTilesCount = 0
 
         var spatialDataContextLocation: CLLocation?
         var didPerformInitialCloudSync = false
@@ -253,6 +258,11 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         var roadLookupKeys: [String?] = []
         var poiLookupKeys: [String?] = []
         var intersectionLookupKeys: [String?] = []
+        var tilePresenceByQuadKey: [String: Bool] = [:]
+        var tileNeedsFetchByQuadKey: [String: Bool] = [:]
+        var replacedTiles: [(VectorTile, TileData)] = []
+        var extendedTileExpirations: [VectorTile] = []
+        var expiredAllTilesCount = 0
         let expectedPOI = GenericLocation(lat: 47.61, lon: -122.33, name: "Runtime POI")
         let expectedIntersection = Intersection()
         let expectedAddress = GeocodedAddress(name: "Runtime Address",
@@ -293,7 +303,22 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
                 referenceEntityKeyByID: { _ in nil },
                 referenceEntityIsTemporaryByID: { _ in false },
                 referenceEntityNicknameByID: { _ in nil },
-                referenceEntityEstimatedAddressByID: { _ in nil }
+                referenceEntityEstimatedAddressByID: { _ in nil },
+                containsTile: { tile in
+                    tilePresenceByQuadKey[tile.quadKey] ?? false
+                },
+                tileNeedsFetching: { tile in
+                    tileNeedsFetchByQuadKey[tile.quadKey] ?? true
+                },
+                replaceTile: { tile, data in
+                    replacedTiles.append((tile, data))
+                },
+                extendTileExpiration: { tile in
+                    extendedTileExpirations.append(tile)
+                },
+                expireAllTiles: {
+                    expiredAllTilesCount += 1
+                }
             )
         )
 
@@ -315,6 +340,23 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
             expectation.fulfill()
         }
         wait(for: [expectation], timeout: 1.0)
+
+        let expectedTile = VectorTile(tileX: 1, tileY: 2, zoom: 3)
+        tilePresenceByQuadKey[expectedTile.quadKey] = true
+        tileNeedsFetchByQuadKey[expectedTile.quadKey] = false
+        let replacementTileData = TileData()
+
+        XCTAssertTrue(try XCTUnwrap(try? SpatialDataCacheRuntime.containsTile(expectedTile)))
+        XCTAssertEqual(try XCTUnwrap(try? SpatialDataCacheRuntime.tileNeedsFetching(expectedTile)), false)
+        XCTAssertNoThrow(try SpatialDataCacheRuntime.replaceTile(expectedTile, with: replacementTileData))
+        XCTAssertNoThrow(try SpatialDataCacheRuntime.extendTileExpiration(for: expectedTile))
+        XCTAssertNoThrow(try SpatialDataCacheRuntime.expireAllTiles())
+
+        XCTAssertEqual(replacedTiles.count, 1)
+        XCTAssertEqual(replacedTiles.first?.0.quadKey, expectedTile.quadKey)
+        XCTAssertTrue(replacedTiles.first?.1 === replacementTileData)
+        XCTAssertEqual(extendedTileExpirations.map(\.quadKey), [expectedTile.quadKey])
+        XCTAssertEqual(expiredAllTilesCount, 1)
     }
 
     func testReferenceEntityRuntimeDispatchesAndPropagatesErrors() async {
