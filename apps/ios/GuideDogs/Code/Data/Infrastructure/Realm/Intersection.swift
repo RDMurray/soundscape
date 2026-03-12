@@ -233,7 +233,7 @@ public class Intersection: Object, Locatable, Localizable {
     }
     
     @MainActor
-    public var localizedRoadNames: [String] {
+    var localizedRoadNames: [String] {
         return self.roads
             .map { $0.localizedName }
             .filter { !$0.isEmpty }
@@ -341,7 +341,7 @@ public class Intersection: Object, Locatable, Localizable {
     }
     
     @MainActor
-    public func includesRoad(withLocalizedName localizedName: String) -> Bool {
+    func includesRoad(withLocalizedName localizedName: String) -> Bool {
         return self.roads.contains { $0.localizedName == localizedName }
     }
     
@@ -355,7 +355,7 @@ public class Intersection: Object, Locatable, Localizable {
     }
     
     @MainActor
-    public func containAtLeastTwoDistinctMainRoads(context: SecondaryRoadsContext = .standard) -> Bool {
+    func containAtLeastTwoDistinctMainRoads(context: SecondaryRoadsContext = .standard) -> Bool {
         return self.roads
             .filter { $0.isMainRoad(context: context) } // Main roads
             .map { $0.localizedName } // Main road names
@@ -393,7 +393,7 @@ public class Intersection: Object, Locatable, Localizable {
     /// - Parameter context: Context that determines which roads should be considered main roads
     /// - Returns: True if the intersection is between a main road and a roundabout
     @MainActor
-    public func isMainIntersectionOnRoundabout(context: SecondaryRoadsContext = .standard) -> Bool {
+    func isMainIntersectionOnRoundabout(context: SecondaryRoadsContext = .standard) -> Bool {
         guard isPartOfRoundabout else {
             return false
         }
@@ -409,7 +409,7 @@ public class Intersection: Object, Locatable, Localizable {
     /// - Example: "Bell Street" (service road) intersects with "Bell Street" (primary road).
     /// [OSM node](https://www.openstreetmap.org/node/420339377).
     @MainActor
-    public func containRoadChangeToDifferentType() -> Bool {
+    func containRoadChangeToDifferentType() -> Bool {
         /// Filter all roads that are named
         let roads = self.roads.filter { !$0.name.isEmpty }
         
@@ -424,7 +424,7 @@ public class Intersection: Object, Locatable, Localizable {
     /// - Example: "The Chase" intersects with "The Chase".
     /// [OSM node](https://www.openstreetmap.org/node/60371908).
     @MainActor
-    public func isTIntersectionWithSameRoad() -> Bool {
+    func isTIntersectionWithSameRoad() -> Bool {
         let roads = self.roads
         let intersectionCoordinate = self.coordinate
         
