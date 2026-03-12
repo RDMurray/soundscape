@@ -774,7 +774,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
                 }
                 
                 try cache.write {
-                    existingTile.ttl = TileData.getNewExpiration()
+                    existingTile.ttl = Date(timeIntervalSinceNow: TileData.ttlLength)
                 }
             }
         } catch {
@@ -792,7 +792,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
                 
                 try cache.write {
                     for tile in tiles {
-                        tile.ttl = TileData.getExpiredTtl()
+                        tile.ttl = Date(timeIntervalSinceNow: -1)
                     }
                 }
             } catch {

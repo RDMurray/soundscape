@@ -145,11 +145,4 @@ public class TileData: Object {
         return "quadkey"
     }
     
-    public static func getNewExpiration() -> Date {
-        return Date(timeIntervalSinceNow: TileData.ttlLength)
-    }
-    
-    public static func getExpiredTtl() -> Date {
-        return Date(timeIntervalSinceNow: -1)
-    }
 }
