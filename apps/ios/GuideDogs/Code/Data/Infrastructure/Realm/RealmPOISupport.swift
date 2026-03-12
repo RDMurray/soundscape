@@ -15,19 +15,19 @@ extension Address: SelectablePOI {
         SuperCategory.places.rawValue
     }
 
-    public var location: CLLocation {
+    var location: CLLocation {
         CLLocation(latitude: latitude, longitude: longitude)
     }
 
-    public var geoCoordinate: SSGeoCoordinate {
+    var geoCoordinate: SSGeoCoordinate {
         SSGeoCoordinate(latitude: latitude, longitude: longitude)
     }
 
-    public var coordinates: [Any]? {
+    var coordinates: [Any]? {
         nil
     }
 
-    public var entrances: [POI]? {
+    var entrances: [POI]? {
         nil
     }
 

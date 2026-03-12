@@ -123,6 +123,7 @@ The first post-cutover surface cleanup is also in place:
 - The former `RealmPackage*` layer now uses stable file names throughout (`RealmContracts.swift`, `RealmPOISupport.swift`, `Roundabout.swift`, `SecondaryRoadsContext.swift`, `Array+Extensions.swift`, `MKCoordinateRegion+Extensions.swift`, and `SpatialDataEntityDebugRuntime.swift`), so follow-on cleanup can focus on surface area instead of temporary bridge naming.
 - `RealmContracts.swift` now contains only the stable package-facing contract/typealias surface, with backend-only route/marker helper extensions split into `RealmContractSupport.swift`.
 - The first declaration-level helper trim is also in place: `GDASpatialDataResultEntity.searchString` and `Address.updateDistanceAndBearing(with:)` are package-internal now, confirming those convenience members were not needed by app/test consumers outside the package.
+- The next declaration-level trim is also in place: `Address.location`, `Address.geoCoordinate`, `Address.coordinates`, and `Address.entrances` are package-internal now, confirming the package can keep those address-only conveniences backend-local while the app/test cutover remains green.
 
 Validated on 2026-03-12:
 - `bash apps/ios/Scripts/ci/run_local_ios_build_test.sh --build-only --output errors`
@@ -132,4 +133,4 @@ Validated on 2026-03-12:
 - `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`
 
 ## Next Step
-Continue shrinking the package-support helper surface by trimming or relocating backend-only conveniences that still live in `RealmContractSupport.swift` and `RealmPOISupport.swift`, then keep trimming back package symbols that became public only to finish the first app/test cutover.
+Continue shrinking the package-support helper surface by trimming or relocating the remaining backend-only conveniences that still live in `RealmPOISupport.swift`, then keep trimming back package symbols that became public only to finish the first app/test cutover.
