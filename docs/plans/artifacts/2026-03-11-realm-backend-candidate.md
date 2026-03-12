@@ -35,17 +35,17 @@ The remaining iOS-only geometry/search support files that the candidate still ne
 The backend-ready Realm files plus this adjacent support bundle now avoid direct reach-backs to app-global localization/logging/network helpers; those calls dispatch through `RealmBackendSupportRuntime`, configured from `RealmBackend.install(with:)`.
 
 ## Package-Support Files
-The first physical `SoundscapeIOSRealm` package target now also uses a small package-only support layer that lives beside the Realm root so SwiftPM can compile the audited backend slice without pulling the full app target into the package:
+The first physical `SoundscapeIOSRealm` package target now also uses a small package-support layer that lives beside the Realm root so SwiftPM can compile the audited backend slice without pulling the full app target into the package:
 
-- `RealmPackageCollectionSupport.swift`
+- `Array+Extensions.swift`
+- `MKCoordinateRegion+Extensions.swift`
 - `RealmPackageContracts.swift`
-- `RealmPackageMapKitSupport.swift`
 - `RealmPackagePOISupport.swift`
-- `RealmPackageRoundabout.swift`
-- `RealmPackageSecondaryRoadsContext.swift`
-- `RealmPackageSpatialDataEntityDebugRuntime.swift`
+- `Roundabout.swift`
+- `SecondaryRoadsContext.swift`
+- `SpatialDataEntityDebugRuntime.swift`
 
-These files are package-support shims, not part of the audited `20` backend-ready file count and not part of the `3` runtime-owned exclusions. They currently exist to restore the app-shaped typed contract aliases, route/marker parameter conveniences, and a few lightweight POI/geometry helpers that the standalone package build still expected from the monolithic app target.
+These files are package-support helpers, not part of the audited `20` backend-ready file count and not part of the `3` runtime-owned exclusions. The stable helper subset now uses normal file names instead of temporary `RealmPackage*` naming, while the remaining compatibility-bridge files (`RealmPackageContracts.swift` and `RealmPackagePOISupport.swift`) still exist to restore the app-shaped typed contract aliases, route/marker parameter conveniences, and a few lightweight POI/geometry helpers that the standalone package build still expected from the monolithic app target.
 
 ## Candidate Files
 `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm/**`
@@ -119,6 +119,7 @@ The first post-cutover surface cleanup is also in place:
 - `ReferenceEntityRuntime` is back to package-internal/testable-only reachability instead of being exported as part of the package API.
 - `RealmBackend.AddedReferenceEntityType` is the public app-facing bridge for marker-add telemetry callback typing.
 - `RealmBackend.RuntimeIntegration` and `RealmBackendSupportRuntime.Integration` now expose public initializers without exporting their stored callback closures as mutable public API.
+- The stable helper subset of the former `RealmPackage*` layer now uses normal file names (`Roundabout.swift`, `SecondaryRoadsContext.swift`, `Array+Extensions.swift`, `MKCoordinateRegion+Extensions.swift`, and `SpatialDataEntityDebugRuntime.swift`), leaving only the true compatibility bridges under temporary `RealmPackage*` naming.
 
 Validated on 2026-03-12:
 - `bash apps/ios/Scripts/ci/run_local_ios_build_test.sh --build-only --output errors`
@@ -128,4 +129,4 @@ Validated on 2026-03-12:
 - `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`
 
 ## Next Step
-Shrink or replace the package-support shim files above by promoting the remaining helper behavior into stable package-visible surfaces, then continue trimming back package symbols that became public only to finish the first app/test cutover.
+Shrink or replace the remaining compatibility-bridge files above (`RealmPackageContracts.swift` and `RealmPackagePOISupport.swift`) by promoting that behavior into stable package-visible surfaces, then continue trimming back package symbols that became public only to finish the first app/test cutover.

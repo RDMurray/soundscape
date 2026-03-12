@@ -41,13 +41,13 @@ readonly -a RUNTIME_OWNED_FILES=(
 )
 
 readonly -a PACKAGE_SUPPORT_FILES=(
-  "RealmPackageCollectionSupport.swift"
+  "Array+Extensions.swift"
+  "MKCoordinateRegion+Extensions.swift"
   "RealmPackageContracts.swift"
-  "RealmPackageMapKitSupport.swift"
   "RealmPackagePOISupport.swift"
-  "RealmPackageRoundabout.swift"
-  "RealmPackageSecondaryRoadsContext.swift"
-  "RealmPackageSpatialDataEntityDebugRuntime.swift"
+  "Roundabout.swift"
+  "SecondaryRoadsContext.swift"
+  "SpatialDataEntityDebugRuntime.swift"
 )
 
 readonly -a REQUIRED_HOOK_PATTERNS=(
