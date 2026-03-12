@@ -42,8 +42,8 @@ This file is the canonical instruction source for coding agents in this reposito
 - Boundary rule: keep `apps/common` platform-agnostic. Do not import Apple UI/platform frameworks in `apps/common/Sources`.
 - Boundary enforcement script: `bash apps/common/Scripts/check_forbidden_imports.sh`.
 - Backend candidate enforcement script: `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`.
-- Package tests for extracted modules: `swift test --package-path apps/common`.
-- Package tests for iOS bridge modules: `swift test --package-path apps/ios`.
+- Package tests for extracted modules: `swift test --package-path apps/common -q` (redirect to a log unless diagnosing a failure).
+- Package tests for iOS bridge modules: `swift test --package-path apps/ios -q` (redirect to a log unless diagnosing a failure).
 - Package build for the first Realm backend product candidate: `swift build --package-path apps/ios --target SoundscapeIOSRealm`.
 
 ## Common Module Naming
@@ -111,6 +111,7 @@ swift build --package-path apps/ios --target SoundscapeIOSRealm
   - `--output summary` for the lowest-noise local loop (step pass/fail + counts + log paths).
   - `--output errors` for routine local build/test loops.
   - `--output xcpretty` only when human-readable per-test output is specifically needed (`xcpretty` is available locally).
+- For raw SwiftPM package tests, prefer `swift test -q` and redirect stdout/stderr to a log file unless the command fails or detailed output is actively needed for diagnosis.
 - When a command is repeated often, prefer a small script in `apps/ios/Scripts/ci/` rather than re-issuing long raw commands.
 - When creating or changing a script in `apps/ios/Scripts/ci/`, update this `AGENTS.md` in the same change with command examples, defaults, and supported output/options so future sessions can discover and use it correctly.
 - Default to reporting key outcomes + log file locations instead of streaming full command output into the conversation.
