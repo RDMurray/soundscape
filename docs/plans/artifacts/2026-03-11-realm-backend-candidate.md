@@ -154,6 +154,7 @@ The first post-cutover surface cleanup is also in place:
 - `TileData.etag` is now package-internal too; the app-facing ETag lookup already goes through `SpatialDataCacheRuntime.etag(for:)`, and the follow-on audit confirmed the remaining public `TileData` members plus the current Realm CoreLocation helper surface are still needed by app-owned callers.
 - `TileData.ttl` and `ttlLength` are now package-internal too; the app-owned cache lifecycle now uses narrower `isExpired()`, `refreshExpiration()`, and `expire()` helpers instead of touching the raw expiration storage directly.
 - `TileData.pois`, `roads`, and `intersections` are now package-internal too; app-owned callers now use array-based `pointOfInterestEntities`, `roadEntities`, and `intersectionEntities` accessors instead of reaching the underlying Realm lists directly.
+- `TileData.init(withParsedData:...)` is now package-internal too; the network layer now constructs parsed tiles through the narrower public `TileData.make(withParsedData:...)` factory.
 - `Roundabout.contains(_:)` remains public because the app-owned intersection callout flow still uses that roundabout-membership check even though the broader `Intersection` helper cleanup stayed package-internal.
 
 Validated on 2026-03-12:
@@ -164,4 +165,4 @@ Validated on 2026-03-12:
 - `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`
 
 ## Next Step
-Continue shrinking the package-support/helper surface by focusing next on the remaining public `TileData` parsed-data construction surface and adjacent support helpers whose app-owned callers may be able to move behind narrower runtime surfaces; the current Realm CoreLocation helper surface appears to still be app-facing today.
+Continue shrinking the package-support/helper surface by focusing next on adjacent support helpers whose app-owned callers may be able to move behind narrower runtime surfaces; the current Realm CoreLocation helper surface appears to still be app-facing today.

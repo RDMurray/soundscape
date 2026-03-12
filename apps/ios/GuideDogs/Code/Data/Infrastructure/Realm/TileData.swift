@@ -100,8 +100,15 @@ public class TileData: Object {
     public func expire() {
         ttl = Date(timeIntervalSinceNow: -1)
     }
-    
-    public convenience init(withParsedData json: [String: Any], quadkey: String, etag: String, superCategories: SuperCategories) {
+
+    public static func make(withParsedData json: [String: Any],
+                            quadkey: String,
+                            etag: String,
+                            superCategories: SuperCategories) -> TileData {
+        TileData(withParsedData: json, quadkey: quadkey, etag: etag, superCategories: superCategories)
+    }
+
+    convenience init(withParsedData json: [String: Any], quadkey: String, etag: String, superCategories: SuperCategories) {
         self.init()
         
         // Get the vector tile info
