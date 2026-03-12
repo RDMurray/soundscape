@@ -13,18 +13,18 @@ import Contacts
 
 public enum RealmBackendSupportRuntime {
     public struct Integration {
-        public var currentLocale: () -> Locale
-        public var localizedString: (String, [CVarArg]) -> String
-        public var localizedStringExists: (String) -> Bool
-        public var lowercasedWithCurrentLocale: (String) -> String
-        public var isNetworkConnectionAvailable: () -> Bool
-        public var trackAppleGeocoderRateLimitExceeded: () -> Void
-        public var logAppInfo: (String) -> Void
-        public var logAppError: (String) -> Void
-        public var logSpatialDataError: (String) -> Void
-        public var logIntersectionInfo: (String) -> Void
-        public var logIntersectionWarning: (String) -> Void
-        public var logIntersectionError: (String) -> Void
+        let currentLocale: () -> Locale
+        let localizedString: (String, [CVarArg]) -> String
+        let localizedStringExists: (String) -> Bool
+        let lowercasedWithCurrentLocale: (String) -> String
+        let isNetworkConnectionAvailable: () -> Bool
+        let trackAppleGeocoderRateLimitExceeded: () -> Void
+        let logAppInfo: (String) -> Void
+        let logAppError: (String) -> Void
+        let logSpatialDataError: (String) -> Void
+        let logIntersectionInfo: (String) -> Void
+        let logIntersectionWarning: (String) -> Void
+        let logIntersectionError: (String) -> Void
 
         public init(currentLocale: @escaping () -> Locale,
                     localizedString: @escaping (String, [CVarArg]) -> String,

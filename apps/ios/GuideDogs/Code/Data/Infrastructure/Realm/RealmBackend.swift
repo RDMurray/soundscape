@@ -13,6 +13,12 @@ import SSDataDomain
 
 @MainActor
 public enum RealmBackend {
+    public enum AddedReferenceEntityType: String {
+        case address
+        case poi
+        case genericLocation = "generic_location"
+    }
+
     public struct DefaultContracts {
         public let spatialRead: any SpatialReadContract
         public let spatialWrite: any SpatialWriteContract
@@ -20,33 +26,33 @@ public enum RealmBackend {
     }
 
     public struct RuntimeIntegration {
-        public var debugCurrentUserLocation: () -> CLLocation?
+        let debugCurrentUserLocation: () -> CLLocation?
 
-        public var routeCurrentUserLocation: () -> CLLocation?
-        public var activeRouteDatabaseID: () -> String?
-        public var deactivateActiveBehavior: () -> Void
-        public var storeRouteInCloud: (Route) -> Void
-        public var updateRouteInCloud: (Route) -> Void
-        public var removeRouteFromCloud: (Route) -> Void
-        public var currentMotionActivityRawValue: () -> String
-        public var didAddRoute: (String) -> Void
-        public var didUpdateRoute: (String) -> Void
-        public var didDeleteRoute: (String) -> Void
+        let routeCurrentUserLocation: () -> CLLocation?
+        let activeRouteDatabaseID: () -> String?
+        let deactivateActiveBehavior: () -> Void
+        let storeRouteInCloud: (Route) -> Void
+        let updateRouteInCloud: (Route) -> Void
+        let removeRouteFromCloud: (Route) -> Void
+        let currentMotionActivityRawValue: () -> String
+        let didAddRoute: (String) -> Void
+        let didUpdateRoute: (String) -> Void
+        let didDeleteRoute: (String) -> Void
 
-        public var didPreventMultipleIntersectionRepresentation: (Int) -> Void
-        public var didMissGeocodeCoordinateResults: () -> Void
-        public var support: RealmBackendSupportRuntime.Integration
+        let didPreventMultipleIntersectionRepresentation: (Int) -> Void
+        let didMissGeocodeCoordinateResults: () -> Void
+        let support: RealmBackendSupportRuntime.Integration
 
-        public var updateReferenceInCloud: (MarkerParameters) -> Void
-        public var removeReferenceFromCloud: (String) -> Void
-        public var didAddReferenceEntity: (String, ReferenceEntityRuntime.AddedTelemetryType?, Bool, String?, Bool) -> Void
-        public var didUpdateReferenceEntity: (String, Bool, String?) -> Void
-        public var notifyReferenceEntityUpdated: (String) -> Void
-        public var notifyReferenceEntityRemoved: (String) -> Void
-        public var didRemoveReferenceEntity: (String) -> Void
-        public var setDestinationTemporaryIfMatchingID: (String) throws -> Bool
-        public var clearDestinationForCacheReset: () async throws -> Void
-        public var removeCalloutHistoryForMarkerID: (String) -> Void
+        let updateReferenceInCloud: (MarkerParameters) -> Void
+        let removeReferenceFromCloud: (String) -> Void
+        let didAddReferenceEntity: (String, AddedReferenceEntityType?, Bool, String?, Bool) -> Void
+        let didUpdateReferenceEntity: (String, Bool, String?) -> Void
+        let notifyReferenceEntityUpdated: (String) -> Void
+        let notifyReferenceEntityRemoved: (String) -> Void
+        let didRemoveReferenceEntity: (String) -> Void
+        let setDestinationTemporaryIfMatchingID: (String) throws -> Bool
+        let clearDestinationForCacheReset: () async throws -> Void
+        let removeCalloutHistoryForMarkerID: (String) -> Void
 
         public init(debugCurrentUserLocation: @escaping () -> CLLocation?,
                     routeCurrentUserLocation: @escaping () -> CLLocation?,
@@ -64,7 +70,7 @@ public enum RealmBackend {
                     support: RealmBackendSupportRuntime.Integration,
                     updateReferenceInCloud: @escaping (MarkerParameters) -> Void,
                     removeReferenceFromCloud: @escaping (String) -> Void,
-                    didAddReferenceEntity: @escaping (String, ReferenceEntityRuntime.AddedTelemetryType?, Bool, String?, Bool) -> Void,
+                    didAddReferenceEntity: @escaping (String, AddedReferenceEntityType?, Bool, String?, Bool) -> Void,
                     didUpdateReferenceEntity: @escaping (String, Bool, String?) -> Void,
                     notifyReferenceEntityUpdated: @escaping (String) -> Void,
                     notifyReferenceEntityRemoved: @escaping (String) -> Void,
@@ -189,7 +195,11 @@ public enum RealmBackend {
                     integration.removeReferenceFromCloud(markerID)
                 },
                 didAddReferenceEntity: { id, type, includesAnnotation, context, notify in
-                    integration.didAddReferenceEntity(id, type, includesAnnotation, context, notify)
+                    integration.didAddReferenceEntity(id,
+                                                     type.flatMap { AddedReferenceEntityType(rawValue: $0.rawValue) },
+                                                     includesAnnotation,
+                                                     context,
+                                                     notify)
                 },
                 didUpdateReferenceEntity: { id, includesAnnotation, context in
                     integration.didUpdateReferenceEntity(id, includesAnnotation, context)

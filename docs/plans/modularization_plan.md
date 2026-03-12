@@ -222,10 +222,11 @@ Remaining focus:
 - Revalidated targeted modularization coverage with simulator-backed local runs.
 - Added the first physical `SoundscapeIOSRealm` library target/product to `apps/ios/Package.swift`, wired it to the audited Realm root plus `Realm/Support`, restored the app-shaped typed contract aliases/package-only helper shims that the standalone package build still needed, and got `swift build --package-path apps/ios --target SoundscapeIOSRealm` green under Swift 5 mode with warning-only concurrency diagnostics.
 - Wired `SoundscapeIOSRealm` into the `Soundscape` app target and `UnitTests`, removed the audited Realm source files from direct app-target compilation, reconciled the remaining package-visible backend/runtime support surface, and got `bash apps/ios/Scripts/ci/run_local_ios_build_test.sh --build-only --output errors`, `swift test --package-path apps/ios`, `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`, and `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet` green with Swift 5 mode still intentional and warnings non-blocking.
+- Tightened the first post-cutover `SoundscapeIOSRealm` surface by making `ReferenceEntityRuntime` internal/testable-only again, introducing the app-facing `RealmBackend.AddedReferenceEntityType` bridge for marker-add telemetry callbacks, and demoting the runtime-integration closure storage (`RealmBackend.RuntimeIntegration` and `RealmBackendSupportRuntime.Integration`) from mutable public API to construction-only state behind their public initializers.
 
 ## Next Steps
 1. Replace the temporary `RealmPackage*` support shims with stable package-visible helpers or real extracted sources so `SoundscapeIOSRealm` depends less on package-only compatibility glue and fewer backend internals need to stay public just for app/test consumption.
-2. Tighten the `SoundscapeIOSRealm` public/testable surface after the cutover by pushing test-only reachability through `@testable import SoundscapeIOSRealm` where appropriate and demoting symbols that no longer need to be public API.
+2. Continue tightening the remaining `SoundscapeIOSRealm` public/testable surface after the cutover by pushing test-only reachability through `@testable import SoundscapeIOSRealm` where appropriate and demoting symbols that still do not need to be public API.
 3. Expand package-oriented validation around the backend split so the app target continues consuming explicit `SoundscapeIOS` products rather than drifting back to direct Realm-source ownership.
 
 ## Handoff

@@ -152,8 +152,8 @@ enum RouteRuntime {
 }
 
 @MainActor
-public enum ReferenceEntityRuntime {
-    public enum AddedTelemetryType: String {
+enum ReferenceEntityRuntime {
+    enum AddedTelemetryType: String {
         case address
         case poi
         case genericLocation = "generic_location"

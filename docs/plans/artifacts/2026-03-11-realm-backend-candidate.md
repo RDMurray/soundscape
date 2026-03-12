@@ -115,6 +115,11 @@ This checker verifies:
 ## Current Cutover State
 `SoundscapeIOSData` is wired into the app and unit-test targets as the real `apps/ios` package bridge surface, and `SoundscapeIOSRealm` is now also consumed by the `Soundscape` app target plus `UnitTests` while the runtime-owned files (`SpatialDataContext.swift`, `Samplable.swift`, and `DataContractRegistry+RealmDefaults.swift`) remain app-owned. The package still builds in Swift 5 mode with concurrency diagnostics left as warnings during the extraction phase.
 
+The first post-cutover surface cleanup is also in place:
+- `ReferenceEntityRuntime` is back to package-internal/testable-only reachability instead of being exported as part of the package API.
+- `RealmBackend.AddedReferenceEntityType` is the public app-facing bridge for marker-add telemetry callback typing.
+- `RealmBackend.RuntimeIntegration` and `RealmBackendSupportRuntime.Integration` now expose public initializers without exporting their stored callback closures as mutable public API.
+
 Validated on 2026-03-12:
 - `bash apps/ios/Scripts/ci/run_local_ios_build_test.sh --build-only --output errors`
 - `swift build --package-path apps/ios --target SoundscapeIOSRealm`
@@ -123,4 +128,4 @@ Validated on 2026-03-12:
 - `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`
 
 ## Next Step
-Shrink or replace the package-support shim files above by promoting the remaining helper behavior into stable package-visible surfaces, then trim back any package symbols that became public only to finish the first app/test cutover.
+Shrink or replace the package-support shim files above by promoting the remaining helper behavior into stable package-visible surfaces, then continue trimming back package symbols that became public only to finish the first app/test cutover.
