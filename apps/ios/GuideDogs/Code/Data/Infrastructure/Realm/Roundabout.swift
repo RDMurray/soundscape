@@ -94,7 +94,7 @@ extension Roundabout {
             }
         }
 
-        return roundaboutExitDirections.sorted()
+        return roundaboutExitDirections.sorted(by: RoadDirection.clockwiseSort)
     }
 }
 

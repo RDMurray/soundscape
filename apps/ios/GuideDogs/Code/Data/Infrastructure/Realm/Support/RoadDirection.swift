@@ -46,13 +46,14 @@ extension Direction {
     }
 }
 
-extension RoadDirection: Comparable {
-    /// Compares the road directions using a clockwise sort order starting with `.behind`
-    public static func < (lhs: RoadDirection, rhs: RoadDirection) -> Bool {
-        return lhs.direction.clockwiseSortOrder < rhs.direction.clockwiseSortOrder
-    }
-    
+extension RoadDirection: Equatable {
     public static func == (lhs: RoadDirection, rhs: RoadDirection) -> Bool {
         return lhs.road.key == rhs.road.key && lhs.bearing == rhs.bearing && lhs.direction == rhs.direction
+    }
+}
+
+extension RoadDirection {
+    static func clockwiseSort(_ lhs: RoadDirection, _ rhs: RoadDirection) -> Bool {
+        lhs.direction.clockwiseSortOrder < rhs.direction.clockwiseSortOrder
     }
 }

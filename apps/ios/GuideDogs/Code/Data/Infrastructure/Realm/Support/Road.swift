@@ -14,11 +14,8 @@ import SSGeo
 import SoundscapeIOSData
 
 public protocol Road: POI {
-    
-    var roundabout: Bool { get set }
     @MainActor var intersections: [Intersection] { get }
     @MainActor func intersection(atCoordinate coordinate: CLLocationCoordinate2D) -> Intersection?
-    
 }
 
 // MARK: - Main Road Detection Type
@@ -57,7 +54,15 @@ private enum RoadDirectionAtIntersection {
 
 @MainActor
 extension Road {
-    
+    var roundabout: Bool {
+        get {
+            (self as? GDASpatialDataResultEntity)?.roundabout ?? false
+        }
+        set {
+            (self as? GDASpatialDataResultEntity)?.roundabout = newValue
+        }
+    }
+
     /// Calculates the road bearing.
     ///
     /// Illustration:

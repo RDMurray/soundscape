@@ -636,7 +636,7 @@ extension Intersection {
             }
         }
         
-        return directions.sorted()
+        return directions.sorted(by: RoadDirection.clockwiseSort)
     }
     
     /**
