@@ -114,6 +114,7 @@ This checker verifies:
 - only `RealmBackend.swift`, `Route+Realm.swift`, and `RealmReferenceEntity.swift` consume the runtime-hook declarations
 - backend-ready files do not reach unrelated runtime globals such as `SpatialDataContextRuntime`, `DataRuntimeProviderRegistry`, `UIRuntimeProviderRegistry`, or `AppContext`
 - the `Soundscape` and `UnitTests` Xcode targets keep explicit `SoundscapeIOSData` package-product dependencies and framework links, and both targets keep explicit `SoundscapeIOSRealm` package-product dependencies and framework links where required for app/runtime and backend-test coverage
+- app-owned `#if !canImport(SoundscapeIOSRealm)` compatibility wrappers stay confined to the current audited fallback file list
 - package-owned Realm files do not drift back into the `Soundscape` app target's direct sources build phase
 
 ## Current Cutover State
@@ -158,6 +159,7 @@ The first post-cutover surface cleanup is also in place:
 - The public reverse-geocoder runtime surface now returns shared `EstimatedAddressReadData` values instead of exporting the Realm-side `GeocodedAddress` class, which lets `GeocodedAddress` itself stay package-internal again while the app-owned callout flow keeps the same behavior.
 - `Roundabout.contains(_:)` remains public because the app-owned intersection callout flow still uses that roundabout-membership check even though the broader `Intersection` helper cleanup stayed package-internal.
 - The project-side cutover guard now also requires explicit `SoundscapeIOSRealm` linkage on `UnitTests`, preventing backend coverage from drifting back to transitive app-target package linkage.
+- The package-cutover guard now also locks the remaining app-owned `#if !canImport(SoundscapeIOSRealm)` compatibility wrappers to the current audited fallback list (`MKCoordinateRegion+Extensions.swift`, `SecondaryRoadsContext.swift`, `GDASpatialDataResultEntity+Distance.swift`, and `Roundabout.swift`) so new no-package shims do not creep back in unnoticed.
 
 Validated on 2026-03-12:
 - `bash apps/ios/Scripts/ci/run_local_ios_build_test.sh --build-only --output errors`

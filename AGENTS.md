@@ -41,7 +41,7 @@ This file is the canonical instruction source for coding agents in this reposito
 - The former `RealmPackage*` layer now uses stable helper file names throughout (`Array+Extensions.swift`, `MKCoordinateRegion+Extensions.swift`, `RealmContractSupport.swift`, `RealmContracts.swift`, `RealmPOISupport.swift`, `Roundabout.swift`, `SecondaryRoadsContext.swift`, and `SpatialDataEntityDebugRuntime.swift`); keep shrinking the logic/public surface without reintroducing temporary filename-only compatibility shims.
 - Boundary rule: keep `apps/common` platform-agnostic. Do not import Apple UI/platform frameworks in `apps/common/Sources`.
 - Boundary enforcement script: `bash apps/common/Scripts/check_forbidden_imports.sh`.
-- Backend candidate enforcement script: `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh` (also verifies the `Soundscape` app target and `UnitTests` target keep explicit `SoundscapeIOSData` / `SoundscapeIOSRealm` package-product dependencies and framework links where applicable, and that package-owned Realm files do not drift back into the app target's direct source build phase).
+- Backend candidate enforcement script: `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh` (also verifies the `Soundscape` app target and `UnitTests` target keep explicit `SoundscapeIOSData` / `SoundscapeIOSRealm` package-product dependencies and framework links where applicable, that package-owned Realm files do not drift back into the app target's direct source build phase, and that app-owned `SoundscapeIOSRealm` fallback shims stay limited to the audited compatibility-file list).
 - Package tests for extracted modules: `swift test --package-path apps/common -q` (redirect to a log unless diagnosing a failure).
 - Package tests for iOS bridge modules: `swift test --package-path apps/ios -q` (redirect to a log unless diagnosing a failure).
 - Package build for the first Realm backend product candidate: `swift build --package-path apps/ios --target SoundscapeIOSRealm`.
@@ -91,7 +91,7 @@ bash apps/ios/Scripts/ci/run_local_ios_build_test.sh
 bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh
 bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet
 
-# Focused seam/boundary spot check (`SpatialDataCache`, direct `RealmHelper` reach-backs, retired sync-store seam):
+# Focused seam/boundary spot check (`SpatialDataCache`, direct `RealmHelper` reach-backs, direct `RealmSwift` imports, retired sync-store seam):
 bash apps/ios/Scripts/ci/check_spatial_data_cache_seam.sh
 
 # Realm backend candidate classification/boundary spot check:
@@ -101,7 +101,7 @@ bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh
 swift build --package-path apps/ios --target SoundscapeIOSRealm
 ```
 
-`check_realm_backend_candidate.sh` also verifies the backend-owned runtime-hook declarations in `RealmBackendHooks.swift`, with hook usage isolated to `RealmBackend.swift`, `Route+Realm.swift`, and `RealmReferenceEntity.swift`, plus the Xcode project-side package cutover (`Soundscape` and `UnitTests` explicitly depend on/link `SoundscapeIOSData`, `Soundscape` explicitly depends on/links `SoundscapeIOSRealm`, `UnitTests` explicitly depends on/links `SoundscapeIOSRealm` for backend coverage, and package-owned Realm files stay out of the app target's direct sources list).
+`check_realm_backend_candidate.sh` also verifies the backend-owned runtime-hook declarations in `RealmBackendHooks.swift`, with hook usage isolated to `RealmBackend.swift`, `Route+Realm.swift`, and `RealmReferenceEntity.swift`, plus the Xcode project-side package cutover (`Soundscape` and `UnitTests` explicitly depend on/link `SoundscapeIOSData`, `Soundscape` explicitly depends on/links `SoundscapeIOSRealm`, `UnitTests` explicitly depends on/links `SoundscapeIOSRealm` for backend coverage, package-owned Realm files stay out of the app target's direct sources list, and app-owned `#if !canImport(SoundscapeIOSRealm)` compatibility wrappers stay confined to the audited file list).
 
 ## Tool Output and Context Hygiene
 - Watch for high-volume tools (especially `xcodebuild`) polluting agent/user context with low-signal logs.

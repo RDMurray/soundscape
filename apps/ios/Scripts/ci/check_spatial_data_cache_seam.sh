@@ -10,6 +10,7 @@ readonly CODE_DIR="${IOS_DIR}/GuideDogs/Code"
 readonly UNIT_TESTS_DIR="${IOS_DIR}/UnitTests"
 readonly PATTERN='SpatialDataCache\.'
 readonly REALM_HELPER_PATTERN='\bRealmHelper\b'
+readonly REALM_SWIFT_IMPORT_PATTERN='^import RealmSwift$'
 readonly RETIRED_SYNC_STORE_PATTERN='\b(SpatialDataStoreRegistry|DefaultSpatialDataStore|SpatialDataStore)\b'
 
 spatial_data_cache_output="$(
@@ -81,6 +82,42 @@ if [[ ${#disallowed_realm_helper_callers[@]} -gt 0 ]]; then
 fi
 
 echo "RealmHelper usage is confined to Data/Infrastructure/Realm."
+
+realm_swift_import_output="$(
+  rg --line-number --no-heading \
+    --glob '*.swift' \
+    --regexp "${REALM_SWIFT_IMPORT_PATTERN}" \
+    "${CODE_DIR}" \
+    "${UNIT_TESTS_DIR}" \
+    | cut -d: -f1 \
+    | sort -u \
+    || true
+)"
+
+declare -a disallowed_realm_swift_import_callers=()
+
+while IFS= read -r caller; do
+  [[ -z "${caller}" ]] && continue
+
+  relative_caller="${caller#${IOS_DIR}/}"
+
+  if [[ "${relative_caller}" == GuideDogs/Code/Data/Infrastructure/Realm/* ]]; then
+    continue
+  fi
+
+  disallowed_realm_swift_import_callers+=("${relative_caller}")
+done <<< "${realm_swift_import_output}"
+
+if [[ ${#disallowed_realm_swift_import_callers[@]} -gt 0 ]]; then
+  echo "RealmSwift imports found outside the Realm infrastructure boundary." >&2
+  echo "Disallowed callers:" >&2
+  printf "  %s\n" "${disallowed_realm_swift_import_callers[@]}" >&2
+  echo "Allowed path prefix:" >&2
+  echo "  GuideDogs/Code/Data/Infrastructure/Realm/" >&2
+  exit 1
+fi
+
+echo "RealmSwift imports are confined to Data/Infrastructure/Realm."
 
 retired_sync_store_output="$(
   rg --line-number --no-heading \

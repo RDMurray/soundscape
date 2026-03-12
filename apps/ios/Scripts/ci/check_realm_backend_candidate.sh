@@ -11,6 +11,7 @@ readonly HOOK_FILE="${REALM_DIR}/RealmBackendHooks.swift"
 readonly HOOK_FILE_NAME="$(basename "${HOOK_FILE}")"
 readonly CANDIDATE_DOC="${REPO_ROOT}/docs/plans/artifacts/2026-03-11-realm-backend-candidate.md"
 readonly PROJECT_FILE="${REPO_ROOT}/apps/ios/GuideDogs.xcodeproj/project.pbxproj"
+readonly APP_CODE_DIR="${REPO_ROOT}/apps/ios/GuideDogs/Code"
 
 readonly SOUNDSCAPE_TARGET_BLOCK='D3D7CFC71B3D96460020B5E9 /* Soundscape */ = {'
 readonly SOUNDSCAPE_FRAMEWORKS_BLOCK='D3D7CFC51B3D96460020B5E9 /* Frameworks */ = {'
@@ -84,6 +85,13 @@ readonly -a FORBIDDEN_BACKEND_PATTERNS=(
   "DataRuntimeProviderRegistry"
   "UIRuntimeProviderRegistry"
   "AppContext"
+)
+
+readonly -a APPROVED_REALM_FALLBACK_FILES=(
+  "App/Framework Extensions/Geo Extensions/MKCoordinateRegion+Extensions.swift"
+  "Data/Models/Extensions/OSM Entity/GDASpatialDataResultEntity+Distance.swift"
+  "Data/Models/Helpers/Roundabout.swift"
+  "Data/Spatial Data/SecondaryRoadsContext.swift"
 )
 
 fail() {
@@ -254,6 +262,31 @@ main() {
     ensure_pattern_absent_in_paths "${pattern}" "${candidate_paths[@]}"
   done
 
+  local actual_fallback_files=()
+  while IFS= read -r line; do
+    actual_fallback_files+=("${line}")
+  done < <(rg -l --fixed-strings '#if !canImport(SoundscapeIOSRealm)' "${APP_CODE_DIR}" \
+    | sed "s#${APP_CODE_DIR}/##" \
+    | LC_ALL=C sort)
+
+  local approved_fallback_files=()
+  while IFS= read -r line; do
+    approved_fallback_files+=("${line}")
+  done < <(printf '%s\n' "${APPROVED_REALM_FALLBACK_FILES[@]}" | LC_ALL=C sort)
+
+  local actual_fallback_joined approved_fallback_joined
+  actual_fallback_joined="$(printf '%s\n' "${actual_fallback_files[@]}")"
+  approved_fallback_joined="$(printf '%s\n' "${approved_fallback_files[@]}")"
+
+  if [[ "${actual_fallback_joined}" != "${approved_fallback_joined}" ]]; then
+    echo "Unexpected SoundscapeIOSRealm fallback compatibility drift." >&2
+    echo "Approved fallback files:" >&2
+    printf '%s\n' "${approved_fallback_files[@]}" >&2
+    echo "Actual fallback files:" >&2
+    printf '%s\n' "${actual_fallback_files[@]}" >&2
+    exit 1
+  fi
+
   echo "Realm backend candidate is classified and consistent."
   echo "Backend-ready files: ${#BACKEND_READY_FILES[@]}"
   echo "Runtime-owned files: ${#RUNTIME_OWNED_FILES[@]}"
@@ -262,6 +295,8 @@ main() {
   printf '  - %s\n' "${REQUIRED_HOOK_PATTERNS[@]}"
   echo "Isolated hook usage:"
   printf '  - %s\n' "${ISOLATED_HOOK_USAGES[@]}"
+  echo "Approved app-owned SoundscapeIOSRealm fallback files:"
+  printf '  - %s\n' "${APPROVED_REALM_FALLBACK_FILES[@]}"
   echo "Candidate document: ${CANDIDATE_DOC}"
 }
 
