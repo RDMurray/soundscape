@@ -92,6 +92,8 @@ private final class StorageContractMock: SpatialRouteReadContract,
     func updateRoute(_ route: Route) async throws {}
     func addReferenceEntity(entityKey: String, nickname: String?, estimatedAddress: String?, annotation: String?) async throws -> String { "marker-1" }
     func addReferenceEntity(location: GenericLocationStub, nickname: String?, estimatedAddress: String?, annotation: String?) async throws -> String { "marker-2" }
+    func addTemporaryReferenceEntity(entityKey: String, estimatedAddress: String?) async throws -> String { "temp-marker-1" }
+    func addTemporaryReferenceEntity(location: GenericLocationStub, nickname: String?, estimatedAddress: String?) async throws -> String { "temp-marker-2" }
     func updateReferenceEntity(id: String, location: SSGeoCoordinate?, nickname: String?, estimatedAddress: String?, annotation: String?) async throws {}
     func markReferenceEntitySelected(id: String) async throws {}
     func setReferenceEntityTemporary(id: String, temporary: Bool) async throws {}
@@ -274,6 +276,11 @@ struct SSDataContractsTests {
                                                                           nickname: nil,
                                                                           estimatedAddress: nil,
                                                                           annotation: nil)
+        let createdTemporaryMarkerFromEntity = try await mock.addTemporaryReferenceEntity(entityKey: "entity-1",
+                                                                                          estimatedAddress: nil)
+        let createdTemporaryMarkerFromLocation = try await mock.addTemporaryReferenceEntity(location: .init(id: "location-1"),
+                                                                                            nickname: nil,
+                                                                                            estimatedAddress: nil)
         try await mock.updateReferenceEntity(id: "marker-1",
                                              location: nil,
                                              nickname: nil,
@@ -294,5 +301,7 @@ struct SSDataContractsTests {
 
         #expect(createdMarkerFromEntity == "marker-1")
         #expect(createdMarkerFromLocation == "marker-2")
+        #expect(createdTemporaryMarkerFromEntity == "temp-marker-1")
+        #expect(createdTemporaryMarkerFromLocation == "temp-marker-2")
     }
 }

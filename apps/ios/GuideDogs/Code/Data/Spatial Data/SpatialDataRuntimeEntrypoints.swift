@@ -97,33 +97,20 @@ struct SpatialDataDestinationEntityStore: DestinationEntityStore {
     }
 
     func addTemporaryReferenceEntity(location: GenericLocation, estimatedAddress: String?) async throws -> String {
-        try await RealmReferenceEntity.add(location: location,
-                                           nickname: nil,
-                                           estimatedAddress: estimatedAddress,
-                                           annotation: nil,
-                                           temporary: true,
-                                           context: nil,
-                                           using: DataContractRegistry.spatialRead)
+        try await DataContractRegistry.spatialWrite.addTemporaryReferenceEntity(location: location,
+                                                                               nickname: nil,
+                                                                               estimatedAddress: estimatedAddress)
     }
 
     func addTemporaryReferenceEntity(location: GenericLocation, nickname: String?, estimatedAddress: String?) async throws -> String {
-        try await RealmReferenceEntity.add(location: location,
-                                           nickname: nickname,
-                                           estimatedAddress: estimatedAddress,
-                                           annotation: nil,
-                                           temporary: true,
-                                           context: nil,
-                                           using: DataContractRegistry.spatialRead)
+        try await DataContractRegistry.spatialWrite.addTemporaryReferenceEntity(location: location,
+                                                                               nickname: nickname,
+                                                                               estimatedAddress: estimatedAddress)
     }
 
     func addTemporaryReferenceEntity(entityKey: String, estimatedAddress: String?) async throws -> String {
-        try await RealmReferenceEntity.add(entityKey: entityKey,
-                                           nickname: nil,
-                                           estimatedAddress: estimatedAddress,
-                                           annotation: nil,
-                                           temporary: true,
-                                           context: nil,
-                                           using: DataContractRegistry.spatialRead)
+        try await DataContractRegistry.spatialWrite.addTemporaryReferenceEntity(entityKey: entityKey,
+                                                                               estimatedAddress: estimatedAddress)
     }
 
     func removeAllTemporaryReferenceEntities() async throws {

@@ -216,6 +216,8 @@ final class DataContractRegistryDispatchTests: XCTestCase {
         private(set) var updateRouteCalls: [String] = []
         private(set) var addReferenceEntityByEntityKeyCalls: [String] = []
         private(set) var addReferenceEntityByLocationCalls: [String] = []
+        private(set) var addTemporaryReferenceEntityByEntityKeyCalls: [String] = []
+        private(set) var addTemporaryReferenceEntityByLocationCalls: [String] = []
         private(set) var updateReferenceEntityCalls: [String] = []
         private(set) var markReferenceEntitySelectedCalls: [String] = []
         private(set) var setReferenceEntityTemporaryCalls: [(id: String, temporary: Bool)] = []
@@ -242,6 +244,17 @@ final class DataContractRegistryDispatchTests: XCTestCase {
         func addReferenceEntity(location: GenericLocation, nickname: String?, estimatedAddress: String?, annotation: String?) async throws -> String {
             let coordinate = location.location.coordinate
             addReferenceEntityByLocationCalls.append("\(coordinate.latitude),\(coordinate.longitude)")
+            return nextTemporaryID
+        }
+
+        func addTemporaryReferenceEntity(entityKey: String, estimatedAddress: String?) async throws -> String {
+            addTemporaryReferenceEntityByEntityKeyCalls.append(entityKey)
+            return markerIDsByEntityKey[entityKey] ?? nextTemporaryID
+        }
+
+        func addTemporaryReferenceEntity(location: GenericLocation, nickname: String?, estimatedAddress: String?) async throws -> String {
+            let coordinate = location.location.coordinate
+            addTemporaryReferenceEntityByLocationCalls.append("\(coordinate.latitude),\(coordinate.longitude)")
             return nextTemporaryID
         }
 
@@ -503,6 +516,12 @@ final class DataContractRegistryDispatchTests: XCTestCase {
                                                                                                 nickname: "Nearby",
                                                                                                 estimatedAddress: "1st Ave",
                                                                                                 annotation: nil)
+        let temporaryMarkerFromEntity = try await DataContractRegistry.spatialWrite.addTemporaryReferenceEntity(entityKey: "entity-1",
+                                                                                                                estimatedAddress: "123 Main")
+        let temporaryMarkerFromLocation = try await DataContractRegistry.spatialWrite.addTemporaryReferenceEntity(location: GenericLocation(lat: 47.62,
+                                                                                                                           lon: -122.35),
+                                                                                                                  nickname: "Nearby",
+                                                                                                                  estimatedAddress: "1st Ave")
         try await DataContractRegistry.spatialWrite.updateReferenceEntity(id: markerFromEntity,
                                                                           location: SSGeoCoordinate(latitude: 47.62, longitude: -122.35),
                                                                           nickname: "Updated",
@@ -541,6 +560,8 @@ final class DataContractRegistryDispatchTests: XCTestCase {
 
         XCTAssertEqual(markerFromEntity, "marker-1")
         XCTAssertEqual(markerFromLocation, "temp-marker-id")
+        XCTAssertEqual(temporaryMarkerFromEntity, "marker-1")
+        XCTAssertEqual(temporaryMarkerFromLocation, "temp-marker-id")
         XCTAssertEqual(writeMock.addRouteCalls, [route.id])
         XCTAssertEqual(maintenanceMock.importRouteFromCloudCalls, [route.id])
         XCTAssertEqual(maintenanceMock.importReferenceEntityFromCloudCalls.count, 1)
@@ -548,6 +569,8 @@ final class DataContractRegistryDispatchTests: XCTestCase {
         XCTAssertEqual(writeMock.deleteRouteCalls, [route.id])
         XCTAssertEqual(writeMock.addReferenceEntityByEntityKeyCalls, ["entity-1"])
         XCTAssertEqual(writeMock.addReferenceEntityByLocationCalls, ["47.62,-122.35"])
+        XCTAssertEqual(writeMock.addTemporaryReferenceEntityByEntityKeyCalls, ["entity-1"])
+        XCTAssertEqual(writeMock.addTemporaryReferenceEntityByLocationCalls, ["47.62,-122.35"])
         XCTAssertEqual(writeMock.updateReferenceEntityCalls, ["marker-1"])
         XCTAssertEqual(writeMock.markReferenceEntitySelectedCalls, ["marker-1"])
         XCTAssertEqual(writeMock.setReferenceEntityTemporaryCalls.map(\.id), ["marker-1"])
@@ -912,6 +935,42 @@ private final class InMemorySpatialContractStore: SpatialReadContract, SpatialWr
                                             estimatedAddress: estimatedAddress,
                                             annotation: annotation,
                                             isTemp: false)
+        store(reference)
+        return reference.id
+    }
+
+    func addTemporaryReferenceEntity(entityKey: String, estimatedAddress: String?) async throws -> String {
+        if let existingID = referenceIDByEntityKey[entityKey], let existing = referenceByID[existingID] {
+            let updated = makeReferenceEntity(id: existing.id,
+                                              entityKey: entityKey,
+                                              coordinate: existing.coordinate,
+                                              nickname: existing.nickname,
+                                              estimatedAddress: estimatedAddress ?? existing.estimatedAddress,
+                                              annotation: existing.annotation,
+                                              isTemp: true)
+            store(updated)
+            return updated.id
+        }
+
+        let reference = makeReferenceEntity(id: UUID().uuidString,
+                                            entityKey: entityKey,
+                                            coordinate: SSGeoCoordinate(latitude: 0, longitude: 0),
+                                            nickname: nil,
+                                            estimatedAddress: estimatedAddress,
+                                            annotation: nil,
+                                            isTemp: true)
+        store(reference)
+        return reference.id
+    }
+
+    func addTemporaryReferenceEntity(location: GenericLocation, nickname: String?, estimatedAddress: String?) async throws -> String {
+        let reference = makeReferenceEntity(id: UUID().uuidString,
+                                            entityKey: nil,
+                                            coordinate: makeSSGeoCoordinate(location.location.coordinate),
+                                            nickname: nickname,
+                                            estimatedAddress: estimatedAddress,
+                                            annotation: nil,
+                                            isTemp: true)
         store(reference)
         return reference.id
     }

@@ -176,6 +176,14 @@ final class CloudSyncContractBridgeTests: XCTestCase {
             "generated-marker-id"
         }
 
+        func addTemporaryReferenceEntity(entityKey: String, estimatedAddress: String?) async throws -> String {
+            "generated-temp-marker-id"
+        }
+
+        func addTemporaryReferenceEntity(location: GenericLocation, nickname: String?, estimatedAddress: String?) async throws -> String {
+            "generated-temp-marker-id"
+        }
+
         func updateReferenceEntity(id: String, location: SSGeoCoordinate?, nickname: String?, estimatedAddress: String?, annotation: String?) async throws {}
         func markReferenceEntitySelected(id: String) async throws {}
         func setReferenceEntityTemporary(id: String, temporary: Bool) async throws {}

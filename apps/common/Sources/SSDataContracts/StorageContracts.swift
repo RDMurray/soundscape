@@ -88,6 +88,11 @@ public protocol SpatialReferenceWriteContract {
                             nickname: String?,
                             estimatedAddress: String?,
                             annotation: String?) async throws -> String
+    func addTemporaryReferenceEntity(entityKey: String,
+                                     estimatedAddress: String?) async throws -> String
+    func addTemporaryReferenceEntity(location: GenericLocationValue,
+                                     nickname: String?,
+                                     estimatedAddress: String?) async throws -> String
     func updateReferenceEntity(id: String,
                                location: SSGeoCoordinate?,
                                nickname: String?,

@@ -521,7 +521,7 @@ public class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
                                                      notify: notify)
     }
 
-    public static func add(entityKey: String,
+    static func add(entityKey: String,
                     nickname: String? = nil,
                     estimatedAddress: String? = nil,
                     annotation: String? = nil,
@@ -878,7 +878,7 @@ public class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
                                                     notify: notify)
     }
 
-    public static func add(location: GenericLocation,
+    static func add(location: GenericLocation,
                     nickname: String? = nil,
                     estimatedAddress: String? = nil,
                     annotation: String? = nil,

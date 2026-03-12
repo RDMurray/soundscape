@@ -60,6 +60,26 @@ public struct RealmSpatialWriteContract: SpatialWriteContract {
                                            using: spatialRead)
     }
 
+    public func addTemporaryReferenceEntity(entityKey: String, estimatedAddress: String?) async throws -> String {
+        try await RealmReferenceEntity.add(entityKey: entityKey,
+                                           nickname: nil,
+                                           estimatedAddress: estimatedAddress,
+                                           annotation: nil,
+                                           temporary: true,
+                                           context: nil,
+                                           using: spatialRead)
+    }
+
+    public func addTemporaryReferenceEntity(location: GenericLocation, nickname: String?, estimatedAddress: String?) async throws -> String {
+        try await RealmReferenceEntity.add(location: location,
+                                           nickname: nickname,
+                                           estimatedAddress: estimatedAddress,
+                                           annotation: nil,
+                                           temporary: true,
+                                           context: nil,
+                                           using: spatialRead)
+    }
+
     public func updateReferenceEntity(id: String, location: SSGeoCoordinate?, nickname: String?, estimatedAddress: String?, annotation: String?) async throws {
         try await RealmReferenceEntity.update(id: id,
                                               location: location?.clCoordinate,
