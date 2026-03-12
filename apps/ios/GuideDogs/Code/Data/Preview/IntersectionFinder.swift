@@ -124,8 +124,7 @@ struct IntersectionFinder {
         
         // Find all intersections (involving more than one road segment) along the road
         let intersections = road.intersections.filter { (intersection) -> Bool in
-            let ids = intersection.roadIds.map { $0.id }
-            return Set(ids).count > 1
+            return Set(intersection.roadKeys).count > 1
         }
         
         guard !intersections.isEmpty else {
@@ -215,7 +214,7 @@ struct IntersectionFinder {
             intersection.key = "-1"
             intersection.latitude = lastCoordinate.latitude
             intersection.longitude = lastCoordinate.longitude
-            intersection.roadIds.append(IntersectionRoadId(withId: road.key))
+            intersection.appendRoadID(road.key)
             
             return IntersectionSearchResult(intersection: intersection,
                                             road: road,

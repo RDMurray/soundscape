@@ -12,10 +12,10 @@ import RealmSwift
 
 /// This class is simply a String wrapper that allows us to have an array of strings
 /// stored in Realm with the Intersection object
-public class IntersectionRoadId: Object {
-    @objc public dynamic var id: String = ""
+class IntersectionRoadId: Object {
+    @objc dynamic var id: String = ""
     
-    public convenience init(withId id: String) {
+    convenience init(withId id: String) {
         self.init()
         
         self.id = id
@@ -24,7 +24,7 @@ public class IntersectionRoadId: Object {
     /// Indicates which property represents the primary key of this object
     ///
     /// - Returns: The name of the property that represents the primary key of this object
-    public override static func primaryKey() -> String {
+    override static func primaryKey() -> String {
         return "id"
     }
 }

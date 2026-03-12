@@ -1552,7 +1552,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         intersection.key = key
         intersection.latitude = coordinate.latitude
         intersection.longitude = coordinate.longitude
-        roadKeys.forEach { intersection.roadIds.append(IntersectionRoadId(withId: $0)) }
+        roadKeys.forEach(intersection.appendRoadID)
         return intersection
     }
 

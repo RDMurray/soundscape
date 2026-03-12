@@ -206,7 +206,7 @@ public class Intersection: Object, Locatable, Localizable {
     @objc public dynamic var key: String = ""
     
     /// Array of the road POIs that meet at this intersection
-    public let roadIds = List<IntersectionRoadId>()
+    let roadIds = List<IntersectionRoadId>()
     
     /// Latitude of the intersection
     @objc public dynamic var latitude: CLLocationDegrees = 0.0
@@ -219,17 +219,20 @@ public class Intersection: Object, Locatable, Localizable {
     /// The set of roads that participate in this intersection
     @MainActor
     public var roads: [Road] {
-        roadIds.compactMap { SpatialDataCache.road(withKey: $0.id) }
+        roadKeys.compactMap { SpatialDataCache.road(withKey: $0) }
     }
     
     // Some intersections can contain the same road more than once, for example if one road loops back to the intersection.
     // Example: https://www.openstreetmap.org/way/189315310
     @MainActor
     public var distinctRoads: [Road] {
-        return roadIds
-            .map { $0.id }
+        return roadKeys
             .dropDuplicates()
             .compactMap { SpatialDataCache.road(withKey: $0) }
+    }
+
+    public var roadKeys: [String] {
+        roadIds.map(\.id)
     }
     
     @MainActor
@@ -270,7 +273,7 @@ public class Intersection: Object, Locatable, Localizable {
         self.init()
         
         for roadId in feature.osmIds {
-            self.roadIds.append(IntersectionRoadId(withId: roadId))
+            appendRoadID(roadId)
             
             self.key += String(roadId)
         }
@@ -284,6 +287,10 @@ public class Intersection: Object, Locatable, Localizable {
         }
         
         self.key += String(latitude) + String(longitude)
+    }
+
+    public func appendRoadID(_ roadID: String) {
+        roadIds.append(IntersectionRoadId(withId: roadID))
     }
     
     // MARK: Methods
@@ -583,7 +590,7 @@ extension Intersection {
             RealmBackendSupportRuntime.logIntersectionWarning("Intersection ID \(intersection.key)")
         }
         
-        guard let intersectionWithMostRoads = similarIntersections.max(by: { $0.roadIds.count < $1.roadIds.count }) else { return intersection }
+        guard let intersectionWithMostRoads = similarIntersections.max(by: { $0.roadKeys.count < $1.roadKeys.count }) else { return intersection }
         
         if intersection.key != intersectionWithMostRoads.key {
             IntersectionRuntime.didPreventMultipleIntersectionRepresentation(count: similarIntersections.count)
