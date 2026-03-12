@@ -113,10 +113,3 @@ struct SpatialDataDestinationEntityStore: DestinationEntityStore {
         try await DataContractRegistry.spatialMaintenanceWrite.removeTemporaryReferenceEntities()
     }
 }
-
-@MainActor
-enum LocationDetailStoreAdapter {
-    static func poi(byKey key: String) -> POI? {
-        SpatialDataCacheRuntime.poi(by: key)
-    }
-}
