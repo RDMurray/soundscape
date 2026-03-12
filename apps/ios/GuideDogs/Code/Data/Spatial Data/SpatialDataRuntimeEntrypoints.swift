@@ -7,6 +7,7 @@
 //
 
 import CoreLocation
+import SSDataContracts
 import SSDataDomain
 import SoundscapeIOSData
 import SoundscapeIOSRealm
@@ -42,7 +43,7 @@ extension ReverseGeocoderLookup {
         SpatialDataCacheRuntime.intersection(by: key)
     }
 
-    static func fetchEstimatedAddress(for location: CLLocation, completion: @escaping (GeocodedAddress?) -> Void) {
+    static func fetchEstimatedAddress(for location: CLLocation, completion: @escaping (EstimatedAddressReadData?) -> Void) {
         SpatialDataCacheRuntime.fetchEstimatedAddress(for: location, completion: completion)
     }
 }

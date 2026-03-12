@@ -22,7 +22,7 @@ public enum SpatialDataCacheRuntime {
         var roadByKey: @MainActor (String?) -> Road?
         var poiByKey: @MainActor (String?) -> POI?
         var intersectionByKey: @MainActor (String?) -> Intersection?
-        var fetchEstimatedAddress: @MainActor (CLLocation, @escaping (GeocodedAddress?) -> Void) -> Void
+        var fetchEstimatedAddress: @MainActor (CLLocation, @escaping (EstimatedAddressReadData?) -> Void) -> Void
         var referenceEntityPOIByID: @MainActor (String) -> POI?
         var referenceEntityKeyByID: @MainActor (String) -> String?
         var referenceEntityIsTemporaryByID: @MainActor (String) -> Bool
@@ -64,7 +64,9 @@ public enum SpatialDataCacheRuntime {
                     return SpatialDataCache.intersectionByKey(key)
                 },
                 fetchEstimatedAddress: { location, completion in
-                    SpatialDataCache.fetchEstimatedAddress(location: location, completionHandler: completion)
+                    SpatialDataCache.fetchEstimatedAddress(location: location) { address in
+                        completion(address?.estimatedAddressReadData)
+                    }
                 },
                 referenceEntityPOIByID: { id in
                     ReferenceEntityLookup.poi(byID: id)
@@ -115,7 +117,7 @@ public enum SpatialDataCacheRuntime {
         integration.intersectionByKey(key)
     }
 
-    public static func fetchEstimatedAddress(for location: CLLocation, completion: @escaping (GeocodedAddress?) -> Void) {
+    public static func fetchEstimatedAddress(for location: CLLocation, completion: @escaping (EstimatedAddressReadData?) -> Void) {
         integration.fetchEstimatedAddress(location, completion)
     }
 

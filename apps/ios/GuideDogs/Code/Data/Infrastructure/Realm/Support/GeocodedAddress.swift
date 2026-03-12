@@ -9,8 +9,9 @@
 
 import Foundation
 import CoreLocation
+import SSDataContracts
 
-@objcMembers public class GeocodedAddress: NSObject {
+@objcMembers class GeocodedAddress: NSObject {
     
     // MARK: Properties
     
@@ -29,5 +30,10 @@ import CoreLocation
         self.streetName = streetName
         self.subThoroughfare = subThoroughfare
     }
-    
+
+    var estimatedAddressReadData: EstimatedAddressReadData {
+        EstimatedAddressReadData(addressLine: addressLine,
+                                 streetName: streetName,
+                                 subThoroughfare: subThoroughfare)
+    }
 }

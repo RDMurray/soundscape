@@ -9,6 +9,7 @@
 
 import Foundation
 import CoreLocation
+import SSDataContracts
 import SSGeo
 import SoundscapeIOSData
 import SoundscapeIOSRealm
@@ -243,7 +244,7 @@ class AlongsideGeocoderResult: ReverseGeocoderResult {
     let intersectionKey: String?
     
     // Estimated address of the user's location
-    var estimatedAddress: GeocodedAddress?
+    var estimatedAddress: EstimatedAddressReadData?
     
     // MARK: Computed Properties
     

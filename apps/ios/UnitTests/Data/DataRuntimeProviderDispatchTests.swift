@@ -9,6 +9,7 @@
 
 import XCTest
 import CoreLocation
+import SSDataContracts
 import SSGeo
 @testable import SoundscapeIOSRealm
 import SoundscapeIOSData
@@ -283,7 +284,7 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
                 fetchEstimatedAddress: { location, completion in
                     if location.coordinate.latitude == expectedAddress.location.coordinate.latitude,
                        location.coordinate.longitude == expectedAddress.location.coordinate.longitude {
-                        completion(expectedAddress)
+                        completion(expectedAddress.estimatedAddressReadData)
                     } else {
                         completion(nil)
                     }
