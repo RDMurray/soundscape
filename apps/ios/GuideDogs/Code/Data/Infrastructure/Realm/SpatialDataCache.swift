@@ -457,7 +457,7 @@ public class SpatialDataCache: NSObject {
         }
     }
     
-    public static func referenceEntityByEntityKey(_ key: String) -> RealmReferenceEntity? {
+    static func referenceEntityByEntityKey(_ key: String) -> RealmReferenceEntity? {
         return referenceEntities(with: NSPredicate(format: "entityKey = %@", key)).first ?? referenceEntityByKey(key)
     }
     
@@ -468,7 +468,7 @@ public class SpatialDataCache: NSObject {
     /// - coordinate returns objects near the given coordiante
     /// - isTemp `nil` if objects should not be filtered by `isTemp`,  true if the returned objects should be marked as temporary and  false if the returned objects should not be marked as temporary
     ///
-    public static func referenceEntityByLocation(_ coordinate: CLLocationCoordinate2D, isTemp: Bool? = false) -> RealmReferenceEntity? {
+    static func referenceEntityByLocation(_ coordinate: CLLocationCoordinate2D, isTemp: Bool? = false) -> RealmReferenceEntity? {
         return referenceEntitiesNear(coordinate, range: 1.0, isTemp: isTemp).first
     }
     
