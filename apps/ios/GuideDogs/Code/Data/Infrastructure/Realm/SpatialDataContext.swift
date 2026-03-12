@@ -711,7 +711,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
                 // of the same intersection were being returned in adjacent tiles)
                 if let existingTile = SpatialDataCacheRuntime.tileData(for: [tile]).first {
                     try cache.write {
-                        cache.delete(existingTile.intersections)
+                        cache.delete(existingTile.intersectionEntities)
                     }
                 }
                 

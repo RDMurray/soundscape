@@ -50,16 +50,16 @@ public class TileData: Object {
     @objc dynamic var quadkey = ""
     
     // Array of the pois which have a super category in our super category mapping table
-    public let pois = List<GDASpatialDataResultEntity>()
+    let pois = List<GDASpatialDataResultEntity>()
     
     // Array of the pois which represent roads
-    public let roads = List<GDASpatialDataResultEntity>()
+    let roads = List<GDASpatialDataResultEntity>()
     
     // Array of the pois which represent walking paths
     let paths = List<GDASpatialDataResultEntity>()
     
     // Array of the pois which represent intersections
-    public let intersections = List<Intersection>()
+    let intersections = List<Intersection>()
     
     // Temporary set the etag to an empty string - eventually, we will need to actually implement an etag for checking if data has changed
     @objc dynamic var etag = ""
@@ -75,6 +75,18 @@ public class TileData: Object {
     
     var tile: VectorTile {
         return VectorTile(quadKey: quadkey)
+    }
+
+    public var pointOfInterestEntities: [GDASpatialDataResultEntity] {
+        Array(pois)
+    }
+
+    public var roadEntities: [GDASpatialDataResultEntity] {
+        Array(roads)
+    }
+
+    public var intersectionEntities: [Intersection] {
+        Array(intersections)
     }
 
     public func isExpired(at referenceDate: Date = Date()) -> Bool {
