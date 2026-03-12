@@ -47,7 +47,7 @@ private class Point: Hashable {
 /// simple access to the fundamentally different types of OSM data.
 public class TileData: Object {
     
-    @objc public dynamic var quadkey = ""
+    @objc dynamic var quadkey = ""
     
     // Array of the pois which have a super category in our super category mapping table
     public let pois = List<GDASpatialDataResultEntity>()
@@ -73,7 +73,7 @@ public class TileData: Object {
     
     private var entrances: [String: GeoJsonFeature] = [:]
     
-    public var tile: VectorTile {
+    var tile: VectorTile {
         return VectorTile(quadKey: quadkey)
     }
     
