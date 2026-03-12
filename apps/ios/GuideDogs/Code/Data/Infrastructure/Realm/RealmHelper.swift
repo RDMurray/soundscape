@@ -138,7 +138,7 @@ extension RealmHelper {
         return RealmHelper.shared.databaseConfig
     }
     
-    public class func getDatabaseRealm() throws -> Realm {
+    class func getDatabaseRealm() throws -> Realm {
         return try Realm(configuration: databaseConfig)
     }
     

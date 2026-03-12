@@ -88,11 +88,11 @@ extension Route {
     }
 }
 
-public class RealmRoute: Object, ObjectKeyIdentifiable {
+class RealmRoute: Object, ObjectKeyIdentifiable {
 
     // MARK: Properties
 
-    @Persisted(primaryKey: true) public var id: String = UUID().uuidString
+    @Persisted(primaryKey: true) var id: String = UUID().uuidString
     @Persisted var name: String
     @Persisted var routeDescription: String?
     @Persisted var waypoints: List<RealmRouteWaypoint>
