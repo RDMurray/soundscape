@@ -15,7 +15,7 @@ import SSDataDomain
 import SSGeo
 import SoundscapeIOSData
 
-public extension ReferenceEntity {
+extension ReferenceEntity {
     @MainActor
     init(realmEntity: RealmReferenceEntity) {
         self.init(id: realmEntity.id,
@@ -104,7 +104,7 @@ public extension ReferenceEntity {
     }
 }
 
-public enum ReferenceEntityError: Error {
+enum ReferenceEntityError: Error {
     case entityKeyDoesNotExist
     case entityDoesNotExist
     case cannotCacheEntity
@@ -118,7 +118,7 @@ public extension Notification.Name {
 }
 
 @MainActor
-public class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
+class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
     // MARK: Constants
     
     struct Keys {
@@ -127,18 +127,18 @@ public class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
     
     // MARK: Properties
 
-    @Persisted(primaryKey: true) public var id: String = UUID().uuidString // Primary key
-    @Persisted public var entityKey: String?
+    @Persisted(primaryKey: true) var id: String = UUID().uuidString // Primary key
+    @Persisted var entityKey: String?
     @Persisted var lastUpdatedDate: Date?
     @Persisted var lastSelectedDate: Date? = Date()
-    @Persisted public var isNew: Bool = true
-    @Persisted public var isTemp: Bool = true
+    @Persisted var isNew: Bool = true
+    @Persisted var isTemp: Bool = true
     
     @Persisted var latitude: CLLocationDegrees = 0.0
     @Persisted var longitude: CLLocationDegrees = 0.0
     
-    @Persisted public var nickname: String?
-    @Persisted public var estimatedAddress: String?
+    @Persisted var nickname: String?
+    @Persisted var estimatedAddress: String?
     @Persisted var annotation: String?
     
     private lazy var _poi: POI? = {
@@ -215,7 +215,7 @@ public class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
     ///   - entityKey: Primary key of the backing POI for this reference entity
     ///   - coordinate: The lat/lon of the reference entity. This parameter is used for re-caching the backing POI information if the cached data is deleted but the reference entity is not.
     ///   - name: Optional nickname for the reference entity
-    public convenience init(coordinate: CLLocationCoordinate2D, entityKey: String? = nil, name: String? = nil, estimatedAddress: String? = nil, annotation: String? = nil, temp: Bool = false) {
+    convenience init(coordinate: CLLocationCoordinate2D, entityKey: String? = nil, name: String? = nil, estimatedAddress: String? = nil, annotation: String? = nil, temp: Bool = false) {
         self.init()
         
         // Set entity
@@ -250,7 +250,7 @@ public class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
         isTemp = temp
     }
 
-    public convenience init(coordinate: SSGeoCoordinate, entityKey: String? = nil, name: String? = nil, estimatedAddress: String? = nil, annotation: String? = nil, temp: Bool = false) {
+    convenience init(coordinate: SSGeoCoordinate, entityKey: String? = nil, name: String? = nil, estimatedAddress: String? = nil, annotation: String? = nil, temp: Bool = false) {
         self.init(
             coordinate: coordinate.clCoordinate,
             entityKey: entityKey,
@@ -261,7 +261,7 @@ public class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
         )
     }
     
-    public convenience init(location: GenericLocation, name: String? = nil, estimatedAddress: String? = nil, annotation: String? = nil, temp: Bool = false) {
+    convenience init(location: GenericLocation, name: String? = nil, estimatedAddress: String? = nil, annotation: String? = nil, temp: Bool = false) {
         self.init()
         
         // Set location info for re-caching
@@ -371,7 +371,7 @@ public class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
     /// Gets the POI for the reference entity.
     ///
     /// - Returns: A POI referenced by this RealmReferenceEntity
-    public func getPOI() -> POI {
+    func getPOI() -> POI {
         return _poi ?? GenericLocation(ref: domainEntity)
     }
     
@@ -1186,7 +1186,7 @@ public class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
 
 extension RealmReferenceEntity {
     @MainActor
-    public var domainEntity: ReferenceEntity {
+    var domainEntity: ReferenceEntity {
         ReferenceEntity(realmEntity: self)
     }
 }
