@@ -30,6 +30,9 @@ enum OperationState: String {
 
 extension Notification.Name {
     static let appOperationStateDidChange = Notification.Name("GDAAppOperationStateDidChange")
+    static let markerAdded = Notification.Name("GDAMarkerAdded")
+    static let markerRemoved = Notification.Name("GDAMarkerRemoved")
+    static let markerUpdated = Notification.Name("GDAMarkerUpdated")
     static let routeAdded = Notification.Name("GDARouteAdded")
     static let routeUpdated = Notification.Name("GDARouteUpdated")
     static let routeDeleted = Notification.Name("GDARouteDeleted")

@@ -111,7 +111,7 @@ enum ReferenceEntityError: Error {
     case cannotAddMarker
 }
 
-public extension Notification.Name {
+extension Notification.Name {
     static let markerAdded = Notification.Name("GDAMarkerAdded")
     static let markerRemoved = Notification.Name("GDAMarkerRemoved")
     static let markerUpdated = Notification.Name("GDAMarkerUpdated")
