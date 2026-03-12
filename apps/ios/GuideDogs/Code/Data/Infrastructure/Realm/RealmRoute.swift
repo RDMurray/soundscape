@@ -60,7 +60,7 @@ extension Route {
     }
 
     @MainActor
-    public static func firstWaypointCoordinate(for waypoints: [RouteWaypointParameters], using spatialRead: ReferenceReadContract) async -> CLLocationCoordinate2D? {
+    static func firstWaypointCoordinate(for waypoints: [RouteWaypointParameters], using spatialRead: ReferenceReadContract) async -> CLLocationCoordinate2D? {
         guard let first = waypoints.min(by: { $0.index < $1.index }) else {
             return nil
         }

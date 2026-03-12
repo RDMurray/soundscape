@@ -8,6 +8,7 @@
 import Foundation
 import CoreLocation
 import SSDataDomain
+import SoundscapeIOSRealm
 
 typealias Route = SSDataDomain.Route
 
@@ -37,6 +38,25 @@ extension Route {
         }
 
         return CLLocation(coordinate)
+    }
+
+    @MainActor
+    static func firstWaypointCoordinate(for waypoints: [RouteWaypointParameters], using spatialRead: any ReferenceReadContract) async -> CLLocationCoordinate2D? {
+        guard let first = waypoints.min(by: { $0.index < $1.index }) else {
+            return nil
+        }
+
+        if let markerCoordinate = first.marker?.location.coordinate {
+            return CLLocationCoordinate2D(latitude: markerCoordinate.latitude,
+                                          longitude: markerCoordinate.longitude)
+        }
+
+        guard let marker = await spatialRead.referenceEntity(byID: first.markerId) else {
+            return nil
+        }
+
+        return CLLocationCoordinate2D(latitude: marker.latitude,
+                                      longitude: marker.longitude)
     }
 
     /**
