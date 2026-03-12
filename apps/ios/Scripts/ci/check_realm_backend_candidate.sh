@@ -10,6 +10,11 @@ readonly REALM_DIR="${REPO_ROOT}/apps/ios/GuideDogs/Code/Data/Infrastructure/Rea
 readonly HOOK_FILE="${REALM_DIR}/RealmBackendHooks.swift"
 readonly HOOK_FILE_NAME="$(basename "${HOOK_FILE}")"
 readonly CANDIDATE_DOC="${REPO_ROOT}/docs/plans/artifacts/2026-03-11-realm-backend-candidate.md"
+readonly PROJECT_FILE="${REPO_ROOT}/apps/ios/GuideDogs.xcodeproj/project.pbxproj"
+
+readonly SOUNDSCAPE_TARGET_BLOCK='D3D7CFC71B3D96460020B5E9 /* Soundscape */ = {'
+readonly SOUNDSCAPE_FRAMEWORKS_BLOCK='D3D7CFC51B3D96460020B5E9 /* Frameworks */ = {'
+readonly SOUNDSCAPE_SOURCES_BLOCK='D3D7CFC41B3D96460020B5E9 /* Sources */ = {'
 
 readonly -a BACKEND_READY_FILES=(
   "Address.swift"
@@ -84,6 +89,15 @@ fail() {
   exit 1
 }
 
+extract_project_block() {
+  local marker="$1"
+  awk -v marker="${marker}" '
+    index($0, marker) { in_block = 1 }
+    in_block { print }
+    in_block && $0 ~ /^\t\t};$/ { exit }
+  ' "${PROJECT_FILE}"
+}
+
 ensure_file_exists() {
   local path="$1"
   [[ -f "${path}" ]] || fail "missing required file: ${path}"
@@ -100,6 +114,23 @@ ensure_pattern_absent_in_paths() {
   shift
   if rg -n --fixed-strings "${pattern}" "$@" >/dev/null; then
     fail "forbidden pattern '${pattern}' found in backend candidate files"
+  fi
+}
+
+ensure_project_block_contains() {
+  local marker="$1"
+  local pattern="$2"
+  local description="$3"
+  extract_project_block "${marker}" | rg -n --fixed-strings "${pattern}" >/dev/null \
+    || fail "project drift: missing ${description}"
+}
+
+ensure_project_block_absent() {
+  local marker="$1"
+  local pattern="$2"
+  local description="$3"
+  if extract_project_block "${marker}" | rg -n --fixed-strings "${pattern}" >/dev/null; then
+    fail "project drift: unexpected ${description}"
   fi
 }
 
@@ -139,6 +170,7 @@ ensure_allowed_hook_usage() {
 main() {
   ensure_file_exists "${CANDIDATE_DOC}"
   ensure_file_exists "${HOOK_FILE}"
+  ensure_file_exists "${PROJECT_FILE}"
 
   local actual_files=()
   while IFS= read -r line; do
@@ -176,10 +208,29 @@ main() {
     ensure_pattern_exists "${HOOK_FILE}" "${pattern}"
   done
 
+  ensure_pattern_exists "${PROJECT_FILE}" 'XCLocalSwiftPackageReference "."'
+  ensure_pattern_exists "${PROJECT_FILE}" 'productName = SoundscapeIOSData;'
+  ensure_pattern_exists "${PROJECT_FILE}" 'productName = SoundscapeIOSRealm;'
+
+  ensure_project_block_contains "${SOUNDSCAPE_TARGET_BLOCK}" 'SoundscapeIOSData' 'Soundscape target package dependency on SoundscapeIOSData'
+  ensure_project_block_contains "${SOUNDSCAPE_TARGET_BLOCK}" 'SoundscapeIOSRealm' 'Soundscape target package dependency on SoundscapeIOSRealm'
+  ensure_project_block_contains "${SOUNDSCAPE_FRAMEWORKS_BLOCK}" 'SoundscapeIOSData in Frameworks' 'Soundscape frameworks link to SoundscapeIOSData'
+  ensure_project_block_contains "${SOUNDSCAPE_FRAMEWORKS_BLOCK}" 'SoundscapeIOSRealm in Frameworks' 'Soundscape frameworks link to SoundscapeIOSRealm'
+
   local candidate_paths=()
   local candidate_file
   for candidate_file in "${BACKEND_READY_FILES[@]}"; do
     candidate_paths+=("${REALM_DIR}/${candidate_file}")
+  done
+
+  local package_owned_file
+  for package_owned_file in "${BACKEND_READY_FILES[@]}" "${PACKAGE_SUPPORT_FILES[@]}"; do
+    case "${package_owned_file}" in
+      "Array+Extensions.swift"|"MKCoordinateRegion+Extensions.swift"|"Roundabout.swift"|"SecondaryRoadsContext.swift")
+        continue
+        ;;
+    esac
+    ensure_project_block_absent "${SOUNDSCAPE_SOURCES_BLOCK}" "${package_owned_file} in Sources" "direct Soundscape target source ownership of ${package_owned_file}"
   done
 
   local isolated_hook_usage expected_file hook_symbol

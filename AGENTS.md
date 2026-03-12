@@ -41,7 +41,7 @@ This file is the canonical instruction source for coding agents in this reposito
 - The former `RealmPackage*` layer now uses stable helper file names throughout (`Array+Extensions.swift`, `MKCoordinateRegion+Extensions.swift`, `RealmContractSupport.swift`, `RealmContracts.swift`, `RealmPOISupport.swift`, `Roundabout.swift`, `SecondaryRoadsContext.swift`, and `SpatialDataEntityDebugRuntime.swift`); keep shrinking the logic/public surface without reintroducing temporary filename-only compatibility shims.
 - Boundary rule: keep `apps/common` platform-agnostic. Do not import Apple UI/platform frameworks in `apps/common/Sources`.
 - Boundary enforcement script: `bash apps/common/Scripts/check_forbidden_imports.sh`.
-- Backend candidate enforcement script: `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`.
+- Backend candidate enforcement script: `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh` (also verifies the `Soundscape` app target keeps explicit `SoundscapeIOSData` / `SoundscapeIOSRealm` package-product dependencies and framework links, and that package-owned Realm files do not drift back into the app target's direct source build phase).
 - Package tests for extracted modules: `swift test --package-path apps/common -q` (redirect to a log unless diagnosing a failure).
 - Package tests for iOS bridge modules: `swift test --package-path apps/ios -q` (redirect to a log unless diagnosing a failure).
 - Package build for the first Realm backend product candidate: `swift build --package-path apps/ios --target SoundscapeIOSRealm`.
@@ -101,7 +101,7 @@ bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh
 swift build --package-path apps/ios --target SoundscapeIOSRealm
 ```
 
-`check_realm_backend_candidate.sh` also verifies the backend-owned runtime-hook declarations in `RealmBackendHooks.swift`, with hook usage isolated to `RealmBackend.swift`, `Route+Realm.swift`, and `RealmReferenceEntity.swift`.
+`check_realm_backend_candidate.sh` also verifies the backend-owned runtime-hook declarations in `RealmBackendHooks.swift`, with hook usage isolated to `RealmBackend.swift`, `Route+Realm.swift`, and `RealmReferenceEntity.swift`, plus the Xcode project-side package cutover (`Soundscape` explicitly depends on/links `SoundscapeIOSData` and `SoundscapeIOSRealm`, and package-owned Realm files stay out of the app target's direct sources list).
 
 ## Tool Output and Context Hygiene
 - Watch for high-volume tools (especially `xcodebuild`) polluting agent/user context with low-signal logs.

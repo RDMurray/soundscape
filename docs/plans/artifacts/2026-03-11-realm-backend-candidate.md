@@ -113,9 +113,11 @@ This checker verifies:
 - the required backend-owned runtime-hook declarations still exist in `RealmBackendHooks.swift`
 - only `RealmBackend.swift`, `Route+Realm.swift`, and `RealmReferenceEntity.swift` consume the runtime-hook declarations
 - backend-ready files do not reach unrelated runtime globals such as `SpatialDataContextRuntime`, `DataRuntimeProviderRegistry`, `UIRuntimeProviderRegistry`, or `AppContext`
+- the `Soundscape` Xcode target keeps explicit `SoundscapeIOSData` / `SoundscapeIOSRealm` package-product dependencies and framework links
+- package-owned Realm files do not drift back into the `Soundscape` app target's direct sources build phase
 
 ## Current Cutover State
-`SoundscapeIOSData` is wired into the app and unit-test targets as the real `apps/ios` package bridge surface, and `SoundscapeIOSRealm` is now also consumed by the `Soundscape` app target plus `UnitTests` while the runtime-owned files (`SpatialDataContext.swift`, `Samplable.swift`, and `DataContractRegistry+RealmDefaults.swift`) remain app-owned. The package still builds in Swift 5 mode with concurrency diagnostics left as warnings during the extraction phase.
+`SoundscapeIOSData` is wired into the app and unit-test targets as the real `apps/ios` package bridge surface, and `SoundscapeIOSRealm` is now consumed explicitly by the `Soundscape` app target while the runtime-owned files (`SpatialDataContext.swift`, `Samplable.swift`, and `DataContractRegistry+RealmDefaults.swift`) remain app-owned. The package still builds in Swift 5 mode with concurrency diagnostics left as warnings during the extraction phase.
 
 The first post-cutover surface cleanup is also in place:
 - `ReferenceEntityRuntime` is back to package-internal/testable-only reachability instead of being exported as part of the package API.
