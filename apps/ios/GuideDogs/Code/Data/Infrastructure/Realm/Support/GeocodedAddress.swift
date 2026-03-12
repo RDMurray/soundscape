@@ -14,9 +14,9 @@ import CoreLocation
     
     // MARK: Properties
     
-    public let name: String
+    let name: String
     public let location: CLLocation
-    public let addressLine: String
+    let addressLine: String
     public let streetName: String
     public let subThoroughfare: String?
     

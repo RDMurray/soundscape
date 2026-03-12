@@ -14,8 +14,8 @@ import CoreLocation
 /// - note: Values should be valid degrees between 0 and 360.
 public struct DirectionRange {
     
-    public let start: CLLocationDirection
-    public let end: CLLocationDirection
+    let start: CLLocationDirection
+    let end: CLLocationDirection
     
     public init?(start: CLLocationDirection, end: CLLocationDirection) {
         guard start >= 0, start <= 360, end >= 0, end <= 360 else {

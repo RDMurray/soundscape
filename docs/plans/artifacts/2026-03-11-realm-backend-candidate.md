@@ -140,6 +140,8 @@ The first post-cutover surface cleanup is also in place:
 - The remaining app-owned tile-data and reference/destination tile-selection reads now go through public `SpatialDataCacheRuntime` wrappers too, which allows `SpatialDataCache.tileData(for:)` and `tiles(...)` to be package-internal again.
 - `SpatialDataCache.referenceEntityByEntityKey` and `referenceEntityByLocation` are now package-internal again as well; the remaining callers were already confined to backend/package-owned code, so they did not need to stay public after the app-side lookups moved behind runtime wrappers and contract surfaces.
 - With the remaining app-owned reads already routed through `SpatialDataCacheRuntime`, `SpatialDataCache` itself is now package-internal rather than part of the public package surface; only test-only `@testable import SoundscapeIOSRealm` coverage still reaches it from outside the package target.
+- `DirectionRange.start` / `end` are now package-internal stored state rather than exported package API, confirming external callers only need construction plus `contains(_:)`.
+- `GeocodedAddress.name` / `addressLine` are now package-internal stored state while the app-facing reverse-geocoder flow keeps the narrower public `location`, `streetName`, and `subThoroughfare` access it actually uses.
 
 Validated on 2026-03-12:
 - `bash apps/ios/Scripts/ci/run_local_ios_build_test.sh --build-only --output errors`
