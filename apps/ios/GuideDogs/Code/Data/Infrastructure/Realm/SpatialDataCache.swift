@@ -107,6 +107,17 @@ public enum SpatialDataCacheRuntime {
         SpatialDataCache.genericLocationsNear(location, range: range)
     }
 
+    public static func tiles(forDestinations: Bool, forReferences: Bool, at zoomLevel: UInt, destinationCoordinate: CLLocationCoordinate2D? = nil) -> Set<VectorTile> {
+        SpatialDataCache.tiles(forDestinations: forDestinations,
+                               forReferences: forReferences,
+                               at: zoomLevel,
+                               destinationCoordinate: destinationCoordinate)
+    }
+
+    public static func tileData(for tiles: [VectorTile]) -> [TileData] {
+        SpatialDataCache.tileData(for: tiles)
+    }
+
     nonisolated public static func etag(for tile: VectorTile) throws -> String {
         try OSMTileCacheLookup.etag(for: tile)
     }
@@ -563,7 +574,7 @@ public class SpatialDataCache: NSObject {
     // MARK: VectorTile Tools
     
     @MainActor
-    public static func tiles(forDestinations: Bool, forReferences: Bool, at zoomLevel: UInt, destinationCoordinate: CLLocationCoordinate2D? = nil) -> Set<VectorTile> {
+    static func tiles(forDestinations: Bool, forReferences: Bool, at zoomLevel: UInt, destinationCoordinate: CLLocationCoordinate2D? = nil) -> Set<VectorTile> {
         var tiles: Set<VectorTile> = []
         
         if forReferences {
@@ -588,7 +599,7 @@ public class SpatialDataCache: NSObject {
         return Set(tiles)
     }
     
-    public static func tileData(for tiles: [VectorTile]) -> [TileData] {
+    static func tileData(for tiles: [VectorTile]) -> [TileData] {
         do {
             let cache = try RealmHelper.getCacheRealm()
             return Array(cache.objects(TileData.self).filter(NSPredicate(format: "quadkey IN %@", tiles.map({ $0.quadKey }))))

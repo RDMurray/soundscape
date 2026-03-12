@@ -320,7 +320,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
         }
         
         let vectorTiles = VectorTile.tilesForRegion(location, radius: searchDistance, zoom: SpatialDataDefaults.zoomLevel)
-        let tileData = SpatialDataCache.tileData(for: vectorTiles)
+        let tileData = SpatialDataCacheRuntime.tileData(for: vectorTiles)
         let markedPoints = SpatialDataCacheRuntime.referenceEntities(near: location.coordinate, range: searchDistance)
         let genericLocations = SpatialDataCacheRuntime.genericLocations(near: location, range: searchDistance)
         
@@ -709,7 +709,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
                 // Remove the existing tiles before storing the updated tile so that we remove old (bad)
                 // intersection data from before we fixed the server intersection code (where multiple versions
                 // of the same intersection were being returned in adjacent tiles)
-                if let existingTile = SpatialDataCache.tileData(for: [tile]).first {
+                if let existingTile = SpatialDataCacheRuntime.tileData(for: [tile]).first {
                     try cache.write {
                         cache.delete(existingTile.intersections)
                     }
@@ -739,10 +739,10 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
             var needed = [VectorTile.tileForLocation(location, zoom: SpatialDataDefaults.zoomLevel)]
             
             if includePORs {
-                needed = Array(SpatialDataCache.tiles(forDestinations: true,
-                                                        forReferences: true,
-                                                        at: SpatialDataDefaults.zoomLevel,
-                                                        destinationCoordinate: destinationCoordinate).union(needed))
+                needed = Array(SpatialDataCacheRuntime.tiles(forDestinations: true,
+                                                             forReferences: true,
+                                                             at: SpatialDataDefaults.zoomLevel,
+                                                             destinationCoordinate: destinationCoordinate).union(needed))
             }
             
             return (Set<VectorTile>(), needed)
@@ -751,10 +751,10 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
         var neededTiles = VectorTile.tilesForRegion(location, radius: SpatialDataDefaults.cacheDistance, zoom: SpatialDataDefaults.zoomLevel)
         
         if includePORs {
-            neededTiles = Array(SpatialDataCache.tiles(forDestinations: true,
-                                                         forReferences: true,
-                                                         at: SpatialDataDefaults.zoomLevel,
-                                                         destinationCoordinate: destinationCoordinate).union(neededTiles))
+            neededTiles = Array(SpatialDataCacheRuntime.tiles(forDestinations: true,
+                                                              forReferences: true,
+                                                              at: SpatialDataDefaults.zoomLevel,
+                                                              destinationCoordinate: destinationCoordinate).union(neededTiles))
         }
         
         let remainingTiles = Set(tiles.filter { neededTiles.contains($0) }) // Remove tile we don't need anymore

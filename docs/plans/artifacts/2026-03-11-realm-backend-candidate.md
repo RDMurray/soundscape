@@ -137,6 +137,7 @@ The first post-cutover surface cleanup is also in place:
 - `SpatialDataCache.referenceEntityByKey` is now package-internal again after the remaining app-owned destination metadata lookups moved onto `ReferenceEntityLookup`, trimming one more direct cache/entity reach-back from the public package surface.
 - The remaining app-owned nearby-marker and nearby-generic-location reads now go through public `SpatialDataCacheRuntime` wrappers instead of direct `SpatialDataCache` reach-backs, which allows `SpatialDataCache.referenceEntitiesNear` and `genericLocationsNear` to be package-internal again.
 - The remaining app-owned POI-key lookups now also go through `SpatialDataCacheRuntime.poi(by:)`, which allows `SpatialDataCache.searchByKey` to be package-internal again and keeps direct POI cache lookup out of the package's public surface.
+- The remaining app-owned tile-data and reference/destination tile-selection reads now go through public `SpatialDataCacheRuntime` wrappers too, which allows `SpatialDataCache.tileData(for:)` and `tiles(...)` to be package-internal again.
 
 Validated on 2026-03-12:
 - `bash apps/ios/Scripts/ci/run_local_ios_build_test.sh --build-only --output errors`
