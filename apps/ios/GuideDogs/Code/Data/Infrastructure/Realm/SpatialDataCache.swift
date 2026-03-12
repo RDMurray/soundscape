@@ -428,7 +428,7 @@ public class SpatialDataCache: NSObject {
         return referenceEntities(with: Predicates.isTemporary(isTemp))
     }
     
-    public static func referenceEntityByKey(_ key: String) -> RealmReferenceEntity? {
+    static func referenceEntityByKey(_ key: String) -> RealmReferenceEntity? {
         return autoreleasepool {
             guard let database = try? RealmHelper.getDatabaseRealm() else {
                 return nil
