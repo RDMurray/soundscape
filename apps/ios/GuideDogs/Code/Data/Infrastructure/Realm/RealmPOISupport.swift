@@ -158,8 +158,12 @@ extension GDASpatialDataResultEntity: SelectablePOI {
         nil
     }
 
-    public var nameTagLocalizationKey: String? {
+    private var nameTagLocalizationKey: String? {
         nameTag.isEmpty ? nil : "osm.tag.\(nameTag)"
+    }
+
+    public var isGenericPOI: Bool {
+        !nameTag.isEmpty && name.isEmpty && ref.isEmpty
     }
 
     public var localizedName: String {

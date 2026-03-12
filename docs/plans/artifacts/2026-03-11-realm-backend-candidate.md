@@ -133,6 +133,7 @@ The first post-cutover surface cleanup is also in place:
 - The app-side tile-ETag lookup now goes through `SpatialDataCacheRuntime.etag(for:)` instead of the standalone `OSMTileCacheLookup` helper, which allows `OSMTileCacheLookup` itself to be package-internal again while preserving the existing app behavior.
 - `Roundabout` now exposes a narrower public `location` accessor instead of exporting its backing `Intersection` directly, which trims one more package-support value surface while keeping the existing callout behavior intact.
 - `ReferenceEntityLookup` now exposes narrow per-field lookup helpers instead of exporting the `ReferenceEntitySnapshot` transport type, which removes another package-support bag type from the public surface while keeping the destination runtime adapter behavior unchanged.
+- `GDASpatialDataResultEntity.nameTagLocalizationKey` is now package-internal, with the app-side auto-callout path using the narrower public `isGenericPOI` semantic helper plus `localizedName` for generic OSM tracking instead of depending on the raw localization key detail.
 
 Validated on 2026-03-12:
 - `bash apps/ios/Scripts/ci/run_local_ios_build_test.sh --build-only --output errors`
