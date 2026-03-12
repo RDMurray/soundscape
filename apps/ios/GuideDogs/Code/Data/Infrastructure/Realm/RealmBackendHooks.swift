@@ -345,7 +345,7 @@ enum ReferenceEntityRuntime {
     }
 }
 
-public extension Notification.Name {
+extension Notification.Name {
     static let routeAdded = Notification.Name("GDARouteAdded")
     static let routeUpdated = Notification.Name("GDARouteUpdated")
     static let routeDeleted = Notification.Name("GDARouteDeleted")
