@@ -523,12 +523,12 @@ public class SpatialDataCache: NSObject {
     }
     
     /// Returns all the intersections that connect to a given road
-    public static func intersections(forRoadKey roadKey: String) -> [Intersection]? {
+    static func intersections(forRoadKey roadKey: String) -> [Intersection]? {
         return intersections(forRoadKey: roadKey, inRegion: nil)
     }
     
     /// Returns all the intersections that connect to a given road
-    public static func intersection(forRoadKey roadKey: String, atCoordinate coordinate: CLLocationCoordinate2D) -> Intersection? {
+    static func intersection(forRoadKey roadKey: String, atCoordinate coordinate: CLLocationCoordinate2D) -> Intersection? {
         return intersections(forRoadKey: roadKey)?.first(where: { $0.coordinate == coordinate })
     }
     

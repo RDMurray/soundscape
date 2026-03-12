@@ -48,17 +48,6 @@ extension ReverseGeocoderLookup {
 }
 
 @MainActor
-extension Road {
-    var intersections: [Intersection] {
-        SpatialDataCache.intersections(forRoadKey: key) ?? []
-    }
-
-    func intersection(atCoordinate coordinate: CLLocationCoordinate2D) -> Intersection? {
-        SpatialDataCache.intersection(forRoadKey: key, atCoordinate: coordinate)
-    }
-}
-
-@MainActor
 enum RoadAdjacentDataStoreAdapter {
     static func markersNear(_ coordinate: CLLocationCoordinate2D, range: CLLocationDistance) -> [ReferenceEntity] {
         SpatialDataCache.referenceEntitiesNear(coordinate, range: range).map(\.domainEntity)

@@ -108,6 +108,7 @@ Completed:
 - The compile-boundary audit now has cleaner signal because the remaining backend candidate files explicitly import the shared modules they already depend on (`SSDataContracts`, `SSDataDomain`), reducing standalone extraction noise to the genuinely iOS-only geometry/search support types.
 - The remaining geometry/search support cluster now lives adjacent to the backend under `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm/Support`, and the backend/support slice no longer reaches app-global localization/logging/network helpers directly; those calls now flow through `RealmBackendSupportRuntime` configured from `RealmBackend.install(with:)`.
 - Replaced the dummy `apps/ios/Package.swift` manifest with a real local `SoundscapeIOS` package and added the first `SoundscapeIOSData` product, which currently packages the iOS-only CoreLocation/data bridge shims that sit above `apps/common` and below the future backend split.
+- Removed the redundant app-owned `Road` extension from `SpatialDataRuntimeEntrypoints.swift`, so road-intersection lookup now resolves through the package's own `GDASpatialDataResultEntity: Road` conformance and `SpatialDataCache.intersections(forRoadKey:)` / `intersection(forRoadKey:atCoordinate:)` are package-internal again.
 
 In progress:
 - Keep app-level storage usage readable, contract-first, and free of direct Realm object-model dependencies.
@@ -230,9 +231,10 @@ Remaining focus:
 - Trimmed the next `RealmPOISupport.swift` declaration leaks by demoting `Address.location`, `Address.geoCoordinate`, `Address.coordinates`, and `Address.entrances` to package-internal helpers; app/test validation stayed green, confirming the `SoundscapeIOSRealm` package did not need to export those address-only conveniences.
 - Trimmed the next package-support leak by demoting `Roundabout.init?(intersection:)` to package-internal while keeping the externally used `Roundabout` accessors/methods public; validation stayed green, confirming app code only needs the derived `Intersection.roundabout` entry point rather than direct construction.
 - Trimmed the next `Road` helper leaks by demoting `Road.bearing(maxRoadDistance:reversedDirection:)` and `Road.type` to package-internal helpers; validation stayed green, confirming those road-shape helpers are only needed inside the Realm package/support layer.
+- Removed the redundant app-owned `Road` protocol extension from `SpatialDataRuntimeEntrypoints.swift` and demoted `SpatialDataCache.intersections(forRoadKey:)` plus `intersection(forRoadKey:atCoordinate:)` back to package-internal helpers, keeping road-intersection reach-backs inside `SoundscapeIOSRealm` instead of app-owned compatibility glue.
 
 ## Next Steps
-1. Continue reducing the backend-only helper scope in `RealmContractSupport.swift` and `RealmPOISupport.swift` so `SoundscapeIOSRealm` depends less on package-only compatibility glue and fewer backend internals need to stay public just for app/test consumption.
+1. Continue reducing app-owned runtime reach-backs to concrete Realm helpers, especially in `SpatialDataRuntimeEntrypoints.swift`, so `RealmReferenceEntity` and similar backend types can shed more public static helper surface without breaking destination/location-detail adapters.
 2. Continue tightening the remaining `SoundscapeIOSRealm` public/testable surface after the cutover by pushing test-only reachability through `@testable import SoundscapeIOSRealm` where appropriate and demoting symbols that still do not need to be public API.
 3. Expand package-oriented validation around the backend split so the app target continues consuming explicit `SoundscapeIOS` products rather than drifting back to direct Realm-source ownership.
 
@@ -240,4 +242,4 @@ Remaining focus:
 - Use `docs/plans/data_modularization_north_star.md` for the stable target.
 - Use this file for current status only.
 - Use `docs/plans/artifacts/2026-03-11-realm-readiness-audit.md` for the current file-by-file Realm replaceability inventory; the runtime-decoupling pass, bridge-package adoption, contract-injection cleanup, and route/detail persistence cleanup are complete, and the next slice is the remaining support-slice/package-compatibility work before the first physical backend product.
-- Start the next slice by reducing the support/helper scope inside `RealmContracts.swift` and `RealmPOISupport.swift` and trimming the now-expanded package surface that was needed to complete app/test adoption of `SoundscapeIOSRealm`.
+- Start the next slice by removing more app-owned runtime adapters that still call concrete `RealmReferenceEntity` helpers directly, then demote the corresponding package APIs once those callers are contract-backed or otherwise boundary-neutral.
