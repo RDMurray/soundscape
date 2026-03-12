@@ -13,12 +13,6 @@ import SSDataDomain
 
 @MainActor
 public enum RealmBackend {
-    public struct DefaultContracts {
-        public let spatialRead: any SpatialReadContract
-        public let spatialWrite: any SpatialWriteContract
-        public let spatialMaintenanceWrite: any SpatialMaintenanceWriteContract
-    }
-
     public struct RuntimeSupport {
         let currentLocale: () -> Locale
         let localizedString: (String, [CVarArg]) -> String
@@ -149,14 +143,8 @@ public enum RealmBackend {
         RealmMigrationTools.migrateIfNeeded()
     }
 
-    public static func makeDefaultContracts() -> DefaultContracts {
-        let spatialRead = RealmSpatialReadContract()
-
-        return DefaultContracts(
-            spatialRead: spatialRead,
-            spatialWrite: RealmSpatialWriteContract(spatialRead: spatialRead),
-            spatialMaintenanceWrite: RealmSpatialMaintenanceWriteContract(spatialRead: spatialRead)
-        )
+    public static func makeDefaultSpatialRead() -> any SpatialReadContract {
+        RealmSpatialReadContract()
     }
 
     public static func install(with integration: RuntimeIntegration) {

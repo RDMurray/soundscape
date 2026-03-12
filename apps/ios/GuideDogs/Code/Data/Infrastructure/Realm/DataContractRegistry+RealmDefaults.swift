@@ -11,9 +11,9 @@ import SoundscapeIOSRealm
 @MainActor
 extension DataContractRegistry {
     static func configureWithRealmDefaults() {
-        let defaults = RealmBackend.makeDefaultContracts()
+        let spatialRead = RealmBackend.makeDefaultSpatialRead()
         installDefaults(
-            spatialRead: defaults.spatialRead,
+            spatialRead: spatialRead,
             spatialWriteFactory: { spatialRead in
                 RealmSpatialWriteContract(spatialRead: spatialRead)
             },
