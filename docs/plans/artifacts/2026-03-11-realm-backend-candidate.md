@@ -147,6 +147,7 @@ The first post-cutover surface cleanup is also in place:
 - `DirectionRange.init(start:end:)` is now package-internal as well; external callers only use the higher-level `init(direction:windowRange:)` entry point.
 - `GeocodedAddress.init(...)` is now package-internal too, leaving reverse-geocoder construction inside the package and test-only construction reachable through `@testable import SoundscapeIOSRealm`.
 - `CLLocationCoordinate2D.coordinateBetween(coordinate:distance:)` is now package-internal too after confirming the helper had no callers outside the Realm support slice.
+- `SpatialReadContract` now composes the shared route/tile read contracts directly, and the unused intermediate `RouteReadContract` / `TileReadContract` exports are removed from the public package surface now that app code no longer names them directly.
 
 Validated on 2026-03-12:
 - `bash apps/ios/Scripts/ci/run_local_ios_build_test.sh --build-only --output errors`
@@ -156,4 +157,4 @@ Validated on 2026-03-12:
 - `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`
 
 ## Next Step
-Continue shrinking the package-support helper surface by trimming or relocating the remaining backend-only conveniences that still live in `RealmPOISupport.swift`, and keep demoting test-only package APIs behind `@testable import SoundscapeIOSRealm` rather than leaving them public.
+Continue shrinking the package-support helper surface by removing public `Road` / `RoadDirection` details that are only needed inside the Realm package, and keep demoting test-only package APIs behind `@testable import SoundscapeIOSRealm` rather than leaving them public.

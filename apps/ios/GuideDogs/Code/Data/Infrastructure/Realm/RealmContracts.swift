@@ -8,12 +8,6 @@ import SSGeo
 import SoundscapeIOSData
 
 @MainActor
-public protocol RouteReadContract: SSDataContracts.SpatialRouteReadContract,
-                                   SSDataContracts.SpatialRouteParametersReadContract
-where RouteParametersValue == RouteParameters,
-      RouteParametersContextValue == RouteParameters.Context {}
-
-@MainActor
 public protocol ReferenceReadContract: SSDataContracts.SpatialReferenceReadContract,
                                        SSDataContracts.SpatialReferenceMarkerReadContract,
                                        SSDataContracts.SpatialPointOfInterestReadContract
@@ -22,15 +16,11 @@ where MarkerParametersValue == MarkerParameters,
       GenericLocationValue == GenericLocation {}
 
 @MainActor
-public protocol TileReadContract: SSDataContracts.SpatialTileReadContract
-where Tile == VectorTile,
-      NearbyLocation == POI {}
-
-@MainActor
 public protocol SpatialReadContract: SSDataContracts.SpatialReadContract,
-                                     RouteReadContract,
                                      ReferenceReadContract,
-                                     TileReadContract
+                                     SSDataContracts.SpatialRouteReadContract,
+                                     SSDataContracts.SpatialRouteParametersReadContract,
+                                     SSDataContracts.SpatialTileReadContract
 where RouteParametersValue == RouteParameters,
       RouteParametersContextValue == RouteParameters.Context,
       MarkerParametersValue == MarkerParameters,
