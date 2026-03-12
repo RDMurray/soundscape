@@ -13,6 +13,12 @@ import SSDataDomain
 
 @MainActor
 enum RealmBackend {
+    struct DefaultContracts {
+        let spatialRead: any SpatialReadContract
+        let spatialWrite: any SpatialWriteContract
+        let spatialMaintenanceWrite: any SpatialMaintenanceWriteContract
+    }
+
     struct RuntimeIntegration {
         var debugCurrentUserLocation: () -> CLLocation?
 
@@ -52,10 +58,27 @@ enum RealmBackend {
         RealmMigrationTools.migrateIfNeeded()
     }
 
+    static func makeDefaultContracts() -> DefaultContracts {
+        let spatialRead = RealmSpatialReadContract()
+
+        return DefaultContracts(
+            spatialRead: spatialRead,
+            spatialWrite: RealmSpatialWriteContract(spatialRead: spatialRead),
+            spatialMaintenanceWrite: RealmSpatialMaintenanceWriteContract(spatialRead: spatialRead)
+        )
+    }
+
     static func installDefaults() {
-        DataContractRegistry.installDefaults(spatialRead: RealmSpatialReadContract(),
-                                            spatialWrite: RealmSpatialWriteContract(),
-                                            spatialMaintenanceWrite: RealmSpatialMaintenanceWriteContract())
+        let defaults = makeDefaultContracts()
+        DataContractRegistry.installDefaults(
+            spatialRead: defaults.spatialRead,
+            spatialWriteFactory: { spatialRead in
+                RealmSpatialWriteContract(spatialRead: spatialRead)
+            },
+            spatialMaintenanceWriteFactory: { spatialRead in
+                RealmSpatialMaintenanceWriteContract(spatialRead: spatialRead)
+            }
+        )
     }
 
     static func install(with integration: RuntimeIntegration) {

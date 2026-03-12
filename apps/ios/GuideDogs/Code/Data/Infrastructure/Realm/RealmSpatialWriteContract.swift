@@ -14,8 +14,13 @@ import SoundscapeIOSData
 
 @MainActor
 struct RealmSpatialWriteContract: SpatialWriteContract {
+    private let spatialRead: any SpatialReadContract
+
+    init(spatialRead: any SpatialReadContract) {
+        self.spatialRead = spatialRead
+    }
+
     func addRoute(_ route: Route) async throws {
-        let spatialRead = DataContractRegistry.spatialRead
         let firstWaypointCoordinate = await resolveFirstWaypointCoordinate(for: route, using: spatialRead)
         try await Route.add(route,
                             firstWaypointCoordinate: firstWaypointCoordinate,
@@ -27,7 +32,6 @@ struct RealmSpatialWriteContract: SpatialWriteContract {
     }
 
     func updateRoute(_ route: Route) async throws {
-        let spatialRead = DataContractRegistry.spatialRead
         let firstWaypointCoordinate = await resolveFirstWaypointCoordinate(for: route,
                                                                            using: spatialRead)
         let waypointDetails = await route.waypoints.locationDetails(using: spatialRead)
@@ -44,7 +48,7 @@ struct RealmSpatialWriteContract: SpatialWriteContract {
                                            estimatedAddress: estimatedAddress,
                                            annotation: annotation,
                                            context: nil,
-                                           using: DataContractRegistry.spatialRead)
+                                           using: spatialRead)
     }
 
     func addReferenceEntity(location: GenericLocation, nickname: String?, estimatedAddress: String?, annotation: String?) async throws -> String {
@@ -54,7 +58,7 @@ struct RealmSpatialWriteContract: SpatialWriteContract {
                                            annotation: annotation,
                                            temporary: false,
                                            context: nil,
-                                           using: DataContractRegistry.spatialRead)
+                                           using: spatialRead)
     }
 
     func updateReferenceEntity(id: String, location: SSGeoCoordinate?, nickname: String?, estimatedAddress: String?, annotation: String?) async throws {
@@ -65,7 +69,7 @@ struct RealmSpatialWriteContract: SpatialWriteContract {
                                               annotation: annotation,
                                               context: nil,
                                               isTemp: false,
-                                              using: DataContractRegistry.spatialRead)
+                                              using: spatialRead)
     }
 
     func markReferenceEntitySelected(id: String) async throws {
@@ -86,34 +90,40 @@ struct RealmSpatialWriteContract: SpatialWriteContract {
     }
 
     func removeReferenceEntity(id: String) async throws {
-        try await RealmReferenceEntity.remove(id: id, using: DataContractRegistry.spatialRead)
+        try await RealmReferenceEntity.remove(id: id, using: spatialRead)
     }
 
     private func resolveFirstWaypointCoordinate(for route: Route,
-                                                using spatialRead: ReferenceReadContract) async -> CLLocationCoordinate2D? {
+                                                using spatialRead: any SpatialReadContract) async -> CLLocationCoordinate2D? {
         await Route.firstWaypointCoordinate(for: route.waypoints, using: spatialRead)
     }
 }
 
 @MainActor
 struct RealmSpatialMaintenanceWriteContract: SpatialMaintenanceWriteContract {
+    private let spatialRead: any SpatialReadContract
+
+    init(spatialRead: any SpatialReadContract) {
+        self.spatialRead = spatialRead
+    }
+
     func importRouteFromCloud(_ route: Route) async throws {
         let firstWaypointCoordinate = await resolveFirstWaypointCoordinate(for: route,
-                                                                           using: DataContractRegistry.spatialRead)
+                                                                           using: spatialRead)
         try Route.importFromCloud(route, firstWaypointCoordinate: firstWaypointCoordinate)
     }
 
     func importReferenceEntityFromCloud(markerParameters: MarkerParameters, entity: POI) async throws {
         try await RealmReferenceEntity.importFromCloud(markerParameters: markerParameters,
                                                        entity: entity,
-                                                       using: DataContractRegistry.spatialRead)
+                                                       using: spatialRead)
     }
 
     func materializePointOfInterest(from location: LocationParameters) async throws -> POI {
         if let entity = location.entity {
             switch entity.source {
             case .osm:
-                if let existingPOI = await DataContractRegistry.spatialRead.poi(byKey: entity.lookupInformation) {
+                if let existingPOI = await spatialRead.poi(byKey: entity.lookupInformation) {
                     return existingPOI
                 }
 
@@ -134,7 +144,7 @@ struct RealmSpatialMaintenanceWriteContract: SpatialMaintenanceWriteContract {
     }
 
     func removeAllRoutes() async throws {
-        let routes = await DataContractRegistry.spatialRead.routes()
+        let routes = await spatialRead.routes()
 
         for route in routes {
             try Route.delete(route.id)
@@ -170,11 +180,11 @@ struct RealmSpatialMaintenanceWriteContract: SpatialMaintenanceWriteContract {
     }
 
     func cleanCorruptReferenceEntities() async throws {
-        try await RealmReferenceEntity.cleanCorruptEntities(using: DataContractRegistry.spatialRead)
+        try await RealmReferenceEntity.cleanCorruptEntities(using: spatialRead)
     }
 
     private func resolveFirstWaypointCoordinate(for route: Route,
-                                                using spatialRead: ReferenceReadContract) async -> CLLocationCoordinate2D? {
+                                                using spatialRead: any SpatialReadContract) async -> CLLocationCoordinate2D? {
         await Route.firstWaypointCoordinate(for: route.waypoints, using: spatialRead)
     }
 }

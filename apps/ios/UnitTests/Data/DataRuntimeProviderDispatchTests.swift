@@ -541,6 +541,7 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
                     },
                     lowercasedWithCurrentLocale: { $0.lowercased(with: Locale(identifier: "en_US")) },
                     isNetworkConnectionAvailable: { true },
+                    trackAppleGeocoderRateLimitExceeded: {},
                     logAppInfo: { _ in },
                     logAppError: { _ in },
                     logSpatialDataError: { _ in },

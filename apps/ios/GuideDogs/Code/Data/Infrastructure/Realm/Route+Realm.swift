@@ -161,9 +161,9 @@ extension Route {
     }
     
     /// Async version of objectKeys for background sorting/filtering without blocking main actor
-    static func asyncObjectKeys(sortedBy: SortStyle) async -> [String] {
+    static func asyncObjectKeys(sortedBy: SortStyle, using spatialRead: SpatialReadContract) async -> [String] {
         if sortedBy == .distance {
-            return await distanceSortedRouteIDs(using: DataContractRegistry.spatialRead)
+            return await distanceSortedRouteIDs(using: spatialRead)
         }
 
         return await Task.detached(priority: .utility) {

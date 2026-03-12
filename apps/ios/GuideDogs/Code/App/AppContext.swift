@@ -269,6 +269,9 @@ extension RealmBackend.RuntimeIntegration {
                 isNetworkConnectionAvailable: { [unowned context] in
                     context.device.isNetworkConnectionAvailable
                 },
+                trackAppleGeocoderRateLimitExceeded: {
+                    GDATelemetry.track("geocoder.apple.rate_limit_exceeded")
+                },
                 logAppInfo: { message in
                     GDLogAppInfo(message)
                 },

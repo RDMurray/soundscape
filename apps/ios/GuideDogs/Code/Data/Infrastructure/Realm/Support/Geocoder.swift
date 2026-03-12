@@ -17,6 +17,7 @@ enum RealmBackendSupportRuntime {
         var localizedString: (String, [CVarArg]) -> String
         var lowercasedWithCurrentLocale: (String) -> String
         var isNetworkConnectionAvailable: () -> Bool
+        var trackAppleGeocoderRateLimitExceeded: () -> Void
         var logAppInfo: (String) -> Void
         var logAppError: (String) -> Void
         var logSpatialDataError: (String) -> Void
@@ -29,6 +30,7 @@ enum RealmBackendSupportRuntime {
             localizedString: { key, _ in key },
             lowercasedWithCurrentLocale: { $0.lowercased(with: .current) },
             isNetworkConnectionAvailable: { true },
+            trackAppleGeocoderRateLimitExceeded: {},
             logAppInfo: { _ in },
             logAppError: { _ in },
             logSpatialDataError: { _ in },
@@ -62,6 +64,10 @@ enum RealmBackendSupportRuntime {
 
     static func isNetworkConnectionAvailable() -> Bool {
         integration.isNetworkConnectionAvailable()
+    }
+
+    static func trackAppleGeocoderRateLimitExceeded() {
+        integration.trackAppleGeocoderRateLimitExceeded()
     }
 
     static func logAppInfo(_ message: String) {
@@ -181,7 +187,7 @@ class Geocoder {
             
             guard error == nil else {
                 if let error = error as? CLError, error.code == CLError.Code.network {
-                    GDATelemetry.track("geocoder.apple.rate_limit_exceeded")
+                    RealmBackendSupportRuntime.trackAppleGeocoderRateLimitExceeded()
                     RealmBackendSupportRuntime.logAppError("Apple Geocoder rate limit exceeded")
                 }
                 

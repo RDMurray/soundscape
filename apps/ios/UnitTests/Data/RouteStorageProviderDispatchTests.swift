@@ -199,7 +199,8 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         readMock.distancesByMarkerID[markerIDFar] = 100
         DataContractRegistry.configure(spatialRead: readMock)
 
-        let keys = await Route.asyncObjectKeys(sortedBy: .distance)
+        let keys = await Route.asyncObjectKeys(sortedBy: .distance,
+                                               using: DataContractRegistry.spatialRead)
 
         XCTAssertEqual(keys, [nearRoute.id, farRoute.id])
         XCTAssertEqual(readMock.routesCallCount, 1)

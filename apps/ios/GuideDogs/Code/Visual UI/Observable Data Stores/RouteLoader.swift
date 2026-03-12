@@ -32,7 +32,8 @@ class RouteLoader: ObservableObject {
         loadTask?.cancel()
         
         loadTask = Task {
-            let keys = await Route.asyncObjectKeys(sortedBy: sort)
+            let keys = await Route.asyncObjectKeys(sortedBy: sort,
+                                                   using: DataContractRegistry.spatialRead)
             
             guard !Task.isCancelled else { return }
             
