@@ -50,7 +50,7 @@ extension ReverseGeocoderLookup {
 @MainActor
 enum RoadAdjacentDataStoreAdapter {
     static func markersNear(_ coordinate: CLLocationCoordinate2D, range: CLLocationDistance) -> [ReferenceEntity] {
-        SpatialDataCache.referenceEntitiesNear(coordinate, range: range).map(\.domainEntity)
+        SpatialDataCacheRuntime.referenceEntities(near: coordinate, range: range)
     }
 }
 

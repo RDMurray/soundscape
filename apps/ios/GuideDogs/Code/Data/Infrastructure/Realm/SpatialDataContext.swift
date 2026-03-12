@@ -321,8 +321,8 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
         
         let vectorTiles = VectorTile.tilesForRegion(location, radius: searchDistance, zoom: SpatialDataDefaults.zoomLevel)
         let tileData = SpatialDataCache.tileData(for: vectorTiles)
-        let markedPoints = SpatialDataCache.referenceEntitiesNear(location.coordinate, range: searchDistance).map(\.domainEntity)
-        let genericLocations = SpatialDataCache.genericLocationsNear(location, range: searchDistance)
+        let markedPoints = SpatialDataCacheRuntime.referenceEntities(near: location.coordinate, range: searchDistance)
+        let genericLocations = SpatialDataCacheRuntime.genericLocations(near: location, range: searchDistance)
         
         results = SpatialDataView(tiles: tileData,
                                   markedPoints: markedPoints,

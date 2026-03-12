@@ -99,6 +99,14 @@ public enum SpatialDataCacheRuntime {
         integration.fetchEstimatedAddress(location, completion)
     }
 
+    public static func referenceEntities(near coordinate: CLLocationCoordinate2D, range: CLLocationDistance) -> [ReferenceEntity] {
+        SpatialDataCache.referenceEntitiesNear(coordinate, range: range).map(\.domainEntity)
+    }
+
+    public static func genericLocations(near location: CLLocation, range: CLLocationDistance?) -> [POI] {
+        SpatialDataCache.genericLocationsNear(location, range: range)
+    }
+
     nonisolated public static func etag(for tile: VectorTile) throws -> String {
         try OSMTileCacheLookup.etag(for: tile)
     }
@@ -296,7 +304,7 @@ public class SpatialDataCache: NSObject {
         return pois
     }
     
-    public static func genericLocationsNear(_ location: CLLocation, range: CLLocationDistance? = nil) -> [POI] {
+    static func genericLocationsNear(_ location: CLLocation, range: CLLocationDistance? = nil) -> [POI] {
         guard let index = poiSearchProviders.firstIndex(where: { $0.providerName == "GenericLocationSearchProvider" }) else {
             return []
         }
@@ -472,7 +480,7 @@ public class SpatialDataCache: NSObject {
     /// - range search distance in meters
     /// - isTemp `nil` if objects should not be filtered by `isTemp`,  true if the returned objects should be marked as temporary and  false if the returned objects should not be marked as temporary
     ///
-    public static func referenceEntitiesNear(_ coordinate: CLLocationCoordinate2D, range: CLLocationDistance, isTemp: Bool? = false) -> [RealmReferenceEntity] {
+    static func referenceEntitiesNear(_ coordinate: CLLocationCoordinate2D, range: CLLocationDistance, isTemp: Bool? = false) -> [RealmReferenceEntity] {
         var predicate: NSPredicate
         
         if let isTemp = isTemp {
