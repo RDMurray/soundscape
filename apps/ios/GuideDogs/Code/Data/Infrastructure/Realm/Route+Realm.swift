@@ -128,7 +128,7 @@ extension Route {
         }
     }
     
-    public static func objectKeys(sortedBy: SortStyle) -> [String] {
+    static func objectKeys(sortedBy: SortStyle) -> [String] {
         return autoreleasepool {
             guard let database = try? RealmHelper.getDatabaseRealm() else {
                 return []

@@ -134,7 +134,7 @@ extension RealmHelper {
         return RealmHelper.shared.cacheConfig
     }
     
-    public static var databaseConfig: Realm.Configuration {
+    static var databaseConfig: Realm.Configuration {
         return RealmHelper.shared.databaseConfig
     }
     
@@ -142,7 +142,7 @@ extension RealmHelper {
         return try Realm(configuration: databaseConfig)
     }
     
-    public class func getDatabaseRealm(config: Realm.Configuration = databaseConfig) throws -> Realm {
+    class func getDatabaseRealm(config: Realm.Configuration = databaseConfig) throws -> Realm {
         return try Realm(configuration: config)
     }
     
@@ -150,7 +150,7 @@ extension RealmHelper {
         return try Realm(configuration: cacheConfig)
     }
     
-    public class func getCacheRealm(config: Realm.Configuration = cacheConfig) throws -> Realm {
+    class func getCacheRealm(config: Realm.Configuration = cacheConfig) throws -> Realm {
         return try Realm(configuration: config)
     }
     
