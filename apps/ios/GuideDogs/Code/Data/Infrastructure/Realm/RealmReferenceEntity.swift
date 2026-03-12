@@ -411,7 +411,7 @@ public class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
     
     // MARK: Static Methods
 
-    public static func entity(byID id: String) -> RealmReferenceEntity? {
+    static func entity(byID id: String) -> RealmReferenceEntity? {
         guard let database = try? RealmHelper.getDatabaseRealm() else {
             return nil
         }
@@ -1132,7 +1132,7 @@ public class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
         }
     }
 
-    public static func setTemporary(id: String, temporary: Bool) throws {
+    static func setTemporary(id: String, temporary: Bool) throws {
         let database = try RealmHelper.getDatabaseRealm()
 
         guard let entity = database.object(ofType: RealmReferenceEntity.self, forPrimaryKey: id) else {

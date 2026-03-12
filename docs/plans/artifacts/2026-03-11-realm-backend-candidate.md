@@ -42,6 +42,7 @@ The first physical `SoundscapeIOSRealm` package target now also uses a small pac
 - `RealmContractSupport.swift`
 - `RealmContracts.swift`
 - `RealmPOISupport.swift`
+- `ReferenceEntityLookup.swift`
 - `Roundabout.swift`
 - `SecondaryRoadsContext.swift`
 - `SpatialDataEntityDebugRuntime.swift`
@@ -108,7 +109,7 @@ bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh
 This checker verifies:
 - every Swift file under `Data/Infrastructure/Realm` is classified as either backend-ready or runtime-owned
 - package-support helper files are explicitly classified and accounted for separately
-- the file counts still match the audited boundary (`20` backend-ready, `3` runtime-owned)
+- the file counts still match the audited boundary (`20` backend-ready, `3` runtime-owned, `9` package-support)
 - the required backend-owned runtime-hook declarations still exist in `RealmBackendHooks.swift`
 - only `RealmBackend.swift`, `Route+Realm.swift`, and `RealmReferenceEntity.swift` consume the runtime-hook declarations
 - backend-ready files do not reach unrelated runtime globals such as `SpatialDataContextRuntime`, `DataRuntimeProviderRegistry`, `UIRuntimeProviderRegistry`, or `AppContext`
@@ -127,6 +128,7 @@ The first post-cutover surface cleanup is also in place:
 - The package-support cleanup also now keeps `Roundabout.init?(intersection:)` package-internal, confirming app callers only need `Intersection.roundabout` rather than direct package construction of `Roundabout` values.
 - The support-layer cleanup now also keeps `Road.bearing(maxRoadDistance:reversedDirection:)` and `Road.type` package-internal, confirming those road-shape helpers are used only within the backend/support slice rather than by app/test consumers outside the package.
 - The destination/runtime adapter cleanup now routes marker selection and temporary-marker cleanup through `DataContractRegistry` contracts instead of direct app-owned `RealmReferenceEntity` calls, trims the unused `LocationDetailStoreAdapter` Realm reach-backs, and keeps `RealmReferenceEntity.markSelected` plus `RealmReferenceEntity.removeAllTemporary` package-internal again.
+- Destination reference snapshot and temporary-state lookup now route through package-owned `ReferenceEntityLookup`, which removes the last app-owned direct calls to `RealmReferenceEntity.entity(byID:)` and allows both that helper and `RealmReferenceEntity.setTemporary(id:temporary:)` to be package-internal again.
 
 Validated on 2026-03-12:
 - `bash apps/ios/Scripts/ci/run_local_ios_build_test.sh --build-only --output errors`
@@ -136,4 +138,4 @@ Validated on 2026-03-12:
 - `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`
 
 ## Next Step
-Continue shrinking the package-support helper surface by trimming or relocating the remaining backend-only conveniences that still live in `RealmPOISupport.swift`, then finish migrating the last destination temporary-state reach-back off direct `RealmReferenceEntity.setTemporary(...)` so that helper can also drop back to package-internal scope.
+Continue shrinking the package-support helper surface by trimming or relocating the remaining backend-only conveniences that still live in `RealmPOISupport.swift`, and keep demoting test-only package APIs behind `@testable import SoundscapeIOSRealm` rather than leaving them public.

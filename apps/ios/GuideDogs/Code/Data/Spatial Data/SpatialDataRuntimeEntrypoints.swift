@@ -56,24 +56,28 @@ enum RoadAdjacentDataStoreAdapter {
 
 @MainActor
 struct SpatialDataDestinationEntityStore: DestinationEntityStore {
+    private func snapshot(forReferenceID id: String) -> ReferenceEntitySnapshot? {
+        ReferenceEntityLookup.snapshot(byID: id)
+    }
+
     func destinationPOI(forReferenceID id: String) -> POI? {
-        RealmReferenceEntity.entity(byID: id)?.getPOI()
+        snapshot(forReferenceID: id)?.poi
     }
 
     func destinationEntityKey(forReferenceID id: String) -> String? {
-        RealmReferenceEntity.entity(byID: id)?.entityKey
+        snapshot(forReferenceID: id)?.entityKey
     }
 
     func destinationIsTemporary(forReferenceID id: String) -> Bool {
-        RealmReferenceEntity.entity(byID: id)?.isTemp ?? false
+        snapshot(forReferenceID: id)?.isTemporary ?? false
     }
 
     func destinationNickname(forReferenceID id: String) -> String? {
-        RealmReferenceEntity.entity(byID: id)?.nickname
+        snapshot(forReferenceID: id)?.nickname
     }
 
     func destinationEstimatedAddress(forReferenceID id: String) -> String? {
-        RealmReferenceEntity.entity(byID: id)?.estimatedAddress
+        snapshot(forReferenceID: id)?.estimatedAddress
     }
 
     func markReferenceEntitySelected(forReferenceID id: String) async throws {
@@ -81,7 +85,7 @@ struct SpatialDataDestinationEntityStore: DestinationEntityStore {
     }
 
     func setReferenceEntityTemporary(forReferenceID id: String, temporary: Bool) throws {
-        try RealmReferenceEntity.setTemporary(id: id, temporary: temporary)
+        try ReferenceEntityLookup.setTemporary(id: id, temporary: temporary)
     }
 
     func referenceEntityID(forGenericLocation location: GenericLocation) async -> String? {
