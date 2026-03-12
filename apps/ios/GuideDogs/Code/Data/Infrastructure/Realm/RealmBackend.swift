@@ -25,6 +25,47 @@ public enum RealmBackend {
         public let spatialMaintenanceWrite: any SpatialMaintenanceWriteContract
     }
 
+    public struct RuntimeSupport {
+        let currentLocale: () -> Locale
+        let localizedString: (String, [CVarArg]) -> String
+        let localizedStringExists: (String) -> Bool
+        let lowercasedWithCurrentLocale: (String) -> String
+        let isNetworkConnectionAvailable: () -> Bool
+        let trackAppleGeocoderRateLimitExceeded: () -> Void
+        let logAppInfo: (String) -> Void
+        let logAppError: (String) -> Void
+        let logSpatialDataError: (String) -> Void
+        let logIntersectionInfo: (String) -> Void
+        let logIntersectionWarning: (String) -> Void
+        let logIntersectionError: (String) -> Void
+
+        public init(currentLocale: @escaping () -> Locale,
+                    localizedString: @escaping (String, [CVarArg]) -> String,
+                    localizedStringExists: @escaping (String) -> Bool,
+                    lowercasedWithCurrentLocale: @escaping (String) -> String,
+                    isNetworkConnectionAvailable: @escaping () -> Bool,
+                    trackAppleGeocoderRateLimitExceeded: @escaping () -> Void,
+                    logAppInfo: @escaping (String) -> Void,
+                    logAppError: @escaping (String) -> Void,
+                    logSpatialDataError: @escaping (String) -> Void,
+                    logIntersectionInfo: @escaping (String) -> Void,
+                    logIntersectionWarning: @escaping (String) -> Void,
+                    logIntersectionError: @escaping (String) -> Void) {
+            self.currentLocale = currentLocale
+            self.localizedString = localizedString
+            self.localizedStringExists = localizedStringExists
+            self.lowercasedWithCurrentLocale = lowercasedWithCurrentLocale
+            self.isNetworkConnectionAvailable = isNetworkConnectionAvailable
+            self.trackAppleGeocoderRateLimitExceeded = trackAppleGeocoderRateLimitExceeded
+            self.logAppInfo = logAppInfo
+            self.logAppError = logAppError
+            self.logSpatialDataError = logSpatialDataError
+            self.logIntersectionInfo = logIntersectionInfo
+            self.logIntersectionWarning = logIntersectionWarning
+            self.logIntersectionError = logIntersectionError
+        }
+    }
+
     public struct RuntimeIntegration {
         let debugCurrentUserLocation: () -> CLLocation?
 
@@ -41,7 +82,7 @@ public enum RealmBackend {
 
         let didPreventMultipleIntersectionRepresentation: (Int) -> Void
         let didMissGeocodeCoordinateResults: () -> Void
-        let support: RealmBackendSupportRuntime.Integration
+        let support: RuntimeSupport
 
         let updateReferenceInCloud: (MarkerParameters) -> Void
         let removeReferenceFromCloud: (String) -> Void
@@ -67,7 +108,7 @@ public enum RealmBackend {
                     didDeleteRoute: @escaping (String) -> Void,
                     didPreventMultipleIntersectionRepresentation: @escaping (Int) -> Void,
                     didMissGeocodeCoordinateResults: @escaping () -> Void,
-                    support: RealmBackendSupportRuntime.Integration,
+                    support: RuntimeSupport,
                     updateReferenceInCloud: @escaping (MarkerParameters) -> Void,
                     removeReferenceFromCloud: @escaping (String) -> Void,
                     didAddReferenceEntity: @escaping (String, AddedReferenceEntityType?, Bool, String?, Bool) -> Void,
@@ -176,7 +217,7 @@ public enum RealmBackend {
             )
         )
 
-        RealmBackendSupportRuntime.configure(with: integration.support)
+        RealmBackendSupportRuntime.configure(with: integration.support.backendIntegration)
 
         SpatialDataCacheRuntime.configure(
             with: .backendDefaults(
@@ -223,6 +264,25 @@ public enum RealmBackend {
                     integration.removeCalloutHistoryForMarkerID(markerID)
                 }
             )
+        )
+    }
+}
+
+private extension RealmBackend.RuntimeSupport {
+    var backendIntegration: RealmBackendSupportRuntime.Integration {
+        RealmBackendSupportRuntime.Integration(
+            currentLocale: currentLocale,
+            localizedString: localizedString,
+            localizedStringExists: localizedStringExists,
+            lowercasedWithCurrentLocale: lowercasedWithCurrentLocale,
+            isNetworkConnectionAvailable: isNetworkConnectionAvailable,
+            trackAppleGeocoderRateLimitExceeded: trackAppleGeocoderRateLimitExceeded,
+            logAppInfo: logAppInfo,
+            logAppError: logAppError,
+            logSpatialDataError: logSpatialDataError,
+            logIntersectionInfo: logIntersectionInfo,
+            logIntersectionWarning: logIntersectionWarning,
+            logIntersectionError: logIntersectionError
         )
     }
 }

@@ -11,8 +11,8 @@ import Foundation
 import CoreLocation
 import Contacts
 
-public enum RealmBackendSupportRuntime {
-    public struct Integration {
+enum RealmBackendSupportRuntime {
+    struct Integration {
         let currentLocale: () -> Locale
         let localizedString: (String, [CVarArg]) -> String
         let localizedStringExists: (String) -> Bool
@@ -26,18 +26,18 @@ public enum RealmBackendSupportRuntime {
         let logIntersectionWarning: (String) -> Void
         let logIntersectionError: (String) -> Void
 
-        public init(currentLocale: @escaping () -> Locale,
-                    localizedString: @escaping (String, [CVarArg]) -> String,
-                    localizedStringExists: @escaping (String) -> Bool,
-                    lowercasedWithCurrentLocale: @escaping (String) -> String,
-                    isNetworkConnectionAvailable: @escaping () -> Bool,
-                    trackAppleGeocoderRateLimitExceeded: @escaping () -> Void,
-                    logAppInfo: @escaping (String) -> Void,
-                    logAppError: @escaping (String) -> Void,
-                    logSpatialDataError: @escaping (String) -> Void,
-                    logIntersectionInfo: @escaping (String) -> Void,
-                    logIntersectionWarning: @escaping (String) -> Void,
-                    logIntersectionError: @escaping (String) -> Void) {
+        init(currentLocale: @escaping () -> Locale,
+             localizedString: @escaping (String, [CVarArg]) -> String,
+             localizedStringExists: @escaping (String) -> Bool,
+             lowercasedWithCurrentLocale: @escaping (String) -> String,
+             isNetworkConnectionAvailable: @escaping () -> Bool,
+             trackAppleGeocoderRateLimitExceeded: @escaping () -> Void,
+             logAppInfo: @escaping (String) -> Void,
+             logAppError: @escaping (String) -> Void,
+             logSpatialDataError: @escaping (String) -> Void,
+             logIntersectionInfo: @escaping (String) -> Void,
+             logIntersectionWarning: @escaping (String) -> Void,
+             logIntersectionError: @escaping (String) -> Void) {
             self.currentLocale = currentLocale
             self.localizedString = localizedString
             self.localizedStringExists = localizedStringExists
