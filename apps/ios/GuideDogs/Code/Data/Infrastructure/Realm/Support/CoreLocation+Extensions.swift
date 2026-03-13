@@ -55,42 +55,6 @@ extension CLLocation {
                           timestamp: self.timestamp)
     }
     
-    /// A convenience method to calculate the breading of one location's coordinate to another.
-    /// See `bearing(to coordinate: CLLocationCoordinate2D)` in `CLLocationCoordinate2D`.
-    public func bearing(to location: CLLocation) -> CLLocationDirection {
-        return self.coordinate.bearing(to: location.coordinate)
-    }
-    
-    /// Returns a value which indicates whether the location's `course` value is directing to a coordinate.
-    ///
-    /// - Parameters:
-    ///   - coordinate: The reference coordinate.
-    ///   - angularWindowRange: The maximum allowed range to be considered 'traveling towards'.
-    /// - Returns: `true` if the location's `course` value is directing to a coordinate.
-    ///
-    /// - note: The location's `course` and `angularWindowRange` values must be valid (equal to or greater than 0).
-    /// ```
-    /// // \    x    /  - Coordinate
-    /// //  \       /
-    /// //   \     /    - \/ Angular window range
-    /// //    \   /
-    /// //      ↑       - Course
-    /// //      o       - Location
-    /// ```
-    public func isTraveling(towards coordinate: CLLocationCoordinate2D, angularWindowRange: Double) -> Bool {
-        guard course >= 0 && angularWindowRange >= 0 else {
-            return false
-        }
-        
-        let bearingToCoordinate = self.coordinate.bearing(to: coordinate)
-        
-        guard let directionRange = DirectionRange(direction: bearingToCoordinate, windowRange: angularWindowRange) else {
-            return false
-        }
-        
-        return directionRange.contains(course)
-    }
-
     var ssGeoLocation: SSGeoLocation {
         SSGeoLocation(
             coordinate: coordinate.ssGeoCoordinate,

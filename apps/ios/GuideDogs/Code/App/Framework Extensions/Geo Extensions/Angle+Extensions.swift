@@ -8,6 +8,7 @@
 
 import Foundation
 import CoreLocation
+import SoundscapeIOSRealm
 
 extension CLLocationSpeed {
     static let averageWalkingSpeed: CLLocationSpeed = 1.4
@@ -40,5 +41,25 @@ extension CLLocationDirection {
 
     var isValid: Bool {
         self >= 0
+    }
+}
+
+extension CLLocation {
+    func bearing(to location: CLLocation) -> CLLocationDirection {
+        coordinate.bearing(to: location.coordinate)
+    }
+
+    func isTraveling(towards coordinate: CLLocationCoordinate2D, angularWindowRange: Double) -> Bool {
+        guard course >= 0 && angularWindowRange >= 0 else {
+            return false
+        }
+
+        let bearingToCoordinate = self.coordinate.bearing(to: coordinate)
+        guard let directionRange = DirectionRange(direction: bearingToCoordinate,
+                                                  windowRange: angularWindowRange) else {
+            return false
+        }
+
+        return directionRange.contains(course)
     }
 }
