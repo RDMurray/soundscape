@@ -3,6 +3,7 @@
 import CoreLocation
 import Foundation
 import SSDataContracts
+import SSDataDomain
 import SSGeo
 import SoundscapeIOSData
 
@@ -257,5 +258,81 @@ extension GDASpatialDataResultEntity {
 
     public func intersection(atCoordinate coordinate: CLLocationCoordinate2D) -> Intersection? {
         SpatialDataCache.intersection(forRoadKey: key, atCoordinate: coordinate)
+    }
+}
+
+@MainActor
+extension GDASpatialDataResultEntity: Typeable {
+    public func isOfType(_ type: PrimaryType) -> Bool {
+        switch type {
+        case .transit:
+            return isOfType(.transitStop)
+        case .food:
+            return isFood()
+        case .park:
+            return isPark()
+        case .bank:
+            return isBank()
+        case .grocery:
+            return isGrocery()
+        case .navilens:
+            return isNaviLens()
+        }
+    }
+
+    public func isOfType(_ type: SecondaryType) -> Bool {
+        switch type {
+        case .transitStop:
+            return isTransitStop()
+        case .food:
+            return isFood()
+        case .park:
+            return isPark()
+        case .bank:
+            return isBank()
+        case .grocery:
+            return isGrocery()
+        }
+    }
+
+    private func isTransitStop() -> Bool {
+        guard let category = SuperCategory(rawValue: superCategory) else {
+            return false
+        }
+
+        let localizedBusStop = RealmBackendSupportRuntime.localizedString("osm.tag.bus_stop").lowercased()
+        let isTransitLocation = [.mobility, .navilens].contains(category) && localizedName.lowercased().contains(localizedBusStop)
+
+        return isTransitLocation
+    }
+
+    private func isAnyOf(tags: [String]) -> Bool {
+        tags.contains(amenity)
+    }
+
+    private func isFood() -> Bool {
+        isAnyOf(tags: [
+            "restaurant", "fast_food", "cafe", "bar", "ice_cream", "pub",
+            "coffee_shop"
+        ])
+    }
+
+    private func isPark() -> Bool {
+        isAnyOf(tags: [
+            "park", "garden", "green_space", "recreation_area", "playground",
+            "nature_reserve", "botanical_garden", "public_garden", "field", "reserve"
+        ])
+    }
+
+    private func isBank() -> Bool {
+        isAnyOf(tags: ["bank", "atm"])
+    }
+
+    private func isGrocery() -> Bool {
+        isAnyOf(tags: ["convenience", "supermarket"])
+    }
+
+    private func isNaviLens() -> Bool {
+        superCategory == "navilens"
     }
 }

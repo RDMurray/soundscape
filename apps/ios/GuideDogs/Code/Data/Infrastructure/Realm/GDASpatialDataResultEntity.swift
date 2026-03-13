@@ -49,7 +49,7 @@ public class GDASpatialDataResultEntity: Object {
     /// - note: https://wiki.openstreetmap.org/wiki/Key:ref
     @objc dynamic var ref: String = ""
     @objc dynamic public var superCategory: String = SuperCategory.undefined.rawValue
-    @objc public dynamic var amenity: String!
+    @objc dynamic var amenity: String!
     @objc dynamic var phone: String?
     @objc dynamic public var addressLine: String?
     @objc dynamic public var streetName: String?
