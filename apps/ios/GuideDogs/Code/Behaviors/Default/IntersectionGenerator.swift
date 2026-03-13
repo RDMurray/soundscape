@@ -9,6 +9,7 @@
 
 import Combine
 import CoreLocation
+import SSDataDomain
 import SSGeo
 import SoundscapeIOSRealm
 
@@ -392,5 +393,152 @@ class IntersectionGenerator: AutomaticGenerator, BehaviorEventStreamSubscribing 
     /// - Parameter id: ID/Key of the entity that was called out
     func cancelCalloutsForEntity(id: String) {
         // No-op currently
+    }
+}
+
+@MainActor
+extension Intersection {
+    func isMainIntersection(context: SecondaryRoadsContext = .standard) -> Bool {
+        containAtLeastTwoDistinctMainRoads(context: context)
+            || isMainIntersectionWithAClose(context: context)
+            || isMainIntersectionOnRoundabout(context: context)
+            || containRoadChangeToDifferentType()
+            || isTIntersectionWithSameRoad()
+    }
+
+    /// Determines if this intersection is a main intersection with a close (a single circular road segment).
+    func isMainIntersectionWithAClose(context: SecondaryRoadsContext = .standard) -> Bool {
+        let mainRoads = roads.filter { $0.isMainRoad(context: context) }
+
+        guard Set(mainRoads.map(\.key)).count > 1 else {
+            return false
+        }
+
+        return mainRoads.contains(where: { SSGeoPath.pathIsCircular(($0.coordinates ?? []).map(\.ssGeoCoordinate)) })
+    }
+
+    static func filter(
+        intersections: [Intersection],
+        for location: CLLocation,
+        direction: CLLocationDirection?,
+        directionalFieldOfViewAngle: CLLocationDirection = 60.0,
+        maxDistance: CLLocationDistance?,
+        includingRoadName roadName: String? = nil,
+        secondaryRoadsContext: SecondaryRoadsContext = .standard
+    ) -> [Intersection] {
+        guard !intersections.isEmpty else {
+            return []
+        }
+
+        if let direction, !direction.isValid {
+            GDLogIntersectionError("Could not respect filter direction (direction is invalid)")
+            return []
+        }
+
+        return intersections
+            .map { intersection in
+                (
+                    intersection: intersection,
+                    distance: SSGeoMath.distanceMeters(
+                        from: intersection.coordinate.ssGeoCoordinate,
+                        to: location.coordinate.ssGeoCoordinate
+                    )
+                )
+            }
+            .filter { item in
+                if let maxDistance, maxDistance > 0, item.distance > maxDistance {
+                    return false
+                }
+
+                if let direction {
+                    let bearingToIntersection = location.coordinate.bearing(to: item.intersection.coordinate)
+
+                    guard let directionRange = DirectionRange(
+                        direction: bearingToIntersection,
+                        windowRange: directionalFieldOfViewAngle
+                    ) else {
+                        return false
+                    }
+
+                    guard directionRange.contains(direction) else {
+                        return false
+                    }
+                }
+
+                if let roadName {
+                    guard item.intersection.roads.contains(where: { $0.localizedName == roadName }) else {
+                        return false
+                    }
+                }
+
+                return item.intersection.isMainIntersection(context: secondaryRoadsContext)
+            }
+            .sorted { $0.distance < $1.distance }
+            .map(\.intersection)
+    }
+
+    static func findClosest(intersections: [Intersection], location: CLLocation) -> Intersection? {
+        var closest: Intersection?
+        var minimumDistance = CLLocationDistance.greatestFiniteMagnitude
+
+        for intersection in intersections {
+            let currentDistance = SSGeoMath.distanceMeters(
+                from: intersection.coordinate.ssGeoCoordinate,
+                to: location.coordinate.ssGeoCoordinate
+            )
+            if currentDistance < minimumDistance {
+                closest = intersection
+                minimumDistance = currentDistance
+            }
+        }
+
+        return closest
+    }
+
+    private func containAtLeastTwoDistinctMainRoads(context: SecondaryRoadsContext = .standard) -> Bool {
+        Set(roads.filter { $0.isMainRoad(context: context) }.map(\.localizedName)).count >= 2
+    }
+
+    private func isMainIntersectionOnRoundabout(context: SecondaryRoadsContext = .standard) -> Bool {
+        guard roundabout != nil else {
+            return false
+        }
+
+        return roads.contains { $0.isMainRoad(context: context) }
+    }
+
+    private func containRoadChangeToDifferentType() -> Bool {
+        let namedRoads = roads.filter { !$0.name.isEmpty }
+
+        return namedRoads.contains { road in
+            namedRoads.contains(where: { $0.key != road.key && $0.name == road.name && $0.type != road.type })
+        }
+    }
+
+    private func isTIntersectionWithSameRoad() -> Bool {
+        let intersectionCoordinate = coordinate
+
+        return roads.contains { road in
+            guard let roadCoordinates = road.coordinates else {
+                return false
+            }
+
+            guard intersectionCoordinate == roadCoordinates.first || intersectionCoordinate == roadCoordinates.last else {
+                return false
+            }
+
+            return roads.contains { otherRoad in
+                guard otherRoad.key != road.key && otherRoad.name == road.name else {
+                    return false
+                }
+
+                guard let otherRoadCoordinates = otherRoad.coordinates else {
+                    return false
+                }
+
+                return intersectionCoordinate != otherRoadCoordinates.first
+                    && intersectionCoordinate != otherRoadCoordinates.last
+            }
+        }
     }
 }
