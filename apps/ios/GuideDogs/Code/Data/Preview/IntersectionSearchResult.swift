@@ -11,6 +11,26 @@ import CoreLocation
 import CoreGPX
 import SoundscapeIOSRealm
 
+enum PreviewIntersectionStyle: CustomStringConvertible {
+    case standard
+    case roundabout
+    case roadEnd
+    case circleDrive
+
+    var description: String {
+        switch self {
+        case .standard:
+            return "standard"
+        case .roundabout:
+            return "roundabout"
+        case .roadEnd:
+            return "road end"
+        case .circleDrive:
+            return "circle drive"
+        }
+    }
+}
+
 /// An object representing a result of an intersection search along a road at a specific coordinate
 struct IntersectionSearchResult {
     
@@ -29,13 +49,13 @@ struct IntersectionSearchResult {
     /// The road bearing from root coordinate
     let bearing: CLLocationDirection
     
-    let style: Intersection.Style
+    let style: PreviewIntersectionStyle
     
     init(intersection: Intersection,
          road: Road,
          rootCoordinate: CLLocationCoordinate2D,
          coordinatesToIntersection: [CLLocationCoordinate2D],
-         style: Intersection.Style = .standard) {
+         style: PreviewIntersectionStyle = .standard) {
         self.intersection = intersection
         self.road = road
         self.rootCoordinate = rootCoordinate

@@ -19,7 +19,7 @@ struct IntersectionDecisionPoint: RootedPreviewGraph {
     let edges: [RoadAdjacentDataView]
     
     private let from: RoadAdjacentDataView?
-    private let style: Intersection.Style
+    private let style: PreviewIntersectionStyle
     
     // MARK: Initialization
     
@@ -27,7 +27,7 @@ struct IntersectionDecisionPoint: RootedPreviewGraph {
         self.init(node: node, style: .standard)
     }
     
-    init(node: Intersection, style: Intersection.Style, from: RoadAdjacentDataView? = nil) {
+    init(node: Intersection, style: PreviewIntersectionStyle, from: RoadAdjacentDataView? = nil) {
         self.node = node
         self.style = style
         self.edges = RoadAdjacentDataView.make(for: node, from: from)

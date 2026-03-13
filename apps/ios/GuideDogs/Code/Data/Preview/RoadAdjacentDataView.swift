@@ -36,7 +36,7 @@ struct RoadAdjacentDataView: AdjacentDataView, Equatable {
     let endpoint: Intersection
     let direction: RoadDirection
     let coordinatesToEndpoint: [CLLocationCoordinate2D]
-    let style: Intersection.Style
+    let style: PreviewIntersectionStyle
     
     /// All valid markers that can be called out along the path to the endpoint
     let adjacent: [ReferenceEntityID]

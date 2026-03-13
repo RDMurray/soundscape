@@ -180,26 +180,6 @@ public class Intersection: Object, Locatable, Localizable {
     
     // MARK: Types
     
-    public enum Style: CustomStringConvertible {
-        case standard
-        case roundabout
-        case roadEnd
-        case circleDrive
-        
-        public var description: String {
-            switch self {
-            case .standard:
-                return "standard"
-            case .roundabout:
-                return "roundabout"
-            case .roadEnd:
-                return "road end"
-            case .circleDrive:
-                return "circle drive"
-            }
-        }
-    }
-    
     // MARK: Realm properties
     
     /// Synthesized primary key for this intersection
