@@ -58,10 +58,10 @@ public enum SpatialDataCacheRuntime {
         }
     }
 
-    public struct SpatialDataViewInputs {
-        public let tileData: [TileData]
-        public let markedPoints: [ReferenceEntity]
-        public let genericLocations: [POI]
+    struct SpatialDataViewInputs {
+        let tileData: [TileData]
+        let markedPoints: [ReferenceEntity]
+        let genericLocations: [POI]
 
         init(tileData: [TileData],
              markedPoints: [ReferenceEntity],
@@ -338,7 +338,7 @@ public enum SpatialDataCacheRuntime {
         referenceEntities(near: coordinate, range: range)
     }
 
-    static func genericLocations(near location: CLLocation, range: CLLocationDistance?) -> [POI] {
+    static func genericLocationsNearby(_ location: CLLocation, range: CLLocationDistance?) -> [POI] {
         SpatialDataCache.genericLocationsNear(location, range: range)
     }
 
@@ -361,22 +361,27 @@ public enum SpatialDataCacheRuntime {
         SpatialDataCache.tileData(for: tiles)
     }
 
-    static func tileData(around location: CLLocation,
-                         radius: CLLocationDistance,
-                         zoomLevel: UInt) -> [TileData] {
+    public static func tileData(around location: CLLocation,
+                                radius: CLLocationDistance,
+                                zoomLevel: UInt) -> [TileData] {
         tileData(for: VectorTile.tilesForRegion(location, radius: radius, zoom: zoomLevel))
     }
 
-    public static func spatialDataViewInputs(around location: CLLocation,
-                                             radius: CLLocationDistance,
-                                             zoomLevel: UInt) -> SpatialDataViewInputs {
+    public static func genericLocations(near location: CLLocation,
+                                        range: CLLocationDistance?) -> [POI] {
+        genericLocationsNearby(location, range: range)
+    }
+
+    static func spatialDataViewInputs(around location: CLLocation,
+                                      radius: CLLocationDistance,
+                                      zoomLevel: UInt) -> SpatialDataViewInputs {
         SpatialDataViewInputs(tileData: tileData(around: location,
                                                  radius: radius,
                                                  zoomLevel: zoomLevel),
                               markedPoints: referenceEntities(near: location.coordinate,
                                                               range: radius),
-                              genericLocations: genericLocations(near: location,
-                                                                 range: radius))
+                              genericLocations: genericLocationsNearby(location,
+                                                                      range: radius))
     }
 
     public static func tileEntities(in tile: TileData) -> TileEntities {
