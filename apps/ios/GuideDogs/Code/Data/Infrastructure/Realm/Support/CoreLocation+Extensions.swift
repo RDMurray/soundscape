@@ -12,6 +12,10 @@ import CoreLocation
 import GLKit
 import SSGeo
 
+private extension CLLocationSpeed {
+    static let defaultWalkingSpeed: CLLocationSpeed = 1.4
+}
+
 extension CLLocation {
     
     convenience init(_ coordinate: CLLocationCoordinate2D) {
@@ -106,7 +110,7 @@ extension Array where Element == CLLocation {
     /// Adjusts the speed and timestamp of the location objects to the average walking speed.
     /// - note: see `transform(speed: CLLocationSpeed)`.
     func transformToAverageWalkingSpeed() -> [CLLocation] {
-        return self.transform(speed: CLLocationSpeed.averageWalkingSpeed)
+        return self.transform(speed: .defaultWalkingSpeed)
     }
     
     /// Adjusts the speed of the location objects.
@@ -299,26 +303,6 @@ extension CLLocationDirection {
     /// - 10°, adding -90° => 280°
     public func add(degrees: Double) -> CLLocationDirection {
         return fmod(self + degrees + 360.0, 360.0)
-    }
-    
-}
-
-extension CLLocationSpeed {
-    public static let averageWalkingSpeed: CLLocationSpeed = 1.4
-}
-
-extension Double {
-    
-    public var degreesToRadians: Double {
-        return convert(from: UnitAngle.degrees, to: UnitAngle.radians)
-    }
-    
-    public var radiansToDegrees: Double {
-        return convert(from: UnitAngle.radians, to: UnitAngle.degrees)
-    }
-    
-    private func convert(from: UnitAngle, to: UnitAngle) -> Double {
-        return Measurement(value: self, unit: from).converted(to: to).value
     }
     
 }
