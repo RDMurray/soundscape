@@ -58,8 +58,8 @@ public class GDASpatialDataResultEntity: Object {
     @objc dynamic var entrancesJson: String?
     @objc dynamic var dynamicURL: String?
     @objc dynamic var dynamicData: String?
-    @objc dynamic var latitude: CLLocationDegrees = 0.0
-    @objc dynamic var longitude: CLLocationDegrees = 0.0
+    @objc private dynamic var latitudeStorage: CLLocationDegrees = 0.0
+    @objc private dynamic var longitudeStorage: CLLocationDegrees = 0.0
     @objc dynamic public var centroidLatitude: CLLocationDegrees = 0.0
     @objc dynamic public var centroidLongitude: CLLocationDegrees = 0.0
     
@@ -71,6 +71,16 @@ public class GDASpatialDataResultEntity: Object {
     var geoCoordinate: SSGeoCoordinate {
         SSGeoCoordinate(latitude: latitude, longitude: longitude)
     }
+
+    var latitude: CLLocationDegrees {
+        get { latitudeStorage }
+        set { latitudeStorage = newValue }
+    }
+
+    var longitude: CLLocationDegrees {
+        get { longitudeStorage }
+        set { longitudeStorage = newValue }
+    }
     
     private var _coordinates: [Any]?
     var coordinates: [Any]? {
@@ -80,7 +90,7 @@ public class GDASpatialDataResultEntity: Object {
         
         // If there aren't coordinates, there is nothing to return
         guard let coordinatesJson = coordinatesJson, !coordinatesJson.isEmpty else {
-            return nil
+                return nil
         }
         
         // Get the coordinates and the geometry type from the GeoJSON object

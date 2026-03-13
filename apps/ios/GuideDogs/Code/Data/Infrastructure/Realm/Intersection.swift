@@ -153,10 +153,10 @@ public class Intersection: Object, Locatable, Localizable {
     let roadIds = List<IntersectionRoadId>()
     
     /// Latitude of the intersection
-    @objc public dynamic var latitude: CLLocationDegrees = 0.0
+    @objc private dynamic var latitudeStorage: CLLocationDegrees = 0.0
     
     /// Longitude of the intersection
-    @objc public dynamic var longitude: CLLocationDegrees = 0.0
+    @objc private dynamic var longitudeStorage: CLLocationDegrees = 0.0
     
     // MARK: Non-Realm Properties
     
@@ -164,6 +164,16 @@ public class Intersection: Object, Locatable, Localizable {
     @MainActor
     public var roads: [Road] {
         roadKeys.compactMap { SpatialDataCache.road(withKey: $0) }
+    }
+
+    var latitude: CLLocationDegrees {
+        get { latitudeStorage }
+        set { latitudeStorage = newValue }
+    }
+
+    var longitude: CLLocationDegrees {
+        get { longitudeStorage }
+        set { longitudeStorage = newValue }
     }
 
     var roadKeys: [String] {
