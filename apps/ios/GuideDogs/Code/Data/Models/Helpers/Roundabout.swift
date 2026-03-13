@@ -57,8 +57,8 @@ struct Roundabout {
     
     // MARK: Methods
 
-    func contains(_ intersection: Intersection) -> Bool {
-        return exits.keys.contains(intersection)
+    func containsIntersection(withKey key: String) -> Bool {
+        exits.keys.contains(where: { $0.key == key })
     }
     
 }

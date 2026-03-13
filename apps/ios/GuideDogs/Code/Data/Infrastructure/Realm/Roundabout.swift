@@ -35,8 +35,8 @@ public struct Roundabout {
         localizedName = Self.roundaboutLocalizedName(for: intersection)
     }
 
-    public func contains(_ intersection: Intersection) -> Bool {
-        exits.keys.contains(intersection)
+    public func containsIntersection(withKey key: String) -> Bool {
+        exits.keys.contains(where: { $0.key == key })
     }
 }
 
