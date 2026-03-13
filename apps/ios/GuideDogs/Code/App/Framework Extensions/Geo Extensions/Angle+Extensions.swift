@@ -8,6 +8,7 @@
 
 import Foundation
 import CoreLocation
+import SSGeo
 
 /// An interval from a direction lower bound up to, and including, an upper bound.
 struct DirectionRange {
@@ -84,6 +85,40 @@ extension CLLocationCoordinate2D: @retroactive CustomStringConvertible {
     }
 }
 
+extension CLLocationCoordinate2D {
+    var isValidLocationCoordinate: Bool {
+        CLLocationCoordinate2DIsValid(self)
+            && !approximatelyEquals(CLLocationCoordinate2D(latitude: 0.0, longitude: 0.0))
+    }
+
+    nonisolated func bearing(to coordinate: CLLocationCoordinate2D) -> CLLocationDirection {
+        guard isValidLocationCoordinate, coordinate.isValidLocationCoordinate else {
+            return -1
+        }
+
+        guard !approximatelyEquals(coordinate) else {
+            return 0
+        }
+
+        return SSGeoMath.initialBearingDegrees(
+            from: SSGeoCoordinate(latitude: latitude, longitude: longitude),
+            to: SSGeoCoordinate(latitude: coordinate.latitude, longitude: coordinate.longitude)
+        )
+    }
+
+    nonisolated func destination(distance: CLLocationDistance, bearing: CLLocationDirection) -> CLLocationCoordinate2D {
+        let destination = SSGeoCoordinate(latitude: latitude, longitude: longitude)
+            .destination(distanceMeters: distance, initialBearingDegrees: bearing)
+        return CLLocationCoordinate2D(latitude: destination.latitude, longitude: destination.longitude)
+    }
+
+    nonisolated func approximatelyEquals(_ coordinate: CLLocationCoordinate2D,
+                                         threshold: CLLocationDegrees = 0.0000009) -> Bool {
+        fabs(latitude - coordinate.latitude) <= threshold
+            && fabs(longitude - coordinate.longitude) <= threshold
+    }
+}
+
 extension CLLocation {
     func bearing(to location: CLLocation) -> CLLocationDirection {
         coordinate.bearing(to: location.coordinate)
@@ -101,5 +136,15 @@ extension CLLocation {
         }
 
         return directionRange.contains(course)
+    }
+}
+
+extension CLLocationDirection {
+    func bearing(to direction: CLLocationDirection) -> CLLocationDirection {
+        direction.add(degrees: -self)
+    }
+
+    func add(degrees: Double) -> CLLocationDirection {
+        fmod(self + degrees + 360.0, 360.0)
     }
 }

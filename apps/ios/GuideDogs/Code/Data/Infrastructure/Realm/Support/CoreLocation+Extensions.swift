@@ -34,7 +34,7 @@ extension CLLocation {
 
 extension CLLocationCoordinate2D {
     
-    public var isValidLocationCoordinate: Bool {
+    var isValidLocationCoordinate: Bool {
         return CLLocationCoordinate2DIsValid(self)
             && !approximatelyEquals(CLLocationCoordinate2D(latitude: 0.0, longitude: 0.0))
     }
@@ -53,7 +53,7 @@ extension CLLocationCoordinate2D {
     /// //   ↘︎    - bearing
     /// //     x  - other coordinate
     /// ```
-    public nonisolated func bearing(to coordinate: CLLocationCoordinate2D) -> CLLocationDirection {
+    nonisolated func bearing(to coordinate: CLLocationCoordinate2D) -> CLLocationDirection {
         // Check that the coordinates are valid
         guard self.isValidLocationCoordinate, coordinate.isValidLocationCoordinate else {
             return -1
@@ -73,7 +73,7 @@ extension CLLocationCoordinate2D {
     ///   - bearing: Initial bearing in degrees from north.
     /// - Returns: Destination point.
     /// - note: Source: http://www.movable-type.co.uk/scripts/latlong.html
-    public nonisolated func destination(distance: CLLocationDistance, bearing: CLLocationDirection) -> CLLocationCoordinate2D {
+    nonisolated func destination(distance: CLLocationDistance, bearing: CLLocationDirection) -> CLLocationCoordinate2D {
         return ssGeoCoordinate
             .destination(distanceMeters: distance, initialBearingDegrees: bearing)
             .clCoordinate
@@ -134,7 +134,7 @@ extension CLLocationDirection {
     /// Examples:
     /// - 45°, bearing to 135° => 90°
     /// - 315°, bearing to 15° => 60°
-    public func bearing(to direction: CLLocationDirection) -> CLLocationDirection {
+    func bearing(to direction: CLLocationDirection) -> CLLocationDirection {
         return direction.add(degrees: -self)
     }
     
@@ -145,7 +145,7 @@ extension CLLocationDirection {
     /// - 45°, adding 90° => 135°
     /// - 315°, adding 60° => 15°
     /// - 10°, adding -90° => 280°
-    public func add(degrees: Double) -> CLLocationDirection {
+    func add(degrees: Double) -> CLLocationDirection {
         return fmod(self + degrees + 360.0, 360.0)
     }
     

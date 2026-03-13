@@ -1130,9 +1130,12 @@ private final class InMemorySpatialContractStore: SpatialReadContract, SpatialWr
 
     func cleanCorruptReferenceEntities() async throws {
         let validReferences = referenceByID.values.filter {
-            CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude).isValidLocationCoordinate
+            let coordinate = CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude)
+            return CLLocationCoordinate2DIsValid(coordinate)
+                && coordinate.latitude != 0.0
+                && coordinate.longitude != 0.0
         }
-        let validReferenceIDs = Set(validReferences.map(\.id))
+        let validReferenceIDs = Set(validReferences.map { $0.id })
         let removedReferenceIDs = referenceByID.keys.filter { validReferenceIDs.contains($0) == false }
 
         referenceByID = Dictionary(uniqueKeysWithValues: validReferences.map { ($0.id, $0) })

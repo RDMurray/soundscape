@@ -9,6 +9,7 @@
 
 import XCTest
 import CoreLocation
+import SSGeo
 @testable import SoundscapeIOSRealm
 @testable import Soundscape
 
@@ -66,7 +67,10 @@ final class GDASpatialDataResultEntityDistanceTests: XCTestCase {
         entity.longitude = -122.2480
         let user = CLLocation(latitude: 47.6205, longitude: -122.3493)
 
-        let expectedBearing = user.coordinate.bearing(to: CLLocationCoordinate2D(latitude: entity.latitude, longitude: entity.longitude))
+        let expectedBearing = SSGeoMath.initialBearingDegrees(
+            from: user.coordinate.ssGeoCoordinate,
+            to: SSGeoCoordinate(latitude: entity.latitude, longitude: entity.longitude)
+        )
         XCTAssertEqual(
             entity.bearingToClosestLocation(from: user, useEntranceIfAvailable: false),
             expectedBearing,
