@@ -155,9 +155,10 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
             return nil
         }
 
-        if let destinationPOI = SpatialDataCacheRuntime.referenceEntityPOI(byID: destinationKey) {
-            if let destinationEntityKey = SpatialDataCacheRuntime.referenceEntityKey(byID: destinationKey),
-               let destinationPOI = SpatialDataCacheRuntime.poi(by: destinationEntityKey) {
+        let destinationStore = SpatialDataDestinationEntityStore()
+        if let destinationPOI = destinationStore.destinationPOI(forReferenceID: destinationKey) {
+            if let destinationEntityKey = destinationStore.destinationEntityKey(forReferenceID: destinationKey),
+               let destinationPOI = ReverseGeocoderLookup.poi(by: destinationEntityKey) {
                 return destinationPOI
             }
 

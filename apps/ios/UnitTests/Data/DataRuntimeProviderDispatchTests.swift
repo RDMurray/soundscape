@@ -309,26 +309,27 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
             )
         )
 
-        SpatialDataCacheRuntime.configureDefaults()
+        SpatialSearchBootstrap.configureDefaults()
         SpatialDataCacheRuntime.didMissGeocodeCoordinateResults()
         XCTAssertEqual(configureDefaultsCount, 1)
 
         XCTAssertEqual(didMissGeocodeCoordinateResultsCount, 1)
         XCTAssertNil(ReverseGeocoderLookup.road(by: "road-key"))
         XCTAssertEqual(roadLookupKeys, ["road-key"])
-        XCTAssertEqual(SpatialDataCacheRuntime.poi(by: "poi-key")?.localizedName, expectedPOI.localizedName)
+        XCTAssertEqual(ReverseGeocoderLookup.poi(by: "poi-key")?.localizedName, expectedPOI.localizedName)
         XCTAssertEqual(poiLookupKeys, ["poi-key"])
-        XCTAssertEqual(SpatialDataCacheRuntime.intersection(by: "intersection-key")?.key, expectedIntersection.key)
+        XCTAssertEqual(ReverseGeocoderLookup.intersection(by: "intersection-key")?.key, expectedIntersection.key)
         XCTAssertEqual(intersectionLookupKeys, ["intersection-key"])
-        XCTAssertEqual(SpatialDataCacheRuntime.referenceEntityPOI(byID: "reference-id")?.localizedName, expectedReferenceEntity.poi.localizedName)
-        XCTAssertEqual(SpatialDataCacheRuntime.referenceEntityKey(byID: "reference-id"), expectedReferenceEntity.entityKey)
-        XCTAssertEqual(SpatialDataCacheRuntime.referenceEntityIsTemporary(byID: "reference-id"), expectedReferenceEntity.isTemporary)
-        XCTAssertEqual(SpatialDataCacheRuntime.referenceEntityNickname(byID: "reference-id"), expectedReferenceEntity.nickname)
-        XCTAssertEqual(SpatialDataCacheRuntime.referenceEntityEstimatedAddress(byID: "reference-id"), expectedReferenceEntity.estimatedAddress)
+        let destinationStore = SpatialDataDestinationEntityStore()
+        XCTAssertEqual(destinationStore.destinationPOI(forReferenceID: "reference-id")?.localizedName, expectedReferenceEntity.poi.localizedName)
+        XCTAssertEqual(destinationStore.destinationEntityKey(forReferenceID: "reference-id"), expectedReferenceEntity.entityKey)
+        XCTAssertEqual(destinationStore.destinationIsTemporary(forReferenceID: "reference-id"), expectedReferenceEntity.isTemporary)
+        XCTAssertEqual(destinationStore.destinationNickname(forReferenceID: "reference-id"), expectedReferenceEntity.nickname)
+        XCTAssertEqual(destinationStore.destinationEstimatedAddress(forReferenceID: "reference-id"), expectedReferenceEntity.estimatedAddress)
         XCTAssertEqual(referenceEntityLookupIDs, ["reference-id"])
 
         let expectation = expectation(description: "estimated address completion")
-        SpatialDataCacheRuntime.fetchEstimatedAddress(for: expectedAddress.location) { address in
+        ReverseGeocoderLookup.fetchEstimatedAddress(for: expectedAddress.location) { address in
             XCTAssertEqual(address?.addressLine, expectedAddress.addressLine)
             expectation.fulfill()
         }

@@ -204,7 +204,7 @@ public enum SpatialDataCacheRuntime {
         integration.didMissGeocodeCoordinateResults()
     }
 
-    public static func configureDefaults() {
+    static func configureDefaults() {
         integration.configureDefaults()
     }
 
@@ -249,7 +249,7 @@ public enum SpatialDataCacheRuntime {
         integration.roadByKey(key)
     }
 
-    public static func poi(by key: String?) -> POI? {
+    static func poi(by key: String?) -> POI? {
         integration.poiByKey(key)
     }
 
@@ -274,11 +274,11 @@ public enum SpatialDataCacheRuntime {
                                            superCategories: superCategories))
     }
 
-    public static func intersection(by key: String?) -> Intersection? {
+    static func intersection(by key: String?) -> Intersection? {
         integration.intersectionByKey(key)
     }
 
-    public static func fetchEstimatedAddress(for location: CLLocation, completion: @escaping (EstimatedAddressReadData?) -> Void) {
+    static func fetchEstimatedAddress(for location: CLLocation, completion: @escaping (EstimatedAddressReadData?) -> Void) {
         integration.fetchEstimatedAddress(location, completion)
     }
 
@@ -286,23 +286,23 @@ public enum SpatialDataCacheRuntime {
         integration.referenceEntityByID(id)
     }
 
-    public static func referenceEntityPOI(byID id: String) -> POI? {
+    static func referenceEntityPOI(byID id: String) -> POI? {
         referenceEntity(byID: id)?.poi
     }
 
-    public static func referenceEntityKey(byID id: String) -> String? {
+    static func referenceEntityKey(byID id: String) -> String? {
         referenceEntity(byID: id)?.entityKey
     }
 
-    public static func referenceEntityIsTemporary(byID id: String) -> Bool {
+    static func referenceEntityIsTemporary(byID id: String) -> Bool {
         referenceEntity(byID: id)?.isTemporary ?? false
     }
 
-    public static func referenceEntityNickname(byID id: String) -> String? {
+    static func referenceEntityNickname(byID id: String) -> String? {
         referenceEntity(byID: id)?.nickname
     }
 
-    public static func referenceEntityEstimatedAddress(byID id: String) -> String? {
+    static func referenceEntityEstimatedAddress(byID id: String) -> String? {
         referenceEntity(byID: id)?.estimatedAddress
     }
 
@@ -334,7 +334,7 @@ public enum SpatialDataCacheRuntime {
         SpatialDataCache.referenceEntitiesNear(coordinate, range: range).map(\.domainEntity)
     }
 
-    public static func markersNear(_ coordinate: CLLocationCoordinate2D, range: CLLocationDistance) -> [ReferenceEntity] {
+    static func markersNear(_ coordinate: CLLocationCoordinate2D, range: CLLocationDistance) -> [ReferenceEntity] {
         referenceEntities(near: coordinate, range: range)
     }
 
