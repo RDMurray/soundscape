@@ -53,7 +53,7 @@ public class GDASpatialDataResultEntity: Object {
     @objc dynamic var phone: String?
     @objc dynamic public var addressLine: String?
     @objc dynamic public var streetName: String?
-    @objc dynamic public var roundabout: Bool = false
+    @objc dynamic var roundabout: Bool = false
     @objc dynamic var coordinatesJson: String?
     @objc dynamic var entrancesJson: String?
     @objc dynamic var dynamicURL: String?
