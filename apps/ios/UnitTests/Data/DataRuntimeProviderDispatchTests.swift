@@ -320,17 +320,13 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         XCTAssertEqual(poiLookupKeys, ["poi-key"])
         XCTAssertEqual(SpatialDataCacheRuntime.intersection(by: "intersection-key")?.key, expectedIntersection.key)
         XCTAssertEqual(intersectionLookupKeys, ["intersection-key"])
-        XCTAssertEqual(SpatialDataCacheRuntime.referenceEntityPOI(byID: "reference-id")?.localizedName,
-                       expectedReferenceEntity.poi.localizedName)
-        XCTAssertEqual(SpatialDataCacheRuntime.referenceEntityKey(byID: "reference-id"),
-                       expectedReferenceEntity.entityKey)
-        XCTAssertEqual(SpatialDataCacheRuntime.referenceEntityIsTemporary(byID: "reference-id"),
-                       expectedReferenceEntity.isTemporary)
-        XCTAssertEqual(SpatialDataCacheRuntime.referenceEntityNickname(byID: "reference-id"),
-                       expectedReferenceEntity.nickname)
-        XCTAssertEqual(SpatialDataCacheRuntime.referenceEntityEstimatedAddress(byID: "reference-id"),
-                       expectedReferenceEntity.estimatedAddress)
-        XCTAssertEqual(referenceEntityLookupIDs, ["reference-id", "reference-id", "reference-id", "reference-id", "reference-id"])
+        let referenceEntity = SpatialDataCacheRuntime.referenceEntity(byID: "reference-id")
+        XCTAssertEqual(referenceEntity?.poi.localizedName, expectedReferenceEntity.poi.localizedName)
+        XCTAssertEqual(referenceEntity?.entityKey, expectedReferenceEntity.entityKey)
+        XCTAssertEqual(referenceEntity?.isTemporary, expectedReferenceEntity.isTemporary)
+        XCTAssertEqual(referenceEntity?.nickname, expectedReferenceEntity.nickname)
+        XCTAssertEqual(referenceEntity?.estimatedAddress, expectedReferenceEntity.estimatedAddress)
+        XCTAssertEqual(referenceEntityLookupIDs, ["reference-id"])
 
         let expectation = expectation(description: "estimated address completion")
         SpatialDataCacheRuntime.fetchEstimatedAddress(for: expectedAddress.location) { address in
