@@ -12,49 +12,12 @@ import CoreLocation
 import GLKit
 import SSGeo
 
-private extension CLLocationSpeed {
-    static let defaultWalkingSpeed: CLLocationSpeed = 1.4
-}
-
 extension CLLocation {
     
     convenience init(_ coordinate: CLLocationCoordinate2D) {
         self.init(latitude: coordinate.latitude, longitude: coordinate.longitude)
     }
-    
-    /// Convenience method to create a location with a custom timestamp
-    func with(timestamp: Date) -> CLLocation {
-        return CLLocation(coordinate: self.coordinate,
-                          altitude: self.altitude,
-                          horizontalAccuracy: self.horizontalAccuracy,
-                          verticalAccuracy: self.verticalAccuracy,
-                          course: self.course,
-                          speed: self.speed,
-                          timestamp: timestamp)
-    }
-    
-    /// Convenience method to create a location with custom speed
-    func with(speed: CLLocationSpeed) -> CLLocation {
-        return CLLocation(coordinate: self.coordinate,
-                          altitude: self.altitude,
-                          horizontalAccuracy: self.horizontalAccuracy,
-                          verticalAccuracy: self.verticalAccuracy,
-                          course: self.course,
-                          speed: speed,
-                          timestamp: self.timestamp)
-    }
-    
-    /// Convenience method to create a location with custom course
-    func with(course: CLLocationSpeed) -> CLLocation {
-        return CLLocation(coordinate: self.coordinate,
-                          altitude: self.altitude,
-                          horizontalAccuracy: self.horizontalAccuracy,
-                          verticalAccuracy: self.verticalAccuracy,
-                          course: course,
-                          speed: self.speed,
-                          timestamp: self.timestamp)
-    }
-    
+
     var ssGeoLocation: SSGeoLocation {
         SSGeoLocation(
             coordinate: coordinate.ssGeoCoordinate,
@@ -65,52 +28,6 @@ extension CLLocation {
             speedMetersPerSecond: speed >= 0 ? speed : nil,
             courseDegrees: course >= 0 ? course : nil
         )
-    }
-    
-}
-
-extension Array where Element == CLLocation {
-    
-    /// Adjusts the speed and timestamp of the location objects to the average walking speed.
-    /// - note: see `transform(speed: CLLocationSpeed)`.
-    func transformToAverageWalkingSpeed() -> [CLLocation] {
-        return self.transform(speed: .defaultWalkingSpeed)
-    }
-    
-    /// Adjusts the speed of the location objects.
-    /// - note: This also alters the timestamps of the location objects (starting from the
-    ///         second location) to accommodate the new speed.
-    /// - note: `speed` must be greater than zero.
-    /// - complexity: O(*n*), where *n* is the length of the array.
-    func transform(speed: CLLocationSpeed) -> [CLLocation] {
-        guard speed > 0.0, self.count > 1 else {
-            return self
-        }
-        
-        var locations = [CLLocation]()
-        for (index, location) in self.enumerated() {
-            if index == 0 {
-                locations.append(location.with(speed: speed))
-                continue
-            }
-            
-            let prevLocation = locations[index-1]
-            let distance = location.coordinate.ssGeoCoordinate.distance(to: prevLocation.coordinate.ssGeoCoordinate)
-            let updatedLocation: CLLocation
-            
-            if distance > 0.0 {
-                let interval = distance/speed as TimeInterval
-                let updatedTimestamp = prevLocation.timestamp.addingTimeInterval(interval)
-                updatedLocation = location.with(timestamp: updatedTimestamp).with(speed: speed)
-            } else {
-                let updatedTimestamp = prevLocation.timestamp.addingTimeInterval(1.0)
-                updatedLocation = location.with(timestamp: updatedTimestamp).with(speed: 0.0)
-            }
-            
-            locations.append(updatedLocation)
-        }
-        
-        return locations
     }
     
 }
