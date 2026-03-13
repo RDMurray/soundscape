@@ -358,6 +358,34 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         XCTAssertEqual(expiredAllTilesCount, 1)
     }
 
+    func testAppOwnedAddressCacheRecordBridgePreservesRealmBackedFields() {
+        let date = Date(timeIntervalSince1970: 123)
+        let address = Address()
+        address.key = "address-key"
+        address.lastSelectedDate = date
+        address.name = "Test Address"
+        address.addressLine = "1 Main St"
+        address.streetName = "Main St"
+        address.setValue(47.6205, forKey: "latitude")
+        address.setValue(-122.3493, forKey: "longitude")
+        address.centroidLatitude = 47.6206
+        address.centroidLongitude = -122.3494
+        address.setValue("main search", forKey: "searchString")
+
+        let record = address.cacheRecord
+
+        XCTAssertEqual(record.key, "address-key")
+        XCTAssertEqual(record.lastSelectedDate, date)
+        XCTAssertEqual(record.name, "Test Address")
+        XCTAssertEqual(record.addressLine, "1 Main St")
+        XCTAssertEqual(record.streetName, "Main St")
+        XCTAssertEqual(record.latitude, 47.6205)
+        XCTAssertEqual(record.longitude, -122.3493)
+        XCTAssertEqual(record.centroidLatitude, 47.6206)
+        XCTAssertEqual(record.centroidLongitude, -122.3494)
+        XCTAssertEqual(record.searchString, "main search")
+    }
+
     func testReferenceEntityRuntimeDispatchesAndPropagatesErrors() async {
         let provider = MockDataRuntimeProviders()
         provider.referenceSetDestinationResult = true
