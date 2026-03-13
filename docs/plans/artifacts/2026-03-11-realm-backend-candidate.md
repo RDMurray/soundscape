@@ -2,13 +2,13 @@
 
 # Realm Backend Candidate
 
-Date: 2026-03-12
+Date: 2026-03-13
 
 ## Summary
 This document defines the first concrete backend target/package candidate now that the Realm infrastructure audit has no mixed files.
 
 The candidate is intentionally narrow:
-- include the `20` backend-ready Realm infrastructure files
+- include the `19` backend-ready Realm infrastructure files
 - exclude the `3` runtime-owned iOS composition/preview files
 - keep the remaining non-backend production caller surface to the startup-only `RealmBackend` entrypoints
 
@@ -47,7 +47,7 @@ The first physical `SoundscapeIOSRealm` package target now also uses a small pac
 - `SecondaryRoadsContext.swift`
 - `SpatialDataEntityDebugRuntime.swift`
 
-These files are package-support helpers, not part of the audited `20` backend-ready file count and not part of the `3` runtime-owned exclusions. The helper layer now uses stable file names instead of temporary `RealmPackage*` naming; `RealmContracts.swift` holds the stable package-facing contract surface, while `RealmContractSupport.swift` and `RealmPOISupport.swift` hold backend-only convenience logic that the standalone package build still expects from the monolithic app target.
+These files are package-support helpers, not part of the audited `19` backend-ready file count and not part of the `3` runtime-owned exclusions. The helper layer now uses stable file names instead of temporary `RealmPackage*` naming; `RealmContracts.swift` holds the stable package-facing contract surface, while `RealmContractSupport.swift` and `RealmPOISupport.swift` hold backend-only convenience logic that the standalone package build still expects from the monolithic app target.
 
 ## Candidate Files
 `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm/**`
@@ -69,7 +69,6 @@ Backend-ready files:
 - `RealmSpatialWriteContract.swift`
 - `RealmString.swift`
 - `Route+Realm.swift`
-- `RouteRealmError.swift`
 - `SpatialDataDefaults.swift`
 - `SpatialDataCache.swift`
 - `TileData.swift`
@@ -95,7 +94,7 @@ Current compile-time usage:
 ## Prototype Boundary Rule
 The first backend target/package candidate should therefore be modeled as:
 
-1. The `20` backend-ready Realm files above.
+1. The `19` backend-ready Realm files above.
 2. The backend-owned runtime hooks in `RealmBackendHooks.swift`.
 3. No inclusion of `SpatialDataContext.swift`, `Samplable.swift`, or `DataContractRegistry+RealmDefaults.swift`, and no backend-ready file references to `SpatialDataContextRuntime`, `DataRuntimeProviderRegistry`, `UIRuntimeProviderRegistry`, or `AppContext`.
 
@@ -109,7 +108,7 @@ bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh
 This checker verifies:
 - every Swift file under `Data/Infrastructure/Realm` is classified as either backend-ready or runtime-owned
 - package-support helper files are explicitly classified and accounted for separately
-- the file counts still match the audited boundary (`20` backend-ready, `3` runtime-owned, `9` package-support)
+- the file counts still match the audited boundary (`19` backend-ready, `3` runtime-owned, `9` package-support)
 - the required backend-owned runtime-hook declarations still exist in `RealmBackendHooks.swift`
 - only `RealmBackend.swift`, `Route+Realm.swift`, and `RealmReferenceEntity.swift` consume the runtime-hook declarations
 - backend-ready files do not reach unrelated runtime globals such as `SpatialDataContextRuntime`, `DataRuntimeProviderRegistry`, `UIRuntimeProviderRegistry`, or `AppContext`
@@ -166,6 +165,7 @@ The first post-cutover surface cleanup is also in place:
 - App-owned spatial-data tuning no longer imports `SpatialDataDefaults` directly, and the app-owned cache-reset path no longer rotates the cache file through `RealmHelper`; it now uses narrower `SpatialDataCacheRuntime.currentCacheFileURL()` / `rotateCacheFile()` hooks while `SpatialDataDefaults` and `RealmHelper` stay package-internal again.
 - The route-detail reverse action no longer performs a synchronous `Route.object(forPrimaryKey:)` package reach-back before building a reversed route; it now loads the persisted route through `DataContractRegistry.spatialRead` inside the existing async flow and leaves `RouteDetail` initialization as the remaining app-owned sync route lookup.
 - `RouteDetail` initialization no longer performs that remaining synchronous `Route.object(forPrimaryKey:)` lookup either, so the helper is now package-internal/testable-only with app-owned route-detail flows fully on async contract-backed loading.
+- `RouteDataError` now lives in `SSDataContracts` instead of the Realm slice, so the backend candidate no longer needs `RouteRealmError.swift` just to expose a boundary-neutral route persistence error type.
 
 Validated on 2026-03-12:
 - `bash apps/ios/Scripts/ci/run_local_ios_build_test.sh --build-only --output errors`

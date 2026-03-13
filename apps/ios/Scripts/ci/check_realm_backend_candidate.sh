@@ -34,7 +34,6 @@ readonly -a BACKEND_READY_FILES=(
   "RealmSpatialWriteContract.swift"
   "RealmString.swift"
   "Route+Realm.swift"
-  "RouteRealmError.swift"
   "SpatialDataDefaults.swift"
   "SpatialDataCache.swift"
   "TileData.swift"
@@ -207,7 +206,7 @@ main() {
     exit 1
   fi
 
-  [[ "${#BACKEND_READY_FILES[@]}" -eq 20 ]] || fail "expected 20 backend-ready files, found ${#BACKEND_READY_FILES[@]}"
+  [[ "${#BACKEND_READY_FILES[@]}" -eq 19 ]] || fail "expected 19 backend-ready files, found ${#BACKEND_READY_FILES[@]}"
   [[ "${#RUNTIME_OWNED_FILES[@]}" -eq 3 ]] || fail "expected 3 runtime-owned files, found ${#RUNTIME_OWNED_FILES[@]}"
   [[ "${#PACKAGE_SUPPORT_FILES[@]}" -eq 9 ]] || fail "expected 9 package-support files, found ${#PACKAGE_SUPPORT_FILES[@]}"
 

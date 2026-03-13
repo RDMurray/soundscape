@@ -10,6 +10,7 @@
 import XCTest
 import CoreLocation
 import MapKit
+import enum SSDataContracts.RouteDataError
 @testable import SoundscapeIOSRealm
 import SSGeo
 import SoundscapeIOSData
