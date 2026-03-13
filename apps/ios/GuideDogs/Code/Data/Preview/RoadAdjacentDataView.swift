@@ -29,6 +29,12 @@ private extension Intersection {
     }
 }
 
+private extension Road {
+    func previewSupportsTraversal() -> Bool {
+        !SecondaryRoadsContext.standard.secondaryRoadTypes.contains(type)
+    }
+}
+
 @MainActor
 struct RoadAdjacentDataView: AdjacentDataView, Equatable {
     
@@ -73,7 +79,7 @@ struct RoadAdjacentDataView: AdjacentDataView, Equatable {
         // named or not (Note: this intentionally uses .standard rather than the current value of
         // `SettingsContext.shared.previewIntersectionsIncludeUnnamedRoads` since we are only concerned
         // with paths that aren't roads for this first check
-        guard direction.road.supportsPreviewTraversal() else {
+        guard direction.road.previewSupportsTraversal() else {
             return false
         }
         
