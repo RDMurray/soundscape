@@ -219,7 +219,7 @@ public class Intersection: Object, Locatable, Localizable {
     @MainActor
     public var localizedName: String {
         if _localizedName.isEmpty {
-            _localizedName = localizedName()
+            _localizedName = formattedLocalizedName()
         }
         
         return _localizedName
@@ -295,7 +295,7 @@ public class Intersection: Object, Locatable, Localizable {
     /// - Parameter excludedRoadName: A road name to exclude from the intersection name.
     /// - Returns: The localized name for the intersection.
     @MainActor
-    public func localizedName(excluding excludedRoadName: String? = nil) -> String {
+    func formattedLocalizedName(excluding excludedRoadName: String? = nil) -> String {
         var localizedRoadNames = self.localizedRoadNames
         
         // Exclude road name if needed
@@ -316,12 +316,6 @@ public class Intersection: Object, Locatable, Localizable {
         
         return listFormatter.string(from: localizedRoadNames) ?? RealmBackendSupportRuntime.localizedString("osm.tag.intersection")
     }
-    
-    @MainActor
-    func includesRoad(withLocalizedName localizedName: String) -> Bool {
-        return self.roads.contains { $0.localizedName == localizedName }
-    }
-    
 }
 
 // MARK: - Helper Methods
