@@ -111,7 +111,11 @@ extension Road {
         isMainRoad(context: context, detectionType: .roadName)
     }
 
-    public func isMainRoadByType(context: SecondaryRoadsContext = .standard) -> Bool {
+    public func supportsPreviewTraversal() -> Bool {
+        isMainRoad(context: .standard, detectionType: .roadType)
+    }
+
+    func isMainRoadByType(context: SecondaryRoadsContext = .standard) -> Bool {
         isMainRoad(context: context, detectionType: .roadType)
     }
 
