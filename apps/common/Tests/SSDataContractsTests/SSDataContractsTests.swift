@@ -89,6 +89,7 @@ private final class StorageContractMock: SpatialRouteReadContract,
 
     func addRoute(_ route: Route) async throws {}
     func createReversedRoute(from route: Route) async throws -> Route? { nil }
+    func markRouteSelected(id: String) async throws {}
     func deleteRoute(id: String) async throws {}
     func updateRoute(_ route: Route) async throws {}
     func addReferenceEntity(entityKey: String, nickname: String?, estimatedAddress: String?, annotation: String?) async throws -> String { "marker-1" }
@@ -269,6 +270,7 @@ struct SSDataContractsTests {
         #expect(nearbyLocations.isEmpty)
 
         try await routeWrite.deleteRoute(id: "route-1")
+        try await routeWrite.markRouteSelected(id: "route-1")
         let createdMarkerFromEntity = try await mock.addReferenceEntity(entityKey: "entity-1",
                                                                         nickname: nil,
                                                                         estimatedAddress: nil,

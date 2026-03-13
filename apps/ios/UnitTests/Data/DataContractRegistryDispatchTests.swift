@@ -212,6 +212,7 @@ final class DataContractRegistryDispatchTests: XCTestCase {
         var markerIDsByEntityKey: [String: String] = [:]
         var nextTemporaryID = "temp-marker-id"
         private(set) var addRouteCalls: [String] = []
+        private(set) var markRouteSelectedCalls: [String] = []
         private(set) var deleteRouteCalls: [String] = []
         private(set) var updateRouteCalls: [String] = []
         private(set) var addReferenceEntityByEntityKeyCalls: [String] = []
@@ -230,6 +231,10 @@ final class DataContractRegistryDispatchTests: XCTestCase {
 
         func createReversedRoute(from route: Route) async throws -> Route? {
             route
+        }
+
+        func markRouteSelected(id: String) async throws {
+            markRouteSelectedCalls.append(id)
         }
 
         func deleteRoute(id: String) async throws {
@@ -531,6 +536,7 @@ final class DataContractRegistryDispatchTests: XCTestCase {
                                                                           nickname: "Updated",
                                                                           estimatedAddress: "1st Ave",
                                                                           annotation: nil)
+        try await DataContractRegistry.spatialWrite.markRouteSelected(id: route.id)
         try await DataContractRegistry.spatialWrite.markReferenceEntitySelected(id: markerFromEntity)
         try await DataContractRegistry.spatialWrite.setReferenceEntityTemporary(id: markerFromEntity, temporary: true)
         try await DataContractRegistry.spatialWrite.markPointOfInterestSelected(entityKey: "entity-1")
@@ -576,6 +582,7 @@ final class DataContractRegistryDispatchTests: XCTestCase {
         XCTAssertEqual(writeMock.addTemporaryReferenceEntityByEntityKeyCalls, ["entity-1"])
         XCTAssertEqual(writeMock.addTemporaryReferenceEntityByLocationCalls, ["47.62,-122.35"])
         XCTAssertEqual(writeMock.updateReferenceEntityCalls, ["marker-1"])
+        XCTAssertEqual(writeMock.markRouteSelectedCalls, [route.id])
         XCTAssertEqual(writeMock.markReferenceEntitySelectedCalls, ["marker-1"])
         XCTAssertEqual(writeMock.setReferenceEntityTemporaryCalls.map(\.id), ["marker-1"])
         XCTAssertEqual(writeMock.setReferenceEntityTemporaryCalls.map(\.temporary), [true])
@@ -915,6 +922,15 @@ private final class InMemorySpatialContractStore: SpatialReadContract, SpatialWr
         routesByID[original.id] = original
         routesByID[reversed.id] = reversed
         return reversed
+    }
+
+    func markRouteSelected(id: String) async throws {
+        guard var route = routesByID[id] else {
+            throw RouteDataError.doesNotExist
+        }
+
+        route.lastSelectedDate = Date()
+        routesByID[id] = route
     }
 
     func deleteRoute(id: String) async throws {

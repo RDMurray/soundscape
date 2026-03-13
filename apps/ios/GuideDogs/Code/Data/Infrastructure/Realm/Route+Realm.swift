@@ -316,7 +316,7 @@ extension Route {
         RouteRuntime.didPersistUpdatedRoute(route.domainModel)
     }
     
-    public static func updateLastSelectedDate(id: String, _ lastSelectedDate: Date = Date()) throws {
+    static func updateLastSelectedDate(id: String, _ lastSelectedDate: Date = Date()) throws {
         try autoreleasepool {
             guard let database = try? RealmHelper.getDatabaseRealm() else {
                 throw RouteDataError.databaseError

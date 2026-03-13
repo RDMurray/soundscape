@@ -163,10 +163,12 @@ class RouteGuidance: BehaviorBase {
         autoGenerators.append(gen)
         
         if case .database(let id) = content.source {
-            do {
-                try Route.updateLastSelectedDate(id: id)
-            } catch {
-                GDLogError(.routeGuidance, "Failed to update last selected date")
+            Task { @MainActor in
+                do {
+                    try await DataContractRegistry.spatialWrite.markRouteSelected(id: id)
+                } catch {
+                    GDLogError(.routeGuidance, "Failed to update last selected date")
+                }
             }
         }
         

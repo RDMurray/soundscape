@@ -108,6 +108,7 @@ public protocol SpatialReferenceWriteContract {
 public protocol SpatialRouteWriteContract {
     func addRoute(_ route: Route) async throws
     func createReversedRoute(from route: Route) async throws -> Route?
+    func markRouteSelected(id: String) async throws
     func deleteRoute(id: String) async throws
     func updateRoute(_ route: Route) async throws
 }

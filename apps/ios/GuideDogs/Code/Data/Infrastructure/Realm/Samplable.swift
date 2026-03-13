@@ -351,6 +351,15 @@ private final class PreviewSpatialContractStore: SpatialReadContract, SpatialWri
         return reversed
     }
 
+    func markRouteSelected(id: String) async throws {
+        guard var route = routesByID[id] else {
+            return
+        }
+
+        route.lastSelectedDate = Date()
+        routesByID[id] = route
+    }
+
     func deleteRoute(id: String) async throws {
         routesByID.removeValue(forKey: id)
     }
