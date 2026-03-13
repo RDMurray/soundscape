@@ -330,7 +330,7 @@ public enum SpatialDataCacheRuntime {
         Array(tile.intersections)
     }
 
-    nonisolated public static func etag(for tile: VectorTile) throws -> String {
+    nonisolated public static func cachedTileETag(for tile: VectorTile) throws -> String {
         try OSMTileCacheLookup.etag(for: tile)
     }
 
