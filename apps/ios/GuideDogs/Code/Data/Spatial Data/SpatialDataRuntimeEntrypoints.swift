@@ -39,7 +39,7 @@ extension SpatialSearchBootstrap {
 
 extension ReverseGeocoderLookup {
     static func road(by key: String?) -> Road? {
-        SpatialDataCacheRuntime.road(by: key)
+        SpatialDataCacheRuntime.poi(by: key) as? Road
     }
 
     static func poi(by key: String?) -> POI? {

@@ -239,7 +239,7 @@ public enum SpatialDataCacheRuntime {
         return !failed
     }
 
-    public static func road(by key: String?) -> Road? {
+    static func road(by key: String?) -> Road? {
         integration.roadByKey(key)
     }
 

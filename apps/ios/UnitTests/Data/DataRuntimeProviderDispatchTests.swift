@@ -314,7 +314,7 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         XCTAssertEqual(configureDefaultsCount, 1)
 
         XCTAssertEqual(didMissGeocodeCoordinateResultsCount, 1)
-        XCTAssertNil(SpatialDataCacheRuntime.road(by: "road-key"))
+        XCTAssertNil(ReverseGeocoderLookup.road(by: "road-key"))
         XCTAssertEqual(roadLookupKeys, ["road-key"])
         XCTAssertEqual(SpatialDataCacheRuntime.poi(by: "poi-key")?.localizedName, expectedPOI.localizedName)
         XCTAssertEqual(poiLookupKeys, ["poi-key"])
