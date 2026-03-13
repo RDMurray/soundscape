@@ -249,7 +249,7 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         var expiredAllTilesCount = 0
         let expectedPOI = GenericLocation(lat: 47.61, lon: -122.33, name: "Runtime POI")
         let expectedIntersection = Intersection()
-        let expectedReferenceEntity = SpatialDataCacheRuntime.ReferenceEntityData(
+        let expectedReferenceEntity = (
             poi: expectedPOI,
             entityKey: "entity-key",
             isTemporary: true,
@@ -320,12 +320,11 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         XCTAssertEqual(poiLookupKeys, ["poi-key"])
         XCTAssertEqual(SpatialDataCacheRuntime.intersection(by: "intersection-key")?.key, expectedIntersection.key)
         XCTAssertEqual(intersectionLookupKeys, ["intersection-key"])
-        let referenceEntity = SpatialDataCacheRuntime.referenceEntity(byID: "reference-id")
-        XCTAssertEqual(referenceEntity?.poi.localizedName, expectedReferenceEntity.poi.localizedName)
-        XCTAssertEqual(referenceEntity?.entityKey, expectedReferenceEntity.entityKey)
-        XCTAssertEqual(referenceEntity?.isTemporary, expectedReferenceEntity.isTemporary)
-        XCTAssertEqual(referenceEntity?.nickname, expectedReferenceEntity.nickname)
-        XCTAssertEqual(referenceEntity?.estimatedAddress, expectedReferenceEntity.estimatedAddress)
+        XCTAssertEqual(SpatialDataCacheRuntime.referenceEntityPOI(byID: "reference-id")?.localizedName, expectedReferenceEntity.poi.localizedName)
+        XCTAssertEqual(SpatialDataCacheRuntime.referenceEntityKey(byID: "reference-id"), expectedReferenceEntity.entityKey)
+        XCTAssertEqual(SpatialDataCacheRuntime.referenceEntityIsTemporary(byID: "reference-id"), expectedReferenceEntity.isTemporary)
+        XCTAssertEqual(SpatialDataCacheRuntime.referenceEntityNickname(byID: "reference-id"), expectedReferenceEntity.nickname)
+        XCTAssertEqual(SpatialDataCacheRuntime.referenceEntityEstimatedAddress(byID: "reference-id"), expectedReferenceEntity.estimatedAddress)
         XCTAssertEqual(referenceEntityLookupIDs, ["reference-id"])
 
         let expectation = expectation(description: "estimated address completion")
