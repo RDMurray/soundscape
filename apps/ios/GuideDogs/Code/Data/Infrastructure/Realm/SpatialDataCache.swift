@@ -16,7 +16,7 @@ import SoundscapeIOSData
 
 @MainActor
 public enum SpatialDataCacheRuntime {
-    public struct ReferenceEntityData {
+    struct ReferenceEntityData {
         public let poi: POI
         public let entityKey: String?
         public let isTemporary: Bool
@@ -223,8 +223,28 @@ public enum SpatialDataCacheRuntime {
         integration.referenceEntityCoordinateByID(id)
     }
 
-    public static func referenceEntity(byID id: String) -> ReferenceEntityData? {
+    static func referenceEntity(byID id: String) -> ReferenceEntityData? {
         integration.referenceEntityByID(id)
+    }
+
+    public static func referenceEntityPOI(byID id: String) -> POI? {
+        referenceEntity(byID: id)?.poi
+    }
+
+    public static func referenceEntityKey(byID id: String) -> String? {
+        referenceEntity(byID: id)?.entityKey
+    }
+
+    public static func referenceEntityIsTemporary(byID id: String) -> Bool {
+        referenceEntity(byID: id)?.isTemporary ?? false
+    }
+
+    public static func referenceEntityNickname(byID id: String) -> String? {
+        referenceEntity(byID: id)?.nickname
+    }
+
+    public static func referenceEntityEstimatedAddress(byID id: String) -> String? {
+        referenceEntity(byID: id)?.estimatedAddress
     }
 
     public static func containsTile(_ tile: VectorTile) throws -> Bool {

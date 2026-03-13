@@ -270,7 +270,7 @@ final class DestinationManagerTest: XCTestCase {
 
         store.destinationPOIForReferenceIDHandler = { id in
             lookedUpPOIIDs.append(id)
-            return SpatialDataCacheRuntime.referenceEntity(byID: id)?.poi
+            return SpatialDataCacheRuntime.referenceEntityPOI(byID: id)
         }
         store.markReferenceEntitySelectedHandler = { id in
             selectedIDs.append(id)
@@ -300,7 +300,7 @@ final class DestinationManagerTest: XCTestCase {
         var temporaryLookupIDs: [String] = []
 
         store.destinationPOIForReferenceIDHandler = { id in
-            SpatialDataCacheRuntime.referenceEntity(byID: id)?.poi
+            SpatialDataCacheRuntime.referenceEntityPOI(byID: id)
         }
         store.destinationIsTemporaryForReferenceIDHandler = { id in
             temporaryLookupIDs.append(id)
@@ -329,7 +329,7 @@ final class DestinationManagerTest: XCTestCase {
         var setTemporaryCalls: [(id: String, temporary: Bool)] = []
 
         store.destinationPOIForReferenceIDHandler = { id in
-            SpatialDataCacheRuntime.referenceEntity(byID: id)?.poi
+            SpatialDataCacheRuntime.referenceEntityPOI(byID: id)
         }
         store.setReferenceEntityTemporaryHandler = { id, temporary in
             setTemporaryCalls.append((id: id, temporary: temporary))
