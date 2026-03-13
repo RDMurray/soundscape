@@ -302,12 +302,20 @@ public enum SpatialDataCacheRuntime {
         try integration.replaceTile(tile, data)
     }
 
-    public static func extendTileExpiration(for tile: VectorTile) throws {
+    static func extendTileExpiration(for tile: VectorTile) throws {
         try integration.extendTileExpiration(tile)
     }
 
-    public static func expireAllTiles() throws {
+    public static func refreshCachedTile(_ tile: VectorTile) throws {
+        try extendTileExpiration(for: tile)
+    }
+
+    static func expireAllTiles() throws {
         try integration.expireAllTiles()
+    }
+
+    public static func expireCachedTiles() throws {
+        try expireAllTiles()
     }
 
     static func referenceEntities(near coordinate: CLLocationCoordinate2D, range: CLLocationDistance) -> [ReferenceEntity] {

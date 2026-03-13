@@ -341,8 +341,8 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
 
         XCTAssertEqual(try XCTUnwrap(try? SpatialDataCacheRuntime.tileFetchStatus(for: expectedTile)), .current)
         XCTAssertNoThrow(try SpatialDataCacheRuntime.replaceTile(expectedTile, with: replacementTileData))
-        XCTAssertNoThrow(try SpatialDataCacheRuntime.extendTileExpiration(for: expectedTile))
-        XCTAssertNoThrow(try SpatialDataCacheRuntime.expireAllTiles())
+        XCTAssertNoThrow(try SpatialDataCacheRuntime.refreshCachedTile(expectedTile))
+        XCTAssertNoThrow(try SpatialDataCacheRuntime.expireCachedTiles())
 
         XCTAssertEqual(replacedTiles.count, 1)
         XCTAssertEqual(replacedTiles.first?.0.quadKey, expectedTile.quadKey)

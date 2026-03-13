@@ -721,7 +721,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     
     private class func extendTileExpiration(_ tile: VectorTile) {
         do {
-            try SpatialDataCacheRuntime.extendTileExpiration(for: tile)
+            try SpatialDataCacheRuntime.refreshCachedTile(tile)
         } catch {
             GDLogSpatialDataWarn("Unable to extend tile's expiration (\(tile.x), \(tile.y), \(tile.zoom))")
         }
@@ -731,7 +731,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
         GDLogAppInfo("Expiring all stored tiles")
         
         do {
-            try SpatialDataCacheRuntime.expireAllTiles()
+            try SpatialDataCacheRuntime.expireCachedTiles()
         } catch {
             GDLogAppError("Unable to expire all tiles...")
         }
