@@ -255,10 +255,6 @@ extension GDASpatialDataResultEntity {
     public var intersections: [Intersection] {
         SpatialDataCache.intersections(forRoadKey: key) ?? []
     }
-
-    public func intersection(atCoordinate coordinate: CLLocationCoordinate2D) -> Intersection? {
-        SpatialDataCache.intersection(forRoadKey: key, atCoordinate: coordinate)
-    }
 }
 
 @MainActor

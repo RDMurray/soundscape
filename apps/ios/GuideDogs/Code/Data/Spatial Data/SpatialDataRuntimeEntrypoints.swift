@@ -24,6 +24,13 @@ enum SpatialPreviewSamples { }
 @MainActor
 enum SpatialPreviewEnvironment { }
 
+@MainActor
+extension Road {
+    func intersection(atCoordinate coordinate: CLLocationCoordinate2D) -> Intersection? {
+        intersections.first(where: { $0.coordinate == coordinate })
+    }
+}
+
 extension SpatialSearchBootstrap {
     static func configureDefaults() {
         SpatialDataCacheRuntime.configureDefaults()

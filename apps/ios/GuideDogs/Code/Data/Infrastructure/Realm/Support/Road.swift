@@ -15,7 +15,6 @@ import SoundscapeIOSData
 
 public protocol Road: POI {
     @MainActor var intersections: [Intersection] { get }
-    @MainActor func intersection(atCoordinate coordinate: CLLocationCoordinate2D) -> Intersection?
 }
 
 // MARK: - Main Road Detection Type
