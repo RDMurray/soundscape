@@ -256,34 +256,7 @@ extension CLLocationCoordinate2D: CustomStringConvertible {
     }
 }
 
-extension CLHeading {
-    // Apple documentation: If the `headingAccuracy` property contains a negative value, the value in `magneticHeading` should be considered unreliable.
-    var isValid: Bool {
-        return self.headingAccuracy.isValid
-    }
-}
-
 extension CLLocationDirection {
-    
-    // MARK: Compass Directions
-    
-    public static let north: CLLocationDirection = 0.0
-    public static let east: CLLocationDirection = 90.0
-    public static let south: CLLocationDirection = 180.0
-    public static let west: CLLocationDirection = 270.0
-    
-    // MARK: Relative Directions
-    
-    public static let ahead: CLLocationDirection = 0.0
-    public static let right: CLLocationDirection = 90.0
-    public static let behind: CLLocationDirection = 180.0
-    public static let left: CLLocationDirection = 270.0
-    
-    /// A negative value indicates an invalid direction.
-    public var isValid: Bool {
-        return self >= 0
-    }
-    
     /// The relative bearing (clockwise angle) from a direction to another given direction (measured in degrees).
     /// The result is normalized between 0° and 360°.
     ///
@@ -308,19 +281,4 @@ extension CLLocationDirection {
 }
 
 extension Double {
-    /// Utility to format degrees with two decimal places and a degree symbol.
-    var formattedDegrees: String {
-        return String(format: "%.02f°", self)
-    }
-}
-
-extension Double {
-    func angularDifference(from degree: Double) -> Double {
-        // Make sure both degrees are valid
-        guard self != -1, degree != -1 else {
-            return -1
-        }
-        
-        return max(self, degree) - min(self, degree)
-    }
 }
