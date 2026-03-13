@@ -18,6 +18,18 @@ import SoundscapeIOSData
 import SoundscapeIOSRealm
 
 @MainActor
+private extension Intersection {
+    // Some intersections can contain the same road more than once, for example if one road loops back.
+    var distinctRoads: [Road] {
+        var seenRoadKeys = Set<String>()
+
+        return roads.filter { road in
+            seenRoadKeys.insert(road.key).inserted
+        }
+    }
+}
+
+@MainActor
 struct RoadAdjacentDataView: AdjacentDataView, Equatable {
     
     typealias ReferenceEntityID = String

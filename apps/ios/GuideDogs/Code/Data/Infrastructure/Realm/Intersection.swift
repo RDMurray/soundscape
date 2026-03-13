@@ -201,15 +201,6 @@ public class Intersection: Object, Locatable, Localizable {
     public var roads: [Road] {
         roadKeys.compactMap { SpatialDataCache.road(withKey: $0) }
     }
-    
-    // Some intersections can contain the same road more than once, for example if one road loops back to the intersection.
-    // Example: https://www.openstreetmap.org/way/189315310
-    @MainActor
-    public var distinctRoads: [Road] {
-        return roadKeys
-            .dropDuplicates()
-            .compactMap { SpatialDataCache.road(withKey: $0) }
-    }
 
     public var roadKeys: [String] {
         roadIds.map(\.id)
@@ -280,7 +271,6 @@ public class Intersection: Object, Locatable, Localizable {
     /// - Returns: List of ignored properties
     public static override func ignoredProperties() -> [String] {
         return ["roads",
-                "distinctRoads",
                 "localizedRoadNames",
                 "_localizedName",
                 "localizedName",
