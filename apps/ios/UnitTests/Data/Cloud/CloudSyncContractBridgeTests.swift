@@ -228,6 +228,23 @@ final class CloudSyncContractBridgeTests: XCTestCase {
         func cleanCorruptReferenceEntities() async throws {}
     }
 
+    private func configureSpatialData(
+        read: SpatialReadContract,
+        write: SpatialWriteContract? = nil,
+        maintenanceWrite: SpatialMaintenanceWriteContract? = nil
+    ) {
+        let resolvedWrite = write ?? RealmBackend.makeDefaultSpatialWrite(spatialRead: read)
+        let resolvedMaintenanceWrite = maintenanceWrite ?? RealmBackend.makeDefaultSpatialMaintenanceWrite(spatialRead: read)
+
+        DataContractRegistry.configure(
+            spatialData: CompositeSpatialDataContract(
+                spatialRead: read,
+                spatialWrite: resolvedWrite,
+                spatialMaintenanceWrite: resolvedMaintenanceWrite
+            )
+        )
+    }
+
     private final class TestCloudKeyValueStore: CloudKeyValueStore {
         var storage: [String: Any] = [:]
 
@@ -284,7 +301,7 @@ final class CloudSyncContractBridgeTests: XCTestCase {
         mock.routesByKey[id] = localRoute
         mock.routeMetadataByKey[id] = RouteReadMetadata(id: id, lastUpdatedDate: localRoute.lastUpdatedDate)
         let writeMock = MockSpatialWriteContract()
-        DataContractRegistry.configure(spatialRead: mock, spatialWrite: writeMock)
+        configureSpatialData(read: mock, write: writeMock)
 
         let store = TestCloudKeyValueStore()
         store.storage[routeKey] = makeRouteData(id: id, lastUpdatedDate: Date(timeIntervalSince1970: 1_000))
@@ -306,7 +323,7 @@ final class CloudSyncContractBridgeTests: XCTestCase {
     func testSyncRoutesFallbackWhenCloudDataIsInvalid() async {
         let mock = MockSpatialReadContract()
         let writeMock = MockSpatialWriteContract()
-        DataContractRegistry.configure(spatialRead: mock, spatialWrite: writeMock)
+        configureSpatialData(read: mock, write: writeMock)
 
         let store = TestCloudKeyValueStore()
         store.storage["routes.invalid"] = Data("invalid-json".utf8)
@@ -329,7 +346,7 @@ final class CloudSyncContractBridgeTests: XCTestCase {
         let mock = MockSpatialReadContract()
         mock.routeParametersForBackupResults = [routeParameters]
         let writeMock = MockSpatialWriteContract()
-        DataContractRegistry.configure(spatialRead: mock, spatialWrite: writeMock)
+        configureSpatialData(read: mock, write: writeMock)
 
         let store = TestCloudKeyValueStore()
         await store.syncRoutesAsync(reason: .initialSync, changedKeys: nil)
@@ -342,7 +359,7 @@ final class CloudSyncContractBridgeTests: XCTestCase {
         let mock = MockSpatialReadContract()
         mock.markerParametersForBackupResults = []
         let writeMock = MockSpatialWriteContract()
-        DataContractRegistry.configure(spatialRead: mock, spatialWrite: writeMock)
+        configureSpatialData(read: mock, write: writeMock)
 
         let store = TestCloudKeyValueStore()
         await store.syncReferenceEntitiesAsync(reason: .initialSync, changedKeys: nil)
@@ -357,9 +374,9 @@ final class CloudSyncContractBridgeTests: XCTestCase {
         let readMock = MockSpatialReadContract()
         let writeMock = MockSpatialWriteContract()
         let maintenanceMock = MockSpatialMaintenanceWriteContract()
-        DataContractRegistry.configure(spatialRead: readMock,
-                                       spatialWrite: writeMock,
-                                       spatialMaintenanceWrite: maintenanceMock)
+        configureSpatialData(read: readMock,
+                             write: writeMock,
+                             maintenanceWrite: maintenanceMock)
 
         let store = TestCloudKeyValueStore()
         store.storage[routeKey] = makeRouteData(id: id, lastUpdatedDate: Date(timeIntervalSince1970: 2_000))
@@ -376,9 +393,9 @@ final class CloudSyncContractBridgeTests: XCTestCase {
         let readMock = MockSpatialReadContract()
         let writeMock = MockSpatialWriteContract()
         let maintenanceMock = MockSpatialMaintenanceWriteContract()
-        DataContractRegistry.configure(spatialRead: readMock,
-                                       spatialWrite: writeMock,
-                                       spatialMaintenanceWrite: maintenanceMock)
+        configureSpatialData(read: readMock,
+                             write: writeMock,
+                             maintenanceWrite: maintenanceMock)
 
         let store = TestCloudKeyValueStore()
         store.storage[markerKey] = makeMarkerData(id: id,
@@ -411,9 +428,9 @@ final class CloudSyncContractBridgeTests: XCTestCase {
                                                            annotation: nil)
         let writeMock = MockSpatialWriteContract()
         let maintenanceMock = MockSpatialMaintenanceWriteContract()
-        DataContractRegistry.configure(spatialRead: readMock,
-                                       spatialWrite: writeMock,
-                                       spatialMaintenanceWrite: maintenanceMock)
+        configureSpatialData(read: readMock,
+                             write: writeMock,
+                             maintenanceWrite: maintenanceMock)
 
         let store = TestCloudKeyValueStore()
         store.storage[routeKey] = makeRouteData(id: id,
@@ -454,9 +471,9 @@ final class CloudSyncContractBridgeTests: XCTestCase {
                                                            annotation: nil)
         let writeMock = MockSpatialWriteContract()
         let maintenanceMock = MockSpatialMaintenanceWriteContract()
-        DataContractRegistry.configure(spatialRead: readMock,
-                                       spatialWrite: writeMock,
-                                       spatialMaintenanceWrite: maintenanceMock)
+        configureSpatialData(read: readMock,
+                             write: writeMock,
+                             maintenanceWrite: maintenanceMock)
 
         let store = TestCloudKeyValueStore()
         store.storage[routeKey] = makeRouteData(id: id,

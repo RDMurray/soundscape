@@ -203,7 +203,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         DataContractRegistry.configure(spatialRead: readMock)
 
         let keys = await Route.asyncObjectKeys(sortedBy: .distance,
-                                               using: DataContractRegistry.spatialRead)
+                                               using: DataContractRegistry.spatialData)
 
         XCTAssertEqual(keys, [nearRoute.id, farRoute.id])
         XCTAssertEqual(readMock.routesCallCount, 1)
@@ -261,7 +261,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         readMock.routesToReturn = []
         DataContractRegistry.configure(spatialRead: readMock)
 
-        try await DataContractRegistry.spatialMaintenanceWrite.removeAllRoutes()
+        try await DataContractRegistry.spatialData.removeAllRoutes()
 
         XCTAssertEqual(readMock.routesCallCount, 1)
     }
@@ -280,7 +280,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         XCTAssertTrue(persistedMarkerBefore.isNew)
         XCTAssertTrue(persistedRouteBefore.isNew)
 
-        try await DataContractRegistry.spatialMaintenanceWrite.clearNewReferenceEntitiesAndRoutes()
+        try await DataContractRegistry.spatialData.clearNewReferenceEntitiesAndRoutes()
 
         let refreshedDatabase = try RealmHelper.getDatabaseRealm()
         let persistedMarkerAfter = try XCTUnwrap(refreshedDatabase.object(ofType: RealmReferenceEntity.self,
@@ -655,7 +655,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         let route = try createPersistedRoute(name: "DefaultSpatialReadRouteByKey-\(UUID().uuidString)")
         DataContractRegistry.resetForTesting()
 
-        let fetchedRoute = await DataContractRegistry.spatialRead.route(byKey: route.id)
+        let fetchedRoute = await DataContractRegistry.spatialData.route(byKey: route.id)
 
         XCTAssertEqual(fetchedRoute?.id, route.id)
     }
@@ -664,7 +664,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         let route = try createPersistedRoute(name: "DefaultSpatialReadRouteParameters-\(UUID().uuidString)")
         DataContractRegistry.resetForTesting()
 
-        let routeParameters = await DataContractRegistry.spatialRead.routeParametersForBackup()
+        let routeParameters = await DataContractRegistry.spatialData.routeParametersForBackup()
 
         XCTAssertTrue(routeParameters.contains(where: { $0.id == route.id }))
     }
@@ -675,7 +675,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         _ = try createPersistedMarker(id: markerID, coordinate: coordinate)
         DataContractRegistry.resetForTesting()
 
-        let referenceEntity = await DataContractRegistry.spatialRead.referenceEntity(byID: markerID)
+        let referenceEntity = await DataContractRegistry.spatialData.referenceEntity(byID: markerID)
 
         XCTAssertEqual(referenceEntity?.id, markerID)
     }
@@ -687,7 +687,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         let lookupKey = "\(coordinate.latitude),\(coordinate.longitude)@\(50.0)"
         DataContractRegistry.resetForTesting()
 
-        let entities = await DataContractRegistry.spatialRead.referenceEntities(near: makeSSGeoCoordinate(coordinate),
+        let entities = await DataContractRegistry.spatialData.referenceEntities(near: makeSSGeoCoordinate(coordinate),
                                                                                 rangeMeters: 50.0)
 
         XCTAssertTrue(entities.contains(where: { $0.id == markerID }))
@@ -737,10 +737,10 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         let runtimeProviders = CloudDispatchProbeRuntimeProviders()
         ReferenceEntityRuntime.configure(with: runtimeProviders.referenceIntegration())
 
-        let markerID = try await DataContractRegistry.spatialWrite.addReferenceEntity(entityKey: entityKey,
-                                                                                       nickname: "Cloud Name",
-                                                                                       estimatedAddress: "Address",
-                                                                                       annotation: "Annotation")
+        let markerID = try await DataContractRegistry.spatialData.addReferenceEntity(entityKey: entityKey,
+                                                                                      nickname: "Cloud Name",
+                                                                                      estimatedAddress: "Address",
+                                                                                      annotation: "Annotation")
 
         let database = try RealmHelper.getDatabaseRealm()
         let marker = try XCTUnwrap(database.object(ofType: RealmReferenceEntity.self, forPrimaryKey: markerID))
@@ -765,10 +765,10 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         let runtimeProviders = CloudDispatchProbeRuntimeProviders()
         ReferenceEntityRuntime.configure(with: runtimeProviders.referenceIntegration())
 
-        let markerID = try await DataContractRegistry.spatialWrite.addReferenceEntity(location: location,
-                                                                                       nickname: "Cloud Location",
-                                                                                       estimatedAddress: "Address",
-                                                                                       annotation: "Annotation")
+        let markerID = try await DataContractRegistry.spatialData.addReferenceEntity(location: location,
+                                                                                      nickname: "Cloud Location",
+                                                                                      estimatedAddress: "Address",
+                                                                                      annotation: "Annotation")
 
         let database = try RealmHelper.getDatabaseRealm()
         let marker = try XCTUnwrap(database.object(ofType: RealmReferenceEntity.self, forPrimaryKey: markerID))
@@ -988,7 +988,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
     }
 
     func testCreateReversedRouteAsyncHydratesFirstWaypointFromReadContract() async throws {
-        try await DataContractRegistry.spatialMaintenanceWrite.removeAllReferenceEntities()
+        try await DataContractRegistry.spatialData.removeAllReferenceEntities()
 
         let firstMarkerID = "reverse-async-first-\(UUID().uuidString)"
         let secondMarkerID = "reverse-async-second-\(UUID().uuidString)"
@@ -1049,7 +1049,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         readMock.routesContainingByMarkerID[removedMarkerID] = [route]
         DataContractRegistry.configure(spatialRead: readMock)
 
-        try await DataContractRegistry.spatialWrite.removeReferenceEntity(id: removedMarkerID)
+        try await DataContractRegistry.spatialData.removeReferenceEntity(id: removedMarkerID)
 
         let updatedRoute = try XCTUnwrap(Route.object(forPrimaryKey: route.id))
         XCTAssertEqual(updatedRoute.waypoints.ordered.first?.markerId, remainingMarkerID)
@@ -1103,7 +1103,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         let runtimeProviders = CloudDispatchProbeRuntimeProviders()
         ReferenceEntityRuntime.configure(with: runtimeProviders.referenceIntegration())
 
-        try await DataContractRegistry.spatialWrite.removeReferenceEntity(id: removedMarkerID)
+        try await DataContractRegistry.spatialData.removeReferenceEntity(id: removedMarkerID)
 
         XCTAssertEqual(runtimeProviders.referenceRemoveMarkerIDCalls, 1)
     }
@@ -1129,7 +1129,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         let runtimeProviders = CloudDispatchProbeRuntimeProviders()
         ReferenceEntityRuntime.configure(with: runtimeProviders.referenceIntegration())
 
-        try await DataContractRegistry.spatialMaintenanceWrite.removeAllReferenceEntities()
+        try await DataContractRegistry.spatialData.removeAllReferenceEntities()
 
         XCTAssertEqual(runtimeProviders.clearDestinationForCacheResetCalls, 1)
         XCTAssertEqual(runtimeProviders.referenceRemoveMarkerIDCalls, 2)
@@ -1166,11 +1166,11 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         DataContractRegistry.configure(spatialRead: readMock)
 
         let updatedMarkerCoordinate = SSGeoCoordinate(latitude: 41.1111, longitude: -116.2222)
-        try await DataContractRegistry.spatialWrite.updateReferenceEntity(id: firstMarkerID,
-                                                                          location: updatedMarkerCoordinate,
-                                                                          nickname: "Updated Marker",
-                                                                          estimatedAddress: nil,
-                                                                          annotation: nil)
+        try await DataContractRegistry.spatialData.updateReferenceEntity(id: firstMarkerID,
+                                                                         location: updatedMarkerCoordinate,
+                                                                         nickname: "Updated Marker",
+                                                                         estimatedAddress: nil,
+                                                                         annotation: nil)
 
         let updatedRoute = try XCTUnwrap(Route.object(forPrimaryKey: route.id))
         XCTAssertEqual(updatedRoute.waypoints.ordered.first?.markerId, firstMarkerID)
@@ -1210,11 +1210,11 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         readMock.poisByKey[entityKey] = contractPOI
         DataContractRegistry.configure(spatialRead: readMock)
 
-        try await DataContractRegistry.spatialWrite.updateReferenceEntity(id: markerID,
-                                                                          location: updatedCoordinate,
-                                                                          nickname: nil,
-                                                                          estimatedAddress: nil,
-                                                                          annotation: nil)
+        try await DataContractRegistry.spatialData.updateReferenceEntity(id: markerID,
+                                                                         location: updatedCoordinate,
+                                                                         nickname: nil,
+                                                                         estimatedAddress: nil,
+                                                                         annotation: nil)
 
         let refreshedDatabase = try RealmHelper.getDatabaseRealm()
         let updatedMarker = try XCTUnwrap(refreshedDatabase.object(ofType: RealmReferenceEntity.self,
@@ -1257,11 +1257,11 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         let runtimeProviders = CloudDispatchProbeRuntimeProviders()
         ReferenceEntityRuntime.configure(with: runtimeProviders.referenceIntegration())
 
-        try await DataContractRegistry.spatialWrite.updateReferenceEntity(id: markerID,
-                                                                          location: nil,
-                                                                          nickname: "Edited Marker",
-                                                                          estimatedAddress: nil,
-                                                                          annotation: "Updated annotation")
+        try await DataContractRegistry.spatialData.updateReferenceEntity(id: markerID,
+                                                                         location: nil,
+                                                                         nickname: "Edited Marker",
+                                                                         estimatedAddress: nil,
+                                                                         annotation: "Updated annotation")
 
         XCTAssertEqual(readMock.poiByKeyCalls, [entityKey])
         XCTAssertEqual(runtimeProviders.referenceUpdateMarkerParametersCalls, 1)
@@ -1302,11 +1302,11 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         let runtimeProviders = CloudDispatchProbeRuntimeProviders()
         ReferenceEntityRuntime.configure(with: runtimeProviders.referenceIntegration())
 
-        try await DataContractRegistry.spatialWrite.updateReferenceEntity(id: markerID,
-                                                                          location: nil,
-                                                                          nickname: "Unchanged Marker",
-                                                                          estimatedAddress: nil,
-                                                                          annotation: nil)
+        try await DataContractRegistry.spatialData.updateReferenceEntity(id: markerID,
+                                                                         location: nil,
+                                                                         nickname: "Unchanged Marker",
+                                                                         estimatedAddress: nil,
+                                                                         annotation: nil)
 
         let refreshedDatabase = try RealmHelper.getDatabaseRealm()
         let refreshedMarker = try XCTUnwrap(refreshedDatabase.object(ofType: RealmReferenceEntity.self,
@@ -1386,8 +1386,8 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         readMock.routesContainingByMarkerID[firstMarkerID] = [route]
         DataContractRegistry.configure(spatialRead: readMock)
 
-        try await DataContractRegistry.spatialMaintenanceWrite.importReferenceEntityFromCloud(markerParameters: markerParameters,
-                                                                                               entity: importedEntity)
+        try await DataContractRegistry.spatialData.importReferenceEntityFromCloud(markerParameters: markerParameters,
+                                                                                  entity: importedEntity)
 
         let updatedRoute = try XCTUnwrap(Route.object(forPrimaryKey: route.id))
         XCTAssertEqual(updatedRoute.waypoints.ordered.first?.markerId, firstMarkerID)
@@ -1437,7 +1437,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         readMock.routesContainingByMarkerID[corruptMarkerID] = [route]
         DataContractRegistry.configure(spatialRead: readMock)
 
-        try await DataContractRegistry.spatialMaintenanceWrite.cleanCorruptReferenceEntities()
+        try await DataContractRegistry.spatialData.cleanCorruptReferenceEntities()
 
         let updatedRoute = try XCTUnwrap(Route.object(forPrimaryKey: route.id))
         XCTAssertEqual(updatedRoute.waypoints.ordered.first?.markerId, remainingMarkerID)
@@ -1452,7 +1452,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
     }
 
     func testCleanCorruptReferenceEntitiesUsesSpatialReadPOILookupWithoutStoreFallback() async throws {
-        try await DataContractRegistry.spatialMaintenanceWrite.removeAllReferenceEntities()
+        try await DataContractRegistry.spatialData.removeAllReferenceEntities()
 
         let markerID = "clean-corrupt-store-only-\(UUID().uuidString)"
         let entityKey = "store-only-poi-key-\(UUID().uuidString)"
@@ -1475,7 +1475,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         let readMock = MockSpatialReadContract()
         DataContractRegistry.configure(spatialRead: readMock)
 
-        try await DataContractRegistry.spatialMaintenanceWrite.cleanCorruptReferenceEntities()
+        try await DataContractRegistry.spatialData.cleanCorruptReferenceEntities()
 
         let refreshedDatabase = try RealmHelper.getDatabaseRealm()
         let deletedMarker = refreshedDatabase.object(ofType: RealmReferenceEntity.self, forPrimaryKey: markerID)

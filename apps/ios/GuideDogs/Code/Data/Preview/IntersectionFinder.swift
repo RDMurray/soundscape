@@ -12,6 +12,14 @@ import CoreLocation
 import SSDataDomain
 import SoundscapeIOSRealm
 
+private enum PreviewRoadDirectionAtIntersection {
+    case leading
+    case trailing
+    case leadingAndTrailing
+    case none
+}
+
+@MainActor
 private extension Road {
     /// In OSM, roads can be split into multiple segments connected by synthesized intersections.
     func nextRoadSegments(atIntersection intersection: Intersection) -> [Road] {
@@ -36,14 +44,7 @@ private extension Road {
             }
     }
 
-    private enum DirectionAtIntersection {
-        case leading
-        case trailing
-        case leadingAndTrailing
-        case none
-    }
-
-    private func direction(at intersection: Intersection) -> DirectionAtIntersection {
+    private func direction(at intersection: Intersection) -> PreviewRoadDirectionAtIntersection {
         guard let roadCoordinates = coordinates else {
             return .none
         }

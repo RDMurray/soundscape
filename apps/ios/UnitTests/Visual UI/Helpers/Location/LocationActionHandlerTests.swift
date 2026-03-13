@@ -24,17 +24,17 @@ final class LocationActionHandlerTests: XCTestCase {
     }
 
     func testSaveCoordinatePersistsMarkerThroughAsyncWriteContract() async throws {
-        try await DataContractRegistry.spatialMaintenanceWrite.removeAllReferenceEntities()
+        try await DataContractRegistry.spatialData.removeAllReferenceEntities()
 
         let coordinate = CLLocation(latitude: 47.6205, longitude: -122.3493)
         let detail = LocationDetail(location: coordinate, telemetryContext: "unit-test")
 
         try await LocationActionHandler.save(locationDetail: detail)
 
-        let marker = await DataContractRegistry.spatialRead.markerParameters(byCoordinate: coordinate.coordinate.ssGeoCoordinate)
+        let marker = await DataContractRegistry.spatialData.markerParameters(byCoordinate: coordinate.coordinate.ssGeoCoordinate)
         XCTAssertNotNil(marker)
 
-        try await DataContractRegistry.spatialMaintenanceWrite.removeAllReferenceEntities()
+        try await DataContractRegistry.spatialData.removeAllReferenceEntities()
     }
 
     func testSaveDesignDataThrowsFailedToSaveMarker() async throws {

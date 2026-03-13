@@ -53,7 +53,7 @@ extension RoadDirection: Equatable {
 }
 
 extension RoadDirection {
-    static func clockwiseSort(_ lhs: RoadDirection, _ rhs: RoadDirection) -> Bool {
+    public static func clockwiseSort(_ lhs: RoadDirection, _ rhs: RoadDirection) -> Bool {
         lhs.direction.clockwiseSortOrder < rhs.direction.clockwiseSortOrder
     }
 }

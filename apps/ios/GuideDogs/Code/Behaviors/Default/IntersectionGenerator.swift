@@ -9,6 +9,7 @@
 
 import Combine
 import CoreLocation
+import SSLanguage
 import SSDataDomain
 import SSGeo
 import SoundscapeIOSRealm
@@ -554,16 +555,16 @@ extension Intersection {
             return nil
         }
 
-        var directions: [RoadDirection] = []
+        var allDirections: [RoadDirection] = []
 
         for road in roads {
-            guard let roadDirections = directions(for: road, relativeTo: heading), !roadDirections.isEmpty else {
+            guard let roadDirections = self.directions(for: road, relativeTo: heading), !roadDirections.isEmpty else {
                 GDLogIntersectionWarn("A road direction could not be computed for road with ID: \(road.key)")
                 continue
             }
 
             for direction in roadDirections {
-                guard directions.firstIndex(where: {
+                guard allDirections.firstIndex(where: {
                     $0.direction == direction.direction && $0.road.name == direction.road.name
                 }) == nil else {
                     GDLogIntersectionWarn(
@@ -572,11 +573,11 @@ extension Intersection {
                     continue
                 }
 
-                directions.append(direction)
+                allDirections.append(direction)
             }
         }
 
-        return directions.sorted(by: RoadDirection.clockwiseSort)
+        return allDirections.sorted(by: RoadDirection.clockwiseSort)
     }
 
     private func containAtLeastTwoDistinctMainRoads(context: SecondaryRoadsContext = .standard) -> Bool {

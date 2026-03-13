@@ -85,8 +85,8 @@ extension Road {
     ///   - reversedDirection: If set to `true`, the bearing will be calculated for the reverse road path.
     /// - Returns: The bearing from the first coordinate on the road path to another reference
     /// coordinate along the path, cauclualted with the `maxRoadDistance` value.
-    func bearing(maxRoadDistance: CLLocationDistance = SSGeoPath.maxDistanceForBearingCalculation,
-                 reversedDirection: Bool = false) -> CLLocationDirection? {
+    public func bearing(maxRoadDistance: CLLocationDistance = SSGeoPath.maxDistanceForBearingCalculation,
+                        reversedDirection: Bool = false) -> CLLocationDirection? {
         guard let coordinates = self.coordinates, !coordinates.isEmpty else { return nil }
 
         return SSGeoPath.pathBearing(
@@ -103,7 +103,7 @@ extension Road {
 extension Road {
     
     /// Road type (via openscape custom tag), such as "walking_path", "service_road", "road", etc.
-    var type: String {
+    public var type: String {
         guard let osmObject = self as? GDASpatialDataResultEntity else { return "road" }
         return osmObject.nameTag
     }
