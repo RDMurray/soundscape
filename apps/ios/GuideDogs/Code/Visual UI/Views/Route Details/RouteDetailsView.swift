@@ -293,8 +293,7 @@ extension RouteDetailsView {
                         return
                     }
 
-                    if let reversedRoute = try await Route.createReversedRoute(from: existingRoute,
-                                                                               using: DataContractRegistry.spatialRead) {
+                    if let reversedRoute = try await DataContractRegistry.spatialWrite.createReversedRoute(from: existingRoute) {
                         let targetDetail = RouteDetail(source: .cache(route: reversedRoute))
                         guard let guidance = makeRouteGuidance(targetDetail) else {
                             return

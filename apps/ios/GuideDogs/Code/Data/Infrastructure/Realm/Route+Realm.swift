@@ -501,7 +501,7 @@ extension Route {
         return route1IDs == route2IDs
     }
     
-    public static func createReversedRoute(from route: Route, using spatialRead: ReferenceReadContract) async throws -> Route? {
+    static func createReversedRoute(from route: Route, using spatialRead: ReferenceReadContract) async throws -> Route? {
         if let reversedId = route.reversedRouteId,
            let existing = Route.object(forPrimaryKey: reversedId) {
             return existing

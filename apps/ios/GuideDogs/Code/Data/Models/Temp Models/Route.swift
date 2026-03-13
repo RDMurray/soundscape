@@ -27,6 +27,71 @@ extension Route {
         return first.importedReferenceEntity?.coordinate.clCoordinate
     }
 
+    private static func resolvedFirstWaypointCoordinate(for waypoints: [RouteWaypoint],
+                                                        using spatialRead: any ReferenceReadContract) async -> CLLocationCoordinate2D? {
+        guard let first = waypoints.ordered.first else {
+            return nil
+        }
+
+        guard let marker = await spatialRead.referenceEntity(byID: first.markerId) else {
+            return first.importedReferenceEntity?.coordinate.clCoordinate
+        }
+
+        return CLLocationCoordinate2D(latitude: marker.latitude,
+                                      longitude: marker.longitude)
+    }
+
+    private static func appHasEqualWaypoints(_ lhs: Route, _ rhs: Route) -> Bool {
+        lhs.waypoints.ordered.map(\.markerId) == rhs.waypoints.ordered.map(\.markerId)
+    }
+
+    private static func appResolvedReversedRouteName(for reversedRoute: Route, among existingRoutes: [Route]) -> (name: String, existingRoute: Route?) {
+        var finalName = reversedRoute.name
+        var index = 2
+
+        while let existing = existingRoutes.first(where: { $0.name == finalName }) {
+            if appHasEqualWaypoints(existing, reversedRoute) {
+                return (name: finalName, existingRoute: existing)
+            }
+
+            finalName = "\(reversedRoute.name) (\(index))"
+            index += 1
+        }
+
+        return (name: finalName, existingRoute: nil)
+    }
+
+    static func appReversedRoute(from route: Route, using spatialRead: any ReferenceReadContract) async -> Route? {
+        guard !route.waypoints.isEmpty else {
+            return nil
+        }
+
+        let reversedWaypoints = route.waypoints.ordered.reversed().enumerated().map { index, waypoint -> RouteWaypoint in
+            var reversed = waypoint
+            reversed.index = index
+            return reversed
+        }
+
+        let firstWaypointCoordinate = await resolvedFirstWaypointCoordinate(for: reversedWaypoints, using: spatialRead)
+        let newName = GDLocalizedString("routes.reverse_name_format", route.name)
+        return Route(name: newName,
+                     description: route.routeDescription,
+                     waypoints: reversedWaypoints,
+                     firstWaypointCoordinate: firstWaypointCoordinate)
+    }
+
+    static func appCreatedReversedRoute(from route: Route,
+                                        using spatialRead: any ReferenceReadContract,
+                                        existingRoutes: [Route]) async -> (route: Route, existingRoute: Route?)? {
+        guard var reversed = await appReversedRoute(from: route, using: spatialRead) else {
+            return nil
+        }
+
+        let resolution = appResolvedReversedRouteName(for: reversed, among: existingRoutes)
+        reversed.name = resolution.name
+        return (route: reversed, existingRoute: resolution.existingRoute)
+    }
+
     var isActive: Bool {
         guard let routeGuidance = AppContext.shared.eventProcessor.activeBehavior as? RouteGuidance else {
             return false

@@ -88,6 +88,7 @@ private final class StorageContractMock: SpatialRouteReadContract,
     func genericLocations(near location: SSGeoLocation, rangeMeters: Double?) async -> [NearbyLocationStub] { [] }
 
     func addRoute(_ route: Route) async throws {}
+    func createReversedRoute(from route: Route) async throws -> Route? { nil }
     func deleteRoute(id: String) async throws {}
     func updateRoute(_ route: Route) async throws {}
     func addReferenceEntity(entityKey: String, nickname: String?, estimatedAddress: String?, annotation: String?) async throws -> String { "marker-1" }

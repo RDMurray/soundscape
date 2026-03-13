@@ -27,6 +27,10 @@ struct RealmSpatialWriteContract: SpatialWriteContract {
                             using: spatialRead)
     }
 
+    func createReversedRoute(from route: Route) async throws -> Route? {
+        try await Route.createReversedRoute(from: route, using: spatialRead)
+    }
+
     func deleteRoute(id: String) async throws {
         try Route.delete(id)
     }

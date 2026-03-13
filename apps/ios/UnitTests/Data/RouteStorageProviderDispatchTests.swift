@@ -942,7 +942,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                                       coordinate: secondCoordinate)
         let route = try createPersistedRoute(name: "ReverseLink-\(UUID().uuidString)", markerIDs: [firstMarkerID, secondMarkerID])
 
-        guard let reversedRoute = try await Route.createReversedRoute(from: route, using: DataContractRegistry.spatialRead),
+        guard let reversedRoute = try await DataContractRegistry.spatialWrite.createReversedRoute(from: route),
               let persistedRoute = Route.object(forPrimaryKey: route.id) else {
             XCTFail("Expected reversed route and persisted original route")
             return
@@ -973,7 +973,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         let conflictingRoute = try createPersistedRoute(name: reversedBaseName,
                                                         markerIDs: [conflictFirstMarkerID, conflictSecondMarkerID])
 
-        guard let reversedRoute = try await Route.createReversedRoute(from: route, using: DataContractRegistry.spatialRead),
+        guard let reversedRoute = try await DataContractRegistry.spatialWrite.createReversedRoute(from: route),
               let persistedRoute = Route.object(forPrimaryKey: route.id),
               let persistedConflictingRoute = Route.object(forPrimaryKey: conflictingRoute.id) else {
             XCTFail("Expected reversed route and persisted original route")
@@ -1011,7 +1011,8 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                                                                          estimatedAddress: nil,
                                                                          annotation: nil)
 
-        let reversedRoute = try await Route.createReversedRoute(from: route, using: readMock)
+        let writeContract = RealmSpatialWriteContract(spatialRead: readMock)
+        let reversedRoute = try await writeContract.createReversedRoute(from: route)
 
         let persistedReversedRoute = try XCTUnwrap(reversedRoute)
         XCTAssertEqual(persistedReversedRoute.waypoints.ordered.first?.markerId, secondMarkerID)
