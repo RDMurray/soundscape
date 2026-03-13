@@ -58,7 +58,12 @@ class OSMServiceModel: OSMServiceModelProtocol {
             }
             
             queue.async {
-                callback(status, TileData.make(withParsedData: json, quadkey: tile.quadKey, etag: etag, superCategories: categories), nil)
+                callback(status,
+                         SpatialDataCacheRuntime.makeTileData(withParsedData: json,
+                                                              quadkey: tile.quadKey,
+                                                              etag: etag,
+                                                              superCategories: categories),
+                         nil)
             }
         }
         

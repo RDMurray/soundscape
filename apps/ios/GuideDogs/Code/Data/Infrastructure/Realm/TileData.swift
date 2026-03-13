@@ -101,10 +101,10 @@ public class TileData: Object {
         ttl = Date(timeIntervalSinceNow: -1)
     }
 
-    public static func make(withParsedData json: [String: Any],
-                            quadkey: String,
-                            etag: String,
-                            superCategories: SuperCategories) -> TileData {
+    static func make(withParsedData json: [String: Any],
+                     quadkey: String,
+                     etag: String,
+                     superCategories: SuperCategories) -> TileData {
         TileData(withParsedData: json, quadkey: quadkey, etag: etag, superCategories: superCategories)
     }
 

@@ -187,6 +187,16 @@ public enum SpatialDataCacheRuntime {
         integration.poiByKey(key)
     }
 
+    public static func makeTileData(withParsedData json: [String: Any],
+                                    quadkey: String,
+                                    etag: String,
+                                    superCategories: SuperCategories) -> TileData {
+        TileData.make(withParsedData: json,
+                      quadkey: quadkey,
+                      etag: etag,
+                      superCategories: superCategories)
+    }
+
     public static func intersection(by key: String?) -> Intersection? {
         integration.intersectionByKey(key)
     }
