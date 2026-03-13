@@ -11,11 +11,7 @@ import Foundation
 import CoreLocation
 import SSLanguage
 
-public protocol Orientable {
-    var bearing: CLLocationDirection { get }
-}
-
-public struct RoadDirection: Orientable {
+public struct RoadDirection {
     public let road: Road
     public let bearing: CLLocationDirection
     public let direction: Direction

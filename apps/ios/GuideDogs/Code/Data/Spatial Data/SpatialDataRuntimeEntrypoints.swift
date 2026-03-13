@@ -109,7 +109,7 @@ extension SpatialDataTileStore {
         SpatialDataCacheRuntime.genericLocations(near: location, range: range)
     }
 
-    static func cachedTileETag(for tile: VectorTile) throws -> String {
+    nonisolated static func cachedTileETag(for tile: VectorTile) throws -> String {
         try SpatialDataCacheRuntime.cachedTileETag(for: tile)
     }
 

@@ -29,6 +29,7 @@ private extension Intersection {
     }
 }
 
+@MainActor
 private extension Road {
     func previewSupportsTraversal() -> Bool {
         !SecondaryRoadsContext.standard.secondaryRoadTypes.contains(type)

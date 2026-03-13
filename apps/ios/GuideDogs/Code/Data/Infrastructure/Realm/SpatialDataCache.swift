@@ -204,7 +204,7 @@ public enum SpatialDataCacheRuntime {
         integration.didMissGeocodeCoordinateResults()
     }
 
-    static func configureDefaults() {
+    public static func configureDefaults() {
         integration.configureDefaults()
     }
 
@@ -222,7 +222,7 @@ public enum SpatialDataCacheRuntime {
         return fileURL
     }
 
-    static func clearCacheFiles() -> Bool {
+    public static func clearCacheFiles() -> Bool {
         guard let fileURL = prepareCacheReset() else {
             return false
         }
@@ -249,7 +249,7 @@ public enum SpatialDataCacheRuntime {
         integration.roadByKey(key)
     }
 
-    static func poi(by key: String?) -> POI? {
+    public static func poi(by key: String?) -> POI? {
         integration.poiByKey(key)
     }
 
@@ -263,10 +263,10 @@ public enum SpatialDataCacheRuntime {
                       superCategories: superCategories)
     }
 
-    static func storeFetchedTile(_ tile: VectorTile,
-                                 parsedData json: [String: Any],
-                                 etag: String,
-                                 superCategories: SuperCategories) throws {
+    public static func storeFetchedTile(_ tile: VectorTile,
+                                        parsedData json: [String: Any],
+                                        etag: String,
+                                        superCategories: SuperCategories) throws {
         try replaceTile(tile,
                         with: makeTileData(withParsedData: json,
                                            quadkey: tile.quadKey,
@@ -274,11 +274,11 @@ public enum SpatialDataCacheRuntime {
                                            superCategories: superCategories))
     }
 
-    static func intersection(by key: String?) -> Intersection? {
+    public static func intersection(by key: String?) -> Intersection? {
         integration.intersectionByKey(key)
     }
 
-    static func fetchEstimatedAddress(for location: CLLocation, completion: @escaping (EstimatedAddressReadData?) -> Void) {
+    public static func fetchEstimatedAddress(for location: CLLocation, completion: @escaping (EstimatedAddressReadData?) -> Void) {
         integration.fetchEstimatedAddress(location, completion)
     }
 
@@ -286,27 +286,27 @@ public enum SpatialDataCacheRuntime {
         integration.referenceEntityByID(id)
     }
 
-    static func referenceEntityPOI(byID id: String) -> POI? {
+    public static func referenceEntityPOI(byID id: String) -> POI? {
         referenceEntity(byID: id)?.poi
     }
 
-    static func referenceEntityKey(byID id: String) -> String? {
+    public static func referenceEntityKey(byID id: String) -> String? {
         referenceEntity(byID: id)?.entityKey
     }
 
-    static func referenceEntityIsTemporary(byID id: String) -> Bool {
+    public static func referenceEntityIsTemporary(byID id: String) -> Bool {
         referenceEntity(byID: id)?.isTemporary ?? false
     }
 
-    static func referenceEntityNickname(byID id: String) -> String? {
+    public static func referenceEntityNickname(byID id: String) -> String? {
         referenceEntity(byID: id)?.nickname
     }
 
-    static func referenceEntityEstimatedAddress(byID id: String) -> String? {
+    public static func referenceEntityEstimatedAddress(byID id: String) -> String? {
         referenceEntity(byID: id)?.estimatedAddress
     }
 
-    static func tileFetchStatus(for tile: VectorTile) throws -> TileFetchStatus {
+    public static func tileFetchStatus(for tile: VectorTile) throws -> TileFetchStatus {
         try integration.tileFetchStatus(tile)
     }
 
@@ -318,7 +318,7 @@ public enum SpatialDataCacheRuntime {
         try integration.extendTileExpiration(tile)
     }
 
-    static func refreshCachedTile(_ tile: VectorTile) throws {
+    public static func refreshCachedTile(_ tile: VectorTile) throws {
         try extendTileExpiration(for: tile)
     }
 
@@ -326,7 +326,7 @@ public enum SpatialDataCacheRuntime {
         try integration.expireAllTiles()
     }
 
-    static func expireCachedTiles() throws {
+    public static func expireCachedTiles() throws {
         try expireAllTiles()
     }
 
@@ -334,7 +334,7 @@ public enum SpatialDataCacheRuntime {
         SpatialDataCache.referenceEntitiesNear(coordinate, range: range).map(\.domainEntity)
     }
 
-    static func markersNear(_ coordinate: CLLocationCoordinate2D, range: CLLocationDistance) -> [ReferenceEntity] {
+    public static func markersNear(_ coordinate: CLLocationCoordinate2D, range: CLLocationDistance) -> [ReferenceEntity] {
         referenceEntities(near: coordinate, range: range)
     }
 
@@ -349,8 +349,8 @@ public enum SpatialDataCacheRuntime {
                                destinationCoordinate: destinationCoordinate)
     }
 
-    static func trackedTiles(at zoomLevel: UInt,
-                             destinationCoordinate: CLLocationCoordinate2D? = nil) -> Set<VectorTile> {
+    public static func trackedTiles(at zoomLevel: UInt,
+                                    destinationCoordinate: CLLocationCoordinate2D? = nil) -> Set<VectorTile> {
         tiles(forDestinations: true,
               forReferences: true,
               at: zoomLevel,
@@ -361,14 +361,14 @@ public enum SpatialDataCacheRuntime {
         SpatialDataCache.tileData(for: tiles)
     }
 
-    static func tileData(around location: CLLocation,
-                         radius: CLLocationDistance,
-                         zoomLevel: UInt) -> [TileData] {
+    public static func tileData(around location: CLLocation,
+                                radius: CLLocationDistance,
+                                zoomLevel: UInt) -> [TileData] {
         tileData(for: VectorTile.tilesForRegion(location, radius: radius, zoom: zoomLevel))
     }
 
-    static func genericLocations(near location: CLLocation,
-                                 range: CLLocationDistance?) -> [POI] {
+    public static func genericLocations(near location: CLLocation,
+                                        range: CLLocationDistance?) -> [POI] {
         genericLocationsNearby(location, range: range)
     }
 
@@ -390,19 +390,19 @@ public enum SpatialDataCacheRuntime {
                      intersectionEntities: Array(tile.intersections))
     }
 
-    static func pointOfInterestEntities(in tile: TileData) -> [GDASpatialDataResultEntity] {
+    public static func pointOfInterestEntities(in tile: TileData) -> [GDASpatialDataResultEntity] {
         tileEntities(in: tile).pointOfInterestEntities
     }
 
-    static func roadEntities(in tile: TileData) -> [GDASpatialDataResultEntity] {
+    public static func roadEntities(in tile: TileData) -> [GDASpatialDataResultEntity] {
         tileEntities(in: tile).roadEntities
     }
 
-    static func intersectionEntities(in tile: TileData) -> [Intersection] {
+    public static func intersectionEntities(in tile: TileData) -> [Intersection] {
         tileEntities(in: tile).intersectionEntities
     }
 
-    nonisolated static func cachedTileETag(for tile: VectorTile) throws -> String {
+    nonisolated public static func cachedTileETag(for tile: VectorTile) throws -> String {
         try OSMTileCacheLookup.etag(for: tile)
     }
 

@@ -256,6 +256,13 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
             nickname: "nickname",
             estimatedAddress: "estimated-address"
         )
+        let expectedReferenceEntityData = SpatialDataCacheRuntime.ReferenceEntityData(
+            poi: expectedReferenceEntity.poi,
+            entityKey: expectedReferenceEntity.entityKey,
+            isTemporary: expectedReferenceEntity.isTemporary,
+            nickname: expectedReferenceEntity.nickname,
+            estimatedAddress: expectedReferenceEntity.estimatedAddress
+        )
         let expectedAddress = GeocodedAddress(name: "Runtime Address",
                                               location: CLLocation(latitude: 47.62, longitude: -122.34),
                                               addressLine: "Runtime Address",
@@ -292,7 +299,7 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
                 },
                 referenceEntityByID: { id in
                     referenceEntityLookupIDs.append(id)
-                    return id == "reference-id" ? expectedReferenceEntity : nil
+                    return id == "reference-id" ? expectedReferenceEntityData : nil
                 },
                 tileFetchStatus: { tile in
                     tileFetchStatusByQuadKey[tile.quadKey] ?? .missing

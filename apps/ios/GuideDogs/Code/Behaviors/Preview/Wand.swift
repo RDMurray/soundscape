@@ -7,7 +7,14 @@
 //  Licensed under the MIT License.
 //
 
+import CoreLocation
 import SoundscapeIOSRealm
+
+protocol Orientable {
+    var bearing: CLLocationDirection { get }
+}
+
+extension RoadDirection: Orientable {}
 
 protocol WandDelegate: AnyObject {
     func wandDidStart(_ wand: Wand)
