@@ -68,7 +68,9 @@ class SpatialDataView: SpatialDataViewProtocol {
         
         // Gather all of the POIs (excluding entrances since they are special)
         for tile in tiles {
-            for poi in SpatialDataCacheRuntime.pointOfInterestEntities(in: tile) {
+            let tileEntities = SpatialDataCacheRuntime.tileEntities(in: tile)
+
+            for poi in tileEntities.pointOfInterestEntities {
                 guard poi.superCategory != SuperCategory.entrances.rawValue, !ids.contains(poi.key) else {
                     continue
                 }
@@ -108,7 +110,9 @@ class SpatialDataView: SpatialDataViewProtocol {
         var intersections: [Intersection] = []
         
         for tile in tiles {
-            for intersection in SpatialDataCacheRuntime.intersectionEntities(in: tile) {
+            let tileEntities = SpatialDataCacheRuntime.tileEntities(in: tile)
+
+            for intersection in tileEntities.intersectionEntities {
                 guard !ids.contains(intersection.key) else {
                     continue
                 }
@@ -126,7 +130,9 @@ class SpatialDataView: SpatialDataViewProtocol {
         var roads: [Road] = []
         
         for tile in tiles {
-            for road in SpatialDataCacheRuntime.roadEntities(in: tile) {
+            let tileEntities = SpatialDataCacheRuntime.tileEntities(in: tile)
+
+            for road in tileEntities.roadEntities {
                 guard !ids.contains(road.key) else {
                     continue
                 }

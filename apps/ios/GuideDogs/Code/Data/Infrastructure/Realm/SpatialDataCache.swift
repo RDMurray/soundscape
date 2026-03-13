@@ -30,6 +30,20 @@ public enum SpatialDataCacheRuntime {
         }
     }
 
+    public struct TileEntities {
+        public let pointOfInterestEntities: [GDASpatialDataResultEntity]
+        public let roadEntities: [GDASpatialDataResultEntity]
+        public let intersectionEntities: [Intersection]
+
+        init(pointOfInterestEntities: [GDASpatialDataResultEntity],
+             roadEntities: [GDASpatialDataResultEntity],
+             intersectionEntities: [Intersection]) {
+            self.pointOfInterestEntities = pointOfInterestEntities
+            self.roadEntities = roadEntities
+            self.intersectionEntities = intersectionEntities
+        }
+    }
+
     struct ReferenceEntityData {
         public let poi: POI
         public let entityKey: String?
@@ -321,16 +335,10 @@ public enum SpatialDataCacheRuntime {
         SpatialDataCache.tileData(for: tiles)
     }
 
-    public static func pointOfInterestEntities(in tile: TileData) -> [GDASpatialDataResultEntity] {
-        Array(tile.pois)
-    }
-
-    public static func roadEntities(in tile: TileData) -> [GDASpatialDataResultEntity] {
-        Array(tile.roads)
-    }
-
-    public static func intersectionEntities(in tile: TileData) -> [Intersection] {
-        Array(tile.intersections)
+    public static func tileEntities(in tile: TileData) -> TileEntities {
+        TileEntities(pointOfInterestEntities: Array(tile.pois),
+                     roadEntities: Array(tile.roads),
+                     intersectionEntities: Array(tile.intersections))
     }
 
     nonisolated public static func cachedTileETag(for tile: VectorTile) throws -> String {
