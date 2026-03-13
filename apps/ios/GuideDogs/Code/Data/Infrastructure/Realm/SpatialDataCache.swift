@@ -266,6 +266,18 @@ public enum SpatialDataCacheRuntime {
         SpatialDataCache.tileData(for: tiles)
     }
 
+    public static func pointOfInterestEntities(in tile: TileData) -> [GDASpatialDataResultEntity] {
+        Array(tile.pois)
+    }
+
+    public static func roadEntities(in tile: TileData) -> [GDASpatialDataResultEntity] {
+        Array(tile.roads)
+    }
+
+    public static func intersectionEntities(in tile: TileData) -> [Intersection] {
+        Array(tile.intersections)
+    }
+
     nonisolated public static func etag(for tile: VectorTile) throws -> String {
         try OSMTileCacheLookup.etag(for: tile)
     }
