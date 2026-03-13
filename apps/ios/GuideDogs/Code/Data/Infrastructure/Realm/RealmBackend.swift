@@ -67,8 +67,6 @@ public enum RealmBackend {
         let didAddRoute: (String) -> Void
         let didUpdateRoute: (String) -> Void
         let didDeleteRoute: (String) -> Void
-
-        let didPreventMultipleIntersectionRepresentation: (Int) -> Void
         let didMissGeocodeCoordinateResults: () -> Void
         let support: RuntimeSupport
 
@@ -94,7 +92,6 @@ public enum RealmBackend {
                     didAddRoute: @escaping (String) -> Void,
                     didUpdateRoute: @escaping (String) -> Void,
                     didDeleteRoute: @escaping (String) -> Void,
-                    didPreventMultipleIntersectionRepresentation: @escaping (Int) -> Void,
                     didMissGeocodeCoordinateResults: @escaping () -> Void,
                     support: RuntimeSupport,
                     updateReferenceInCloud: @escaping (MarkerParameters) -> Void,
@@ -118,7 +115,6 @@ public enum RealmBackend {
             self.didAddRoute = didAddRoute
             self.didUpdateRoute = didUpdateRoute
             self.didDeleteRoute = didDeleteRoute
-            self.didPreventMultipleIntersectionRepresentation = didPreventMultipleIntersectionRepresentation
             self.didMissGeocodeCoordinateResults = didMissGeocodeCoordinateResults
             self.support = support
             self.updateReferenceInCloud = updateReferenceInCloud
@@ -199,14 +195,6 @@ public enum RealmBackend {
                 },
                 didDeleteRoute: { id in
                     integration.didDeleteRoute(id)
-                }
-            )
-        )
-
-        IntersectionRuntime.configure(
-            with: .init(
-                didPreventMultipleIntersectionRepresentation: { count in
-                    integration.didPreventMultipleIntersectionRepresentation(count)
                 }
             )
         )

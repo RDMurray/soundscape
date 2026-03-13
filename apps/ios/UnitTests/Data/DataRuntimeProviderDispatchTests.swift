@@ -176,7 +176,6 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
     override func tearDown() {
         SpatialDataEntityDebugRuntime.resetForTesting()
         RouteRuntime.resetForTesting()
-        IntersectionRuntime.resetForTesting()
         SpatialDataCacheRuntime.resetForTesting()
         RealmBackendSupportRuntime.resetForTesting()
         ReferenceEntityRuntime.resetForTesting()
@@ -235,21 +234,6 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         XCTAssertEqual(provider.routeUpdatedIDs, [route.id])
         XCTAssertEqual(provider.routeDeletedIDs, [route.id])
         XCTAssertEqual(provider.routeDeactivateCount, 1)
-    }
-
-    func testIntersectionRuntimeDispatchesToConfiguredIntegration() {
-        var preventedRepresentationCounts: [Int] = []
-        IntersectionRuntime.configure(
-            with: .init(
-                didPreventMultipleIntersectionRepresentation: { count in
-                    preventedRepresentationCounts.append(count)
-                }
-            )
-        )
-
-        IntersectionRuntime.didPreventMultipleIntersectionRepresentation(count: 3)
-
-        XCTAssertEqual(preventedRepresentationCounts, [3])
     }
 
     func testSpatialDataCacheRuntimeDispatchesToConfiguredIntegration() {
@@ -591,7 +575,6 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         var storedRoutes: [Route] = []
         var updatedRoutes: [Route] = []
         var removedRoutes: [Route] = []
-        var preventedIntersectionCounts: [Int] = []
         var geocodeMisses = 0
         var updatedMarkerParameters: [MarkerParameters] = []
         var removedCloudMarkerIDs: [String] = []
@@ -615,9 +598,6 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
                 didAddRoute: { id in routeAddedIDs.append(id) },
                 didUpdateRoute: { id in routeUpdatedIDs.append(id) },
                 didDeleteRoute: { id in routeDeletedIDs.append(id) },
-                didPreventMultipleIntersectionRepresentation: { count in
-                    preventedIntersectionCounts.append(count)
-                },
                 didMissGeocodeCoordinateResults: {
                     geocodeMisses += 1
                 },
@@ -680,7 +660,6 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         RouteRuntime.didPersistUpdatedRoute(route)
         RouteRuntime.willDeletePersistedRoute(route)
         RouteRuntime.didDeletePersistedRoute(id: route.id)
-        IntersectionRuntime.didPreventMultipleIntersectionRepresentation(count: 2)
         SpatialDataCacheRuntime.didMissGeocodeCoordinateResults()
 
         let markerParameters = await MarkerParameters(markerId: "marker-id")
@@ -705,7 +684,6 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         XCTAssertEqual(routeAddedIDs, ["route-id"])
         XCTAssertEqual(routeUpdatedIDs, ["route-id"])
         XCTAssertEqual(routeDeletedIDs, ["route-id"])
-        XCTAssertEqual(preventedIntersectionCounts, [2])
         XCTAssertEqual(geocodeMisses, 1)
         XCTAssertEqual(updatedMarkerParameters.map(\.id), ["marker-id", "marker-id"])
         XCTAssertEqual(addedReferenceIDs, ["marker-id"])

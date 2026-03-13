@@ -15,42 +15,6 @@ import SSGeo
 import SSLanguage
 import SoundscapeIOSData
 
-@MainActor
-enum IntersectionRuntime {
-    @MainActor
-    struct Integration {
-        var didPreventMultipleIntersectionRepresentation: (Int) -> Void
-
-        static let unconfigured = Self(
-            didPreventMultipleIntersectionRepresentation: { _ in
-                IntersectionRuntime.debugAssertUnconfigured(#function)
-            }
-        )
-    }
-
-    private static var integration = Integration.unconfigured
-
-    static func configure(with integration: Integration) {
-        self.integration = integration
-    }
-
-    static func resetForTesting() {
-        integration = .unconfigured
-    }
-
-    static func didPreventMultipleIntersectionRepresentation(count: Int) {
-        integration.didPreventMultipleIntersectionRepresentation(count)
-    }
-
-    nonisolated private static func debugAssertUnconfigured(_ method: StaticString) {
-#if DEBUG
-        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
-            assertionFailure("IntersectionRuntime is unconfigured when calling \(method)")
-        }
-#endif
-    }
-}
-
 //--------------------//
 // Intersection Types //
 //--------------------//
@@ -322,44 +286,6 @@ public class Intersection: Object, Locatable, Localizable {
 
 @MainActor
 extension Intersection {
-    
-    /**
-     This function resolves the following issue:
-     In some cases, there could be multiple intersection objects representing the same intersection at a
-     specific coordinate, but with different road objects.
-     
-     For example, the intersection at [40.755373, -73.987447](https://www.openstreetmap.org/node/42439972)
-     which intersects 4 roads is represented by 3 objects, with the following road IDs:
-     (167922070, 5673323)
-     (167922070, 5673323, 195743209, 195743344)
-     (167922070, 195743209)
-     
-     This function finds the intersection objects that represent the same coordinate and returns
-     the one with the most roads.
-     */
-    public static func similarIntersectionWithMaxRoads(intersection: Intersection, intersections: [Intersection]) -> Intersection {
-        guard intersections.count > 1 else {
-            return intersection
-        }
-        
-        let similarIntersections = intersections.filter { $0.coordinate == intersection.coordinate }
-        guard similarIntersections.count > 1 else {
-            return intersection
-        }
-        
-        RealmBackendSupportRuntime.logIntersectionWarning("Intersection is represented with multiple objects (\(similarIntersections.count))")
-        similarIntersections.forEach { (intersection) in
-            RealmBackendSupportRuntime.logIntersectionWarning("Intersection ID \(intersection.key)")
-        }
-        
-        guard let intersectionWithMostRoads = similarIntersections.max(by: { $0.roadKeys.count < $1.roadKeys.count }) else { return intersection }
-        
-        if intersection.key != intersectionWithMostRoads.key {
-            IntersectionRuntime.didPreventMultipleIntersectionRepresentation(count: similarIntersections.count)
-        }
-        
-        return intersectionWithMostRoads
-    }
     
 }
 

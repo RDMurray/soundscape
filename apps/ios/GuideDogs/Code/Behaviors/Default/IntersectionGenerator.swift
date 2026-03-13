@@ -518,6 +518,37 @@ extension Intersection {
         return closest
     }
 
+    static func similarIntersectionWithMaxRoads(intersection: Intersection, intersections: [Intersection]) -> Intersection {
+        guard intersections.count > 1 else {
+            return intersection
+        }
+
+        let similarIntersections = intersections.filter { $0.coordinate == intersection.coordinate }
+        guard similarIntersections.count > 1 else {
+            return intersection
+        }
+
+        GDLogIntersectionWarn("Intersection is represented with multiple objects (\(similarIntersections.count))")
+        similarIntersections.forEach { intersection in
+            GDLogIntersectionWarn("Intersection ID \(intersection.key)")
+        }
+
+        guard let intersectionWithMostRoads = similarIntersections.max(by: {
+            $0.roads.count < $1.roads.count
+        }) else {
+            return intersection
+        }
+
+        if intersection.key != intersectionWithMostRoads.key {
+            GDATelemetry.track(
+                "intersection.warning.multiple_objects",
+                with: ["count": String(similarIntersections.count)]
+            )
+        }
+
+        return intersectionWithMostRoads
+    }
+
     func directions(relativeTo heading: CLLocationDirection) -> [RoadDirection]? {
         guard !roads.isEmpty else {
             return nil

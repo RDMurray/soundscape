@@ -256,10 +256,6 @@ extension RealmBackend.RuntimeIntegration {
                                                 userInfo: [Route.Keys.id: id])
                 GDATelemetry.track("routes.removed")
             },
-            didPreventMultipleIntersectionRepresentation: { count in
-                GDATelemetry.track("intersection.warning.multiple_objects",
-                                   with: ["count": String(count)])
-            },
             didMissGeocodeCoordinateResults: {
                 GDATelemetry.track("geocode.coordinates.error.no_results")
             },
