@@ -346,17 +346,7 @@ extension StatusTableViewController {
             let markers = await DataContractRegistry.spatialData.referenceEntities()
             for marker in markers {
                 if let entity = marker.getPOI() as? Address, storedAddresses.contains(where: { $0.key == entity.key }) == false {
-                    // Copy the address
-                    storedAddresses.append(AddressCacheRecord(key: entity.key,
-                                                             lastSelectedDate: entity.lastSelectedDate,
-                                                             name: entity.name,
-                                                             addressLine: entity.addressLine,
-                                                             streetName: entity.streetName,
-                                                             latitude: entity.latitude,
-                                                             longitude: entity.longitude,
-                                                             centroidLatitude: entity.centroidLatitude,
-                                                             centroidLongitude: entity.centroidLongitude,
-                                                             searchString: entity.searchString))
+                    storedAddresses.append(entity.cacheRecord)
                 }
             }
         }

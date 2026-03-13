@@ -10,6 +10,7 @@
 import Foundation
 import CoreLocation
 import RealmSwift
+import SSDataContracts
 
 public class Address: Object {
     
@@ -20,11 +21,11 @@ public class Address: Object {
     @objc public dynamic var name: String = ""
     @objc public dynamic var addressLine: String?
     @objc public dynamic var streetName: String?
-    @objc public dynamic var latitude: CLLocationDegrees = 0.0
-    @objc public dynamic var longitude: CLLocationDegrees = 0.0
+    @objc dynamic var latitude: CLLocationDegrees = 0.0
+    @objc dynamic var longitude: CLLocationDegrees = 0.0
     @objc public dynamic var centroidLatitude: CLLocationDegrees = 0.0
     @objc public dynamic var centroidLongitude: CLLocationDegrees = 0.0
-    @objc public dynamic var searchString: String?
+    @objc dynamic var searchString: String?
     
     // MARK: Initialization
     
@@ -39,6 +40,21 @@ public class Address: Object {
         centroidLatitude = geocodedAddress.location.coordinate.latitude
         centroidLongitude = geocodedAddress.location.coordinate.longitude
         self.searchString = searchString
+    }
+
+    public var cacheRecord: AddressCacheRecord {
+        AddressCacheRecord(
+            key: key,
+            lastSelectedDate: lastSelectedDate,
+            name: name,
+            addressLine: addressLine,
+            streetName: streetName,
+            latitude: latitude,
+            longitude: longitude,
+            centroidLatitude: centroidLatitude,
+            centroidLongitude: centroidLongitude,
+            searchString: searchString
+        )
     }
     
     // MARK: Realm
