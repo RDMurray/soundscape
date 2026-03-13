@@ -290,7 +290,7 @@ public enum SpatialDataCacheRuntime {
         try integration.tileFetchStatus(tile)
     }
 
-    public static func replaceTile(_ tile: VectorTile, with data: TileData) throws {
+    static func replaceTile(_ tile: VectorTile, with data: TileData) throws {
         try integration.replaceTile(tile, data)
     }
 
