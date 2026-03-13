@@ -595,7 +595,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
                        updateCloudSynchronously: Bool = true,
                        dispatchRuntimeUpdateSynchronously: Bool = true) throws {
         var locChanged: Bool = false
-        if let loc = location, loc != entity.coordinate {
+        if let loc = location, !loc.approximatelyEquals(entity.coordinate) {
             locChanged = true
         }
         
@@ -686,7 +686,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
                        isTemp: Bool,
                        using spatialRead: ReferenceReadContract) async throws {
         var locChanged: Bool = false
-        if let loc = location, loc != entity.coordinate {
+        if let loc = location, !loc.approximatelyEquals(entity.coordinate) {
             locChanged = true
         }
 

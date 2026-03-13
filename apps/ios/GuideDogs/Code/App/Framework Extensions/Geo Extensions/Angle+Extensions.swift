@@ -44,6 +44,19 @@ extension CLLocationDirection {
     }
 }
 
+extension CLLocationCoordinate2D: @retroactive Equatable {
+    public static func == (lhs: CLLocationCoordinate2D, rhs: CLLocationCoordinate2D) -> Bool {
+        fabs(lhs.latitude - rhs.latitude) <= 0.0000009
+            && fabs(lhs.longitude - rhs.longitude) <= 0.0000009
+    }
+}
+
+extension CLLocationCoordinate2D: @retroactive CustomStringConvertible {
+    public var description: String {
+        "(\(latitude), \(longitude))"
+    }
+}
+
 extension CLLocation {
     func bearing(to location: CLLocation) -> CLLocationDirection {
         coordinate.bearing(to: location.coordinate)

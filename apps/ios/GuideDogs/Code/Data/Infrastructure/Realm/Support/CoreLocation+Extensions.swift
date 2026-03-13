@@ -35,7 +35,8 @@ extension CLLocation {
 extension CLLocationCoordinate2D {
     
     public var isValidLocationCoordinate: Bool {
-        return CLLocationCoordinate2DIsValid(self) && self != CLLocationCoordinate2D(latitude: 0.0, longitude: 0.0)
+        return CLLocationCoordinate2DIsValid(self)
+            && !approximatelyEquals(CLLocationCoordinate2D(latitude: 0.0, longitude: 0.0))
     }
     
     /// Returns a compass bearing (in the range 0...360) to the specified coordinate.
@@ -59,7 +60,7 @@ extension CLLocationCoordinate2D {
         }
         
         // Check if the coordinates are the same
-        guard self != coordinate else {
+        guard !approximatelyEquals(coordinate) else {
             return 0
         }
         
@@ -90,7 +91,12 @@ extension CLLocationCoordinate2D {
     var ssGeoCoordinate: SSGeoCoordinate {
         SSGeoCoordinate(latitude: latitude, longitude: longitude)
     }
-    
+
+    nonisolated func approximatelyEquals(_ coordinate: CLLocationCoordinate2D,
+                                         threshold: CLLocationDegrees = 0.0000009) -> Bool {
+        fabs(latitude - coordinate.latitude) <= threshold
+            && fabs(longitude - coordinate.longitude) <= threshold
+    }
 }
 
 extension SSGeoCoordinate {
@@ -118,22 +124,6 @@ extension SSGeoLocation {
             speed: speedMetersPerSecond ?? -1,
             timestamp: timestamp
         )
-    }
-}
-
-extension CLLocationCoordinate2D: Equatable {
-    public static func == (lhs: CLLocationCoordinate2D, rhs: CLLocationCoordinate2D) -> Bool {
-        return lhs.equalTo(coordinate: rhs, threshold: 0.0000009)
-    }
-    
-    private func equalTo(coordinate: CLLocationCoordinate2D, threshold: CLLocationDegrees) -> Bool {
-        return fabs(self.latitude - coordinate.latitude) <= threshold && fabs(self.longitude - coordinate.longitude) <= threshold
-    }
-}
-
-extension CLLocationCoordinate2D: CustomStringConvertible {
-    public var description: String {
-        return "(\(latitude), \(longitude))"
     }
 }
 

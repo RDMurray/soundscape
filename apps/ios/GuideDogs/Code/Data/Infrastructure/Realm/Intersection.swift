@@ -370,14 +370,14 @@ extension Intersection {
         let intersectionCoordinate = self.coordinate
         
         // 1. Road start
-        if intersectionCoordinate == roadCoordinates.first! {
+        if intersectionCoordinate.approximatelyEquals(roadCoordinates.first!) {
             guard let bearing = road.bearing() else { return nil }
             let direction = Direction(from: heading, to: bearing, type: .leftRight)
             
             return [RoadDirection(road, bearing, direction)]
         }
         // 2. Road end
-        else if intersectionCoordinate == roadCoordinates.last! {
+        else if intersectionCoordinate.approximatelyEquals(roadCoordinates.last!) {
             guard let bearing = road.bearing(reversedDirection: true) else { return nil }
             let direction = Direction(from: heading, to: bearing, type: .leftRight)
             
@@ -386,7 +386,9 @@ extension Intersection {
         // 3. Along the road
         else {
             // Find the intersection coordinate along the road
-            guard let intersectionCoordinateIndex = roadCoordinates.firstIndex(of: intersectionCoordinate) else {
+            guard let intersectionCoordinateIndex = roadCoordinates.firstIndex(where: {
+                $0.approximatelyEquals(intersectionCoordinate)
+            }) else {
                 // We did not find a match for the intersection coordinate
                 // The road does not contain the intersection coordinate
                 RealmBackendSupportRuntime.logIntersectionInfo("Could not find an intersection coordinate for road: \(road.name)")

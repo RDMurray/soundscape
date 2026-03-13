@@ -147,11 +147,13 @@ extension Road {
         guard let roadCoordinates = coordinates else { return .none }
         let intersectionCoordinate = intersection.coordinate
         
-        if intersectionCoordinate == roadCoordinates.first {
+        if let firstCoordinate = roadCoordinates.first,
+           intersectionCoordinate.approximatelyEquals(firstCoordinate) {
             return .leading
-        } else if intersectionCoordinate == roadCoordinates.last {
+        } else if let lastCoordinate = roadCoordinates.last,
+                  intersectionCoordinate.approximatelyEquals(lastCoordinate) {
             return .trailing
-        } else if roadCoordinates.contains(intersectionCoordinate) {
+        } else if roadCoordinates.contains(where: { $0.approximatelyEquals(intersectionCoordinate) }) {
             return .leadingAndTrailing
         }
         
