@@ -30,6 +30,12 @@ enum SpatialDataTileEntityStore { }
 @MainActor
 enum SpatialDataTileStore { }
 
+enum SpatialDataTileFetchStatus: Int {
+    case missing
+    case stale
+    case current
+}
+
 @MainActor
 extension Road {
     func intersection(atCoordinate coordinate: CLLocationCoordinate2D) -> Intersection? {
@@ -113,8 +119,13 @@ extension SpatialDataTileStore {
         try SpatialDataCacheRuntime.cachedTileETag(for: tile)
     }
 
-    static func tileFetchStatus(for tile: VectorTile) throws -> SpatialDataCacheRuntime.TileFetchStatus {
-        try SpatialDataCacheRuntime.tileFetchStatus(for: tile)
+    static func tileFetchStatus(for tile: VectorTile) throws -> SpatialDataTileFetchStatus {
+        let statusCode = try SpatialDataCacheRuntime.tileFetchStatusCode(for: tile)
+        guard let status = SpatialDataTileFetchStatus(rawValue: statusCode) else {
+            preconditionFailure("Unexpected tile fetch status code: \(statusCode)")
+        }
+
+        return status
     }
 
     static func storeFetchedTile(_ tile: VectorTile,

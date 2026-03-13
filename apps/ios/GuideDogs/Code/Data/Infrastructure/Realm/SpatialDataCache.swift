@@ -16,7 +16,7 @@ import SoundscapeIOSData
 
 @MainActor
 public enum SpatialDataCacheRuntime {
-    public enum TileFetchStatus {
+    enum TileFetchStatus: Int {
         case missing
         case stale
         case current
@@ -306,8 +306,12 @@ public enum SpatialDataCacheRuntime {
         referenceEntity(byID: id)?.estimatedAddress
     }
 
-    public static func tileFetchStatus(for tile: VectorTile) throws -> TileFetchStatus {
+    static func tileFetchStatus(for tile: VectorTile) throws -> TileFetchStatus {
         try integration.tileFetchStatus(tile)
+    }
+
+    public static func tileFetchStatusCode(for tile: VectorTile) throws -> Int {
+        try tileFetchStatus(for: tile).rawValue
     }
 
     static func replaceTile(_ tile: VectorTile, with data: TileData) throws {
