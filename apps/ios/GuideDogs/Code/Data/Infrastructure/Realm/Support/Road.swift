@@ -132,49 +132,6 @@ extension Road {
         }
     }
     
-    /// In OSM, roads can be split to multiple segments. These segments are connected by intersection objects synthesized by Soundscape.
-    ///
-    /// This returns the next road segments for a road at an intersection.
-    /// - note: Roads can split into multiple road segments, such as this [OSM node](https://www.openstreetmap.org/node/539666019).
-    public func nextRoadSegments(atIntersection intersection: Intersection) -> [Road] {
-        let roadDirection = self.direction(at: intersection)
-        
-        return intersection.roads
-            // Look for roads with the same name
-            .filter { $0.key != self.key && $0.name == self.name }
-            .sorted { (road1, road2) -> Bool in
-                // Prefer roads with the same type
-                if road1.type == self.type && road2.type != self.type {
-                    return true
-                }
-                
-                // Prefer roads that are in the same direction as the given road
-                //
-                // Road A(1) is leading towards the intersection:
-                //
-                //     Road A(1)      Road A(2)
-                // +--------------⦿--------------+
-                //         →             →
-                //
-                // Road A(1) continues on from the intersection:
-                //
-                //     Road A(1)      Road A(2)
-                // +--------------⦿--------------+
-                //        ←              ←
-                
-                let road1Direction = road1.direction(at: intersection)
-                let road2Direction = road1.direction(at: intersection)
-                
-                if (roadDirection == .trailing && road1Direction == .leading && road2Direction != .leading) ||
-                    (roadDirection == .leading && road1Direction == .trailing && road2Direction != .trailing) {
-                    return true
-                }
-                
-                return false
-        }
-        
-    }
-    
     /// Returns the road direction type at an intersection
     private func direction(at intersection: Intersection) -> RoadDirectionAtIntersection {
         guard let roadCoordinates = coordinates else { return .none }

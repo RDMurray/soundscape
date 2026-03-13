@@ -12,6 +12,56 @@ import CoreLocation
 import SSDataDomain
 import SoundscapeIOSRealm
 
+private extension Road {
+    /// In OSM, roads can be split into multiple segments connected by synthesized intersections.
+    func nextRoadSegments(atIntersection intersection: Intersection) -> [Road] {
+        let roadDirection = direction(at: intersection)
+
+        return intersection.roads
+            .filter { $0.key != key && $0.name == name }
+            .sorted { road1, road2 in
+                if road1.type == type && road2.type != type {
+                    return true
+                }
+
+                let road1Direction = road1.direction(at: intersection)
+                let road2Direction = road2.direction(at: intersection)
+
+                if (roadDirection == .trailing && road1Direction == .leading && road2Direction != .leading)
+                    || (roadDirection == .leading && road1Direction == .trailing && road2Direction != .trailing) {
+                    return true
+                }
+
+                return false
+            }
+    }
+
+    private enum DirectionAtIntersection {
+        case leading
+        case trailing
+        case leadingAndTrailing
+        case none
+    }
+
+    private func direction(at intersection: Intersection) -> DirectionAtIntersection {
+        guard let roadCoordinates = coordinates else {
+            return .none
+        }
+
+        let intersectionCoordinate = intersection.coordinate
+
+        if intersectionCoordinate == roadCoordinates.first {
+            return .leading
+        } else if intersectionCoordinate == roadCoordinates.last {
+            return .trailing
+        } else if roadCoordinates.contains(intersectionCoordinate) {
+            return .leadingAndTrailing
+        }
+
+        return .none
+    }
+}
+
 /// A helper to find nearby intersections
 @MainActor
 struct IntersectionFinder {
