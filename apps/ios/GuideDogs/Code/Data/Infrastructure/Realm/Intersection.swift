@@ -710,7 +710,7 @@ extension Intersection {
     
     /// Indicating if the intersection is a part of a roundabout.
     /// Returns `true` if at least one of the roads is part of a roundabout.
-    public var isPartOfRoundabout: Bool {
+    var isPartOfRoundabout: Bool {
         return !roundaboutRoads.isEmpty
     }
     
@@ -721,7 +721,7 @@ extension Intersection {
     }
     
     /// Returns the roads that connect to the intersection and are a part of a roundabout.
-    public var roundaboutRoads: [Road] {
+    var roundaboutRoads: [Road] {
         return self.roads.filter { $0.roundabout }
     }
     
