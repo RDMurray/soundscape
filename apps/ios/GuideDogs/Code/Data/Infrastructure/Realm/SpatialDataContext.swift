@@ -282,14 +282,10 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     @MainActor
     func clearCache() -> Bool {
         let manager = FileManager.default
-        guard let fileURL = SpatialDataCacheRuntime.currentCacheFileURL() else {
+        guard let fileURL = SpatialDataCacheRuntime.prepareCacheReset() else {
             return false
         }
-        
-        // Recreate the cached data in a new
-        // Realm file
-        SpatialDataCacheRuntime.rotateCacheFile()
-        
+
         let realmFiles = [fileURL,
                           fileURL.appendingPathExtension("lock"),
                           fileURL.appendingPathExtension("management"),
