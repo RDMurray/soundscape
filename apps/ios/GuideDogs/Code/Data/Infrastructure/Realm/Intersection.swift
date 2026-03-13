@@ -224,7 +224,18 @@ public class Intersection: Object, Locatable, Localizable {
         self.key += String(latitude) + String(longitude)
     }
 
-    public func appendRoadID(_ roadID: String) {
+    public static func synthesized(key: String,
+                                   coordinate: CLLocationCoordinate2D,
+                                   roadIDs: [String]) -> Intersection {
+        let intersection = Intersection()
+        intersection.key = key
+        intersection.latitude = coordinate.latitude
+        intersection.longitude = coordinate.longitude
+        roadIDs.forEach(intersection.appendRoadID)
+        return intersection
+    }
+
+    func appendRoadID(_ roadID: String) {
         roadIds.append(IntersectionRoadId(withId: roadID))
     }
     

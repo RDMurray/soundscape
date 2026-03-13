@@ -260,11 +260,9 @@ struct IntersectionFinder {
             // it indicates that there is no possibility to travel further.
             // In this case we return a synthesized intersection representing this endpoint.
             
-            let intersection = Intersection()
-            intersection.key = "-1"
-            intersection.latitude = lastCoordinate.latitude
-            intersection.longitude = lastCoordinate.longitude
-            intersection.appendRoadID(road.key)
+            let intersection = Intersection.synthesized(key: "-1",
+                                                        coordinate: lastCoordinate,
+                                                        roadIDs: [road.key])
             
             return IntersectionSearchResult(intersection: intersection,
                                             road: road,

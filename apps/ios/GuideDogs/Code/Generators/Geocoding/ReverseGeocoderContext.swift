@@ -291,14 +291,9 @@ class ReverseGeocoderContext: ReverseGeocoder {
         
         // If the closest existing location isn't actually an intersection, then create a synthesized one and return it
         guard let intersection = closestRoad.intersection(atCoordinate: closestLocation.coordinate) else {
-            let synthesized = Intersection()
-            
-            synthesized.key = UUID().uuidString
-            synthesized.latitude = closestLocation.coordinate.latitude
-            synthesized.longitude = closestLocation.coordinate.longitude
-            synthesized.appendRoadID(closestRoad.key)
-            
-            return synthesized
+            return Intersection.synthesized(key: UUID().uuidString,
+                                            coordinate: closestLocation.coordinate,
+                                            roadIDs: [closestRoad.key])
         }
         
         return intersection
