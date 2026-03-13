@@ -435,16 +435,16 @@ class PreviewBehavior<DecisionPoint: RootedPreviewGraph>: BehaviorBase {
 
         if destinationManager.destinationKey == id,
            let entityKey = beaconDestinationEntityKey,
-           let poi = await DataContractRegistry.spatialRead.poi(byKey: entityKey) {
+           let poi = await DataContractRegistry.spatialData.poi(byKey: entityKey) {
             return poi
         }
 
-        guard let referenceEntity = await DataContractRegistry.spatialRead.referenceEntity(byID: id) else {
+        guard let referenceEntity = await DataContractRegistry.spatialData.referenceEntity(byID: id) else {
             return nil
         }
 
         if let entityKey = referenceEntity.entityKey,
-           let poi = await DataContractRegistry.spatialRead.poi(byKey: entityKey) {
+           let poi = await DataContractRegistry.spatialData.poi(byKey: entityKey) {
             return poi
         }
 

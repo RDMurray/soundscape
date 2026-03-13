@@ -43,6 +43,12 @@ public protocol SpatialMaintenanceWriteContract: SSDataContracts.SpatialMaintena
 where MarkerParametersValue == MarkerParameters,
       PointOfInterestValue == POI {}
 
+@MainActor
+public protocol SpatialDataContract: SSDataContracts.SpatialDataContract,
+                                     SpatialReadContract,
+                                     SpatialWriteContract,
+                                     SpatialMaintenanceWriteContract {}
+
 enum OSMTileCacheLookup {}
 
 public enum SortStyle: String {

@@ -37,7 +37,7 @@ struct EstimatedLocationDetail {
         let atEntity = nearbyEntities?.first(where: { $0.contains(location: value.location.coordinate) })
         
         Task { @MainActor in
-            let address = await DataContractRegistry.spatialRead.estimatedAddress(near: value.location.ssGeoLocation)
+            let address = await DataContractRegistry.spatialData.estimatedAddress(near: value.location.ssGeoLocation)
             let estimatedName: String
             let estimatedAddress: String?
             

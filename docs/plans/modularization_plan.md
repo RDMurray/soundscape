@@ -8,6 +8,12 @@ Last updated: 2026-03-13
 Continue extracting shared data/domain logic into `apps/common` while keeping Realm isolated behind a stable app-facing storage boundary.
 Keep `DataContractRegistry` as the iOS composition root, keep Realm implementation details under `Data/Infrastructure/Realm`, and prefer deleting compatibility seams over adding new ones.
 
+Active refactor note:
+- The app-facing storage boundary now exposes one conceptual `SpatialDataContract` from `DataContractRegistry`, while read/write/maintenance stay available as capability protocols rather than three conceptual backends.
+- Migration remains compatibility-first: `spatialData` is the primary app-facing entry point, while `spatialRead` / `spatialWrite` / `spatialMaintenanceWrite` remain as deprecated forwards during the cutover.
+- Storage contracts stay storage-shaped. Feature orchestration such as route reversal now lives in app-owned helpers that compose read and write operations above the contract boundary.
+- After this refactor, return to the paused package-surface cleanup frontier: resume with `RouteDataError`, then continue trimming the broader exports in `RealmPOISupport.swift` and `SpatialDataCacheRuntime`.
+
 ## Scope
 In scope:
 - Shared domain/value/helper extraction into `apps/common`.
@@ -30,7 +36,7 @@ Progress is materially good:
 - `GeometryType`, the raw GeoJSON coordinate-shape aliases, and the shared GeoJSON coordinate parser now live in `SSDataContracts`, with iOS retaining only compatibility wrappers and app-specific GeoJSON model behavior.
 - `Quadrant`, `CompassDirection`, the shared heading-to-quadrant bucketing helpers, the runtime-neutral path/centroid math, and the shared Web-Mercator projection helpers extracted from `GeometryUtils` now live in `SSGeo`, with iOS retaining only app- or Apple-framework-specific geometry wrappers.
 - `POI`, `GenericLocation`, `SuperCategory`, portable POI equality/matching, portable filter/sort/queue constructors and generic array-query helpers, and the primary/secondary POI typing abstractions now live in `SSDataDomain`, with iOS retaining Realm keys plus CoreLocation and glyph/audio extensions only.
-- `DataContractRegistry` is the app-facing data ingress.
+- `DataContractRegistry.spatialData` is now the primary app-facing data ingress, with the split accessors retained only as deprecated compatibility shims during migration.
 - Default backend installation is centralized and guarded.
 - The retired sync-store seam has been removed from `apps/ios/GuideDogs/Code` and `apps/ios/UnitTests`.
 
@@ -65,6 +71,7 @@ Completed:
 - Sync-store compatibility registry/shim reintroduction is structurally blocked and absent from app/test code.
 - App-layer `RealmHelper` usage is now zero.
 - `DataContractRegistry` no longer constructs Realm adapters directly; Realm default installation is now owned from infrastructure and bootstrapped explicitly by app/test setup.
+- `DataContractRegistry` now exposes `spatialData` as the primary app-facing storage contract, with the split accessors retained only as deprecated forwards while call sites and tests finish converging.
 - Shared route/marker/location parameter models, `UniversalLinkParameters`, and universal-link path/version/component value types now live in `apps/common/Sources/SSDataContracts`; iOS serialization files retain only runtime-specific behavior.
 - `VectorTile` and `GDAJSONObject` now live in `apps/common/Sources/SSDataContracts`; the Objective-C `GDAJSONObject` bridge has been removed from the iOS target.
 - `GeometryType`, the raw GeoJSON coordinate-shape aliases, and `GeoJSONGeometryParser` now live in `apps/common/Sources/SSDataContracts`; `GeometryUtils` and `GeoJsonGeometry` now delegate to the shared parser while retaining only iOS compatibility behavior.
@@ -298,11 +305,12 @@ Remaining focus:
 - Added the narrow `SpatialDataCacheRuntime.referenceEntityCoordinate(byID:)` hook, rewired the app-owned `Route` initializers to use that runtime lookup instead of the package-exported sync `Route.firstWaypointCoordinate(for: [RouteWaypoint])` helper, and demoted the package-side sync waypoint resolver back to internal scope. Validation stayed green with `swift test --package-path apps/ios -q`, `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`, and `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`. Immediate next step: move reversed-route creation behind `DataContractRegistry.spatialWrite` so the remaining public route reversal helper no longer needs to be package API.
 - Added `createReversedRoute(from:)` to the shared `SpatialRouteWriteContract`, implemented it in the Realm-backed writer plus the preview/in-memory writers, rewired the route-details flow and route-storage tests to go through `DataContractRegistry.spatialWrite`, and demoted the package-side `Route.createReversedRoute(from:using:)` helper back to internal scope. Validation stayed green with `swift test --package-path apps/common -q`, `swift test --package-path apps/ios -q`, `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`, and `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`. Immediate next step: move route last-selected-date writes behind `DataContractRegistry.spatialWrite` so `RouteGuidance` stops depending on a public package static as well.
 - Added `markRouteSelected(id:)` to the shared `SpatialRouteWriteContract`, implemented it in the Realm-backed writer plus the preview/in-memory writers, rewired `RouteGuidance.activate()` and contract-dispatch coverage to go through `DataContractRegistry.spatialWrite`, and demoted the package-side `Route.updateLastSelectedDate(id:...)` helper back to internal scope. Validation stayed green with `swift test --package-path apps/common -q`, `swift test --package-path apps/ios -q`, `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`, and `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`. Immediate next step: continue trimming the remaining non-protocol public support surface, starting with route/support symbols such as `RouteDataError` and adjacent helper exports that may no longer need to stay public.
+- Unified the app-facing storage boundary around `DataContractRegistry.spatialData`, kept `spatialRead` / `spatialWrite` / `spatialMaintenanceWrite` as deprecated compatibility forwards, moved route reversal back out of the storage contract into app-owned `Route` orchestration, and migrated production callers onto the unified contract entry point. Validation stayed green with `swift test --package-path apps/common -q`, `swift test --package-path apps/ios -q`, `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`, and `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`. Resume after this refactor: continue tightening the remaining package support/public surface, starting with `RouteDataError`, then the broader exports in `RealmPOISupport.swift` and `SpatialDataCacheRuntime`.
 
 ## Next Steps
 1. Continue tightening the remaining `SoundscapeIOSRealm` public/testable surface by auditing the remaining non-protocol/non-runtime exports, starting with route/support symbols such as `RouteDataError` and any adjacent helper APIs that app-owned code no longer needs to import directly.
 2. Continue shrinking the package-support/helper slice by focusing next on public/testable helpers in `RealmPOISupport.swift`, `SpatialDataCacheRuntime`, and adjacent support files that are still broader than the app/runtime boundary now requires.
-3. Expand package-oriented validation around the backend split so the app target continues consuming explicit `SoundscapeIOS` products, while test-target package linkage remains conservative until the `RealmCore` simulator-link behavior is understood.
+3. Remove the deprecated split `DataContractRegistry` accessors after tests/previews and any remaining compatibility-focused call sites no longer need them.
 
 ## Handoff
 - Use `docs/plans/data_modularization_north_star.md` for the stable target.

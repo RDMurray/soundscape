@@ -41,6 +41,7 @@ private func acceptsReferenceWriteContract<Contract: SpatialReferenceWriteContra
 private func acceptsSpatialWriteContract<Contract: SpatialWriteContract>(_ contract: Contract) {}
 private func acceptsReferenceMaintenanceWriteContract<Contract: SpatialReferenceMaintenanceWriteContract>(_ contract: Contract) {}
 private func acceptsSpatialMaintenanceWriteContract<Contract: SpatialMaintenanceWriteContract>(_ contract: Contract) {}
+private func acceptsSpatialDataContract<Contract: SpatialDataContract>(_ contract: Contract) {}
 
 @MainActor
 private final class StorageContractMock: SpatialRouteReadContract,
@@ -56,7 +57,8 @@ private final class StorageContractMock: SpatialRouteReadContract,
                                          SpatialAddressMaintenanceWriteContract,
                                          SpatialReadContract,
                                          SpatialWriteContract,
-                                         SpatialMaintenanceWriteContract {
+                                         SpatialMaintenanceWriteContract,
+                                         SpatialDataContract {
     func routes() async -> [Route] { [] }
     func route(byKey key: String) async -> Route? { nil }
     func routeMetadata(byKey key: String) async -> RouteReadMetadata? { nil }
@@ -88,7 +90,6 @@ private final class StorageContractMock: SpatialRouteReadContract,
     func genericLocations(near location: SSGeoLocation, rangeMeters: Double?) async -> [NearbyLocationStub] { [] }
 
     func addRoute(_ route: Route) async throws {}
-    func createReversedRoute(from route: Route) async throws -> Route? { nil }
     func markRouteSelected(id: String) async throws {}
     func deleteRoute(id: String) async throws {}
     func updateRoute(_ route: Route) async throws {}
@@ -228,6 +229,7 @@ struct SSDataContractsTests {
         acceptsReferenceWriteContract(mock)
         acceptsSpatialMaintenanceWriteContract(mock)
         acceptsReferenceMaintenanceWriteContract(mock)
+        acceptsSpatialDataContract(mock)
 
         let routeRead: any SpatialRouteReadContract = mock
         let referenceRead: any SpatialReferenceReadContract = mock

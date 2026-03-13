@@ -56,7 +56,7 @@ extension SSDataContracts.MarkerParameters {
 
     @MainActor
     init?(markerId: String) async {
-        await self.init(markerId: markerId, using: DataContractRegistry.spatialRead)
+        await self.init(markerId: markerId, using: DataContractRegistry.spatialData)
     }
 
     @MainActor
@@ -78,7 +78,7 @@ extension SSDataContracts.MarkerParameters {
 
     @MainActor
     init?(entity: POI) async {
-        await self.init(entity: entity, using: DataContractRegistry.spatialRead)
+        await self.init(entity: entity, using: DataContractRegistry.spatialData)
     }
 
     @MainActor

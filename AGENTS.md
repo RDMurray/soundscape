@@ -28,7 +28,7 @@ This file is the canonical instruction source for coding agents in this reposito
 
 ## Data Modularization Status
 - `SSDataStructures`, `SSGeo`, `SSLanguage`, `SSDataDomain`, and `SSDataContracts` are extracted into `apps/common`.
-- `DataContractRegistry` is the app-facing data ingress.
+- `DataContractRegistry.spatialData` is the primary app-facing data ingress; `spatialRead`, `spatialWrite`, and `spatialMaintenanceWrite` remain temporary deprecated compatibility forwards during migration.
 - Realm implementation remains infrastructure-local under `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm`.
 - Current replaceability focus: Realm may remain in the iOS app target for now, but non-infrastructure code should reach storage only through `DataContractRegistry` contracts and shared value types.
 - `SpatialDataCache` usage is confined to Realm infrastructure and the retired sync-store seam (`SpatialDataStoreRegistry`, `DefaultSpatialDataStore`, `SpatialDataStore`) must not be reintroduced.
@@ -199,7 +199,7 @@ Historical planning docs are valuable context, but commands and tooling details 
 - Add abstractions/patterns only when they clearly improve code organization, readability, and local reasoning boundaries. Do not add patterns from irrelevant contexts (for example distributed-systems patterns) when they are not required for this modularization work.
 
 ## Data Modularization Checkpoints
-- Data read/write contract compatibility surfaces are removed from production; use async `DataContractRegistry.spatialRead` and `DataContractRegistry.spatialWrite`.
+- Data read/write contract compatibility surfaces are removed from production; prefer the unified async `DataContractRegistry.spatialData` entry point, with split accessors used only for temporary compatibility coverage.
 - Canonical route write APIs are domain-shaped: `SpatialWriteContract.addRoute(_ route: Route)` and `SpatialWriteContract.updateRoute(_ route: Route)`.
 - First-waypoint coordinate hydration stays infrastructure-local behind route-focused Realm helpers.
 - Destination temporary-marker mutation is persistence-local (`RealmReferenceEntity.setTemporary(id:temporary:)`).

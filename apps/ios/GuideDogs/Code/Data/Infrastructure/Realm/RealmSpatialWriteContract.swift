@@ -27,10 +27,6 @@ struct RealmSpatialWriteContract: SpatialWriteContract {
                             using: spatialRead)
     }
 
-    func createReversedRoute(from route: Route) async throws -> Route? {
-        try await Route.createReversedRoute(from: route, using: spatialRead)
-    }
-
     func markRouteSelected(id: String) async throws {
         try Route.updateLastSelectedDate(id: id)
     }
@@ -46,7 +42,8 @@ struct RealmSpatialWriteContract: SpatialWriteContract {
                          name: route.name,
                          description: route.routeDescription,
                          waypoints: route.waypoints,
-                         firstWaypointCoordinate: firstWaypointCoordinate)
+                         firstWaypointCoordinate: firstWaypointCoordinate,
+                         reversedRouteId: route.reversedRouteId)
     }
 
     func addReferenceEntity(entityKey: String, nickname: String?, estimatedAddress: String?, annotation: String?) async throws -> String {

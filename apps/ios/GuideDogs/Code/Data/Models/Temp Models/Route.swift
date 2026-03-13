@@ -92,6 +92,35 @@ extension Route {
         return (route: reversed, existingRoute: resolution.existingRoute)
     }
 
+    static func createReversedRoute(from route: Route, using spatialData: any SpatialDataContract) async throws -> Route? {
+        if let reversedId = route.reversedRouteId,
+           let existing = await spatialData.route(byKey: reversedId) {
+            return existing
+        }
+
+        let existingRoutes = await spatialData.routes()
+        guard let result = await appCreatedReversedRoute(from: route, using: spatialData, existingRoutes: existingRoutes) else {
+            return nil
+        }
+
+        if let existing = result.existingRoute {
+            return existing
+        }
+
+        var original = route
+        var reversed = result.route
+
+        try await spatialData.addRoute(reversed)
+
+        original.reversedRouteId = reversed.id
+        reversed.reversedRouteId = original.id
+
+        try await spatialData.updateRoute(original)
+        try await spatialData.updateRoute(reversed)
+
+        return await spatialData.route(byKey: reversed.id) ?? reversed
+    }
+
     var isActive: Bool {
         guard let routeGuidance = AppContext.shared.eventProcessor.activeBehavior as? RouteGuidance else {
             return false

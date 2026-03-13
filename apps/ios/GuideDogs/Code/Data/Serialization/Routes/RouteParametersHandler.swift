@@ -94,7 +94,7 @@ class RouteParametersHandler {
 
             Task { @MainActor in
                 let firstWaypointCoordinate = await Route.firstWaypointCoordinate(for: parameters.waypoints,
-                                                                                  using: DataContractRegistry.spatialRead)
+                                                                                  using: DataContractRegistry.spatialData)
 
                 var value = Route(name: parameters.name,
                                   description: parameters.routeDescription,
@@ -145,7 +145,7 @@ class RouteParametersHandler {
             Task { @MainActor in
                 guard let value = await RouteWaypoint.validated(index: parameters.index,
                                                                 markerId: parameters.markerId,
-                                                                using: DataContractRegistry.spatialRead) else {
+                                                                using: DataContractRegistry.spatialData) else {
                     completion(.failure(ImportMarkerError.failedToFetchMarker))
                     return
                 }

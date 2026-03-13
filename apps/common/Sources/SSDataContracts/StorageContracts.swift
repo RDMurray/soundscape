@@ -21,6 +21,11 @@ public protocol SpatialReadContract: SpatialRouteReadContract,
                                      SpatialTileReadContract {}
 
 @MainActor
+public protocol SpatialDataContract: SpatialReadContract,
+                                     SpatialWriteContract,
+                                     SpatialMaintenanceWriteContract {}
+
+@MainActor
 public protocol SpatialRouteParametersReadContract {
     associatedtype RouteParametersValue
     associatedtype RouteParametersContextValue
@@ -107,7 +112,6 @@ public protocol SpatialReferenceWriteContract {
 @MainActor
 public protocol SpatialRouteWriteContract {
     func addRoute(_ route: Route) async throws
-    func createReversedRoute(from route: Route) async throws -> Route?
     func markRouteSelected(id: String) async throws
     func deleteRoute(id: String) async throws
     func updateRoute(_ route: Route) async throws

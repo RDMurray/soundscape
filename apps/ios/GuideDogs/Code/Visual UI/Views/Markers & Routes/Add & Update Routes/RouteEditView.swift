@@ -163,7 +163,7 @@ struct RouteEditView: View {
 
         Task { @MainActor in
             do {
-                try await DataContractRegistry.spatialWrite.deleteRoute(id: id)
+                try await DataContractRegistry.spatialData.deleteRoute(id: id)
                 navHelper.onNavigationAction(deleteAction ?? .popViewController)
             } catch {
                 alert = .error
@@ -199,7 +199,7 @@ struct RouteEditView: View {
     private func onAddRoute() async throws {
         let route = Route(name: name, description: description, waypoints: identifiableWaypoints.asRouteWaypoint)
         
-        try await DataContractRegistry.spatialWrite.addRoute(route)
+        try await DataContractRegistry.spatialData.addRoute(route)
     }
     
     private func onUpdateRoute(_ detail: RouteDetail) async throws {
@@ -213,7 +213,7 @@ struct RouteEditView: View {
                                  waypoints: identifiableWaypoints.asRouteWaypoint)
         updatedRoute.id = id
         
-        try await DataContractRegistry.spatialWrite.updateRoute(updatedRoute)
+        try await DataContractRegistry.spatialData.updateRoute(updatedRoute)
     }
     
     private func onImportRoute(_ route: Route) async throws {
@@ -239,7 +239,7 @@ struct RouteEditView: View {
             route.waypoints.append(contentsOf: identifiableWaypoints.asRouteWaypoint)
         }
         
-        try await DataContractRegistry.spatialWrite.addRoute(route)
+        try await DataContractRegistry.spatialData.addRoute(route)
     }
 
     private func refreshImportRouteExists() {
@@ -248,7 +248,7 @@ struct RouteEditView: View {
         }
 
         Task { @MainActor in
-            importRouteExists = await DataContractRegistry.spatialRead.route(byKey: route.id) != nil
+            importRouteExists = await DataContractRegistry.spatialData.route(byKey: route.id) != nil
         }
     }
     

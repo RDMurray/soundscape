@@ -83,7 +83,7 @@ class ShareRouteAlertObserver: NotificationObserver {
                     return
                 }
 
-                if await DataContractRegistry.spatialRead.route(byKey: route.id) != nil {
+                if await DataContractRegistry.spatialData.route(byKey: route.id) != nil {
                     // Route already exists.
                     // Present another alert to ask the user what to do.
                     self.presentImportExistingRouteAlert(newRoute: route)

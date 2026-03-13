@@ -330,7 +330,7 @@ final class ExplorationGenerator: ManualGenerator, AutomaticGenerator, BehaviorE
             var existingMarkerKeys = Set(markers.compactMap { $0.entityKey })
 
             for key in requiredMarkerKeys where !existingMarkerKeys.contains(key) {
-                guard let marker = await DataContractRegistry.spatialRead.referenceEntity(byEntityKey: key) else {
+                guard let marker = await DataContractRegistry.spatialData.referenceEntity(byEntityKey: key) else {
                     continue
                 }
 

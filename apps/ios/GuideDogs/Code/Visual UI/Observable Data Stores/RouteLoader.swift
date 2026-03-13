@@ -34,7 +34,7 @@ class RouteLoader: ObservableObject {
         
         loadTask = Task {
             let keys = await Route.asyncObjectKeys(sortedBy: sort,
-                                                   using: DataContractRegistry.spatialRead)
+                                                   using: DataContractRegistry.spatialData)
             
             guard !Task.isCancelled else { return }
             
@@ -52,7 +52,7 @@ class RouteLoader: ObservableObject {
         
         routeIDs.remove(at: index)
         
-        try await DataContractRegistry.spatialWrite.deleteRoute(id: id)
+        try await DataContractRegistry.spatialData.deleteRoute(id: id)
         UIAccessibility.post(notification: .announcement, argument: GDLocalizedString("routes.action.deleted"))
     }
     

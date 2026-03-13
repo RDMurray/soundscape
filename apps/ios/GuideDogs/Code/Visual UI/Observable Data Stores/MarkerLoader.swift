@@ -31,7 +31,7 @@ class MarkerLoader: ObservableObject {
         loadTask?.cancel()
         
         loadTask = Task {
-            let entities = await DataContractRegistry.spatialRead.referenceEntities().filter { !$0.isTemp }
+            let entities = await DataContractRegistry.spatialData.referenceEntities().filter { !$0.isTemp }
             let sortedKeys = sortedMarkerIDs(for: entities, sort: sort)
             
             guard !Task.isCancelled else { return }
@@ -50,7 +50,7 @@ class MarkerLoader: ObservableObject {
         
         markerIDs.remove(at: index)
         
-        try await DataContractRegistry.spatialWrite.removeReferenceEntity(id: id)
+        try await DataContractRegistry.spatialData.removeReferenceEntity(id: id)
         UIAccessibility.post(notification: .announcement, argument: GDLocalizedString("markers.action.deleted"))
     }
 

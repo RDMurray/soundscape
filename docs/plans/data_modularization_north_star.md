@@ -2,7 +2,7 @@
 
 # Data Modularization North Star
 
-Last updated: 2026-03-12
+Last updated: 2026-03-13
 
 ## Document Contract
 - This document defines the stable modularization target for shared data/domain code and storage boundaries.
@@ -50,14 +50,16 @@ Database/cache-backed route-detail loading follows the same rule: waypoint hydra
 `DataContractRegistry` is the only app-facing storage ingress.
 
 It exposes:
-- `spatialRead: SpatialReadContract`
-- `spatialWrite: SpatialWriteContract`
-- `spatialMaintenanceWrite: SpatialMaintenanceWriteContract`
+- `spatialData: SpatialDataContract`
+- deprecated compatibility forwards for `spatialRead`, `spatialWrite`, and `spatialMaintenanceWrite` during migration
 
 ### Contract Responsibilities
+- `SpatialDataContract`: the primary app-facing storage contract, composed from read, write, and maintenance capabilities.
 - `SpatialReadContract`: async query/read operations.
 - `SpatialWriteContract`: async user-driven domain writes.
 - `SpatialMaintenanceWriteContract`: async maintenance/import/repair flows.
+
+The capability protocols remain useful for backend organization, narrow helper signatures, and focused test doubles, but they are not meant to model three separate app-facing database services.
 
 ### Composition Root Rule
 `DataContractRegistry` is a composition root, not a portability target.

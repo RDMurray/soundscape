@@ -53,7 +53,7 @@ class RouteModel: ObservableObject {
                 return
             }
 
-            guard let route = await DataContractRegistry.spatialRead.route(byKey: id) else {
+            guard let route = await DataContractRegistry.spatialData.route(byKey: id) else {
                 return
             }
 

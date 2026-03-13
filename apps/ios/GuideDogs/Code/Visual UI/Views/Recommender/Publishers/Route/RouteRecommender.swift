@@ -82,7 +82,7 @@ class RouteRecommender: Recommender {
         
         // Search for routes near the given location and sort
         // by `lastSelectedDate`.
-        let nearby = await DataContractRegistry.spatialRead.routes()
+        let nearby = await DataContractRegistry.spatialData.routes()
             .compactMap({ route -> (route: Route, distance: CLLocationDistance, selected: Date, created: Date)? in
                 guard let wLocation = route.firstWaypointLocation else {
                     return nil

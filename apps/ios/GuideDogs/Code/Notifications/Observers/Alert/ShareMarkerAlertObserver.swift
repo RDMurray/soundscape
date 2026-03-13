@@ -110,9 +110,9 @@ class ShareMarkerAlertObserver: NotificationObserver {
                 // Search for an existing reference entity at the given location.
                 let existingMarker: ReferenceEntity?
                 if let location = location as? GenericLocation {
-                    existingMarker = await DataContractRegistry.spatialRead.referenceEntity(byGenericLocation: location)
+                    existingMarker = await DataContractRegistry.spatialData.referenceEntity(byGenericLocation: location)
                 } else {
-                    existingMarker = await DataContractRegistry.spatialRead.referenceEntity(byEntityKey: location.key)
+                    existingMarker = await DataContractRegistry.spatialData.referenceEntity(byEntityKey: location.key)
                 }
 
                 if let existingMarker = existingMarker {

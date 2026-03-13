@@ -25,6 +25,7 @@ typealias ReferenceReadContract = SoundscapeIOSRealm.ReferenceReadContract
 typealias SpatialReadContract = SoundscapeIOSRealm.SpatialReadContract
 typealias SpatialWriteContract = SoundscapeIOSRealm.SpatialWriteContract
 typealias SpatialMaintenanceWriteContract = SoundscapeIOSRealm.SpatialMaintenanceWriteContract
+typealias SpatialDataContract = SoundscapeIOSRealm.SpatialDataContract
 #else
 typealias SpatialIntersectionRegion = SSDataContracts.SpatialIntersectionRegion
 typealias RouteReadMetadata = SSDataContracts.RouteReadMetadata
@@ -68,4 +69,10 @@ protocol SpatialMaintenanceWriteContract: SSDataContracts.SpatialMaintenanceWrit
                                           SpatialReferenceMaintenanceWriteContract
 where MarkerParametersValue == MarkerParameters,
       PointOfInterestValue == POI {}
+
+@MainActor
+protocol SpatialDataContract: SSDataContracts.SpatialDataContract,
+                              SpatialReadContract,
+                              SpatialWriteContract,
+                              SpatialMaintenanceWriteContract {}
 #endif

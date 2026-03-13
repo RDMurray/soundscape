@@ -31,7 +31,7 @@ struct LocationActionHandler {
             let estimatedAddress = locationDetail.estimatedAddress
             let annotation = locationDetail.annotation
             
-            markerId = try? await DataContractRegistry.spatialWrite.addReferenceEntity(entityKey: id,
+            markerId = try? await DataContractRegistry.spatialData.addReferenceEntity(entityKey: id,
                                                                                         nickname: nickname,
                                                                                         estimatedAddress: estimatedAddress,
                                                                                         annotation: annotation)
@@ -44,7 +44,7 @@ struct LocationActionHandler {
             
             let genericLocation = GenericLocation(lat: latitude, lon: longitude)
             
-            markerId = try? await DataContractRegistry.spatialWrite.addReferenceEntity(location: genericLocation,
+            markerId = try? await DataContractRegistry.spatialData.addReferenceEntity(location: genericLocation,
                                                                                         nickname: nickname,
                                                                                         estimatedAddress: estimatedAddress,
                                                                                         annotation: annotation)
@@ -57,7 +57,7 @@ struct LocationActionHandler {
         }
         
         guard let markerId = markerId,
-              await DataContractRegistry.spatialRead.referenceMetadata(byID: markerId) != nil else {
+              await DataContractRegistry.spatialData.referenceMetadata(byID: markerId) != nil else {
             throw LocationActionError.failedToSaveMarker
         }
         

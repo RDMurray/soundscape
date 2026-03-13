@@ -32,7 +32,7 @@ struct BeaconActionHandler {
             return nil
         }
 
-        guard let destinationReferenceEntity = await DataContractRegistry.spatialRead.referenceEntity(byID: key),
+        guard let destinationReferenceEntity = await DataContractRegistry.spatialData.referenceEntity(byID: key),
               destinationReferenceEntity.isTemp else {
             return nil
         }
@@ -176,12 +176,12 @@ struct BeaconActionHandler {
     }
 
     private static func resolveDestinationPOI(forReferenceID id: String) async -> POI? {
-        guard let referenceEntity = await DataContractRegistry.spatialRead.referenceEntity(byID: id) else {
+        guard let referenceEntity = await DataContractRegistry.spatialData.referenceEntity(byID: id) else {
             return nil
         }
 
         if let entityKey = referenceEntity.entityKey,
-           let destinationPOI = await DataContractRegistry.spatialRead.poi(byKey: entityKey) {
+           let destinationPOI = await DataContractRegistry.spatialData.poi(byKey: entityKey) {
             return destinationPOI
         }
 

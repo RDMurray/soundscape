@@ -334,16 +334,16 @@ extension StatusTableViewController {
         if deletePORs {
             do {
                 // Remove the reference entities (regardless of type)
-                try await DataContractRegistry.spatialMaintenanceWrite.removeAllReferenceEntities()
+                try await DataContractRegistry.spatialData.removeAllReferenceEntities()
                 
                 // Remove all routes
-                try await DataContractRegistry.spatialMaintenanceWrite.removeAllRoutes()
+                try await DataContractRegistry.spatialData.removeAllRoutes()
             } catch {
                 GDLogAppError("Failed to remove all Reference Entities!")
             }
         } else {
             // Preserve addresses since they can't be reloaded like POI reference points can
-            let markers = await DataContractRegistry.spatialRead.referenceEntities()
+            let markers = await DataContractRegistry.spatialData.referenceEntities()
             for marker in markers {
                 if let entity = marker.getPOI() as? Address, storedAddresses.contains(where: { $0.key == entity.key }) == false {
                     // Copy the address
@@ -376,7 +376,7 @@ extension StatusTableViewController {
         }
         
         do {
-            try await DataContractRegistry.spatialMaintenanceWrite.restoreCachedAddresses(storedAddresses)
+            try await DataContractRegistry.spatialData.restoreCachedAddresses(storedAddresses)
         } catch {
             GDLogSpatialDataError("Cached data deleted, but couldn't restore addresses!")
             return
@@ -429,7 +429,7 @@ extension StatusTableViewController {
         
         Task { @MainActor in
             do {
-                try await DataContractRegistry.spatialMaintenanceWrite.cleanCorruptReferenceEntities()
+                try await DataContractRegistry.spatialData.cleanCorruptReferenceEntities()
                 GDLogAppVerbose("Successfully removed any corrupted Reference Entity objects (if any existed)")
             } catch {
                 GDLogAppError("Unable to remove corrupted Reference Entity objects")

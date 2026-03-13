@@ -327,30 +327,6 @@ private final class PreviewSpatialContractStore: SpatialReadContract, SpatialWri
         routesByID[route.id] = route
     }
 
-    func createReversedRoute(from route: Route) async throws -> Route? {
-        if let reversedID = route.reversedRouteId,
-           let existing = routesByID[reversedID] {
-            return existing
-        }
-
-        let existingRoutes = Array(routesByID.values)
-        guard let result = await Route.appCreatedReversedRoute(from: route, using: self, existingRoutes: existingRoutes) else {
-            return nil
-        }
-
-        if let existing = result.existingRoute {
-            return existing
-        }
-
-        var original = route
-        var reversed = result.route
-        original.reversedRouteId = reversed.id
-        reversed.reversedRouteId = original.id
-        routesByID[original.id] = original
-        routesByID[reversed.id] = reversed
-        return reversed
-    }
-
     func markRouteSelected(id: String) async throws {
         guard var route = routesByID[id] else {
             return

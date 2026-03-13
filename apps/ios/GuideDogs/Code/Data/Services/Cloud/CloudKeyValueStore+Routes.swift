@@ -143,7 +143,7 @@ extension CloudKeyValueStore {
     
     private func importChanges(routeParameters: RouteParameters) async {
         let firstWaypointCoordinate = await Route.firstWaypointCoordinate(for: routeParameters.waypoints,
-                                                                          using: DataContractRegistry.spatialRead)
+                                                                          using: DataContractRegistry.spatialData)
         let route = Route(from: routeParameters, firstWaypointCoordinate: firstWaypointCoordinate)
         await importChanges(route: route)
     }
@@ -151,7 +151,7 @@ extension CloudKeyValueStore {
     /// Import route entities from cloud store to database
     private func importChanges(route: Route) async {
         do {
-            try await DataContractRegistry.spatialMaintenanceWrite.importRouteFromCloud(route)
+            try await DataContractRegistry.spatialData.importRouteFromCloud(route)
             GDLogCloudInfo("Imported route with id: \(route.id), name: \(route.name)")
         } catch {
             GDLogCloudInfo("Could not import route with id: \(route.id), name: \(route.name), error: \(error)")
@@ -160,7 +160,7 @@ extension CloudKeyValueStore {
     
     /// Store route entities from database to cloud store
     private func store() async {
-        let localRouteParametersObjects = await DataContractRegistry.spatialRead.routeParametersForBackup()
+        let localRouteParametersObjects = await DataContractRegistry.spatialData.routeParametersForBackup()
 
         for routeParameters in localRouteParametersObjects where shouldUpdateCloudRoute(withLocalRouteParameters: routeParameters) {
             store(routeParameters: routeParameters)
@@ -234,7 +234,7 @@ extension CloudKeyValueStore {
     private static func isValid(routeParameters: RouteParameters) async -> Bool {
         let markerIds = routeParameters.waypoints.map { $0.markerId }
         
-        for markerId in markerIds where await DataContractRegistry.spatialRead.referenceMetadata(byID: markerId) == nil {
+        for markerId in markerIds where await DataContractRegistry.spatialData.referenceMetadata(byID: markerId) == nil {
             GDLogCloudInfo("Route with id: \(routeParameters.id), name: \(routeParameters.name), is missing a marker with id: \(markerId)")
             return false
         }
@@ -244,7 +244,7 @@ extension CloudKeyValueStore {
     
     private func shouldUpdateLocalRoute(withRouteParameters routeParameters: RouteParameters) async -> Bool {
         // True if local database does not contain the cloud entity
-        guard let localRouteMetadata = await DataContractRegistry.spatialRead.routeMetadata(byKey: routeParameters.id) else { return true }
+        guard let localRouteMetadata = await DataContractRegistry.spatialData.routeMetadata(byKey: routeParameters.id) else { return true }
         
         return CloudKeyValueStore.shouldUpdate(localRouteMetadata: localRouteMetadata, withRouteParameters: routeParameters)
     }

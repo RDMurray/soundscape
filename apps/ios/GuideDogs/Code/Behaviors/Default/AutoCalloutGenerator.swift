@@ -192,7 +192,7 @@ class AutoCalloutGenerator: AutomaticGenerator, ManualGenerator, BehaviorEventSt
                     return
                 }
 
-                guard let marker = await DataContractRegistry.spatialRead.referenceEntity(byID: id),
+                guard let marker = await DataContractRegistry.spatialData.referenceEntity(byID: id),
                       let markerEntityKey = marker.entityKey else {
                     return
                 }
@@ -305,7 +305,7 @@ class AutoCalloutGenerator: AutomaticGenerator, ManualGenerator, BehaviorEventSt
     }
 
     private func cancelCalloutsForEntityAsync(id: String) async {
-        guard let poi = await DataContractRegistry.spatialRead.poi(byKey: id) else {
+        guard let poi = await DataContractRegistry.spatialData.poi(byKey: id) else {
             return
         }
         
@@ -327,7 +327,7 @@ class AutoCalloutGenerator: AutomaticGenerator, ManualGenerator, BehaviorEventSt
             
         case let event as MarkerAddedEvent:
             guard let id = event.markerId,
-                  let marker = await DataContractRegistry.spatialRead.referenceEntity(byID: id),
+                  let marker = await DataContractRegistry.spatialData.referenceEntity(byID: id),
                   let markerEntityKey = marker.entityKey else {
                 return nil
             }
@@ -589,7 +589,7 @@ class AutoCalloutGenerator: AutomaticGenerator, ManualGenerator, BehaviorEventSt
                 return
             }
 
-            guard let referenceEntity = await DataContractRegistry.spatialRead.referenceEntity(byID: referenceID),
+            guard let referenceEntity = await DataContractRegistry.spatialData.referenceEntity(byID: referenceID),
                   let entityKey = referenceEntity.entityKey else {
                 guard self.destinationReferenceID == referenceID else {
                     return

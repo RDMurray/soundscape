@@ -381,7 +381,7 @@ extension RealmBackend.RuntimeIntegration {
                 }
 
                 Task { @MainActor [context] in
-                    guard let markerEntityKey = await DataContractRegistry.spatialRead.referenceEntity(byID: markerID)?.entityKey else {
+                    guard let markerEntityKey = await DataContractRegistry.spatialData.referenceEntity(byID: markerID)?.entityKey else {
                         return
                     }
 
@@ -1556,7 +1556,7 @@ class AppContext {
 
             // If the user killed the app during the headset test, remove the temporary beacon.
             if let destinationKey = self.spatialDataContext.destinationManager.destinationKey,
-               let destinationReferenceEntity = await DataContractRegistry.spatialRead.referenceEntity(byID: destinationKey),
+               let destinationReferenceEntity = await DataContractRegistry.spatialData.referenceEntity(byID: destinationKey),
                destinationReferenceEntity.nickname == "HeadsetTest" {
                 do {
                     try await self.spatialDataContext.destinationManager.clearDestinationAsync(logContext: nil)

@@ -51,7 +51,7 @@ struct RoutesList: View {
         }
 
         Task { @MainActor in
-            guard let route = await DataContractRegistry.spatialRead.route(byKey: id),
+            guard let route = await DataContractRegistry.spatialData.route(byKey: id),
                   let activityViewController = await SoundscapeDocumentAlert.shareRoute(route) else {
                 return
             }

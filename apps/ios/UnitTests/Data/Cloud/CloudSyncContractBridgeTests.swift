@@ -164,8 +164,6 @@ final class CloudSyncContractBridgeTests: XCTestCase {
     private final class MockSpatialWriteContract: SpatialWriteContract {
         func addRoute(_ route: Route) async throws {}
 
-        func createReversedRoute(from route: Route) async throws -> Route? { nil }
-
         func markRouteSelected(id: String) async throws {}
 
         func deleteRoute(id: String) async throws {}

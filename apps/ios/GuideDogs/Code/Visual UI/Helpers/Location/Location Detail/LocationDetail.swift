@@ -408,9 +408,9 @@ struct LocationDetail {
         Task { @MainActor in
             do {
                 if let marker = self.marker {
-                    try await DataContractRegistry.spatialWrite.markReferenceEntitySelected(id: marker.id)
+                    try await DataContractRegistry.spatialData.markReferenceEntitySelected(id: marker.id)
                 } else if let entity = self.entity as? SelectablePOI {
-                    try await DataContractRegistry.spatialWrite.markPointOfInterestSelected(entityKey: entity.key)
+                    try await DataContractRegistry.spatialData.markPointOfInterestSelected(entityKey: entity.key)
                 }
             } catch {
                 DDLogError("Failed to update last selected date in Realm")
@@ -533,7 +533,7 @@ extension LocationDetail {
     static func load(markerId: String,
                      imported: ImportedLocationDetail? = nil,
                      telemetryContext: String? = nil) async -> LocationDetail? {
-        guard let marker = await DataContractRegistry.spatialRead.referenceEntity(byID: markerId) else {
+        guard let marker = await DataContractRegistry.spatialData.referenceEntity(byID: markerId) else {
             return nil
         }
 
@@ -545,7 +545,7 @@ extension LocationDetail {
     static func load(entityId: String,
                      imported: ImportedLocationDetail? = nil,
                      telemetryContext: String? = nil) async -> LocationDetail? {
-        guard let entity = await DataContractRegistry.spatialRead.poi(byKey: entityId) else {
+        guard let entity = await DataContractRegistry.spatialData.poi(byKey: entityId) else {
             return nil
         }
 
@@ -560,9 +560,9 @@ extension LocationDetail {
         let resolvedMarker: ReferenceEntity?
 
         if let genericLocation = entity as? GenericLocation {
-            resolvedMarker = await DataContractRegistry.spatialRead.referenceEntity(byGenericLocation: genericLocation)
+            resolvedMarker = await DataContractRegistry.spatialData.referenceEntity(byGenericLocation: genericLocation)
         } else {
-            resolvedMarker = await DataContractRegistry.spatialRead.referenceEntity(byEntityKey: entity.key)
+            resolvedMarker = await DataContractRegistry.spatialData.referenceEntity(byEntityKey: entity.key)
         }
 
         return LocationDetail(entity: entity,
@@ -574,7 +574,7 @@ extension LocationDetail {
     static func load(location: CLLocation,
                      imported: ImportedLocationDetail? = nil,
                      telemetryContext: String? = nil) async -> LocationDetail {
-        let marker = await DataContractRegistry.spatialRead.referenceEntity(byCoordinate: location.coordinate.ssGeoCoordinate)
+        let marker = await DataContractRegistry.spatialData.referenceEntity(byCoordinate: location.coordinate.ssGeoCoordinate)
         let source: Source = .coordinate(at: location)
 
         return LocationDetail(source: source,

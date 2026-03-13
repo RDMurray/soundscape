@@ -162,11 +162,17 @@ extension RealmRoute {
         reversedRouteId = route.reversedRouteId
     }
 
-    func applyRouteUpdate(name: String, routeDescription: String?, waypoints: [RouteWaypoint], firstWaypointCoordinate: CLLocationCoordinate2D?, at date: Date) {
+    func applyRouteUpdate(name: String,
+                          routeDescription: String?,
+                          waypoints: [RouteWaypoint],
+                          firstWaypointCoordinate: CLLocationCoordinate2D?,
+                          reversedRouteId: String?,
+                          at date: Date) {
         self.name = name
         self.routeDescription = routeDescription
         replaceWaypoints(with: waypoints)
         setFirstWaypointCoordinate(firstWaypointCoordinate)
+        self.reversedRouteId = reversedRouteId
         lastSelectedDate = date
         lastUpdatedDate = date
     }

@@ -338,7 +338,8 @@ extension Route {
                        name: String,
                        description: String?,
                        waypoints: [RouteWaypoint],
-                       firstWaypointCoordinate: CLLocationCoordinate2D? = nil) throws {
+                       firstWaypointCoordinate: CLLocationCoordinate2D? = nil,
+                       reversedRouteId: String? = nil) throws {
         try autoreleasepool {
             guard let database = try? RealmHelper.getDatabaseRealm() else {
                 throw RouteDataError.databaseError
@@ -352,6 +353,7 @@ extension Route {
 
             let persistedFirstWaypointCoordinate = firstWaypointCoordinate
                 ?? self.firstWaypointCoordinate(for: waypoints)
+            var resolvedReversedRouteId = route.reversedRouteId
             
             try database.write {
                 // Unlink reversed route if waypoints have changed
@@ -359,12 +361,16 @@ extension Route {
                    let reversedRoute = database.object(ofType: RealmRoute.self, forPrimaryKey: existingReversedId),
                    !isWaypointsEqual(route.domainModel, reversedRoute.domainModel) {
                     route.unlinkReversedRoute(reversedRoute)
+                    resolvedReversedRouteId = nil
+                } else if let reversedRouteId {
+                    resolvedReversedRouteId = reversedRouteId
                 }
                 
                 route.applyRouteUpdate(name: name,
                                        routeDescription: description,
                                        waypoints: waypoints,
                                        firstWaypointCoordinate: persistedFirstWaypointCoordinate,
+                                       reversedRouteId: resolvedReversedRouteId,
                                        at: Date())
             }
             
@@ -377,6 +383,7 @@ extension Route {
                        description: String?,
                        waypoints: [RouteWaypoint],
                        firstWaypointCoordinate: CLLocationCoordinate2D? = nil,
+                       reversedRouteId: String? = nil,
                        using spatialRead: ReferenceReadContract) async throws {
         let resolvedFirstWaypointCoordinate: CLLocationCoordinate2D?
         if let firstWaypointCoordinate {
@@ -389,7 +396,8 @@ extension Route {
                    name: name,
                    description: description,
                    waypoints: waypoints,
-                   firstWaypointCoordinate: resolvedFirstWaypointCoordinate)
+                   firstWaypointCoordinate: resolvedFirstWaypointCoordinate,
+                   reversedRouteId: reversedRouteId)
     }
     
     // MARK: Add, Delete or Update Route Waypoints
@@ -501,39 +509,4 @@ extension Route {
         return route1IDs == route2IDs
     }
     
-    static func createReversedRoute(from route: Route, using spatialRead: ReferenceReadContract) async throws -> Route? {
-        if let reversedId = route.reversedRouteId,
-           let existing = Route.object(forPrimaryKey: reversedId) {
-            return existing
-        }
-
-        guard var reversed = await reversedRoute(from: route, using: spatialRead) else {
-            return nil
-        }
-
-        let nameResolution = resolvedReversedRouteName(for: reversed)
-        if let existingRoute = nameResolution.existingRoute {
-            return existingRoute
-        }
-
-        reversed.name = nameResolution.name
-
-        try await add(reversed, using: spatialRead)
-        try autoreleasepool {
-            guard let database = try? RealmHelper.getDatabaseRealm() else {
-                throw RouteDataError.databaseError
-            }
-
-            guard let persistedRoute = database.object(ofType: RealmRoute.self, forPrimaryKey: route.id),
-                  let persistedReversed = database.object(ofType: RealmRoute.self, forPrimaryKey: reversed.id) else {
-                return
-            }
-
-            try database.write {
-                persistedRoute.linkReversedRoute(persistedReversed)
-            }
-        }
-
-        return object(forPrimaryKey: reversed.id)
-    }
 }

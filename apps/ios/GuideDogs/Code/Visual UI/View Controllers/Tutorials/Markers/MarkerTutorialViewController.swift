@@ -238,7 +238,7 @@ class MarkerTutorialViewController: BaseTutorialViewController {
                 return
             }
 
-            referenceEntity = await DataContractRegistry.spatialRead.referenceEntity(byEntityKey: selectedPOI.key)
+            referenceEntity = await DataContractRegistry.spatialData.referenceEntity(byEntityKey: selectedPOI.key)
         }
     }
 

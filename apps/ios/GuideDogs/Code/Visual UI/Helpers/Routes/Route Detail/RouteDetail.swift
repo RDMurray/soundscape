@@ -194,7 +194,7 @@ class RouteDetail: ObservableObject, RouteDetailProtocol {
 
         switch source {
         case .database(let id):
-            route = await DataContractRegistry.spatialRead.route(byKey: id)
+            route = await DataContractRegistry.spatialData.route(byKey: id)
         case .cache(let cachedRoute):
             route = cachedRoute
         case .trailActivity:
@@ -205,7 +205,7 @@ class RouteDetail: ObservableObject, RouteDetailProtocol {
             return
         }
 
-        let loadedWaypoints = await route.waypoints.locationDetails(using: DataContractRegistry.spatialRead)
+        let loadedWaypoints = await route.waypoints.locationDetails(using: DataContractRegistry.spatialData)
 
         guard !Task.isCancelled else {
             return

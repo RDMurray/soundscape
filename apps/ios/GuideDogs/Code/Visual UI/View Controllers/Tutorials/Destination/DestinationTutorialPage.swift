@@ -93,13 +93,13 @@ class DestinationTutorialPage: BaseTutorialViewController {
     }
 
     func resolveDestinationContext(destinationKey: String) async -> (poi: POI?, nickname: String?) {
-        guard let referenceEntity = await DataContractRegistry.spatialRead.referenceEntity(byID: destinationKey) else {
+        guard let referenceEntity = await DataContractRegistry.spatialData.referenceEntity(byID: destinationKey) else {
             return (nil, nil)
         }
 
         let nickname = referenceEntity.nickname
         if let entityKey = referenceEntity.entityKey,
-           let destinationPOI = await DataContractRegistry.spatialRead.poi(byKey: entityKey) {
+           let destinationPOI = await DataContractRegistry.spatialData.poi(byKey: entityKey) {
             return (destinationPOI, nickname)
         }
 

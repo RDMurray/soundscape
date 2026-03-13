@@ -229,10 +229,6 @@ final class DataContractRegistryDispatchTests: XCTestCase {
             addRouteCalls.append(route.id)
         }
 
-        func createReversedRoute(from route: Route) async throws -> Route? {
-            route
-        }
-
         func markRouteSelected(id: String) async throws {
             markRouteSelectedCalls.append(id)
         }
@@ -443,9 +439,37 @@ final class DataContractRegistryDispatchTests: XCTestCase {
 
         DataContractRegistry.resetForTesting()
 
+        XCTAssertTrue(DataContractRegistry.spatialData is CompositeSpatialDataContract)
         XCTAssertTrue(DataContractRegistry.spatialRead is RealmSpatialReadContract)
         XCTAssertTrue(DataContractRegistry.spatialWrite is RealmSpatialWriteContract)
         XCTAssertTrue(DataContractRegistry.spatialMaintenanceWrite is RealmSpatialMaintenanceWriteContract)
+    }
+
+    func testSpatialDataDispatchesToConfiguredUnifiedContract() async throws {
+        let readMock = MockSpatialReadContract()
+        let writeMock = MockSpatialWriteContract()
+        let maintenanceMock = MockSpatialMaintenanceWriteContract()
+        var route = Route()
+        route.id = "route-unified-1"
+        readMock.routesByKey[route.id] = route
+
+        let spatialData = CompositeSpatialDataContract(spatialRead: readMock,
+                                                       spatialWrite: writeMock,
+                                                       spatialMaintenanceWrite: maintenanceMock)
+        DataContractRegistry.configure(spatialData: spatialData)
+
+        let fetchedRoute = await DataContractRegistry.spatialData.route(byKey: route.id)
+        try await DataContractRegistry.spatialData.addRoute(route)
+        try await DataContractRegistry.spatialData.importRouteFromCloud(route)
+
+        XCTAssertEqual(fetchedRoute?.id, route.id)
+        XCTAssertEqual(readMock.routeByKeyCalls, [route.id])
+        XCTAssertEqual(writeMock.addRouteCalls, [route.id])
+        XCTAssertEqual(maintenanceMock.importRouteFromCloudCalls, [route.id])
+        XCTAssertTrue(DataContractRegistry.spatialData is CompositeSpatialDataContract)
+        XCTAssertTrue(DataContractRegistry.spatialRead is CompositeSpatialDataContract)
+        XCTAssertTrue(DataContractRegistry.spatialWrite is CompositeSpatialDataContract)
+        XCTAssertTrue(DataContractRegistry.spatialMaintenanceWrite is CompositeSpatialDataContract)
     }
 
     func testNilPropagationForMissingEntities() async {
@@ -900,30 +924,6 @@ private final class InMemorySpatialContractStore: SpatialReadContract, SpatialWr
         routesByID[route.id] = routeSnapshot(route)
     }
 
-    func createReversedRoute(from route: Route) async throws -> Route? {
-        if let reversedID = route.reversedRouteId,
-           let existing = routesByID[reversedID] {
-            return existing
-        }
-
-        let existingRoutes = Array(routesByID.values)
-        guard let result = await Route.appCreatedReversedRoute(from: route, using: self, existingRoutes: existingRoutes) else {
-            return nil
-        }
-
-        if let existing = result.existingRoute {
-            return existing
-        }
-
-        var original = routeSnapshot(route)
-        var reversed = routeSnapshot(result.route)
-        original.reversedRouteId = reversed.id
-        reversed.reversedRouteId = original.id
-        routesByID[original.id] = original
-        routesByID[reversed.id] = reversed
-        return reversed
-    }
-
     func markRouteSelected(id: String) async throws {
         guard var route = routesByID[id] else {
             throw RouteDataError.doesNotExist
@@ -1281,6 +1281,7 @@ private final class InMemorySpatialContractStore: SpatialReadContract, SpatialWr
         updated.name = incoming.name
         updated.routeDescription = incoming.routeDescription
         updated.waypoints = incoming.waypoints
+        updated.reversedRouteId = incoming.reversedRouteId ?? existing.reversedRouteId
         updated.lastUpdatedDate = updatedAt
         applyFirstWaypointCoordinate(to: &updated, waypoints: incoming.waypoints)
         return updated

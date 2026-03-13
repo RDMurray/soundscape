@@ -215,7 +215,7 @@ class ReverseGeocoderContext: ReverseGeocoder {
                 return
             }
 
-            guard let referenceEntity = await DataContractRegistry.spatialRead.referenceEntity(byID: referenceID),
+            guard let referenceEntity = await DataContractRegistry.spatialData.referenceEntity(byID: referenceID),
                   let entityKey = referenceEntity.entityKey else {
                 guard self.destinationReferenceID == referenceID else {
                     return
