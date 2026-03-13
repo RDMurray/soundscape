@@ -258,6 +258,7 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         var roadLookupKeys: [String?] = []
         var poiLookupKeys: [String?] = []
         var intersectionLookupKeys: [String?] = []
+        var referenceEntityLookupIDs: [String] = []
         var referenceCoordinateLookupIDs: [String] = []
         var tilePresenceByQuadKey: [String: Bool] = [:]
         var tileNeedsFetchByQuadKey: [String: Bool] = [:]
@@ -266,6 +267,13 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         var expiredAllTilesCount = 0
         let expectedPOI = GenericLocation(lat: 47.61, lon: -122.33, name: "Runtime POI")
         let expectedIntersection = Intersection()
+        let expectedReferenceEntity = SpatialDataCacheRuntime.ReferenceEntityData(
+            poi: expectedPOI,
+            entityKey: "entity-key",
+            isTemporary: true,
+            nickname: "nickname",
+            estimatedAddress: "estimated-address"
+        )
         let expectedReferenceCoordinate = CLLocationCoordinate2D(latitude: 47.63, longitude: -122.35)
         let expectedAddress = GeocodedAddress(name: "Runtime Address",
                                               location: CLLocation(latitude: 47.62, longitude: -122.34),
@@ -301,15 +309,14 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
                         completion(nil)
                     }
                 },
-                referenceEntityPOIByID: { _ in nil },
+                referenceEntityByID: { id in
+                    referenceEntityLookupIDs.append(id)
+                    return id == "reference-id" ? expectedReferenceEntity : nil
+                },
                 referenceEntityCoordinateByID: { id in
                     referenceCoordinateLookupIDs.append(id)
                     return id == "reference-id" ? expectedReferenceCoordinate : nil
                 },
-                referenceEntityKeyByID: { _ in nil },
-                referenceEntityIsTemporaryByID: { _ in false },
-                referenceEntityNicknameByID: { _ in nil },
-                referenceEntityEstimatedAddressByID: { _ in nil },
                 containsTile: { tile in
                     tilePresenceByQuadKey[tile.quadKey] ?? false
                 },
@@ -339,6 +346,13 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         XCTAssertEqual(poiLookupKeys, ["poi-key"])
         XCTAssertEqual(SpatialDataCacheRuntime.intersection(by: "intersection-key")?.key, expectedIntersection.key)
         XCTAssertEqual(intersectionLookupKeys, ["intersection-key"])
+        let referenceEntity = try XCTUnwrap(SpatialDataCacheRuntime.referenceEntity(byID: "reference-id"))
+        XCTAssertEqual(referenceEntity.poi.localizedName, expectedReferenceEntity.poi.localizedName)
+        XCTAssertEqual(referenceEntity.entityKey, expectedReferenceEntity.entityKey)
+        XCTAssertEqual(referenceEntity.isTemporary, expectedReferenceEntity.isTemporary)
+        XCTAssertEqual(referenceEntity.nickname, expectedReferenceEntity.nickname)
+        XCTAssertEqual(referenceEntity.estimatedAddress, expectedReferenceEntity.estimatedAddress)
+        XCTAssertEqual(referenceEntityLookupIDs, ["reference-id"])
         XCTAssertEqual(SpatialDataCacheRuntime.referenceEntityCoordinate(byID: "reference-id"), expectedReferenceCoordinate)
         XCTAssertEqual(referenceCoordinateLookupIDs, ["reference-id"])
 

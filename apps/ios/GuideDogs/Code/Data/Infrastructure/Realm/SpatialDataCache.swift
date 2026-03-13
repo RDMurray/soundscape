@@ -16,6 +16,28 @@ import SoundscapeIOSData
 
 @MainActor
 public enum SpatialDataCacheRuntime {
+    public struct ReferenceEntityData {
+        public let poi: POI
+        public let entityKey: String?
+        public let isTemporary: Bool
+        public let nickname: String?
+        public let estimatedAddress: String?
+
+        public init(
+            poi: POI,
+            entityKey: String?,
+            isTemporary: Bool,
+            nickname: String?,
+            estimatedAddress: String?
+        ) {
+            self.poi = poi
+            self.entityKey = entityKey
+            self.isTemporary = isTemporary
+            self.nickname = nickname
+            self.estimatedAddress = estimatedAddress
+        }
+    }
+
     struct Integration {
         var didMissGeocodeCoordinateResults: () -> Void
         var configureDefaults: @MainActor () -> Void
@@ -23,12 +45,8 @@ public enum SpatialDataCacheRuntime {
         var poiByKey: @MainActor (String?) -> POI?
         var intersectionByKey: @MainActor (String?) -> Intersection?
         var fetchEstimatedAddress: @MainActor (CLLocation, @escaping (EstimatedAddressReadData?) -> Void) -> Void
-        var referenceEntityPOIByID: @MainActor (String) -> POI?
+        var referenceEntityByID: @MainActor (String) -> ReferenceEntityData?
         var referenceEntityCoordinateByID: @MainActor (String) -> CLLocationCoordinate2D?
-        var referenceEntityKeyByID: @MainActor (String) -> String?
-        var referenceEntityIsTemporaryByID: @MainActor (String) -> Bool
-        var referenceEntityNicknameByID: @MainActor (String) -> String?
-        var referenceEntityEstimatedAddressByID: @MainActor (String) -> String?
         var containsTile: @MainActor (VectorTile) throws -> Bool
         var tileNeedsFetching: @MainActor (VectorTile) throws -> Bool
         var replaceTile: @MainActor (VectorTile, TileData) throws -> Void
@@ -74,23 +92,19 @@ public enum SpatialDataCacheRuntime {
                         completion(address?.estimatedAddressReadData)
                     }
                 },
-                referenceEntityPOIByID: { id in
-                    ReferenceEntityLookup.poi(byID: id)
+                referenceEntityByID: { id in
+                    ReferenceEntityLookup.snapshot(byID: id).map {
+                        ReferenceEntityData(
+                            poi: $0.poi,
+                            entityKey: $0.entityKey,
+                            isTemporary: $0.isTemporary,
+                            nickname: $0.nickname,
+                            estimatedAddress: $0.estimatedAddress
+                        )
+                    }
                 },
                 referenceEntityCoordinateByID: { id in
                     ReferenceEntityLookup.coordinate(byID: id)
-                },
-                referenceEntityKeyByID: { id in
-                    ReferenceEntityLookup.entityKey(byID: id)
-                },
-                referenceEntityIsTemporaryByID: { id in
-                    ReferenceEntityLookup.isTemporary(byID: id)
-                },
-                referenceEntityNicknameByID: { id in
-                    ReferenceEntityLookup.nickname(byID: id)
-                },
-                referenceEntityEstimatedAddressByID: { id in
-                    ReferenceEntityLookup.estimatedAddress(byID: id)
                 },
                 containsTile: { tile in
                     try autoreleasepool {
@@ -205,28 +219,12 @@ public enum SpatialDataCacheRuntime {
         integration.fetchEstimatedAddress(location, completion)
     }
 
-    public static func referenceEntityPOI(byID id: String) -> POI? {
-        integration.referenceEntityPOIByID(id)
-    }
-
     public static func referenceEntityCoordinate(byID id: String) -> CLLocationCoordinate2D? {
         integration.referenceEntityCoordinateByID(id)
     }
 
-    public static func referenceEntityKey(byID id: String) -> String? {
-        integration.referenceEntityKeyByID(id)
-    }
-
-    public static func referenceEntityIsTemporary(byID id: String) -> Bool {
-        integration.referenceEntityIsTemporaryByID(id)
-    }
-
-    public static func referenceEntityNickname(byID id: String) -> String? {
-        integration.referenceEntityNicknameByID(id)
-    }
-
-    public static func referenceEntityEstimatedAddress(byID id: String) -> String? {
-        integration.referenceEntityEstimatedAddressByID(id)
+    public static func referenceEntity(byID id: String) -> ReferenceEntityData? {
+        integration.referenceEntityByID(id)
     }
 
     public static func containsTile(_ tile: VectorTile) throws -> Bool {
