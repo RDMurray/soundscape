@@ -309,15 +309,13 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
             return nil
         }
         
-        let tileData = SpatialDataCacheRuntime.tileData(around: location,
-                                                        radius: searchDistance,
-                                                        zoomLevel: Self.zoomLevel)
-        let markedPoints = SpatialDataCacheRuntime.referenceEntities(near: location.coordinate, range: searchDistance)
-        let genericLocations = SpatialDataCacheRuntime.genericLocations(near: location, range: searchDistance)
-        
-        results = SpatialDataView(tiles: tileData,
-                                  markedPoints: markedPoints,
-                                  genericLocations: genericLocations,
+        let dataViewInputs = SpatialDataCacheRuntime.spatialDataViewInputs(around: location,
+                                                                           radius: searchDistance,
+                                                                           zoomLevel: Self.zoomLevel)
+
+        results = SpatialDataView(tiles: dataViewInputs.tileData,
+                                  markedPoints: dataViewInputs.markedPoints,
+                                  genericLocations: dataViewInputs.genericLocations,
                                   destination: activeDestinationPOI)
         
         return results
