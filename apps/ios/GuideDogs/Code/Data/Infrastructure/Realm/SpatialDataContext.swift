@@ -643,7 +643,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     private class func isCached(tile: VectorTile) -> Bool {
         do {
             let fetchStatus = try SpatialDataCacheRuntime.tileFetchStatus(for: tile)
-            let isCached = fetchStatus.isCached
+            let isCached = fetchStatus != .missing
 
             GDLogSpatialDataVerbose("\(isCached ? "Tile Hit" : "Tile Miss"): (\(tile.x), \(tile.y), \(tile.zoom))")
             return isCached
@@ -658,7 +658,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     private class func needsFetching(tile: VectorTile) -> Bool {
         do {
             let fetchStatus = try SpatialDataCacheRuntime.tileFetchStatus(for: tile)
-            let needsFetching = fetchStatus.needsFetching
+            let needsFetching = fetchStatus != .current
 
             if fetchStatus == .stale {
                 GDLogSpatialDataVerbose("Tile Expired: (\(tile.x), \(tile.y), \(tile.zoom))")

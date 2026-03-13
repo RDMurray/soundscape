@@ -20,14 +20,6 @@ public enum SpatialDataCacheRuntime {
         case missing
         case stale
         case current
-
-        public var isCached: Bool {
-            self != .missing
-        }
-
-        public var needsFetching: Bool {
-            self != .current
-        }
     }
 
     public struct TileEntities {
