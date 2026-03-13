@@ -20,7 +20,7 @@ public protocol Road: POI {
 
 // MARK: - Main Road Detection Type
 
-public enum MainRoadDetectionType {
+private enum MainRoadDetectionType {
     /// Detect a main road by its name
     case roadName
     
@@ -108,7 +108,15 @@ extension Road {
         return points.map { CLLocationCoordinate2D(latitude: $0[1], longitude: $0[0]) }
     }
     
-    public func isMainRoad(context: SecondaryRoadsContext = .standard, detectionType: MainRoadDetectionType = .roadName) -> Bool {
+    public func isMainRoad(context: SecondaryRoadsContext = .standard) -> Bool {
+        isMainRoad(context: context, detectionType: .roadName)
+    }
+
+    public func isMainRoadByType(context: SecondaryRoadsContext = .standard) -> Bool {
+        isMainRoad(context: context, detectionType: .roadType)
+    }
+
+    private func isMainRoad(context: SecondaryRoadsContext, detectionType: MainRoadDetectionType) -> Bool {
         switch detectionType {
         case .roadName:
             // If the road has a given name, it is a main road.
