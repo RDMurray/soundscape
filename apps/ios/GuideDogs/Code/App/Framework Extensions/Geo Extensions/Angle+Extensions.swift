@@ -8,7 +8,34 @@
 
 import Foundation
 import CoreLocation
-import SoundscapeIOSRealm
+
+/// An interval from a direction lower bound up to, and including, an upper bound.
+struct DirectionRange {
+    let start: CLLocationDirection
+    let end: CLLocationDirection
+
+    init?(start: CLLocationDirection, end: CLLocationDirection) {
+        guard start >= 0, start <= 360, end >= 0, end <= 360 else {
+            return nil
+        }
+
+        self.start = start
+        self.end = end
+    }
+
+    init?(direction: CLLocationDirection, windowRange: Double) {
+        self.init(start: direction.add(degrees: -(windowRange / 2)),
+                  end: direction.add(degrees: windowRange / 2))
+    }
+
+    func contains(_ direction: CLLocationDirection) -> Bool {
+        if end > start {
+            return direction >= start && direction <= end
+        }
+
+        return direction >= start || direction <= end
+    }
+}
 
 extension CLLocationSpeed {
     static let averageWalkingSpeed: CLLocationSpeed = 1.4

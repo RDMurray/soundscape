@@ -12,7 +12,7 @@ import CoreLocation
 
 /// An interval from a direction lower bound up to, and including, an upper bound (measured in degrees).
 /// - note: Values should be valid degrees between 0 and 360.
-public struct DirectionRange {
+struct DirectionRange {
     
     let start: CLLocationDirection
     let end: CLLocationDirection
@@ -26,13 +26,13 @@ public struct DirectionRange {
         self.end = end
     }
     
-    public init?(direction: CLLocationDirection, windowRange: Double) {
+    init?(direction: CLLocationDirection, windowRange: Double) {
         self.init(start: direction.add(degrees: -(windowRange/2)),
                   end: direction.add(degrees: windowRange/2))
     }
     
     /// Returns a value which indicates whether `direction` is contained within `start` and `end`.
-    public func contains(_ direction: CLLocationDirection) -> Bool {
+    func contains(_ direction: CLLocationDirection) -> Bool {
         if end > start {
             return (direction >= start && direction <= end)
         } else {
