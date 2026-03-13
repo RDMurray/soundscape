@@ -202,7 +202,7 @@ public class Intersection: Object, Locatable, Localizable {
         roadKeys.compactMap { SpatialDataCache.road(withKey: $0) }
     }
 
-    public var roadKeys: [String] {
+    var roadKeys: [String] {
         roadIds.map(\.id)
     }
     

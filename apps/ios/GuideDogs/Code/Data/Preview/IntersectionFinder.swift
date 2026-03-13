@@ -174,7 +174,7 @@ struct IntersectionFinder {
         
         // Find all intersections (involving more than one road segment) along the road
         let intersections = road.intersections.filter { (intersection) -> Bool in
-            return Set(intersection.roadKeys).count > 1
+            return Set(intersection.roads.map(\.key)).count > 1
         }
         
         guard !intersections.isEmpty else {
