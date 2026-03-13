@@ -310,8 +310,12 @@ public enum SpatialDataCacheRuntime {
         try integration.expireAllTiles()
     }
 
-    public static func referenceEntities(near coordinate: CLLocationCoordinate2D, range: CLLocationDistance) -> [ReferenceEntity] {
+    static func referenceEntities(near coordinate: CLLocationCoordinate2D, range: CLLocationDistance) -> [ReferenceEntity] {
         SpatialDataCache.referenceEntitiesNear(coordinate, range: range).map(\.domainEntity)
+    }
+
+    public static func markersNear(_ coordinate: CLLocationCoordinate2D, range: CLLocationDistance) -> [ReferenceEntity] {
+        referenceEntities(near: coordinate, range: range)
     }
 
     static func genericLocations(near location: CLLocation, range: CLLocationDistance?) -> [POI] {
