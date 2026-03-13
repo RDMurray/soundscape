@@ -700,10 +700,8 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
             var needed = [VectorTile.tileForLocation(location, zoom: Self.zoomLevel)]
             
             if includePORs {
-                needed = Array(SpatialDataCacheRuntime.tiles(forDestinations: true,
-                                                             forReferences: true,
-                                                             at: Self.zoomLevel,
-                                                             destinationCoordinate: destinationCoordinate).union(needed))
+                needed = Array(SpatialDataCacheRuntime.trackedTiles(at: Self.zoomLevel,
+                                                                    destinationCoordinate: destinationCoordinate).union(needed))
             }
             
             return (Set<VectorTile>(), needed)
@@ -712,10 +710,8 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
         var neededTiles = VectorTile.tilesForRegion(location, radius: Self.cacheDistance, zoom: Self.zoomLevel)
         
         if includePORs {
-            neededTiles = Array(SpatialDataCacheRuntime.tiles(forDestinations: true,
-                                                              forReferences: true,
-                                                              at: Self.zoomLevel,
-                                                              destinationCoordinate: destinationCoordinate).union(neededTiles))
+            neededTiles = Array(SpatialDataCacheRuntime.trackedTiles(at: Self.zoomLevel,
+                                                                     destinationCoordinate: destinationCoordinate).union(neededTiles))
         }
         
         let remainingTiles = Set(tiles.filter { neededTiles.contains($0) }) // Remove tile we don't need anymore

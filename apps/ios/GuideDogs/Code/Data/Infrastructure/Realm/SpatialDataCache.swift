@@ -304,11 +304,19 @@ public enum SpatialDataCacheRuntime {
         SpatialDataCache.genericLocationsNear(location, range: range)
     }
 
-    public static func tiles(forDestinations: Bool, forReferences: Bool, at zoomLevel: UInt, destinationCoordinate: CLLocationCoordinate2D? = nil) -> Set<VectorTile> {
+    static func tiles(forDestinations: Bool, forReferences: Bool, at zoomLevel: UInt, destinationCoordinate: CLLocationCoordinate2D? = nil) -> Set<VectorTile> {
         SpatialDataCache.tiles(forDestinations: forDestinations,
                                forReferences: forReferences,
                                at: zoomLevel,
                                destinationCoordinate: destinationCoordinate)
+    }
+
+    public static func trackedTiles(at zoomLevel: UInt,
+                                    destinationCoordinate: CLLocationCoordinate2D? = nil) -> Set<VectorTile> {
+        tiles(forDestinations: true,
+              forReferences: true,
+              at: zoomLevel,
+              destinationCoordinate: destinationCoordinate)
     }
 
     public static func tileData(for tiles: [VectorTile]) -> [TileData] {
