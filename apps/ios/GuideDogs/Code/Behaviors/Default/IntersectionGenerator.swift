@@ -47,6 +47,26 @@ extension Notification.Name {
     static let intersectionDeparture = Notification.Name("GDAIntersectionDeparture")
 }
 
+private enum IntersectionGeneratorRoadDirectionSort {
+    static func clockwise(_ lhs: RoadDirection, _ rhs: RoadDirection) -> Bool {
+        clockwiseSortOrder(for: lhs.direction) < clockwiseSortOrder(for: rhs.direction)
+    }
+
+    private static func clockwiseSortOrder(for direction: Direction) -> Int {
+        switch direction {
+        case .behind:      return 0
+        case .behindLeft:  return 1
+        case .left:        return 2
+        case .aheadLeft:   return 3
+        case .ahead:       return 4
+        case .aheadRight:  return 5
+        case .right:       return 6
+        case .behindRight: return 7
+        case .unknown:     return 8
+        }
+    }
+}
+
 @MainActor
 enum IntersectionGeneratorRuntime {
     static func audioOutputType() -> String {
@@ -577,7 +597,7 @@ extension Intersection {
             }
         }
 
-        return allDirections.sorted(by: RoadDirection.clockwiseSort)
+        return allDirections.sorted(by: IntersectionGeneratorRoadDirectionSort.clockwise)
     }
 
     private func containAtLeastTwoDistinctMainRoads(context: SecondaryRoadsContext = .standard) -> Bool {
