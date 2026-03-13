@@ -226,14 +226,25 @@ public enum SpatialDataCacheRuntime {
         integration.poiByKey(key)
     }
 
-    public static func makeTileData(withParsedData json: [String: Any],
-                                    quadkey: String,
-                                    etag: String,
-                                    superCategories: SuperCategories) -> TileData {
+    static func makeTileData(withParsedData json: [String: Any],
+                             quadkey: String,
+                             etag: String,
+                             superCategories: SuperCategories) -> TileData {
         TileData.make(withParsedData: json,
                       quadkey: quadkey,
                       etag: etag,
                       superCategories: superCategories)
+    }
+
+    public static func storeFetchedTile(_ tile: VectorTile,
+                                        parsedData json: [String: Any],
+                                        etag: String,
+                                        superCategories: SuperCategories) throws {
+        try replaceTile(tile,
+                        with: makeTileData(withParsedData: json,
+                                           quadkey: tile.quadKey,
+                                           etag: etag,
+                                           superCategories: superCategories))
     }
 
     public static func intersection(by key: String?) -> Intersection? {

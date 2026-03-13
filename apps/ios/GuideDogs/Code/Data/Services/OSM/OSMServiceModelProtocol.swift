@@ -9,11 +9,15 @@
 
 import Foundation
 import SoundscapeIOSData
-import SoundscapeIOSRealm
+
+struct FetchedTilePayload {
+    let parsedData: [String: Any]
+    let etag: String
+}
 
 protocol OSMServiceModelProtocol {
     // MARK: Type Alias
-    typealias TileDataLookupCallback = (HTTPStatusCode, TileData?, Error?) -> Void
+    typealias TileDataLookupCallback = (HTTPStatusCode, FetchedTilePayload?, Error?) -> Void
     typealias DynamicDataLookupCallback = (HTTPStatusCode, String?, Error?) -> Void
     
     // MARK: Functions

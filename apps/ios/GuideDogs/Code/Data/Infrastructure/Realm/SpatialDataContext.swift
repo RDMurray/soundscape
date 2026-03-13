@@ -536,12 +536,12 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
                 return
             }
             
-            guard let tileData = data else {
+            guard let fetchedTile = data else {
                 deliverResult(SpatialDataContextError.missingData)
                 return
             }
             
-            SpatialDataContext.storeTile(tile, data: tileData)
+            SpatialDataContext.storeTile(tile, fetchedTile: fetchedTile, categories: categories)
             deliverResult(nil)
         }
     }
@@ -672,9 +672,12 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
         }
     }
     
-    private class func storeTile(_ tile: VectorTile, data: TileData) {
+    private class func storeTile(_ tile: VectorTile, fetchedTile: FetchedTilePayload, categories: SuperCategories) {
         do {
-            try SpatialDataCacheRuntime.replaceTile(tile, with: data)
+            try SpatialDataCacheRuntime.storeFetchedTile(tile,
+                                                         parsedData: fetchedTile.parsedData,
+                                                         etag: fetchedTile.etag,
+                                                         superCategories: categories)
         } catch {
             GDLogSpatialDataWarn("Unable to store tile (\(tile.x), \(tile.y), \(tile.zoom))")
         }
