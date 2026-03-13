@@ -17,7 +17,7 @@ public struct Roundabout {
         Self.maxDistance(from: intersection, to: Array(exits.keys)) > Self.minDistanceForLargeRoundabout
     }
 
-    public var location: CLLocation {
+    var location: CLLocation {
         intersection.location
     }
 

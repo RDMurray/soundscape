@@ -68,6 +68,7 @@ struct IntersectionCallout: CalloutProtocol {
                 if isRoundabout, let roundabout = intersection.roundabout, !roundabout.isLarge {
                     // "Pike roundabout" ("Pike" is the roundabout name)
                     sounds.append(contentsOf: IntersectionCallout.roundaboutSounds(roundabout: roundabout,
+                                                                                   at: intersection.location,
                                                                                    relativeTo: heading,
                                                                                    withoutExits: true))
                 } else {
@@ -81,7 +82,9 @@ struct IntersectionCallout: CalloutProtocol {
         }
         
         if isRoundabout, let roundabout = intersection.roundabout, !roundabout.isLarge {
-            sounds.append(contentsOf: IntersectionCallout.roundaboutSounds(roundabout: roundabout, relativeTo: heading))
+            sounds.append(contentsOf: IntersectionCallout.roundaboutSounds(roundabout: roundabout,
+                                                                           at: intersection.location,
+                                                                           relativeTo: heading))
         } else {
             sounds.append(contentsOf: IntersectionCallout.intersectionSounds(intersection: intersection, relativeTo: heading))
         }
@@ -203,7 +206,10 @@ extension IntersectionCallout {
     /// Example output 1: "Approaching [roundabout name] roundabout. Road A, goes left. Road B, goes right."
     /// Example output 2: "Approaching roundabout with 6 exits."
     /// Example output 3: "Roundabout. Road A, goes left. Road B, goes right."
-    private static func roundaboutSounds(roundabout: Roundabout, relativeTo direction: CLLocationDirection, withoutExits: Bool = false) -> [Sound] {
+    private static func roundaboutSounds(roundabout: Roundabout,
+                                         at location: CLLocation,
+                                         relativeTo direction: CLLocationDirection,
+                                         withoutExits: Bool = false) -> [Sound] {
         let roundaboutName: String
         let hasRoundaboutInName: Bool
         let genericRoundaboutName = GDLocalizedString("osm.tag.roundabout")
@@ -224,7 +230,7 @@ extension IntersectionCallout {
                 includesRoundaboutInName: hasRoundaboutInName
             )
             
-            return [TTSSound(string + ".", at: roundabout.location)]
+            return [TTSSound(string + ".", at: location)]
         }
         
         string = LanguageFormatter.approachingRoundaboutString(
@@ -232,7 +238,7 @@ extension IntersectionCallout {
             includesRoundaboutInName: hasRoundaboutInName
         )
         
-        var sounds: [Sound] = [TTSSound(string + ".", at: roundabout.location)]
+        var sounds: [Sound] = [TTSSound(string + ".", at: location)]
         
         guard let exitDirections = roundabout.exitDirections(relativeTo: direction) else { return sounds }
         guard let exitSounds = IntersectionCallout.directionSounds(roadDirections: exitDirections, relativeTo: direction) else { return sounds }
@@ -246,7 +252,7 @@ extension IntersectionCallout {
                 exitCount: exitDirections.count
             )
             
-            sounds = [TTSSound(string + ".", at: roundabout.location)]
+            sounds = [TTSSound(string + ".", at: location)]
         } else {
             sounds.append(contentsOf: exitSounds)
         }
