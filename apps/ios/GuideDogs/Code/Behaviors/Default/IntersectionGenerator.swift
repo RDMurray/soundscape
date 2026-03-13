@@ -518,6 +518,36 @@ extension Intersection {
         return closest
     }
 
+    func directions(relativeTo heading: CLLocationDirection) -> [RoadDirection]? {
+        guard !roads.isEmpty else {
+            return nil
+        }
+
+        var directions: [RoadDirection] = []
+
+        for road in roads {
+            guard let roadDirections = directions(for: road, relativeTo: heading), !roadDirections.isEmpty else {
+                GDLogIntersectionWarn("A road direction could not be computed for road with ID: \(road.key)")
+                continue
+            }
+
+            for direction in roadDirections {
+                guard directions.firstIndex(where: {
+                    $0.direction == direction.direction && $0.road.name == direction.road.name
+                }) == nil else {
+                    GDLogIntersectionWarn(
+                        "A road direction has been detected twice, excluding: (\(direction.road.name), \(direction.direction))."
+                    )
+                    continue
+                }
+
+                directions.append(direction)
+            }
+        }
+
+        return directions.sorted(by: RoadDirection.clockwiseSort)
+    }
+
     private func containAtLeastTwoDistinctMainRoads(context: SecondaryRoadsContext = .standard) -> Bool {
         Set(roads.filter { $0.isMainRoad(context: context) }.map(\.localizedName)).count >= 2
     }
@@ -562,6 +592,59 @@ extension Intersection {
                 return intersectionCoordinate != otherRoadCoordinates.first
                     && intersectionCoordinate != otherRoadCoordinates.last
             }
+        }
+    }
+
+    private func directions(for road: Road, relativeTo heading: CLLocationDirection) -> [RoadDirection]? {
+        guard let roadCoordinates = road.coordinates, roadCoordinates.count > 1 else {
+            GDLogIntersectionInfo("Road coordinates not valid for road: \(road.name)")
+            return nil
+        }
+
+        let intersectionCoordinate = coordinate
+
+        if intersectionCoordinate == roadCoordinates.first {
+            guard let bearing = road.bearing() else {
+                return nil
+            }
+
+            let direction = Direction(from: heading, to: bearing, type: .leftRight)
+            return [RoadDirection(road, bearing, direction)]
+        } else if intersectionCoordinate == roadCoordinates.last {
+            guard let bearing = road.bearing(reversedDirection: true) else {
+                return nil
+            }
+
+            let direction = Direction(from: heading, to: bearing, type: .leftRight)
+            return [RoadDirection(road, bearing, direction)]
+        } else {
+            guard let intersectionCoordinateIndex = roadCoordinates.firstIndex(of: intersectionCoordinate) else {
+                GDLogIntersectionInfo("Could not find an intersection coordinate for road: \(road.name)")
+                return nil
+            }
+
+            let path1 = Array(roadCoordinates[intersectionCoordinateIndex...])
+            let path2 = Array(roadCoordinates[...intersectionCoordinateIndex].reversed())
+
+            var directions: [RoadDirection] = []
+
+            if let path1Bearing = SSGeoPath.pathBearing(
+                for: path1.map(\.ssGeoCoordinate),
+                maxDistance: SSGeoPath.maxDistanceForBearingCalculation
+            ) {
+                let direction = Direction(from: heading, to: path1Bearing, type: .leftRight)
+                directions.append(RoadDirection(road, path1Bearing, direction))
+            }
+
+            if let path2Bearing = SSGeoPath.pathBearing(
+                for: path2.map(\.ssGeoCoordinate),
+                maxDistance: SSGeoPath.maxDistanceForBearingCalculation
+            ) {
+                let direction = Direction(from: heading, to: path2Bearing, type: .leftRight)
+                directions.append(RoadDirection(road, path2Bearing, direction))
+            }
+
+            return directions
         }
     }
 }
