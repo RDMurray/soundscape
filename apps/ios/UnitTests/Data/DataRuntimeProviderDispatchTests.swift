@@ -243,8 +243,7 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         var poiLookupKeys: [String?] = []
         var intersectionLookupKeys: [String?] = []
         var referenceEntityLookupIDs: [String] = []
-        var tilePresenceByQuadKey: [String: Bool] = [:]
-        var tileNeedsFetchByQuadKey: [String: Bool] = [:]
+        var tileFetchStatusByQuadKey: [String: SpatialDataCacheRuntime.TileFetchStatus] = [:]
         var replacedTiles: [(VectorTile, TileData)] = []
         var extendedTileExpirations: [VectorTile] = []
         var expiredAllTilesCount = 0
@@ -295,11 +294,8 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
                     referenceEntityLookupIDs.append(id)
                     return id == "reference-id" ? expectedReferenceEntity : nil
                 },
-                containsTile: { tile in
-                    tilePresenceByQuadKey[tile.quadKey] ?? false
-                },
-                tileNeedsFetching: { tile in
-                    tileNeedsFetchByQuadKey[tile.quadKey] ?? true
+                tileFetchStatus: { tile in
+                    tileFetchStatusByQuadKey[tile.quadKey] ?? .missing
                 },
                 replaceTile: { tile, data in
                     replacedTiles.append((tile, data))
@@ -344,12 +340,10 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         wait(for: [expectation], timeout: 1.0)
 
         let expectedTile = VectorTile(tileX: 1, tileY: 2, zoom: 3)
-        tilePresenceByQuadKey[expectedTile.quadKey] = true
-        tileNeedsFetchByQuadKey[expectedTile.quadKey] = false
+        tileFetchStatusByQuadKey[expectedTile.quadKey] = .current
         let replacementTileData = TileData()
 
-        XCTAssertTrue(try XCTUnwrap(try? SpatialDataCacheRuntime.containsTile(expectedTile)))
-        XCTAssertEqual(try XCTUnwrap(try? SpatialDataCacheRuntime.tileNeedsFetching(expectedTile)), false)
+        XCTAssertEqual(try XCTUnwrap(try? SpatialDataCacheRuntime.tileFetchStatus(for: expectedTile)), .current)
         XCTAssertNoThrow(try SpatialDataCacheRuntime.replaceTile(expectedTile, with: replacementTileData))
         XCTAssertNoThrow(try SpatialDataCacheRuntime.extendTileExpiration(for: expectedTile))
         XCTAssertNoThrow(try SpatialDataCacheRuntime.expireAllTiles())

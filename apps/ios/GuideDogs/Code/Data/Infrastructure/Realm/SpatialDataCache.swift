@@ -16,6 +16,20 @@ import SoundscapeIOSData
 
 @MainActor
 public enum SpatialDataCacheRuntime {
+    public enum TileFetchStatus {
+        case missing
+        case stale
+        case current
+
+        public var isCached: Bool {
+            self != .missing
+        }
+
+        public var needsFetching: Bool {
+            self != .current
+        }
+    }
+
     struct ReferenceEntityData {
         public let poi: POI
         public let entityKey: String?
@@ -46,8 +60,7 @@ public enum SpatialDataCacheRuntime {
         var intersectionByKey: @MainActor (String?) -> Intersection?
         var fetchEstimatedAddress: @MainActor (CLLocation, @escaping (EstimatedAddressReadData?) -> Void) -> Void
         var referenceEntityByID: @MainActor (String) -> ReferenceEntityData?
-        var containsTile: @MainActor (VectorTile) throws -> Bool
-        var tileNeedsFetching: @MainActor (VectorTile) throws -> Bool
+        var tileFetchStatus: @MainActor (VectorTile) throws -> TileFetchStatus
         var replaceTile: @MainActor (VectorTile, TileData) throws -> Void
         var extendTileExpiration: @MainActor (VectorTile) throws -> Void
         var expireAllTiles: @MainActor () throws -> Void
@@ -102,21 +115,15 @@ public enum SpatialDataCacheRuntime {
                         )
                     }
                 },
-                containsTile: { tile in
-                    try autoreleasepool {
-                        let cache = try RealmHelper.getCacheRealm()
-                        return cache.object(ofType: TileData.self, forPrimaryKey: tile.quadKey) != nil
-                    }
-                },
-                tileNeedsFetching: { tile in
+                tileFetchStatus: { tile in
                     try autoreleasepool {
                         let cache = try RealmHelper.getCacheRealm()
 
                         guard let cachedTile = cache.object(ofType: TileData.self, forPrimaryKey: tile.quadKey) else {
-                            return true
+                            return .missing
                         }
 
-                        return cachedTile.isExpired()
+                        return cachedTile.isExpired() ? .stale : .current
                     }
                 },
                 replaceTile: { tile, data in
@@ -279,12 +286,8 @@ public enum SpatialDataCacheRuntime {
         referenceEntity(byID: id)?.estimatedAddress
     }
 
-    public static func containsTile(_ tile: VectorTile) throws -> Bool {
-        try integration.containsTile(tile)
-    }
-
-    public static func tileNeedsFetching(_ tile: VectorTile) throws -> Bool {
-        try integration.tileNeedsFetching(tile)
+    public static func tileFetchStatus(for tile: VectorTile) throws -> TileFetchStatus {
+        try integration.tileFetchStatus(tile)
     }
 
     public static func replaceTile(_ tile: VectorTile, with data: TileData) throws {
