@@ -338,10 +338,10 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         tileFetchStatusByQuadKey[expectedTile.quadKey] = .current
         let replacementTileData = TileData()
 
-        XCTAssertEqual(try XCTUnwrap(try? SpatialDataCacheRuntime.tileFetchStatus(for: expectedTile)), .current)
+        XCTAssertEqual(try XCTUnwrap(try? SpatialDataTileStore.tileFetchStatus(for: expectedTile)), .current)
         XCTAssertNoThrow(try SpatialDataCacheRuntime.replaceTile(expectedTile, with: replacementTileData))
-        XCTAssertNoThrow(try SpatialDataCacheRuntime.refreshCachedTile(expectedTile))
-        XCTAssertNoThrow(try SpatialDataCacheRuntime.expireCachedTiles())
+        XCTAssertNoThrow(try SpatialDataTileStore.refreshCachedTile(expectedTile))
+        XCTAssertNoThrow(try SpatialDataTileStore.expireCachedTiles())
 
         XCTAssertEqual(replacedTiles.count, 1)
         XCTAssertEqual(replacedTiles.first?.0.quadKey, expectedTile.quadKey)
