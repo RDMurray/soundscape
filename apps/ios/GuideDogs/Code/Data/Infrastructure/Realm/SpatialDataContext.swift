@@ -281,29 +281,12 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     
     @MainActor
     func clearCache() -> Bool {
-        let manager = FileManager.default
-        guard let fileURL = SpatialDataCacheRuntime.prepareCacheReset() else {
-            return false
-        }
-
-        let realmFiles = [fileURL,
-                          fileURL.appendingPathExtension("lock"),
-                          fileURL.appendingPathExtension("management"),
-                          fileURL.appendingPathExtension("note")]
+        let deleted = SpatialDataCacheRuntime.clearCacheFiles()
         
-        var failed = false
-        
-        for url in realmFiles {
-            do {
-                try manager.removeItem(at: url)
-            } catch {
-                GDLogSpatialDataError("Unable to delete \(url), error: \(error.localizedDescription)")
-                failed = true
-            }
-        }
-        
-        if !failed {
+        if deleted {
             GDLogSpatialDataVerbose("Cache deleted!")
+        } else {
+            GDLogSpatialDataError("Unable to delete one or more cache files")
         }
         
         // Safe synchronous mutation on main actor; barrier no longer needed
@@ -314,8 +297,8 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
         if let loc = geolocationManager?.location {
             updateSpatialDataAsync(location: loc, reloadPORs: true)
         }
-        
-        return !failed
+
+        return deleted
     }
     
     func getDataView(for location: CLLocation, searchDistance: CLLocationDistance = SpatialDataContext.initialPOISearchDistance) -> SpatialDataViewProtocol? {

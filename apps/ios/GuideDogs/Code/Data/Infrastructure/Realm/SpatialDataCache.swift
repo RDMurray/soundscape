@@ -189,10 +189,33 @@ public enum SpatialDataCacheRuntime {
         RealmHelper.incrementCacheConfig()
     }
 
-    public static func prepareCacheReset() -> URL? {
+    static func prepareCacheReset() -> URL? {
         let fileURL = currentCacheFileURL()
         rotateCacheFile()
         return fileURL
+    }
+
+    public static func clearCacheFiles() -> Bool {
+        guard let fileURL = prepareCacheReset() else {
+            return false
+        }
+
+        let realmFiles = [fileURL,
+                          fileURL.appendingPathExtension("lock"),
+                          fileURL.appendingPathExtension("management"),
+                          fileURL.appendingPathExtension("note")]
+
+        var failed = false
+
+        for url in realmFiles {
+            do {
+                try FileManager.default.removeItem(at: url)
+            } catch {
+                failed = true
+            }
+        }
+
+        return !failed
     }
 
     public static func road(by key: String?) -> Road? {
