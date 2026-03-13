@@ -319,8 +319,14 @@ public enum SpatialDataCacheRuntime {
               destinationCoordinate: destinationCoordinate)
     }
 
-    public static func tileData(for tiles: [VectorTile]) -> [TileData] {
+    static func tileData(for tiles: [VectorTile]) -> [TileData] {
         SpatialDataCache.tileData(for: tiles)
+    }
+
+    public static func tileData(around location: CLLocation,
+                                radius: CLLocationDistance,
+                                zoomLevel: UInt) -> [TileData] {
+        tileData(for: VectorTile.tilesForRegion(location, radius: radius, zoom: zoomLevel))
     }
 
     public static func tileEntities(in tile: TileData) -> TileEntities {
