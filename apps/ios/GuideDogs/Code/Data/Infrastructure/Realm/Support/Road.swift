@@ -17,6 +17,13 @@ public protocol Road: POI {
     @MainActor var intersections: [Intersection] { get }
 }
 
+@MainActor
+public extension Road {
+    var intersections: [Intersection] {
+        SpatialDataCache.intersections(forRoadKey: key) ?? []
+    }
+}
+
 // MARK: - Main Road Detection Type
 
 private enum MainRoadDetectionType {

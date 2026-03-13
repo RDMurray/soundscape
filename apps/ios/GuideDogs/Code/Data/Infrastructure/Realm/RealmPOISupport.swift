@@ -250,12 +250,6 @@ extension GDASpatialDataResultEntity: SelectablePOI {
 }
 
 extension GDASpatialDataResultEntity: Road {}
-@MainActor
-extension GDASpatialDataResultEntity {
-    public var intersections: [Intersection] {
-        SpatialDataCache.intersections(forRoadKey: key) ?? []
-    }
-}
 
 @MainActor
 extension GDASpatialDataResultEntity: Typeable {
