@@ -23,7 +23,7 @@ public enum SpatialDataCacheRuntime {
         public let nickname: String?
         public let estimatedAddress: String?
 
-        public init(
+        init(
             poi: POI,
             entityKey: String?,
             isTemporary: Bool,
