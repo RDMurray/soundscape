@@ -632,9 +632,7 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
             )
         )
 
-        XCTAssertTrue(DataContractRegistry.spatialRead is RealmSpatialReadContract)
-        XCTAssertTrue(DataContractRegistry.spatialWrite is RealmSpatialWriteContract)
-        XCTAssertTrue(DataContractRegistry.spatialMaintenanceWrite is RealmSpatialMaintenanceWriteContract)
+        XCTAssertTrue(DataContractRegistry.spatialData is CompositeSpatialDataContract)
         XCTAssertEqual(SpatialDataEntityDebugRuntime.currentUserLocation(), location)
         XCTAssertEqual(RouteRuntime.currentUserLocation(), location)
         XCTAssertEqual(RouteRuntime.activeRouteDatabaseID(), "active-route")

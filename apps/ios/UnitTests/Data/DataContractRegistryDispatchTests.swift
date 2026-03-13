@@ -18,6 +18,24 @@ private func makeSSGeoCoordinate(_ coordinate: CLLocationCoordinate2D) -> SSGeoC
 }
 
 @MainActor
+private func configureSpatialData(
+    spatialRead: SpatialReadContract,
+    spatialWrite: SpatialWriteContract? = nil,
+    spatialMaintenanceWrite: SpatialMaintenanceWriteContract? = nil
+) {
+    let resolvedWrite = spatialWrite ?? RealmBackend.makeDefaultSpatialWrite(spatialRead: spatialRead)
+    let resolvedMaintenanceWrite = spatialMaintenanceWrite ?? RealmBackend.makeDefaultSpatialMaintenanceWrite(spatialRead: spatialRead)
+
+    DataContractRegistry.configure(
+        spatialData: CompositeSpatialDataContract(
+            spatialRead: spatialRead,
+            spatialWrite: resolvedWrite,
+            spatialMaintenanceWrite: resolvedMaintenanceWrite
+        )
+    )
+}
+
+@MainActor
 final class DataContractRegistryDispatchTests: XCTestCase {
     override func setUp() {
         super.setUp()
@@ -375,27 +393,27 @@ final class DataContractRegistryDispatchTests: XCTestCase {
         mock.markerParametersToReturn = [MarkerParameters(name: "Marker 1", latitude: 47.62, longitude: -122.35)]
         mock.referenceByEntityKey["entity-1"] = reference
 
-        DataContractRegistry.configure(spatialRead: mock)
+        configureSpatialData(spatialRead: mock)
 
-        let fetchedRoutes = await DataContractRegistry.spatialRead.routes()
-        let fetchedRoute = await DataContractRegistry.spatialRead.route(byKey: route.id)
-        let fetchedRouteMetadata = await DataContractRegistry.spatialRead.routeMetadata(byKey: route.id)
-        let fetchedRouteParameter = await DataContractRegistry.spatialRead.routeParameters(byKey: route.id, context: .backup)
-        let fetchedRouteParameters = await DataContractRegistry.spatialRead.routeParametersForBackup()
-        let routesContainingMarker = await DataContractRegistry.spatialRead.routes(containingMarkerID: "marker-1")
-        let fetchedReferenceByID = await DataContractRegistry.spatialRead.referenceEntity(byID: "marker-1")
-        let fetchedReferenceCallout = await DataContractRegistry.spatialRead.referenceCallout(byID: "marker-1")
+        let fetchedRoutes = await DataContractRegistry.spatialData.routes()
+        let fetchedRoute = await DataContractRegistry.spatialData.route(byKey: route.id)
+        let fetchedRouteMetadata = await DataContractRegistry.spatialData.routeMetadata(byKey: route.id)
+        let fetchedRouteParameter = await DataContractRegistry.spatialData.routeParameters(byKey: route.id, context: .backup)
+        let fetchedRouteParameters = await DataContractRegistry.spatialData.routeParametersForBackup()
+        let routesContainingMarker = await DataContractRegistry.spatialData.routes(containingMarkerID: "marker-1")
+        let fetchedReferenceByID = await DataContractRegistry.spatialData.referenceEntity(byID: "marker-1")
+        let fetchedReferenceCallout = await DataContractRegistry.spatialData.referenceCallout(byID: "marker-1")
         let markerLocation = SSGeoLocation(coordinate: SSGeoCoordinate(latitude: 47.62, longitude: -122.35))
-        let fetchedDistance = await DataContractRegistry.spatialRead.distanceToClosestLocation(forMarkerID: "marker-1",
+        let fetchedDistance = await DataContractRegistry.spatialData.distanceToClosestLocation(forMarkerID: "marker-1",
                                                                                                from: markerLocation)
-        let fetchedReferenceMetadata = await DataContractRegistry.spatialRead.referenceMetadata(byID: "marker-1")
-        _ = await DataContractRegistry.spatialRead.markerParameters(byID: "marker-1")
-        let fetchedMarkerParametersByCoordinate = await DataContractRegistry.spatialRead.markerParameters(byCoordinate: SSGeoCoordinate(latitude: 47.62,
+        let fetchedReferenceMetadata = await DataContractRegistry.spatialData.referenceMetadata(byID: "marker-1")
+        _ = await DataContractRegistry.spatialData.markerParameters(byID: "marker-1")
+        let fetchedMarkerParametersByCoordinate = await DataContractRegistry.spatialData.markerParameters(byCoordinate: SSGeoCoordinate(latitude: 47.62,
                                                                                                                          longitude: -122.35))
-        let fetchedReferenceMetadataByEntityKey = await DataContractRegistry.spatialRead.referenceMetadata(byEntityKey: "entity-1")
-        let fetchedMarkerParametersByEntityKey = await DataContractRegistry.spatialRead.markerParameters(byEntityKey: "entity-1")
-        let fetchedMarkerParameters = await DataContractRegistry.spatialRead.markerParametersForBackup()
-        let fetchedReferenceByEntityKey = await DataContractRegistry.spatialRead.referenceEntity(byEntityKey: "entity-1")
+        let fetchedReferenceMetadataByEntityKey = await DataContractRegistry.spatialData.referenceMetadata(byEntityKey: "entity-1")
+        let fetchedMarkerParametersByEntityKey = await DataContractRegistry.spatialData.markerParameters(byEntityKey: "entity-1")
+        let fetchedMarkerParameters = await DataContractRegistry.spatialData.markerParametersForBackup()
+        let fetchedReferenceByEntityKey = await DataContractRegistry.spatialData.referenceEntity(byEntityKey: "entity-1")
 
         XCTAssertEqual(fetchedRoutes.count, 1)
         XCTAssertEqual(fetchedRoute?.id, route.id)
@@ -431,19 +449,25 @@ final class DataContractRegistryDispatchTests: XCTestCase {
         XCTAssertEqual(mock.referenceByEntityKeyCalls, ["entity-1"])
     }
 
-    func testResetForTestingRestoresDefaultRealmAdapter() {
+    func testResetForTestingRestoresDefaultRealmAdapter() async {
         let mock = MockSpatialReadContract()
-        DataContractRegistry.configure(spatialRead: mock)
-        XCTAssertFalse(DataContractRegistry.spatialRead is RealmSpatialReadContract)
-        XCTAssertTrue(DataContractRegistry.spatialWrite is RealmSpatialWriteContract)
-        XCTAssertTrue(DataContractRegistry.spatialMaintenanceWrite is RealmSpatialMaintenanceWriteContract)
+        var route = Route()
+        route.id = "configured-route"
+        mock.routesByKey[route.id] = route
+        configureSpatialData(spatialRead: mock)
+
+        let configuredRoute = await DataContractRegistry.spatialData.route(byKey: route.id)
+
+        XCTAssertEqual(configuredRoute?.id, route.id)
+        XCTAssertEqual(mock.routeByKeyCalls, [route.id])
+        XCTAssertTrue(DataContractRegistry.spatialData is CompositeSpatialDataContract)
 
         DataContractRegistry.resetForTesting()
 
+        _ = await DataContractRegistry.spatialData.route(byKey: route.id)
+
         XCTAssertTrue(DataContractRegistry.spatialData is CompositeSpatialDataContract)
-        XCTAssertTrue(DataContractRegistry.spatialRead is RealmSpatialReadContract)
-        XCTAssertTrue(DataContractRegistry.spatialWrite is RealmSpatialWriteContract)
-        XCTAssertTrue(DataContractRegistry.spatialMaintenanceWrite is RealmSpatialMaintenanceWriteContract)
+        XCTAssertEqual(mock.routeByKeyCalls, [route.id])
     }
 
     func testSpatialDataDispatchesToConfiguredUnifiedContract() async throws {
@@ -468,29 +492,26 @@ final class DataContractRegistryDispatchTests: XCTestCase {
         XCTAssertEqual(writeMock.addRouteCalls, [route.id])
         XCTAssertEqual(maintenanceMock.importRouteFromCloudCalls, [route.id])
         XCTAssertTrue(DataContractRegistry.spatialData is CompositeSpatialDataContract)
-        XCTAssertTrue(DataContractRegistry.spatialRead is CompositeSpatialDataContract)
-        XCTAssertTrue(DataContractRegistry.spatialWrite is CompositeSpatialDataContract)
-        XCTAssertTrue(DataContractRegistry.spatialMaintenanceWrite is CompositeSpatialDataContract)
     }
 
     func testNilPropagationForMissingEntities() async {
         let mock = MockSpatialReadContract()
-        DataContractRegistry.configure(spatialRead: mock)
+        configureSpatialData(spatialRead: mock)
 
-        let route = await DataContractRegistry.spatialRead.route(byKey: "missing-route")
-        let routeMetadata = await DataContractRegistry.spatialRead.routeMetadata(byKey: "missing-route")
-        let routeParameter = await DataContractRegistry.spatialRead.routeParameters(byKey: "missing-route", context: .backup)
-        let reference = await DataContractRegistry.spatialRead.referenceEntity(byID: "missing-marker")
-        let referenceCallout = await DataContractRegistry.spatialRead.referenceCallout(byID: "missing-marker")
+        let route = await DataContractRegistry.spatialData.route(byKey: "missing-route")
+        let routeMetadata = await DataContractRegistry.spatialData.routeMetadata(byKey: "missing-route")
+        let routeParameter = await DataContractRegistry.spatialData.routeParameters(byKey: "missing-route", context: .backup)
+        let reference = await DataContractRegistry.spatialData.referenceEntity(byID: "missing-marker")
+        let referenceCallout = await DataContractRegistry.spatialData.referenceCallout(byID: "missing-marker")
         let unknownMarkerLocation = SSGeoLocation(coordinate: SSGeoCoordinate(latitude: 0, longitude: 0))
-        let distance = await DataContractRegistry.spatialRead.distanceToClosestLocation(forMarkerID: "missing-marker",
+        let distance = await DataContractRegistry.spatialData.distanceToClosestLocation(forMarkerID: "missing-marker",
                                                                                        from: unknownMarkerLocation)
-        let referenceMetadata = await DataContractRegistry.spatialRead.referenceMetadata(byID: "missing-marker")
-        let markerParameters = await DataContractRegistry.spatialRead.markerParameters(byID: "missing-marker")
-        let markerParametersByCoordinate = await DataContractRegistry.spatialRead.markerParameters(byCoordinate: SSGeoCoordinate(latitude: 47.62,
+        let referenceMetadata = await DataContractRegistry.spatialData.referenceMetadata(byID: "missing-marker")
+        let markerParameters = await DataContractRegistry.spatialData.markerParameters(byID: "missing-marker")
+        let markerParametersByCoordinate = await DataContractRegistry.spatialData.markerParameters(byCoordinate: SSGeoCoordinate(latitude: 47.62,
                                                                                                                 longitude: -122.35))
-        let referenceMetadataByEntityKey = await DataContractRegistry.spatialRead.referenceMetadata(byEntityKey: "missing-entity-key")
-        let markerParametersByEntityKey = await DataContractRegistry.spatialRead.markerParameters(byEntityKey: "missing-entity-key")
+        let referenceMetadataByEntityKey = await DataContractRegistry.spatialData.referenceMetadata(byEntityKey: "missing-entity-key")
+        let markerParametersByEntityKey = await DataContractRegistry.spatialData.markerParameters(byEntityKey: "missing-entity-key")
 
         XCTAssertNil(route)
         XCTAssertNil(routeMetadata)
@@ -525,13 +546,13 @@ final class DataContractRegistryDispatchTests: XCTestCase {
         var route = Route()
         route.id = "route-async-1"
 
-        DataContractRegistry.configure(spatialRead: readMock,
+        configureSpatialData(spatialRead: readMock,
                                        spatialWrite: writeMock,
                                        spatialMaintenanceWrite: maintenanceMock)
 
-        try await DataContractRegistry.spatialWrite.addRoute(route)
-        try await DataContractRegistry.spatialMaintenanceWrite.importRouteFromCloud(route)
-        try await DataContractRegistry.spatialMaintenanceWrite.importReferenceEntityFromCloud(markerParameters: MarkerParameters(name: "Marker Import",
+        try await DataContractRegistry.spatialData.addRoute(route)
+        try await DataContractRegistry.spatialData.importRouteFromCloud(route)
+        try await DataContractRegistry.spatialData.importReferenceEntityFromCloud(markerParameters: MarkerParameters(name: "Marker Import",
                                                                                                                                   latitude: 47.62,
                                                                                                                                   longitude: -122.35),
                                                                                               entity: GenericLocation(lat: 47.62,
@@ -539,36 +560,36 @@ final class DataContractRegistryDispatchTests: XCTestCase {
         var updatedRoute = route
         updatedRoute.name = "Updated Route"
         updatedRoute.routeDescription = "Updated Description"
-        try await DataContractRegistry.spatialWrite.updateRoute(updatedRoute)
-        try await DataContractRegistry.spatialWrite.deleteRoute(id: route.id)
-        let markerFromEntity = try await DataContractRegistry.spatialWrite.addReferenceEntity(entityKey: "entity-1",
+        try await DataContractRegistry.spatialData.updateRoute(updatedRoute)
+        try await DataContractRegistry.spatialData.deleteRoute(id: route.id)
+        let markerFromEntity = try await DataContractRegistry.spatialData.addReferenceEntity(entityKey: "entity-1",
                                                                                                nickname: "Test",
                                                                                                estimatedAddress: "123 Main",
                                                                                                annotation: nil)
-        let markerFromLocation = try await DataContractRegistry.spatialWrite.addReferenceEntity(location: GenericLocation(lat: 47.62,
+        let markerFromLocation = try await DataContractRegistry.spatialData.addReferenceEntity(location: GenericLocation(lat: 47.62,
                                                                                                          lon: -122.35),
                                                                                                 nickname: "Nearby",
                                                                                                 estimatedAddress: "1st Ave",
                                                                                                 annotation: nil)
-        let temporaryMarkerFromEntity = try await DataContractRegistry.spatialWrite.addTemporaryReferenceEntity(entityKey: "entity-1",
+        let temporaryMarkerFromEntity = try await DataContractRegistry.spatialData.addTemporaryReferenceEntity(entityKey: "entity-1",
                                                                                                                 estimatedAddress: "123 Main")
-        let temporaryMarkerFromLocation = try await DataContractRegistry.spatialWrite.addTemporaryReferenceEntity(location: GenericLocation(lat: 47.62,
+        let temporaryMarkerFromLocation = try await DataContractRegistry.spatialData.addTemporaryReferenceEntity(location: GenericLocation(lat: 47.62,
                                                                                                                            lon: -122.35),
                                                                                                                   nickname: "Nearby",
                                                                                                                   estimatedAddress: "1st Ave")
-        try await DataContractRegistry.spatialWrite.updateReferenceEntity(id: markerFromEntity,
+        try await DataContractRegistry.spatialData.updateReferenceEntity(id: markerFromEntity,
                                                                           location: SSGeoCoordinate(latitude: 47.62, longitude: -122.35),
                                                                           nickname: "Updated",
                                                                           estimatedAddress: "1st Ave",
                                                                           annotation: nil)
-        try await DataContractRegistry.spatialWrite.markRouteSelected(id: route.id)
-        try await DataContractRegistry.spatialWrite.markReferenceEntitySelected(id: markerFromEntity)
-        try await DataContractRegistry.spatialWrite.setReferenceEntityTemporary(id: markerFromEntity, temporary: true)
-        try await DataContractRegistry.spatialWrite.markPointOfInterestSelected(entityKey: "entity-1")
-        try await DataContractRegistry.spatialMaintenanceWrite.removeTemporaryReferenceEntities()
-        try await DataContractRegistry.spatialMaintenanceWrite.removeAllReferenceEntities()
-        try await DataContractRegistry.spatialMaintenanceWrite.removeAllRoutes()
-        try await DataContractRegistry.spatialMaintenanceWrite.clearNewReferenceEntitiesAndRoutes()
+        try await DataContractRegistry.spatialData.markRouteSelected(id: route.id)
+        try await DataContractRegistry.spatialData.markReferenceEntitySelected(id: markerFromEntity)
+        try await DataContractRegistry.spatialData.setReferenceEntityTemporary(id: markerFromEntity, temporary: true)
+        try await DataContractRegistry.spatialData.markPointOfInterestSelected(entityKey: "entity-1")
+        try await DataContractRegistry.spatialData.removeTemporaryReferenceEntities()
+        try await DataContractRegistry.spatialData.removeAllReferenceEntities()
+        try await DataContractRegistry.spatialData.removeAllRoutes()
+        try await DataContractRegistry.spatialData.clearNewReferenceEntitiesAndRoutes()
         let firstAddress = AddressCacheRecord(key: "address-1",
                                               lastSelectedDate: nil,
                                               name: "Address 1",
@@ -589,9 +610,9 @@ final class DataContractRegistryDispatchTests: XCTestCase {
                                                centroidLatitude: 47.63,
                                                centroidLongitude: -122.36,
                                                searchString: nil)
-        try await DataContractRegistry.spatialMaintenanceWrite.restoreCachedAddresses([firstAddress, secondAddress])
-        try await DataContractRegistry.spatialMaintenanceWrite.cleanCorruptReferenceEntities()
-        try await DataContractRegistry.spatialWrite.removeReferenceEntity(id: markerFromEntity)
+        try await DataContractRegistry.spatialData.restoreCachedAddresses([firstAddress, secondAddress])
+        try await DataContractRegistry.spatialData.cleanCorruptReferenceEntities()
+        try await DataContractRegistry.spatialData.removeReferenceEntity(id: markerFromEntity)
 
         XCTAssertEqual(markerFromEntity, "marker-1")
         XCTAssertEqual(markerFromLocation, "temp-marker-id")
@@ -630,7 +651,7 @@ final class DataContractRegistryDispatchTests: XCTestCase {
         marker.id = markerID
         readMock.referenceByID[markerID] = marker
 
-        DataContractRegistry.configure(spatialRead: readMock)
+        configureSpatialData(spatialRead: readMock)
 
         let imported = ImportedLocationDetail(nickname: "Imported Waypoint", annotation: "Fallback Coordinate")
         let importedDetail = LocationDetail(location: CLLocation(latitude: fallbackCoordinate.latitude,
@@ -648,7 +669,7 @@ final class DataContractRegistryDispatchTests: XCTestCase {
             deletePersistedRouteIfPresent(id: routeID)
         }
 
-        try await DataContractRegistry.spatialMaintenanceWrite.importRouteFromCloud(route)
+        try await DataContractRegistry.spatialData.importRouteFromCloud(route)
 
         guard let persistedRoute = Route.object(forPrimaryKey: routeID) else {
             XCTFail("Expected imported route to be persisted")
@@ -1381,7 +1402,7 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
 
     func testRouteRoundTripWithoutRealmPersistence() async throws {
         let store = InMemorySpatialContractStore()
-        DataContractRegistry.configure(spatialRead: store,
+        configureSpatialData(spatialRead: store,
                                        spatialWrite: store,
                                        spatialMaintenanceWrite: store)
 
@@ -1390,33 +1411,33 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
         route.name = "In Memory Route"
         route.routeDescription = "Initial"
 
-        try await DataContractRegistry.spatialWrite.addRoute(route)
-        let initialRoutes = await DataContractRegistry.spatialRead.routes()
-        let initialRoute = await DataContractRegistry.spatialRead.route(byKey: route.id)
+        try await DataContractRegistry.spatialData.addRoute(route)
+        let initialRoutes = await DataContractRegistry.spatialData.routes()
+        let initialRoute = await DataContractRegistry.spatialData.route(byKey: route.id)
         XCTAssertEqual(initialRoutes.count, 1)
         XCTAssertEqual(initialRoute?.name, "In Memory Route")
 
         var updatedRoute = route
         updatedRoute.name = "Updated Route"
         updatedRoute.routeDescription = "Updated Description"
-        try await DataContractRegistry.spatialWrite.updateRoute(updatedRoute)
-        let persistedUpdatedRoute = await DataContractRegistry.spatialRead.route(byKey: route.id)
-        let routeMetadata = await DataContractRegistry.spatialRead.routeMetadata(byKey: route.id)
-        let routeParameters = await DataContractRegistry.spatialRead.routeParametersForBackup()
+        try await DataContractRegistry.spatialData.updateRoute(updatedRoute)
+        let persistedUpdatedRoute = await DataContractRegistry.spatialData.route(byKey: route.id)
+        let routeMetadata = await DataContractRegistry.spatialData.routeMetadata(byKey: route.id)
+        let routeParameters = await DataContractRegistry.spatialData.routeParametersForBackup()
         XCTAssertEqual(persistedUpdatedRoute?.name, "Updated Route")
         XCTAssertEqual(routeMetadata?.id, route.id)
         XCTAssertEqual(routeParameters.count, 1)
 
-        try await DataContractRegistry.spatialWrite.deleteRoute(id: route.id)
-        let deletedRoute = await DataContractRegistry.spatialRead.route(byKey: route.id)
-        let routesAfterDelete = await DataContractRegistry.spatialRead.routes()
+        try await DataContractRegistry.spatialData.deleteRoute(id: route.id)
+        let deletedRoute = await DataContractRegistry.spatialData.route(byKey: route.id)
+        let routesAfterDelete = await DataContractRegistry.spatialData.routes()
         XCTAssertNil(deletedRoute)
         XCTAssertTrue(routesAfterDelete.isEmpty)
     }
 
     func testRouteWriteContractParityAcrossAddUpdateAndImportWithoutRealmPersistence() async throws {
         let store = InMemorySpatialContractStore()
-        DataContractRegistry.configure(spatialRead: store,
+        configureSpatialData(spatialRead: store,
                                        spatialWrite: store,
                                        spatialMaintenanceWrite: store)
 
@@ -1428,7 +1449,7 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
         route.lastSelectedDate = Date(timeIntervalSince1970: 1_100)
         route.lastUpdatedDate = Date(timeIntervalSince1970: 1_200)
 
-        try await DataContractRegistry.spatialWrite.addRoute(route)
+        try await DataContractRegistry.spatialData.addRoute(route)
 
         var importedRoute = route
         importedRoute.name = "Cloud Route"
@@ -1436,9 +1457,9 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
         importedRoute.createdDate = Date(timeIntervalSince1970: 2_000)
         importedRoute.lastSelectedDate = Date(timeIntervalSince1970: 2_100)
         importedRoute.lastUpdatedDate = Date(timeIntervalSince1970: 2_200)
-        try await DataContractRegistry.spatialMaintenanceWrite.importRouteFromCloud(importedRoute)
+        try await DataContractRegistry.spatialData.importRouteFromCloud(importedRoute)
 
-        guard let cloudPersistedRoute = await DataContractRegistry.spatialRead.route(byKey: route.id) else {
+        guard let cloudPersistedRoute = await DataContractRegistry.spatialData.route(byKey: route.id) else {
             XCTFail("Expected imported route to be persisted")
             return
         }
@@ -1455,10 +1476,10 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
         localUpdateRoute.lastSelectedDate = Date(timeIntervalSince1970: 3_100)
         localUpdateRoute.lastUpdatedDate = Date(timeIntervalSince1970: 3_200)
         let localUpdateStart = Date()
-        try await DataContractRegistry.spatialWrite.updateRoute(localUpdateRoute)
+        try await DataContractRegistry.spatialData.updateRoute(localUpdateRoute)
         let localUpdateEnd = Date()
 
-        guard let localUpdatedRoute = await DataContractRegistry.spatialRead.route(byKey: route.id) else {
+        guard let localUpdatedRoute = await DataContractRegistry.spatialData.route(byKey: route.id) else {
             XCTFail("Expected local update route to be persisted")
             return
         }
@@ -1476,10 +1497,10 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
         existingAddRoute.lastSelectedDate = Date(timeIntervalSince1970: 4_100)
         existingAddRoute.lastUpdatedDate = Date(timeIntervalSince1970: 4_200)
         let addExistingStart = Date()
-        try await DataContractRegistry.spatialWrite.addRoute(existingAddRoute)
+        try await DataContractRegistry.spatialData.addRoute(existingAddRoute)
         let addExistingEnd = Date()
 
-        guard let addUpdatedRoute = await DataContractRegistry.spatialRead.route(byKey: route.id) else {
+        guard let addUpdatedRoute = await DataContractRegistry.spatialData.route(byKey: route.id) else {
             XCTFail("Expected add(existing) route update to be persisted")
             return
         }
@@ -1493,17 +1514,17 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
 
     func testRouteWritesHydrateFirstWaypointCoordinateAcrossAddUpdateAndImportWithoutRealmPersistence() async throws {
         let store = InMemorySpatialContractStore()
-        DataContractRegistry.configure(spatialRead: store,
+        configureSpatialData(spatialRead: store,
                                        spatialWrite: store,
                                        spatialMaintenanceWrite: store)
 
         let firstMarkerLocation = GenericLocation(lat: 47.6205, lon: -122.3493)
         let secondMarkerLocation = GenericLocation(lat: 47.6301, lon: -122.3402)
-        let firstMarkerID = try await DataContractRegistry.spatialWrite.addReferenceEntity(location: firstMarkerLocation,
+        let firstMarkerID = try await DataContractRegistry.spatialData.addReferenceEntity(location: firstMarkerLocation,
                                                                                             nickname: "First Marker",
                                                                                             estimatedAddress: nil,
                                                                                             annotation: nil)
-        let secondMarkerID = try await DataContractRegistry.spatialWrite.addReferenceEntity(location: secondMarkerLocation,
+        let secondMarkerID = try await DataContractRegistry.spatialData.addReferenceEntity(location: secondMarkerLocation,
                                                                                              nickname: "Second Marker",
                                                                                              estimatedAddress: nil,
                                                                                              annotation: nil)
@@ -1523,9 +1544,9 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
         route.firstWaypointLatitude = nil
         route.firstWaypointLongitude = nil
 
-        try await DataContractRegistry.spatialWrite.addRoute(route)
+        try await DataContractRegistry.spatialData.addRoute(route)
 
-        guard let addedRoute = await DataContractRegistry.spatialRead.route(byKey: route.id) else {
+        guard let addedRoute = await DataContractRegistry.spatialData.route(byKey: route.id) else {
             XCTFail("Expected added route to be persisted")
             return
         }
@@ -1538,9 +1559,9 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
         updatedRoute.waypoints = [secondWaypoint, firstWaypoint]
         updatedRoute.firstWaypointLatitude = nil
         updatedRoute.firstWaypointLongitude = nil
-        try await DataContractRegistry.spatialWrite.updateRoute(updatedRoute)
+        try await DataContractRegistry.spatialData.updateRoute(updatedRoute)
 
-        guard let locallyUpdatedRoute = await DataContractRegistry.spatialRead.route(byKey: route.id) else {
+        guard let locallyUpdatedRoute = await DataContractRegistry.spatialData.route(byKey: route.id) else {
             XCTFail("Expected locally updated route to be persisted")
             return
         }
@@ -1551,9 +1572,9 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
         importedRoute.waypoints = [firstWaypoint, secondWaypoint]
         importedRoute.firstWaypointLatitude = 0
         importedRoute.firstWaypointLongitude = 0
-        try await DataContractRegistry.spatialMaintenanceWrite.importRouteFromCloud(importedRoute)
+        try await DataContractRegistry.spatialData.importRouteFromCloud(importedRoute)
 
-        guard let cloudImportedRoute = await DataContractRegistry.spatialRead.route(byKey: route.id) else {
+        guard let cloudImportedRoute = await DataContractRegistry.spatialData.route(byKey: route.id) else {
             XCTFail("Expected cloud imported route to be persisted")
             return
         }
@@ -1563,57 +1584,57 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
 
     func testMarkerReadWriteAndRangeQueriesWithoutRealmPersistence() async throws {
         let store = InMemorySpatialContractStore()
-        DataContractRegistry.configure(spatialRead: store,
+        configureSpatialData(spatialRead: store,
                                        spatialWrite: store,
                                        spatialMaintenanceWrite: store)
 
         let nearLocation = GenericLocation(lat: 47.6205, lon: -122.3493)
         let farLocation = GenericLocation(lat: 47.7010, lon: -122.3500)
 
-        let nearID = try await DataContractRegistry.spatialWrite.addReferenceEntity(location: nearLocation,
+        let nearID = try await DataContractRegistry.spatialData.addReferenceEntity(location: nearLocation,
                                                                                      nickname: "Near",
                                                                                      estimatedAddress: "Near Address",
                                                                                      annotation: nil)
-        let farID = try await DataContractRegistry.spatialWrite.addReferenceEntity(location: farLocation,
+        let farID = try await DataContractRegistry.spatialData.addReferenceEntity(location: farLocation,
                                                                                     nickname: "Far",
                                                                                     estimatedAddress: "Far Address",
                                                                                     annotation: nil)
 
-        let nearby = await DataContractRegistry.spatialRead.referenceEntities(near: SSGeoCoordinate(latitude: 47.6205,
+        let nearby = await DataContractRegistry.spatialData.referenceEntities(near: SSGeoCoordinate(latitude: 47.6205,
                                                                                                      longitude: -122.3493),
                                                                               rangeMeters: 100)
         XCTAssertTrue(nearby.contains(where: { $0.id == nearID }))
         XCTAssertFalse(nearby.contains(where: { $0.id == farID }))
 
-        let distance = await DataContractRegistry.spatialRead.distanceToClosestLocation(forMarkerID: nearID,
+        let distance = await DataContractRegistry.spatialData.distanceToClosestLocation(forMarkerID: nearID,
                                                                                         from: SSGeoLocation(coordinate: SSGeoCoordinate(latitude: 47.6205,
                                                                                                                                          longitude: -122.3493)))
         XCTAssertEqual(distance ?? -1, 0, accuracy: 0.1)
-        let markerParameters = await DataContractRegistry.spatialRead.markerParameters(byID: nearID)
+        let markerParameters = await DataContractRegistry.spatialData.markerParameters(byID: nearID)
         XCTAssertNotNil(markerParameters)
 
-        try await DataContractRegistry.spatialWrite.updateReferenceEntity(id: nearID,
+        try await DataContractRegistry.spatialData.updateReferenceEntity(id: nearID,
                                                                           location: nil,
                                                                           nickname: "Near Updated",
                                                                           estimatedAddress: nil,
                                                                           annotation: nil)
-        let updatedReference = await DataContractRegistry.spatialRead.referenceEntity(byID: nearID)
+        let updatedReference = await DataContractRegistry.spatialData.referenceEntity(byID: nearID)
         XCTAssertEqual(updatedReference?.nickname, "Near Updated")
 
-        try await DataContractRegistry.spatialWrite.removeReferenceEntity(id: nearID)
-        let removedTemporaryReference = await DataContractRegistry.spatialRead.referenceEntity(byID: nearID)
-        let retainedReference = await DataContractRegistry.spatialRead.referenceEntity(byID: farID)
+        try await DataContractRegistry.spatialData.removeReferenceEntity(id: nearID)
+        let removedTemporaryReference = await DataContractRegistry.spatialData.referenceEntity(byID: nearID)
+        let retainedReference = await DataContractRegistry.spatialData.referenceEntity(byID: farID)
         XCTAssertNil(removedTemporaryReference)
         XCTAssertNotNil(retainedReference)
     }
 
     func testRouteContainsMarkerAndAddressRestoreWithoutRealmPersistence() async throws {
         let store = InMemorySpatialContractStore()
-        DataContractRegistry.configure(spatialRead: store,
+        configureSpatialData(spatialRead: store,
                                        spatialWrite: store,
                                        spatialMaintenanceWrite: store)
 
-        let markerID = try await DataContractRegistry.spatialWrite.addReferenceEntity(entityKey: "entity-marker-1",
+        let markerID = try await DataContractRegistry.spatialData.addReferenceEntity(entityKey: "entity-marker-1",
                                                                                        nickname: "Marker",
                                                                                        estimatedAddress: "Marker Address",
                                                                                        annotation: nil)
@@ -1625,9 +1646,9 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
         route.id = "route-with-marker"
         route.name = "Marker Route"
         route.waypoints.append(waypoint)
-        try await DataContractRegistry.spatialWrite.addRoute(route)
+        try await DataContractRegistry.spatialData.addRoute(route)
 
-        let containing = await DataContractRegistry.spatialRead.routes(containingMarkerID: markerID)
+        let containing = await DataContractRegistry.spatialData.routes(containingMarkerID: markerID)
         XCTAssertEqual(containing.map(\.id), ["route-with-marker"])
 
         let firstAddress = AddressCacheRecord(key: "address-1",
@@ -1650,13 +1671,13 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
                                                centroidLatitude: 47.63,
                                                centroidLongitude: -122.36,
                                                searchString: nil)
-        try await DataContractRegistry.spatialMaintenanceWrite.restoreCachedAddresses([firstAddress, secondAddress])
+        try await DataContractRegistry.spatialData.restoreCachedAddresses([firstAddress, secondAddress])
         XCTAssertEqual(store.restoredAddressCount, 2)
     }
 
     func testRouteParametersContextParityWithoutRealmPersistence() async throws {
         let store = InMemorySpatialContractStore()
-        DataContractRegistry.configure(spatialRead: store,
+        configureSpatialData(spatialRead: store,
                                        spatialWrite: store,
                                        spatialMaintenanceWrite: store)
 
@@ -1664,7 +1685,7 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
         let lastUpdatedDate = Date(timeIntervalSince1970: 11_000)
         let lastSelectedDate = Date(timeIntervalSince1970: 12_000)
 
-        let markerID = try await DataContractRegistry.spatialWrite.addReferenceEntity(location: GenericLocation(lat: 47.6205,
+        let markerID = try await DataContractRegistry.spatialData.addReferenceEntity(location: GenericLocation(lat: 47.6205,
                                                                                                                 lon: -122.3493),
                                                                                        nickname: "Route Parameter Marker",
                                                                                        estimatedAddress: "1 Main",
@@ -1682,10 +1703,10 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
         route.lastUpdatedDate = lastUpdatedDate
         route.lastSelectedDate = lastSelectedDate
 
-        try await DataContractRegistry.spatialWrite.addRoute(route)
+        try await DataContractRegistry.spatialData.addRoute(route)
 
-        let backupParameters = await DataContractRegistry.spatialRead.routeParameters(byKey: route.id, context: .backup)
-        let shareParameters = await DataContractRegistry.spatialRead.routeParameters(byKey: route.id, context: .share)
+        let backupParameters = await DataContractRegistry.spatialData.routeParameters(byKey: route.id, context: .backup)
+        let shareParameters = await DataContractRegistry.spatialData.routeParameters(byKey: route.id, context: .share)
 
         XCTAssertEqual(backupParameters?.id, route.id)
         XCTAssertEqual(backupParameters?.createdDate, createdDate)
@@ -1700,7 +1721,7 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
 
     func testReferenceLookupParityAcrossEntityKeyAndCoordinateReadsWithoutRealmPersistence() async throws {
         let store = InMemorySpatialContractStore()
-        DataContractRegistry.configure(spatialRead: store,
+        configureSpatialData(spatialRead: store,
                                        spatialWrite: store,
                                        spatialMaintenanceWrite: store)
 
@@ -1708,21 +1729,21 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
         let genericLocation = GenericLocation(coordinate: coordinate,
                                               name: "Lookup Place",
                                               address: "401 Pine St")
-        let locationMarkerID = try await DataContractRegistry.spatialWrite.addReferenceEntity(location: genericLocation,
+        let locationMarkerID = try await DataContractRegistry.spatialData.addReferenceEntity(location: genericLocation,
                                                                                                 nickname: "Lookup Nick",
                                                                                                 estimatedAddress: "401 Pine St",
                                                                                                 annotation: "North Entrance")
         let entityKey = "lookup-entity-key"
-        let entityKeyMarkerID = try await DataContractRegistry.spatialWrite.addReferenceEntity(entityKey: entityKey,
+        let entityKeyMarkerID = try await DataContractRegistry.spatialData.addReferenceEntity(entityKey: entityKey,
                                                                                                  nickname: "Entity Nick",
                                                                                                  estimatedAddress: "Entity Address",
                                                                                                  annotation: nil)
 
-        let referenceByID = await DataContractRegistry.spatialRead.referenceEntity(byID: locationMarkerID)
-        let referenceByCoordinate = await DataContractRegistry.spatialRead.referenceEntity(byCoordinate: coordinate)
-        let referenceByGenericLocation = await DataContractRegistry.spatialRead.referenceEntity(byGenericLocation: genericLocation)
-        let markerByCoordinate = await DataContractRegistry.spatialRead.markerParameters(byCoordinate: coordinate)
-        let callout = await DataContractRegistry.spatialRead.referenceCallout(byID: locationMarkerID)
+        let referenceByID = await DataContractRegistry.spatialData.referenceEntity(byID: locationMarkerID)
+        let referenceByCoordinate = await DataContractRegistry.spatialData.referenceEntity(byCoordinate: coordinate)
+        let referenceByGenericLocation = await DataContractRegistry.spatialData.referenceEntity(byGenericLocation: genericLocation)
+        let markerByCoordinate = await DataContractRegistry.spatialData.markerParameters(byCoordinate: coordinate)
+        let callout = await DataContractRegistry.spatialData.referenceCallout(byID: locationMarkerID)
 
         XCTAssertEqual(referenceByID?.id, locationMarkerID)
         XCTAssertEqual(referenceByCoordinate?.id, locationMarkerID)
@@ -1732,10 +1753,10 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
         XCTAssertEqual(callout?.name, "Lookup Nick")
         XCTAssertEqual(callout?.superCategory, "undefined")
 
-        let referenceByEntityKey = await DataContractRegistry.spatialRead.referenceEntity(byEntityKey: entityKey)
-        let markerByEntityKey = await DataContractRegistry.spatialRead.markerParameters(byEntityKey: entityKey)
-        let referenceMetadataByEntityKey = await DataContractRegistry.spatialRead.referenceMetadata(byEntityKey: entityKey)
-        let poiByEntityKey = await DataContractRegistry.spatialRead.poi(byKey: entityKey)
+        let referenceByEntityKey = await DataContractRegistry.spatialData.referenceEntity(byEntityKey: entityKey)
+        let markerByEntityKey = await DataContractRegistry.spatialData.markerParameters(byEntityKey: entityKey)
+        let referenceMetadataByEntityKey = await DataContractRegistry.spatialData.referenceMetadata(byEntityKey: entityKey)
+        let poiByEntityKey = await DataContractRegistry.spatialData.poi(byKey: entityKey)
 
         XCTAssertEqual(referenceByEntityKey?.id, entityKeyMarkerID)
         XCTAssertEqual(referenceMetadataByEntityKey?.id, entityKeyMarkerID)
@@ -1746,7 +1767,7 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
 
     func testImportReferenceEntityFromCloudRoundTripsReadSurfacesWithoutRealmPersistence() async throws {
         let store = InMemorySpatialContractStore()
-        DataContractRegistry.configure(spatialRead: store,
+        configureSpatialData(spatialRead: store,
                                        spatialWrite: store,
                                        spatialMaintenanceWrite: store)
 
@@ -1778,18 +1799,18 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
             )
         )
 
-        try await DataContractRegistry.spatialMaintenanceWrite.importReferenceEntityFromCloud(markerParameters: markerParameters,
+        try await DataContractRegistry.spatialData.importReferenceEntityFromCloud(markerParameters: markerParameters,
                                                                                               entity: importedEntity)
         let importEnd = Date()
 
-        let importedReference = await DataContractRegistry.spatialRead.referenceEntity(byID: importedMarkerID)
-        let importedReferenceByEntityKey = await DataContractRegistry.spatialRead.referenceEntity(byEntityKey: importedEntityKey)
-        let importedMarkerParametersByID = await DataContractRegistry.spatialRead.markerParameters(byID: importedMarkerID)
-        let importedMarkerParametersByEntityKey = await DataContractRegistry.spatialRead.markerParameters(byEntityKey: importedEntityKey)
-        let importedMetadataByID = await DataContractRegistry.spatialRead.referenceMetadata(byID: importedMarkerID)
-        let importedMetadataByEntityKey = await DataContractRegistry.spatialRead.referenceMetadata(byEntityKey: importedEntityKey)
-        let importedCallout = await DataContractRegistry.spatialRead.referenceCallout(byID: importedMarkerID)
-        let importedPOI = await DataContractRegistry.spatialRead.poi(byKey: importedEntityKey)
+        let importedReference = await DataContractRegistry.spatialData.referenceEntity(byID: importedMarkerID)
+        let importedReferenceByEntityKey = await DataContractRegistry.spatialData.referenceEntity(byEntityKey: importedEntityKey)
+        let importedMarkerParametersByID = await DataContractRegistry.spatialData.markerParameters(byID: importedMarkerID)
+        let importedMarkerParametersByEntityKey = await DataContractRegistry.spatialData.markerParameters(byEntityKey: importedEntityKey)
+        let importedMetadataByID = await DataContractRegistry.spatialData.referenceMetadata(byID: importedMarkerID)
+        let importedMetadataByEntityKey = await DataContractRegistry.spatialData.referenceMetadata(byEntityKey: importedEntityKey)
+        let importedCallout = await DataContractRegistry.spatialData.referenceCallout(byID: importedMarkerID)
+        let importedPOI = await DataContractRegistry.spatialData.poi(byKey: importedEntityKey)
 
         XCTAssertEqual(importedReference?.id, importedMarkerID)
         XCTAssertEqual(importedReference?.entityKey, importedEntityKey)
@@ -1815,20 +1836,20 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
 
     func testReferenceMetadataAndCalloutParityAcrossNicknameFallbackWithoutRealmPersistence() async throws {
         let store = InMemorySpatialContractStore()
-        DataContractRegistry.configure(spatialRead: store,
+        configureSpatialData(spatialRead: store,
                                        spatialWrite: store,
                                        spatialMaintenanceWrite: store)
 
         let entityKey = "metadata-callout-entity-key"
-        let markerID = try await DataContractRegistry.spatialWrite.addReferenceEntity(entityKey: entityKey,
+        let markerID = try await DataContractRegistry.spatialData.addReferenceEntity(entityKey: entityKey,
                                                                                        nickname: nil,
                                                                                        estimatedAddress: "Fallback Address",
                                                                                        annotation: nil)
 
-        let fallbackCallout = await DataContractRegistry.spatialRead.referenceCallout(byID: markerID)
-        let metadataByID = await DataContractRegistry.spatialRead.referenceMetadata(byID: markerID)
-        let metadataByEntityKey = await DataContractRegistry.spatialRead.referenceMetadata(byEntityKey: entityKey)
-        let markerByID = await DataContractRegistry.spatialRead.markerParameters(byID: markerID)
+        let fallbackCallout = await DataContractRegistry.spatialData.referenceCallout(byID: markerID)
+        let metadataByID = await DataContractRegistry.spatialData.referenceMetadata(byID: markerID)
+        let metadataByEntityKey = await DataContractRegistry.spatialData.referenceMetadata(byEntityKey: entityKey)
+        let markerByID = await DataContractRegistry.spatialData.markerParameters(byID: markerID)
 
         XCTAssertEqual(fallbackCallout?.name, "Fallback Address")
         XCTAssertEqual(fallbackCallout?.superCategory, SuperCategory.places.rawValue)
@@ -1836,54 +1857,54 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
         XCTAssertEqual(metadataByEntityKey?.id, markerID)
         XCTAssertEqual(markerByID?.location.name, "Fallback Address")
 
-        try await DataContractRegistry.spatialWrite.updateReferenceEntity(id: markerID,
+        try await DataContractRegistry.spatialData.updateReferenceEntity(id: markerID,
                                                                           location: nil,
                                                                           nickname: "Primary Nickname",
                                                                           estimatedAddress: nil,
                                                                           annotation: nil)
 
-        let nicknameCallout = await DataContractRegistry.spatialRead.referenceCallout(byID: markerID)
-        let markerByIDAfterUpdate = await DataContractRegistry.spatialRead.markerParameters(byID: markerID)
+        let nicknameCallout = await DataContractRegistry.spatialData.referenceCallout(byID: markerID)
+        let markerByIDAfterUpdate = await DataContractRegistry.spatialData.markerParameters(byID: markerID)
         XCTAssertEqual(nicknameCallout?.name, "Primary Nickname")
         XCTAssertEqual(markerByIDAfterUpdate?.location.name, "Primary Nickname")
     }
 
     func testEntityKeyUpsertCreatesFreshReferenceAfterTemporaryCleanupWithoutRealmPersistence() async throws {
         let store = InMemorySpatialContractStore()
-        DataContractRegistry.configure(spatialRead: store,
+        configureSpatialData(spatialRead: store,
                                        spatialWrite: store,
                                        spatialMaintenanceWrite: store)
 
         let entityKey = "temp-cleanup-upsert-entity-key"
-        let firstMarkerID = try await DataContractRegistry.spatialWrite.addReferenceEntity(entityKey: entityKey,
+        let firstMarkerID = try await DataContractRegistry.spatialData.addReferenceEntity(entityKey: entityKey,
                                                                                             nickname: "Initial Marker",
                                                                                             estimatedAddress: "1 Main",
                                                                                             annotation: nil)
 
         store.setDestinationReferenceIDForTesting(firstMarkerID)
-        try await DataContractRegistry.spatialWrite.removeReferenceEntity(id: firstMarkerID)
-        let temporaryReference = await DataContractRegistry.spatialRead.referenceEntity(byID: firstMarkerID)
-        let temporaryReferenceByEntityKey = await DataContractRegistry.spatialRead.referenceEntity(byEntityKey: entityKey)
+        try await DataContractRegistry.spatialData.removeReferenceEntity(id: firstMarkerID)
+        let temporaryReference = await DataContractRegistry.spatialData.referenceEntity(byID: firstMarkerID)
+        let temporaryReferenceByEntityKey = await DataContractRegistry.spatialData.referenceEntity(byEntityKey: entityKey)
         XCTAssertTrue(temporaryReference?.isTemp ?? false)
         XCTAssertEqual(temporaryReferenceByEntityKey?.id, firstMarkerID)
 
         try await store.removeAllTemporaryReferenceEntities()
-        let removedReferenceByID = await DataContractRegistry.spatialRead.referenceEntity(byID: firstMarkerID)
-        let removedReferenceByEntityKey = await DataContractRegistry.spatialRead.referenceEntity(byEntityKey: entityKey)
-        let removedPOI = await DataContractRegistry.spatialRead.poi(byKey: entityKey)
+        let removedReferenceByID = await DataContractRegistry.spatialData.referenceEntity(byID: firstMarkerID)
+        let removedReferenceByEntityKey = await DataContractRegistry.spatialData.referenceEntity(byEntityKey: entityKey)
+        let removedPOI = await DataContractRegistry.spatialData.poi(byKey: entityKey)
         XCTAssertNil(removedReferenceByID)
         XCTAssertNil(removedReferenceByEntityKey)
         XCTAssertNil(removedPOI)
 
-        let recreatedMarkerID = try await DataContractRegistry.spatialWrite.addReferenceEntity(entityKey: entityKey,
+        let recreatedMarkerID = try await DataContractRegistry.spatialData.addReferenceEntity(entityKey: entityKey,
                                                                                                 nickname: "Recreated Marker",
                                                                                                 estimatedAddress: "2 Main",
                                                                                                 annotation: nil)
 
-        let recreatedReference = await DataContractRegistry.spatialRead.referenceEntity(byID: recreatedMarkerID)
-        let recreatedReferenceByEntityKey = await DataContractRegistry.spatialRead.referenceEntity(byEntityKey: entityKey)
-        let recreatedCallout = await DataContractRegistry.spatialRead.referenceCallout(byID: recreatedMarkerID)
-        let recreatedMetadataByEntityKey = await DataContractRegistry.spatialRead.referenceMetadata(byEntityKey: entityKey)
+        let recreatedReference = await DataContractRegistry.spatialData.referenceEntity(byID: recreatedMarkerID)
+        let recreatedReferenceByEntityKey = await DataContractRegistry.spatialData.referenceEntity(byEntityKey: entityKey)
+        let recreatedCallout = await DataContractRegistry.spatialData.referenceCallout(byID: recreatedMarkerID)
+        let recreatedMetadataByEntityKey = await DataContractRegistry.spatialData.referenceMetadata(byEntityKey: entityKey)
 
         XCTAssertNotEqual(recreatedMarkerID, firstMarkerID)
         XCTAssertEqual(recreatedReference?.id, recreatedMarkerID)
@@ -1891,13 +1912,13 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
         XCTAssertEqual(recreatedReferenceByEntityKey?.id, recreatedMarkerID)
         XCTAssertEqual(recreatedCallout?.name, "Recreated Marker")
         XCTAssertEqual(recreatedMetadataByEntityKey?.id, recreatedMarkerID)
-        let staleReferenceByOldID = await DataContractRegistry.spatialRead.referenceEntity(byID: firstMarkerID)
+        let staleReferenceByOldID = await DataContractRegistry.spatialData.referenceEntity(byID: firstMarkerID)
         XCTAssertNil(staleReferenceByOldID)
     }
 
     func testClearNewReferenceEntitiesAndRoutesClearsRouteFlagsAndRetainsReferenceReadsWithoutRealmPersistence() async throws {
         let store = InMemorySpatialContractStore()
-        DataContractRegistry.configure(spatialRead: store,
+        configureSpatialData(spatialRead: store,
                                        spatialWrite: store,
                                        spatialMaintenanceWrite: store)
 
@@ -1905,19 +1926,19 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
         route.id = "clear-new-route"
         route.name = "Clear New Route"
         route.isNew = true
-        try await DataContractRegistry.spatialWrite.addRoute(route)
+        try await DataContractRegistry.spatialData.addRoute(route)
 
         let entityKey = "clear-new-entity-key"
-        let referenceID = try await DataContractRegistry.spatialWrite.addReferenceEntity(entityKey: entityKey,
+        let referenceID = try await DataContractRegistry.spatialData.addReferenceEntity(entityKey: entityKey,
                                                                                           nickname: "Marker Before Clear",
                                                                                           estimatedAddress: "1 Main",
                                                                                           annotation: nil)
 
-        try await DataContractRegistry.spatialMaintenanceWrite.clearNewReferenceEntitiesAndRoutes()
+        try await DataContractRegistry.spatialData.clearNewReferenceEntitiesAndRoutes()
 
-        let clearedRoute = await DataContractRegistry.spatialRead.route(byKey: route.id)
-        let retainedReference = await DataContractRegistry.spatialRead.referenceEntity(byID: referenceID)
-        let retainedReferenceByEntityKey = await DataContractRegistry.spatialRead.referenceEntity(byEntityKey: entityKey)
+        let clearedRoute = await DataContractRegistry.spatialData.route(byKey: route.id)
+        let retainedReference = await DataContractRegistry.spatialData.referenceEntity(byID: referenceID)
+        let retainedReferenceByEntityKey = await DataContractRegistry.spatialData.referenceEntity(byEntityKey: entityKey)
 
         XCTAssertEqual(clearedRoute?.id, route.id)
         XCTAssertEqual(clearedRoute?.isNew, false)
@@ -1927,16 +1948,16 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
 
     func testCleanCorruptReferenceEntitiesRemovesInvalidEntityKeyLookupsWithoutRealmPersistence() async throws {
         let store = InMemorySpatialContractStore()
-        DataContractRegistry.configure(spatialRead: store,
+        configureSpatialData(spatialRead: store,
                                        spatialWrite: store,
                                        spatialMaintenanceWrite: store)
 
         let validEntityKey = "clean-valid-entity-key"
-        let validReferenceID = try await DataContractRegistry.spatialWrite.addReferenceEntity(entityKey: validEntityKey,
+        let validReferenceID = try await DataContractRegistry.spatialData.addReferenceEntity(entityKey: validEntityKey,
                                                                                                nickname: "Valid Marker",
                                                                                                estimatedAddress: "2 Main",
                                                                                                annotation: nil)
-        try await DataContractRegistry.spatialWrite.updateReferenceEntity(id: validReferenceID,
+        try await DataContractRegistry.spatialData.updateReferenceEntity(id: validReferenceID,
                                                                           location: SSGeoCoordinate(latitude: 47.6205,
                                                                                                     longitude: -122.3493),
                                                                           nickname: nil,
@@ -1944,11 +1965,11 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
                                                                           annotation: nil)
 
         let corruptEntityKey = "clean-corrupt-entity-key"
-        let corruptReferenceID = try await DataContractRegistry.spatialWrite.addReferenceEntity(entityKey: corruptEntityKey,
+        let corruptReferenceID = try await DataContractRegistry.spatialData.addReferenceEntity(entityKey: corruptEntityKey,
                                                                                                  nickname: nil,
                                                                                                  estimatedAddress: nil,
                                                                                                  annotation: nil)
-        try await DataContractRegistry.spatialWrite.updateReferenceEntity(id: corruptReferenceID,
+        try await DataContractRegistry.spatialData.updateReferenceEntity(id: corruptReferenceID,
                                                                           location: SSGeoCoordinate(latitude: 120,
                                                                                                     longitude: 220),
                                                                           nickname: nil,
@@ -1964,22 +1985,22 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
         route.id = "clean-corrupt-route"
         route.name = "Clean Corrupt Route"
         route.waypoints = [corruptWaypoint, validWaypoint]
-        try await DataContractRegistry.spatialWrite.addRoute(route)
+        try await DataContractRegistry.spatialData.addRoute(route)
 
-        let corruptReferenceByEntityKeyBeforeClean = await DataContractRegistry.spatialRead.referenceEntity(byEntityKey: corruptEntityKey)
-        let corruptPOIBeforeClean = await DataContractRegistry.spatialRead.poi(byKey: corruptEntityKey)
+        let corruptReferenceByEntityKeyBeforeClean = await DataContractRegistry.spatialData.referenceEntity(byEntityKey: corruptEntityKey)
+        let corruptPOIBeforeClean = await DataContractRegistry.spatialData.poi(byKey: corruptEntityKey)
         XCTAssertEqual(corruptReferenceByEntityKeyBeforeClean?.id, corruptReferenceID)
         XCTAssertEqual(corruptPOIBeforeClean?.key, corruptEntityKey)
 
-        try await DataContractRegistry.spatialMaintenanceWrite.cleanCorruptReferenceEntities()
+        try await DataContractRegistry.spatialData.cleanCorruptReferenceEntities()
 
-        let validReference = await DataContractRegistry.spatialRead.referenceEntity(byID: validReferenceID)
-        let validReferenceByEntityKey = await DataContractRegistry.spatialRead.referenceEntity(byEntityKey: validEntityKey)
-        let validPOI = await DataContractRegistry.spatialRead.poi(byKey: validEntityKey)
-        let removedReference = await DataContractRegistry.spatialRead.referenceEntity(byID: corruptReferenceID)
-        let removedReferenceByEntityKey = await DataContractRegistry.spatialRead.referenceEntity(byEntityKey: corruptEntityKey)
-        let removedPOI = await DataContractRegistry.spatialRead.poi(byKey: corruptEntityKey)
-        let updatedRoute = await DataContractRegistry.spatialRead.route(byKey: route.id)
+        let validReference = await DataContractRegistry.spatialData.referenceEntity(byID: validReferenceID)
+        let validReferenceByEntityKey = await DataContractRegistry.spatialData.referenceEntity(byEntityKey: validEntityKey)
+        let validPOI = await DataContractRegistry.spatialData.poi(byKey: validEntityKey)
+        let removedReference = await DataContractRegistry.spatialData.referenceEntity(byID: corruptReferenceID)
+        let removedReferenceByEntityKey = await DataContractRegistry.spatialData.referenceEntity(byEntityKey: corruptEntityKey)
+        let removedPOI = await DataContractRegistry.spatialData.poi(byKey: corruptEntityKey)
+        let updatedRoute = await DataContractRegistry.spatialData.route(byKey: route.id)
 
         XCTAssertEqual(validReference?.id, validReferenceID)
         XCTAssertEqual(validReferenceByEntityKey?.id, validReferenceID)
@@ -1994,16 +2015,16 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
 
     func testRemoveAllMaintenanceFlowsClearReferencesThenRoutesWithoutRealmPersistence() async throws {
         let store = InMemorySpatialContractStore()
-        DataContractRegistry.configure(spatialRead: store,
+        configureSpatialData(spatialRead: store,
                                        spatialWrite: store,
                                        spatialMaintenanceWrite: store)
 
         let entityKey = "remove-all-entity-key"
-        let entityKeyReferenceID = try await DataContractRegistry.spatialWrite.addReferenceEntity(entityKey: entityKey,
+        let entityKeyReferenceID = try await DataContractRegistry.spatialData.addReferenceEntity(entityKey: entityKey,
                                                                                                    nickname: "Entity Marker",
                                                                                                    estimatedAddress: "10 Main",
                                                                                                    annotation: nil)
-        let locationReferenceID = try await DataContractRegistry.spatialWrite.addReferenceEntity(location: GenericLocation(lat: 47.62,
+        let locationReferenceID = try await DataContractRegistry.spatialData.addReferenceEntity(location: GenericLocation(lat: 47.62,
                                                                                                                          lon: -122.35),
                                                                                                   nickname: "Location Marker",
                                                                                                   estimatedAddress: "11 Main",
@@ -2016,51 +2037,51 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
         route.id = "remove-all-route"
         route.name = "Remove All Route"
         route.waypoints = [waypoint]
-        try await DataContractRegistry.spatialWrite.addRoute(route)
+        try await DataContractRegistry.spatialData.addRoute(route)
 
-        let routeBeforeReferenceClear = await DataContractRegistry.spatialRead.route(byKey: route.id)
-        let entityKeyReferenceBeforeClear = await DataContractRegistry.spatialRead.referenceEntity(byID: entityKeyReferenceID)
-        let locationReferenceBeforeClear = await DataContractRegistry.spatialRead.referenceEntity(byID: locationReferenceID)
-        let entityPOIBeforeClear = await DataContractRegistry.spatialRead.poi(byKey: entityKey)
+        let routeBeforeReferenceClear = await DataContractRegistry.spatialData.route(byKey: route.id)
+        let entityKeyReferenceBeforeClear = await DataContractRegistry.spatialData.referenceEntity(byID: entityKeyReferenceID)
+        let locationReferenceBeforeClear = await DataContractRegistry.spatialData.referenceEntity(byID: locationReferenceID)
+        let entityPOIBeforeClear = await DataContractRegistry.spatialData.poi(byKey: entityKey)
         XCTAssertNotNil(routeBeforeReferenceClear)
         XCTAssertNotNil(entityKeyReferenceBeforeClear)
         XCTAssertNotNil(locationReferenceBeforeClear)
         XCTAssertNotNil(entityPOIBeforeClear)
 
-        try await DataContractRegistry.spatialMaintenanceWrite.removeAllReferenceEntities()
+        try await DataContractRegistry.spatialData.removeAllReferenceEntities()
 
-        let routeAfterReferenceClear = await DataContractRegistry.spatialRead.route(byKey: route.id)
-        let entityKeyReferenceAfterClear = await DataContractRegistry.spatialRead.referenceEntity(byID: entityKeyReferenceID)
-        let locationReferenceAfterClear = await DataContractRegistry.spatialRead.referenceEntity(byID: locationReferenceID)
-        let entityKeyReferenceByEntityAfterClear = await DataContractRegistry.spatialRead.referenceEntity(byEntityKey: entityKey)
-        let entityPOIAfterClear = await DataContractRegistry.spatialRead.poi(byKey: entityKey)
+        let routeAfterReferenceClear = await DataContractRegistry.spatialData.route(byKey: route.id)
+        let entityKeyReferenceAfterClear = await DataContractRegistry.spatialData.referenceEntity(byID: entityKeyReferenceID)
+        let locationReferenceAfterClear = await DataContractRegistry.spatialData.referenceEntity(byID: locationReferenceID)
+        let entityKeyReferenceByEntityAfterClear = await DataContractRegistry.spatialData.referenceEntity(byEntityKey: entityKey)
+        let entityPOIAfterClear = await DataContractRegistry.spatialData.poi(byKey: entityKey)
         XCTAssertNotNil(routeAfterReferenceClear)
         XCTAssertNil(entityKeyReferenceAfterClear)
         XCTAssertNil(locationReferenceAfterClear)
         XCTAssertNil(entityKeyReferenceByEntityAfterClear)
         XCTAssertNil(entityPOIAfterClear)
 
-        try await DataContractRegistry.spatialMaintenanceWrite.removeAllRoutes()
+        try await DataContractRegistry.spatialData.removeAllRoutes()
 
-        let routesAfterRouteClear = await DataContractRegistry.spatialRead.routes()
-        let removedRouteAfterRouteClear = await DataContractRegistry.spatialRead.route(byKey: route.id)
+        let routesAfterRouteClear = await DataContractRegistry.spatialData.routes()
+        let removedRouteAfterRouteClear = await DataContractRegistry.spatialData.route(byKey: route.id)
         XCTAssertTrue(routesAfterRouteClear.isEmpty)
         XCTAssertNil(removedRouteAfterRouteClear)
     }
 
     func testRemoveReferenceEntityRemovesRouteWaypointAndReindexesWithoutRealmPersistence() async throws {
         let store = InMemorySpatialContractStore()
-        DataContractRegistry.configure(spatialRead: store,
+        configureSpatialData(spatialRead: store,
                                        spatialWrite: store,
                                        spatialMaintenanceWrite: store)
 
         let firstLocation = GenericLocation(lat: 47.6205, lon: -122.3493)
         let secondLocation = GenericLocation(lat: 47.6301, lon: -122.3402)
-        let firstReferenceID = try await DataContractRegistry.spatialWrite.addReferenceEntity(location: firstLocation,
+        let firstReferenceID = try await DataContractRegistry.spatialData.addReferenceEntity(location: firstLocation,
                                                                                                nickname: "First",
                                                                                                estimatedAddress: "1 Main",
                                                                                                annotation: nil)
-        let secondReferenceID = try await DataContractRegistry.spatialWrite.addReferenceEntity(location: secondLocation,
+        let secondReferenceID = try await DataContractRegistry.spatialData.addReferenceEntity(location: secondLocation,
                                                                                                 nickname: "Second",
                                                                                                 estimatedAddress: "2 Main",
                                                                                                 annotation: nil)
@@ -2075,11 +2096,11 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
         route.id = "remove-reference-route"
         route.name = "Remove Reference Route"
         route.waypoints = [firstWaypoint, secondWaypoint]
-        try await DataContractRegistry.spatialWrite.addRoute(route)
+        try await DataContractRegistry.spatialData.addRoute(route)
 
-        try await DataContractRegistry.spatialWrite.removeReferenceEntity(id: firstReferenceID)
+        try await DataContractRegistry.spatialData.removeReferenceEntity(id: firstReferenceID)
 
-        let updatedRoute = await DataContractRegistry.spatialRead.route(byKey: route.id)
+        let updatedRoute = await DataContractRegistry.spatialData.route(byKey: route.id)
         XCTAssertEqual(updatedRoute?.waypoints.ordered.count, 1)
         XCTAssertEqual(updatedRoute?.waypoints.ordered.first?.markerId, secondReferenceID)
         XCTAssertEqual(updatedRoute?.waypoints.ordered.first?.index, 0)
@@ -2089,17 +2110,17 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
 
     func testUpdateReferenceEntityLocationRefreshesOnlyFirstWaypointRoutesWithoutRealmPersistence() async throws {
         let store = InMemorySpatialContractStore()
-        DataContractRegistry.configure(spatialRead: store,
+        configureSpatialData(spatialRead: store,
                                        spatialWrite: store,
                                        spatialMaintenanceWrite: store)
 
         let firstMarkerLocation = GenericLocation(lat: 47.6205, lon: -122.3493)
         let secondMarkerLocation = GenericLocation(lat: 47.6301, lon: -122.3402)
-        let firstMarkerID = try await DataContractRegistry.spatialWrite.addReferenceEntity(location: firstMarkerLocation,
+        let firstMarkerID = try await DataContractRegistry.spatialData.addReferenceEntity(location: firstMarkerLocation,
                                                                                             nickname: "First Marker",
                                                                                             estimatedAddress: "1 Main",
                                                                                             annotation: nil)
-        let secondMarkerID = try await DataContractRegistry.spatialWrite.addReferenceEntity(location: secondMarkerLocation,
+        let secondMarkerID = try await DataContractRegistry.spatialData.addReferenceEntity(location: secondMarkerLocation,
                                                                                              nickname: "Second Marker",
                                                                                              estimatedAddress: "2 Main",
                                                                                              annotation: nil)
@@ -2115,7 +2136,7 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
         firstMarkerRoute.name = "Update Reference First Route"
         firstMarkerRoute.waypoints = [firstWaypoint, secondWaypoint]
         firstMarkerRoute.lastUpdatedDate = Date(timeIntervalSince1970: 100)
-        try await DataContractRegistry.spatialWrite.addRoute(firstMarkerRoute)
+        try await DataContractRegistry.spatialData.addRoute(firstMarkerRoute)
 
         var secondFirstWaypoint = RouteWaypoint()
         secondFirstWaypoint.index = 0
@@ -2128,19 +2149,19 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
         secondMarkerRoute.name = "Update Reference Second Route"
         secondMarkerRoute.waypoints = [secondFirstWaypoint, firstSecondWaypoint]
         secondMarkerRoute.lastUpdatedDate = Date(timeIntervalSince1970: 200)
-        try await DataContractRegistry.spatialWrite.addRoute(secondMarkerRoute)
+        try await DataContractRegistry.spatialData.addRoute(secondMarkerRoute)
 
         let updatedCoordinate = SSGeoCoordinate(latitude: 48.0001, longitude: -123.0002)
         let locationUpdateStart = Date()
-        try await DataContractRegistry.spatialWrite.updateReferenceEntity(id: firstMarkerID,
+        try await DataContractRegistry.spatialData.updateReferenceEntity(id: firstMarkerID,
                                                                           location: updatedCoordinate,
                                                                           nickname: nil,
                                                                           estimatedAddress: nil,
                                                                           annotation: nil)
         let locationUpdateEnd = Date()
 
-        let refreshedFirstMarkerRoute = await DataContractRegistry.spatialRead.route(byKey: firstMarkerRoute.id)
-        let retainedSecondMarkerRoute = await DataContractRegistry.spatialRead.route(byKey: secondMarkerRoute.id)
+        let refreshedFirstMarkerRoute = await DataContractRegistry.spatialData.route(byKey: firstMarkerRoute.id)
+        let retainedSecondMarkerRoute = await DataContractRegistry.spatialData.route(byKey: secondMarkerRoute.id)
 
         XCTAssertEqual(refreshedFirstMarkerRoute?.firstWaypointLatitude ?? 0, updatedCoordinate.latitude, accuracy: 0.000_001)
         XCTAssertEqual(refreshedFirstMarkerRoute?.firstWaypointLongitude ?? 0, updatedCoordinate.longitude, accuracy: 0.000_001)
@@ -2155,22 +2176,22 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
 
     func testRemoveReferenceEntityForDestinationMarksTemporaryWithoutRemovingRouteWaypointWithoutRealmPersistence() async throws {
         let store = InMemorySpatialContractStore()
-        DataContractRegistry.configure(spatialRead: store,
+        configureSpatialData(spatialRead: store,
                                        spatialWrite: store,
                                        spatialMaintenanceWrite: store)
 
         let firstMarkerLocation = GenericLocation(lat: 47.6205, lon: -122.3493)
         let secondMarkerLocation = GenericLocation(lat: 47.6301, lon: -122.3402)
-        let destinationReferenceID = try await DataContractRegistry.spatialWrite.addReferenceEntity(entityKey: "destination-marker-key",
+        let destinationReferenceID = try await DataContractRegistry.spatialData.addReferenceEntity(entityKey: "destination-marker-key",
                                                                                                      nickname: "Destination Marker",
                                                                                                      estimatedAddress: "1 Main",
                                                                                                      annotation: nil)
-        try await DataContractRegistry.spatialWrite.updateReferenceEntity(id: destinationReferenceID,
+        try await DataContractRegistry.spatialData.updateReferenceEntity(id: destinationReferenceID,
                                                                           location: makeSSGeoCoordinate(firstMarkerLocation.location.coordinate),
                                                                           nickname: nil,
                                                                           estimatedAddress: nil,
                                                                           annotation: nil)
-        let secondReferenceID = try await DataContractRegistry.spatialWrite.addReferenceEntity(location: secondMarkerLocation,
+        let secondReferenceID = try await DataContractRegistry.spatialData.addReferenceEntity(location: secondMarkerLocation,
                                                                                                 nickname: "Second Marker",
                                                                                                 estimatedAddress: "2 Main",
                                                                                                 annotation: nil)
@@ -2186,15 +2207,15 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
         route.name = "Destination Remove Route"
         route.waypoints = [firstWaypoint, secondWaypoint]
         route.lastUpdatedDate = Date(timeIntervalSince1970: 300)
-        try await DataContractRegistry.spatialWrite.addRoute(route)
+        try await DataContractRegistry.spatialData.addRoute(route)
 
         store.setDestinationReferenceIDForTesting(destinationReferenceID)
-        try await DataContractRegistry.spatialWrite.removeReferenceEntity(id: destinationReferenceID)
+        try await DataContractRegistry.spatialData.removeReferenceEntity(id: destinationReferenceID)
 
-        let retainedReference = await DataContractRegistry.spatialRead.referenceEntity(byID: destinationReferenceID)
-        let retainedReferenceByEntityKey = await DataContractRegistry.spatialRead.referenceEntity(byEntityKey: "destination-marker-key")
-        let retainedPOI = await DataContractRegistry.spatialRead.poi(byKey: "destination-marker-key")
-        let retainedRoute = await DataContractRegistry.spatialRead.route(byKey: route.id)
+        let retainedReference = await DataContractRegistry.spatialData.referenceEntity(byID: destinationReferenceID)
+        let retainedReferenceByEntityKey = await DataContractRegistry.spatialData.referenceEntity(byEntityKey: "destination-marker-key")
+        let retainedPOI = await DataContractRegistry.spatialData.poi(byKey: "destination-marker-key")
+        let retainedRoute = await DataContractRegistry.spatialData.route(byKey: route.id)
 
         XCTAssertEqual(retainedReference?.id, destinationReferenceID)
         XCTAssertTrue(retainedReference?.isTemp ?? false)
@@ -2208,21 +2229,21 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
 
     func testRemoveAllTemporaryReferenceEntitiesRemovesTempMarkersAndRetainsRoutesWithoutRealmPersistence() async throws {
         let store = InMemorySpatialContractStore()
-        DataContractRegistry.configure(spatialRead: store,
+        configureSpatialData(spatialRead: store,
                                        spatialWrite: store,
                                        spatialMaintenanceWrite: store)
 
         let destinationCoordinate = SSGeoCoordinate(latitude: 47.6205, longitude: -122.3493)
-        let destinationReferenceID = try await DataContractRegistry.spatialWrite.addReferenceEntity(entityKey: "temp-destination-key",
+        let destinationReferenceID = try await DataContractRegistry.spatialData.addReferenceEntity(entityKey: "temp-destination-key",
                                                                                                      nickname: "Temporary Destination",
                                                                                                      estimatedAddress: "1 Main",
                                                                                                      annotation: nil)
-        try await DataContractRegistry.spatialWrite.updateReferenceEntity(id: destinationReferenceID,
+        try await DataContractRegistry.spatialData.updateReferenceEntity(id: destinationReferenceID,
                                                                           location: destinationCoordinate,
                                                                           nickname: nil,
                                                                           estimatedAddress: nil,
                                                                           annotation: nil)
-        let persistentReferenceID = try await DataContractRegistry.spatialWrite.addReferenceEntity(location: GenericLocation(lat: 47.6301,
+        let persistentReferenceID = try await DataContractRegistry.spatialData.addReferenceEntity(location: GenericLocation(lat: 47.6301,
                                                                                                                        lon: -122.3402),
                                                                                                     nickname: "Persistent Marker",
                                                                                                     estimatedAddress: "2 Main",
@@ -2238,19 +2259,19 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
         route.id = "temp-destination-cleanup-route"
         route.name = "Temp Destination Cleanup Route"
         route.waypoints = [destinationWaypoint, persistentWaypoint]
-        try await DataContractRegistry.spatialWrite.addRoute(route)
+        try await DataContractRegistry.spatialData.addRoute(route)
 
         store.setDestinationReferenceIDForTesting(destinationReferenceID)
-        try await DataContractRegistry.spatialWrite.removeReferenceEntity(id: destinationReferenceID)
+        try await DataContractRegistry.spatialData.removeReferenceEntity(id: destinationReferenceID)
         try await store.removeAllTemporaryReferenceEntities()
 
-        let removedTemporaryReference = await DataContractRegistry.spatialRead.referenceEntity(byID: destinationReferenceID)
-        let removedTemporaryReferenceByEntityKey = await DataContractRegistry.spatialRead.referenceEntity(byEntityKey: "temp-destination-key")
-        let removedTemporaryPOI = await DataContractRegistry.spatialRead.poi(byKey: "temp-destination-key")
-        let retainedPersistentReference = await DataContractRegistry.spatialRead.referenceEntity(byID: persistentReferenceID)
-        let retainedRoute = await DataContractRegistry.spatialRead.route(byKey: route.id)
-        let shareParameters = await DataContractRegistry.spatialRead.routeParameters(byKey: route.id, context: .share)
-        let backupParameters = await DataContractRegistry.spatialRead.routeParameters(byKey: route.id, context: .backup)
+        let removedTemporaryReference = await DataContractRegistry.spatialData.referenceEntity(byID: destinationReferenceID)
+        let removedTemporaryReferenceByEntityKey = await DataContractRegistry.spatialData.referenceEntity(byEntityKey: "temp-destination-key")
+        let removedTemporaryPOI = await DataContractRegistry.spatialData.poi(byKey: "temp-destination-key")
+        let retainedPersistentReference = await DataContractRegistry.spatialData.referenceEntity(byID: persistentReferenceID)
+        let retainedRoute = await DataContractRegistry.spatialData.route(byKey: route.id)
+        let shareParameters = await DataContractRegistry.spatialData.routeParameters(byKey: route.id, context: .share)
+        let backupParameters = await DataContractRegistry.spatialData.routeParameters(byKey: route.id, context: .backup)
 
         XCTAssertNil(removedTemporaryReference)
         XCTAssertNil(removedTemporaryReferenceByEntityKey)

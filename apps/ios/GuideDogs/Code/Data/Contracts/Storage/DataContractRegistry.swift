@@ -17,22 +17,6 @@ private struct DataContractDefaults {
 }
 
 @MainActor
-private struct DataContractConfiguration {
-    let spatialData: SpatialDataContract?
-    let spatialRead: SpatialReadContract?
-    let spatialWrite: SpatialWriteContract?
-    let spatialMaintenanceWrite: SpatialMaintenanceWriteContract?
-}
-
-@MainActor
-private struct ResolvedDataContracts {
-    let spatialData: SpatialDataContract
-    let spatialRead: SpatialReadContract
-    let spatialWrite: SpatialWriteContract
-    let spatialMaintenanceWrite: SpatialMaintenanceWriteContract
-}
-
-@MainActor
 struct CompositeSpatialDataContract: SpatialDataContract {
     private let spatialRead: SpatialReadContract
     private let spatialWrite: SpatialWriteContract
@@ -116,25 +100,10 @@ struct CompositeSpatialDataContract: SpatialDataContract {
 @MainActor
 enum DataContractRegistry {
     private static var installedDefaults: DataContractDefaults?
-    private static var configuredContracts: DataContractConfiguration?
+    private static var configuredSpatialData: SpatialDataContract?
 
     static var spatialData: SpatialDataContract {
-        activeContracts.spatialData
-    }
-
-    @available(*, deprecated, message: "Use spatialData")
-    static var spatialRead: SpatialReadContract {
-        activeContracts.spatialRead
-    }
-
-    @available(*, deprecated, message: "Use spatialData")
-    static var spatialWrite: SpatialWriteContract {
-        activeContracts.spatialWrite
-    }
-
-    @available(*, deprecated, message: "Use spatialData")
-    static var spatialMaintenanceWrite: SpatialMaintenanceWriteContract {
-        activeContracts.spatialMaintenanceWrite
+        configuredSpatialData ?? makeDefaultSpatialData()
     }
 
     static func installDefaults(
@@ -146,51 +115,26 @@ enum DataContractRegistry {
                                             spatialWriteFactory: spatialWriteFactory,
                                             spatialMaintenanceWriteFactory: spatialMaintenanceWriteFactory)
         installedDefaults = defaults
-        configuredContracts = nil
+        configuredSpatialData = nil
     }
 
     static func configure(spatialData: SpatialDataContract) {
-        configuredContracts = DataContractConfiguration(spatialData: spatialData,
-                                                        spatialRead: nil,
-                                                        spatialWrite: nil,
-                                                        spatialMaintenanceWrite: nil)
-    }
-
-    @available(*, deprecated, message: "Use configure(spatialData:)")
-    static func configure(
-        spatialRead: SpatialReadContract,
-        spatialWrite: SpatialWriteContract? = nil,
-        spatialMaintenanceWrite: SpatialMaintenanceWriteContract? = nil
-    ) {
-        configuredContracts = DataContractConfiguration(spatialData: nil,
-                                                        spatialRead: spatialRead,
-                                                        spatialWrite: spatialWrite,
-                                                        spatialMaintenanceWrite: spatialMaintenanceWrite)
+        configuredSpatialData = spatialData
     }
 
     static func resetForTesting() {
-        configuredContracts = nil
+        configuredSpatialData = nil
     }
 
-    private static var activeContracts: ResolvedDataContracts {
-        if let spatialData = configuredContracts?.spatialData {
-            return ResolvedDataContracts(spatialData: spatialData,
-                                         spatialRead: spatialData,
-                                         spatialWrite: spatialData,
-                                         spatialMaintenanceWrite: spatialData)
-        }
-
+    private static func makeDefaultSpatialData() -> SpatialDataContract {
         let defaults = requireInstalledDefaults()
-        let spatialRead = configuredContracts?.spatialRead ?? defaults.spatialRead
-        let spatialWrite = configuredContracts?.spatialWrite ?? defaults.spatialWriteFactory(spatialRead)
-        let spatialMaintenanceWrite = configuredContracts?.spatialMaintenanceWrite ?? defaults.spatialMaintenanceWriteFactory(spatialRead)
+        let spatialRead = defaults.spatialRead
+        let spatialWrite = defaults.spatialWriteFactory(spatialRead)
+        let spatialMaintenanceWrite = defaults.spatialMaintenanceWriteFactory(spatialRead)
 
-        return ResolvedDataContracts(spatialData: CompositeSpatialDataContract(spatialRead: spatialRead,
-                                                                               spatialWrite: spatialWrite,
-                                                                               spatialMaintenanceWrite: spatialMaintenanceWrite),
-                                     spatialRead: spatialRead,
-                                     spatialWrite: spatialWrite,
-                                     spatialMaintenanceWrite: spatialMaintenanceWrite)
+        return CompositeSpatialDataContract(spatialRead: spatialRead,
+                                            spatialWrite: spatialWrite,
+                                            spatialMaintenanceWrite: spatialMaintenanceWrite)
     }
 
     private static func requireInstalledDefaults() -> DataContractDefaults {

@@ -182,6 +182,23 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         try clearAllRoutes()
     }
 
+    private func configureSpatialData(
+        spatialRead: SpatialReadContract,
+        spatialWrite: SpatialWriteContract? = nil,
+        spatialMaintenanceWrite: SpatialMaintenanceWriteContract? = nil
+    ) {
+        let resolvedWrite = spatialWrite ?? RealmBackend.makeDefaultSpatialWrite(spatialRead: spatialRead)
+        let resolvedMaintenanceWrite = spatialMaintenanceWrite ?? RealmBackend.makeDefaultSpatialMaintenanceWrite(spatialRead: spatialRead)
+
+        DataContractRegistry.configure(
+            spatialData: CompositeSpatialDataContract(
+                spatialRead: spatialRead,
+                spatialWrite: resolvedWrite,
+                spatialMaintenanceWrite: resolvedMaintenanceWrite
+            )
+        )
+    }
+
     func testObjectKeysDistanceUsesPersistenceWithoutInjectedSpatialStoreFallback() throws {
         let route = try createPersistedRoute(name: "DistanceTestRoute")
 
@@ -200,7 +217,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         readMock.routesToReturn = [farRoute, nearRoute]
         readMock.distancesByMarkerID[markerIDNear] = 10
         readMock.distancesByMarkerID[markerIDFar] = 100
-        DataContractRegistry.configure(spatialRead: readMock)
+        configureSpatialData(spatialRead: readMock)
 
         let keys = await Route.asyncObjectKeys(sortedBy: .distance,
                                                using: DataContractRegistry.spatialData)
@@ -259,7 +276,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
 
         let readMock = MockSpatialReadContract()
         readMock.routesToReturn = []
-        DataContractRegistry.configure(spatialRead: readMock)
+        configureSpatialData(spatialRead: readMock)
 
         try await DataContractRegistry.spatialData.removeAllRoutes()
 
@@ -295,7 +312,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         let route = try createPersistedRoute(name: "EncodeRoute")
         let readMock = MockSpatialReadContract()
         readMock.routesByKey[route.id] = route
-        DataContractRegistry.configure(spatialRead: readMock)
+        configureSpatialData(spatialRead: readMock)
 
         let detail = RouteDetail(source: .database(id: route.id))
         let data = await RouteParameters.encode(from: detail, context: .backup)
@@ -378,7 +395,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                                                                    nickname: nil,
                                                                    estimatedAddress: nil,
                                                                    annotation: nil)
-        DataContractRegistry.configure(spatialRead: readMock)
+        configureSpatialData(spatialRead: readMock)
 
         let parameters = RouteParameters(id: "handler-route-\(UUID().uuidString)",
                                          name: "Handler Route",
@@ -423,7 +440,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                                                                    nickname: nil,
                                                                    estimatedAddress: nil,
                                                                    annotation: nil)
-        DataContractRegistry.configure(spatialRead: readMock)
+        configureSpatialData(spatialRead: readMock)
 
         let parameters = RouteParameters(id: "handler-route-\(UUID().uuidString)",
                                          name: "Handler Route Payload First",
@@ -485,7 +502,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                                                                    nickname: "Route Detail Marker",
                                                                    estimatedAddress: nil,
                                                                    annotation: nil)
-        DataContractRegistry.configure(spatialRead: readMock)
+        configureSpatialData(spatialRead: readMock)
 
         let route = Route(name: "Hydrated Route",
                           description: "A route description",
@@ -529,7 +546,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         let poi = GenericLocation(lat: 47.6205, lon: -122.3493, name: "Contract POI")
         poi.key = entityKey
         readMock.poisByKey[entityKey] = poi
-        DataContractRegistry.configure(spatialRead: readMock)
+        configureSpatialData(spatialRead: readMock)
 
         let detail = await LocationDetail.load(entityId: entityKey)
 
@@ -555,7 +572,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                                                                            nickname: "Stored Marker",
                                                                            estimatedAddress: nil,
                                                                            annotation: nil)
-        DataContractRegistry.configure(spatialRead: readMock)
+        configureSpatialData(spatialRead: readMock)
 
         let detail = await LocationDetail.load(entity: entity, telemetryContext: "unit_test")
 
@@ -732,7 +749,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                                           name: "Contract POI Name")
         contractPOI.key = entityKey
         readMock.poisByKey[entityKey] = contractPOI
-        DataContractRegistry.configure(spatialRead: readMock)
+        configureSpatialData(spatialRead: readMock)
 
         let runtimeProviders = CloudDispatchProbeRuntimeProviders()
         ReferenceEntityRuntime.configure(with: runtimeProviders.referenceIntegration())
@@ -760,7 +777,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         let coordinateKey = "\(coordinate.latitude),\(coordinate.longitude)"
 
         let readMock = MockSpatialReadContract()
-        DataContractRegistry.configure(spatialRead: readMock)
+        configureSpatialData(spatialRead: readMock)
 
         let runtimeProviders = CloudDispatchProbeRuntimeProviders()
         ReferenceEntityRuntime.configure(with: runtimeProviders.referenceIntegration())
@@ -819,7 +836,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
 
         let readMock = MockSpatialReadContract()
         readMock.poisByKey[lookupID] = cachedEntity
-        DataContractRegistry.configure(spatialRead: readMock)
+        configureSpatialData(spatialRead: readMock)
 
         let expectation = expectation(description: "fetch cached entity")
         locationParameters.fetchEntity { result in
@@ -1047,7 +1064,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                                                                             estimatedAddress: nil,
                                                                             annotation: nil)
         readMock.routesContainingByMarkerID[removedMarkerID] = [route]
-        DataContractRegistry.configure(spatialRead: readMock)
+        configureSpatialData(spatialRead: readMock)
 
         try await DataContractRegistry.spatialData.removeReferenceEntity(id: removedMarkerID)
 
@@ -1094,7 +1111,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                                                                             estimatedAddress: nil,
                                                                             annotation: nil)
         readMock.routesContainingByMarkerID[removedMarkerID] = [route]
-        DataContractRegistry.configure(spatialRead: readMock)
+        configureSpatialData(spatialRead: readMock)
         let storeOnlyPOI = GenericLocation(lat: 46.6205,
                                            lon: -121.3493,
                                            name: "Store-Only Removed POI")
@@ -1163,7 +1180,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                                                                         estimatedAddress: nil,
                                                                         annotation: nil)
         readMock.routesContainingByMarkerID[firstMarkerID] = [route]
-        DataContractRegistry.configure(spatialRead: readMock)
+        configureSpatialData(spatialRead: readMock)
 
         let updatedMarkerCoordinate = SSGeoCoordinate(latitude: 41.1111, longitude: -116.2222)
         try await DataContractRegistry.spatialData.updateReferenceEntity(id: firstMarkerID,
@@ -1208,7 +1225,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                                           name: "Contract POI Name")
         contractPOI.key = entityKey
         readMock.poisByKey[entityKey] = contractPOI
-        DataContractRegistry.configure(spatialRead: readMock)
+        configureSpatialData(spatialRead: readMock)
 
         try await DataContractRegistry.spatialData.updateReferenceEntity(id: markerID,
                                                                          location: updatedCoordinate,
@@ -1252,7 +1269,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                                           name: "Contract Recents Name")
         contractPOI.key = entityKey
         readMock.poisByKey[entityKey] = contractPOI
-        DataContractRegistry.configure(spatialRead: readMock)
+        configureSpatialData(spatialRead: readMock)
 
         let runtimeProviders = CloudDispatchProbeRuntimeProviders()
         ReferenceEntityRuntime.configure(with: runtimeProviders.referenceIntegration())
@@ -1297,7 +1314,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                                           name: "Contract Name")
         contractPOI.key = entityKey
         readMock.poisByKey[entityKey] = contractPOI
-        DataContractRegistry.configure(spatialRead: readMock)
+        configureSpatialData(spatialRead: readMock)
 
         let runtimeProviders = CloudDispatchProbeRuntimeProviders()
         ReferenceEntityRuntime.configure(with: runtimeProviders.referenceIntegration())
@@ -1384,7 +1401,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                                                                         estimatedAddress: nil,
                                                                         annotation: nil)
         readMock.routesContainingByMarkerID[firstMarkerID] = [route]
-        DataContractRegistry.configure(spatialRead: readMock)
+        configureSpatialData(spatialRead: readMock)
 
         try await DataContractRegistry.spatialData.importReferenceEntityFromCloud(markerParameters: markerParameters,
                                                                                   entity: importedEntity)
@@ -1435,7 +1452,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                                                                             estimatedAddress: nil,
                                                                             annotation: nil)
         readMock.routesContainingByMarkerID[corruptMarkerID] = [route]
-        DataContractRegistry.configure(spatialRead: readMock)
+        configureSpatialData(spatialRead: readMock)
 
         try await DataContractRegistry.spatialData.cleanCorruptReferenceEntities()
 
@@ -1473,7 +1490,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         storeOnlyPOI.key = entityKey
 
         let readMock = MockSpatialReadContract()
-        DataContractRegistry.configure(spatialRead: readMock)
+        configureSpatialData(spatialRead: readMock)
 
         try await DataContractRegistry.spatialData.cleanCorruptReferenceEntities()
 
