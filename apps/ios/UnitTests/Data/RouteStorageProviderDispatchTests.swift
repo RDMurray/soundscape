@@ -304,7 +304,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         XCTAssertEqual(readMock.routeByKeyCalls, [route.id])
     }
 
-    func testRouteInitFromParametersUsesPersistenceMarkerLookupWithoutInjectedStoreFallback() throws {
+    func testRouteInitFromParametersUsesProvidedFirstWaypointCoordinateWithoutSyncMarkerLookup() throws {
         let markerID = "init-from-parameters-marker-\(UUID().uuidString)"
         let markerCoordinate = makeUniqueCoordinate(baseLatitude: 47.6205, baseLongitude: -122.3493)
         _ = try createPersistedMarker(id: markerID, coordinate: markerCoordinate)
@@ -317,7 +317,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                                          lastUpdatedDate: nil,
                                          lastSelectedDate: nil)
 
-        let route = Route(from: parameters)
+        let route = Route(from: parameters, firstWaypointCoordinate: markerCoordinate)
 
         XCTAssertEqual(route.firstWaypointLatitude ?? 0, markerCoordinate.latitude, accuracy: 0.000_001)
         XCTAssertEqual(route.firstWaypointLongitude ?? 0, markerCoordinate.longitude, accuracy: 0.000_001)
@@ -340,7 +340,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         XCTAssertEqual(route.firstWaypointLongitude ?? 0, explicitCoordinate.longitude, accuracy: 0.000_001)
     }
 
-    func testRouteInitFromParametersHydratesFirstWaypointCoordinatesFromMarker() throws {
+    func testRouteInitFromParametersLeavesFirstWaypointUnsetWithoutProvidedCoordinate() throws {
         let markerCoordinate = makeUniqueCoordinate(baseLatitude: 47.6205, baseLongitude: -122.3493)
         let markerID = "hydration-marker-\(UUID().uuidString)"
         _ = try createPersistedMarker(id: markerID, coordinate: markerCoordinate)
@@ -355,10 +355,8 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
 
         let route = Route(from: parameters)
 
-        let firstLatitude = try XCTUnwrap(route.firstWaypointLatitude)
-        let firstLongitude = try XCTUnwrap(route.firstWaypointLongitude)
-        XCTAssertEqual(firstLatitude, markerCoordinate.latitude, accuracy: 0.000_001)
-        XCTAssertEqual(firstLongitude, markerCoordinate.longitude, accuracy: 0.000_001)
+        XCTAssertNil(route.firstWaypointLatitude)
+        XCTAssertNil(route.firstWaypointLongitude)
         XCTAssertEqual(route.waypoints.ordered.first?.markerId, markerID)
     }
 

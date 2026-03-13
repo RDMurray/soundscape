@@ -46,7 +46,6 @@ public enum SpatialDataCacheRuntime {
         var intersectionByKey: @MainActor (String?) -> Intersection?
         var fetchEstimatedAddress: @MainActor (CLLocation, @escaping (EstimatedAddressReadData?) -> Void) -> Void
         var referenceEntityByID: @MainActor (String) -> ReferenceEntityData?
-        var referenceEntityCoordinateByID: @MainActor (String) -> CLLocationCoordinate2D?
         var containsTile: @MainActor (VectorTile) throws -> Bool
         var tileNeedsFetching: @MainActor (VectorTile) throws -> Bool
         var replaceTile: @MainActor (VectorTile, TileData) throws -> Void
@@ -102,9 +101,6 @@ public enum SpatialDataCacheRuntime {
                             estimatedAddress: $0.estimatedAddress
                         )
                     }
-                },
-                referenceEntityCoordinateByID: { id in
-                    ReferenceEntityLookup.coordinate(byID: id)
                 },
                 containsTile: { tile in
                     try autoreleasepool {
@@ -223,10 +219,6 @@ public enum SpatialDataCacheRuntime {
 
     public static func fetchEstimatedAddress(for location: CLLocation, completion: @escaping (EstimatedAddressReadData?) -> Void) {
         integration.fetchEstimatedAddress(location, completion)
-    }
-
-    public static func referenceEntityCoordinate(byID id: String) -> CLLocationCoordinate2D? {
-        integration.referenceEntityCoordinateByID(id)
     }
 
     static func referenceEntity(byID id: String) -> ReferenceEntityData? {

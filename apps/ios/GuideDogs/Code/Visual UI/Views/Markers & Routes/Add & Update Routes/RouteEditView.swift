@@ -198,7 +198,10 @@ struct RouteEditView: View {
     }
     
     private func onAddRoute() async throws {
-        let route = Route(name: name, description: description, waypoints: identifiableWaypoints.asRouteWaypoint)
+        let route = Route(name: name,
+                          description: description,
+                          waypoints: identifiableWaypoints.asRouteWaypoint,
+                          firstWaypointCoordinate: identifiableWaypoints.firstWaypointCoordinate)
         
         try await DataContractRegistry.spatialData.addRoute(route)
     }
@@ -211,7 +214,8 @@ struct RouteEditView: View {
 
         var updatedRoute = Route(name: name,
                                  description: description,
-                                 waypoints: identifiableWaypoints.asRouteWaypoint)
+                                 waypoints: identifiableWaypoints.asRouteWaypoint,
+                                 firstWaypointCoordinate: identifiableWaypoints.firstWaypointCoordinate)
         updatedRoute.id = id
         
         try await DataContractRegistry.spatialData.updateRoute(updatedRoute)
@@ -238,6 +242,8 @@ struct RouteEditView: View {
             // Update waypoints
             route.waypoints.removeAll()
             route.waypoints.append(contentsOf: identifiableWaypoints.asRouteWaypoint)
+            route.firstWaypointLatitude = identifiableWaypoints.firstWaypointCoordinate?.latitude
+            route.firstWaypointLongitude = identifiableWaypoints.firstWaypointCoordinate?.longitude
         }
         
         try await DataContractRegistry.spatialData.addRoute(route)

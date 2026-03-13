@@ -243,7 +243,6 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         var poiLookupKeys: [String?] = []
         var intersectionLookupKeys: [String?] = []
         var referenceEntityLookupIDs: [String] = []
-        var referenceCoordinateLookupIDs: [String] = []
         var tilePresenceByQuadKey: [String: Bool] = [:]
         var tileNeedsFetchByQuadKey: [String: Bool] = [:]
         var replacedTiles: [(VectorTile, TileData)] = []
@@ -258,7 +257,6 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
             nickname: "nickname",
             estimatedAddress: "estimated-address"
         )
-        let expectedReferenceCoordinate = CLLocationCoordinate2D(latitude: 47.63, longitude: -122.35)
         let expectedAddress = GeocodedAddress(name: "Runtime Address",
                                               location: CLLocation(latitude: 47.62, longitude: -122.34),
                                               addressLine: "Runtime Address",
@@ -296,10 +294,6 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
                 referenceEntityByID: { id in
                     referenceEntityLookupIDs.append(id)
                     return id == "reference-id" ? expectedReferenceEntity : nil
-                },
-                referenceEntityCoordinateByID: { id in
-                    referenceCoordinateLookupIDs.append(id)
-                    return id == "reference-id" ? expectedReferenceCoordinate : nil
                 },
                 containsTile: { tile in
                     tilePresenceByQuadKey[tile.quadKey] ?? false
@@ -341,8 +335,6 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         XCTAssertEqual(SpatialDataCacheRuntime.referenceEntityEstimatedAddress(byID: "reference-id"),
                        expectedReferenceEntity.estimatedAddress)
         XCTAssertEqual(referenceEntityLookupIDs, ["reference-id", "reference-id", "reference-id", "reference-id", "reference-id"])
-        XCTAssertEqual(SpatialDataCacheRuntime.referenceEntityCoordinate(byID: "reference-id"), expectedReferenceCoordinate)
-        XCTAssertEqual(referenceCoordinateLookupIDs, ["reference-id"])
 
         let expectation = expectation(description: "estimated address completion")
         SpatialDataCacheRuntime.fetchEstimatedAddress(for: expectedAddress.location) { address in

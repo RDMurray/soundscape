@@ -7,9 +7,13 @@
 //
 
 import Foundation
+import CoreLocation
 
 @MainActor
 extension Array where Element == LocationDetail {
+    var firstWaypointCoordinate: CLLocationCoordinate2D? {
+        first?.location.coordinate
+    }
     
     var asIdenfifiable: [IdentifiableLocationDetail] {
         return compactMap({ return IdentifiableLocationDetail(locationDetail: $0) })
@@ -24,6 +28,9 @@ extension Array where Element == LocationDetail {
 
 @MainActor
 extension Array where Element == IdentifiableLocationDetail {
+    var firstWaypointCoordinate: CLLocationCoordinate2D? {
+        asLocationDetail.firstWaypointCoordinate
+    }
     
     var asLocationDetail: [LocationDetail] {
         return compactMap({ return $0.locationDetail })

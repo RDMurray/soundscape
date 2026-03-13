@@ -20,10 +20,6 @@ extension Route {
             return nil
         }
 
-        if let markerCoordinate = SpatialDataCacheRuntime.referenceEntityCoordinate(byID: first.markerId) {
-            return markerCoordinate
-        }
-
         return first.importedReferenceEntity?.coordinate.clCoordinate
     }
 
