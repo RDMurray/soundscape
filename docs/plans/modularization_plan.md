@@ -2,7 +2,7 @@
 
 # Modularization Plan
 
-Last updated: 2026-03-12
+Last updated: 2026-03-13
 
 ## Summary
 Continue extracting shared data/domain logic into `apps/common` while keeping Realm isolated behind a stable app-facing storage boundary.
@@ -295,6 +295,7 @@ Remaining focus:
 - Moved `Route.isActive` out of `SoundscapeIOSRealm` and into the app-owned `Route` extension, then demoted the package-side helper back to internal scope so the Realm package no longer exports the active-route UI convenience. Immediate next step: move the remaining async route-parameter first-waypoint helper into app-owned route code as well.
 - Moved the async `Route.firstWaypointCoordinate(for: [RouteWaypointParameters], using:)` helper out of `SoundscapeIOSRealm` and into the app-owned `Route` extension, then demoted the package-side helper back to internal scope so the Realm package no longer exports that route-import utility. Immediate next step: continue auditing the remaining public route helpers such as sorting/reversal entry points to see which still need to stay package-visible.
 - Moved `Route.asyncObjectKeys(sortedBy:using:)` out of `SoundscapeIOSRealm` and into the app-owned `Route` extension, then demoted the package-side sorting helper back to internal scope so the Realm package no longer exports that route-list UI utility. Immediate next step: audit whether `Route.createReversedRoute(from:using:)` or adjacent reversal helpers still need to stay package-visible, or whether tests are now the only remaining external consumers.
+- Added the narrow `SpatialDataCacheRuntime.referenceEntityCoordinate(byID:)` hook, rewired the app-owned `Route` initializers to use that runtime lookup instead of the package-exported sync `Route.firstWaypointCoordinate(for: [RouteWaypoint])` helper, and demoted the package-side sync waypoint resolver back to internal scope. Validation stayed green with `swift test --package-path apps/ios -q`, `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`, and `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`. Immediate next step: move reversed-route creation behind `DataContractRegistry.spatialWrite` so the remaining public route reversal helper no longer needs to be package API.
 
 ## Next Steps
 1. Continue tightening the remaining `SoundscapeIOSRealm` public/testable surface by demoting symbols that still do not need to be public API now that app-owned cache reset, default installation, route-detail flows, route/marker notification names, route active-state UI reads, route-parameter first-waypoint imports, and route-list sorting no longer need package-exported helpers.

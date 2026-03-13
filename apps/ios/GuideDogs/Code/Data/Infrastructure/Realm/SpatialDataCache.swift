@@ -24,6 +24,7 @@ public enum SpatialDataCacheRuntime {
         var intersectionByKey: @MainActor (String?) -> Intersection?
         var fetchEstimatedAddress: @MainActor (CLLocation, @escaping (EstimatedAddressReadData?) -> Void) -> Void
         var referenceEntityPOIByID: @MainActor (String) -> POI?
+        var referenceEntityCoordinateByID: @MainActor (String) -> CLLocationCoordinate2D?
         var referenceEntityKeyByID: @MainActor (String) -> String?
         var referenceEntityIsTemporaryByID: @MainActor (String) -> Bool
         var referenceEntityNicknameByID: @MainActor (String) -> String?
@@ -75,6 +76,9 @@ public enum SpatialDataCacheRuntime {
                 },
                 referenceEntityPOIByID: { id in
                     ReferenceEntityLookup.poi(byID: id)
+                },
+                referenceEntityCoordinateByID: { id in
+                    ReferenceEntityLookup.coordinate(byID: id)
                 },
                 referenceEntityKeyByID: { id in
                     ReferenceEntityLookup.entityKey(byID: id)
@@ -193,6 +197,10 @@ public enum SpatialDataCacheRuntime {
 
     public static func referenceEntityPOI(byID id: String) -> POI? {
         integration.referenceEntityPOIByID(id)
+    }
+
+    public static func referenceEntityCoordinate(byID id: String) -> CLLocationCoordinate2D? {
+        integration.referenceEntityCoordinateByID(id)
     }
 
     public static func referenceEntityKey(byID id: String) -> String? {

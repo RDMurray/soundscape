@@ -15,6 +15,18 @@ typealias Route = SSDataDomain.Route
 
 @MainActor
 extension Route {
+    private static func resolvedFirstWaypointCoordinate(for waypoints: [RouteWaypoint]) -> CLLocationCoordinate2D? {
+        guard let first = waypoints.ordered.first else {
+            return nil
+        }
+
+        if let markerCoordinate = SpatialDataCacheRuntime.referenceEntityCoordinate(byID: first.markerId) {
+            return markerCoordinate
+        }
+
+        return first.importedReferenceEntity?.coordinate.clCoordinate
+    }
+
     var isActive: Bool {
         guard let routeGuidance = AppContext.shared.eventProcessor.activeBehavior as? RouteGuidance else {
             return false
@@ -120,7 +132,7 @@ extension Route {
                   waypoints: waypoints)
 
         if let resolvedFirstWaypointCoordinate = firstWaypointCoordinate
-            ?? Self.firstWaypointCoordinate(for: waypoints) {
+            ?? Self.resolvedFirstWaypointCoordinate(for: waypoints) {
             firstWaypointLatitude = resolvedFirstWaypointCoordinate.latitude
             firstWaypointLongitude = resolvedFirstWaypointCoordinate.longitude
         }
@@ -137,7 +149,7 @@ extension Route {
     init(from parameters: RouteParameters, firstWaypointCoordinate: CLLocationCoordinate2D?) {
         let parameterWaypoints = parameters.waypoints.map { RouteWaypoint(from: $0) }
         let resolvedFirstWaypointCoordinate = firstWaypointCoordinate
-            ?? Self.firstWaypointCoordinate(for: parameterWaypoints)
+            ?? Self.resolvedFirstWaypointCoordinate(for: parameterWaypoints)
 
         self.init(id: parameters.id,
                   name: parameters.name,
