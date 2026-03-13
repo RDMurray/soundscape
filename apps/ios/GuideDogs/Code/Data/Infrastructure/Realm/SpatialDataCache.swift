@@ -390,15 +390,15 @@ public enum SpatialDataCacheRuntime {
                      intersectionEntities: Array(tile.intersections))
     }
 
-    public static func pointOfInterestEntities(in tile: TileData) -> [GDASpatialDataResultEntity] {
+    static func pointOfInterestEntities(in tile: TileData) -> [GDASpatialDataResultEntity] {
         tileEntities(in: tile).pointOfInterestEntities
     }
 
-    public static func roadEntities(in tile: TileData) -> [GDASpatialDataResultEntity] {
+    static func roadEntities(in tile: TileData) -> [GDASpatialDataResultEntity] {
         tileEntities(in: tile).roadEntities
     }
 
-    public static func intersectionEntities(in tile: TileData) -> [Intersection] {
+    static func intersectionEntities(in tile: TileData) -> [Intersection] {
         tileEntities(in: tile).intersectionEntities
     }
 

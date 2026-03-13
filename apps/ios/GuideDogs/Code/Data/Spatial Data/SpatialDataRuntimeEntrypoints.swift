@@ -25,6 +25,9 @@ enum SpatialPreviewSamples { }
 enum SpatialPreviewEnvironment { }
 
 @MainActor
+enum SpatialDataTileEntityStore { }
+
+@MainActor
 extension Road {
     func intersection(atCoordinate coordinate: CLLocationCoordinate2D) -> Intersection? {
         intersections.first(where: { $0.coordinate == coordinate })
@@ -59,6 +62,21 @@ extension ReverseGeocoderLookup {
 enum RoadAdjacentDataStoreAdapter {
     static func markersNear(_ coordinate: CLLocationCoordinate2D, range: CLLocationDistance) -> [ReferenceEntity] {
         SpatialDataCacheRuntime.markersNear(coordinate, range: range)
+    }
+}
+
+@MainActor
+extension SpatialDataTileEntityStore {
+    static func pointOfInterestEntities(in tile: TileData) -> [GDASpatialDataResultEntity] {
+        SpatialDataCacheRuntime.pointOfInterestEntities(in: tile)
+    }
+
+    static func roadEntities(in tile: TileData) -> [GDASpatialDataResultEntity] {
+        SpatialDataCacheRuntime.roadEntities(in: tile)
+    }
+
+    static func intersectionEntities(in tile: TileData) -> [Intersection] {
+        SpatialDataCacheRuntime.intersectionEntities(in: tile)
     }
 }
 
