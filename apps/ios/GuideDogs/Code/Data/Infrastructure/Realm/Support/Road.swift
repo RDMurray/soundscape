@@ -114,7 +114,7 @@ extension Road {
         return points.map { CLLocationCoordinate2D(latitude: $0[1], longitude: $0[0]) }
     }
     
-    public func isMainRoad(context: SecondaryRoadsContext = .standard) -> Bool {
+    func isMainRoad(context: SecondaryRoadsContext = .standard) -> Bool {
         isMainRoad(context: context, detectionType: .roadName)
     }
 
