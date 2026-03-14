@@ -23,8 +23,9 @@ struct RoundaboutPresentation {
     private let exitDirectionsProvider: (CLLocationDirection) -> [RoadDirection]?
 
     init(_ roundabout: SoundscapeIOSRealm.Roundabout, location: CLLocation) {
-        localizedName = roundabout.localizedName
-        isLarge = roundabout.isLarge
+        let summary = roundabout.summary
+        localizedName = summary.localizedName
+        isLarge = summary.isLarge
         self.location = location
         exitDirectionsProvider = { heading in
             roundabout.exitDirections(relativeTo: heading)
@@ -72,6 +73,11 @@ extension Intersection {
 /// Roundabouts are synthesized objects we calculate from specific intersections
 @MainActor
 struct Roundabout {
+    struct Summary {
+        let localizedName: String?
+        let isLarge: Bool
+    }
+
     struct Membership {
         private let intersectionKeys: Set<String>
 
@@ -99,6 +105,10 @@ struct Roundabout {
     /// to any other intersection (exit) is more than 90 meters.
     var isLarge: Bool {
         return Roundabout.maxDistance(from: intersection, to: Array(exits.keys)) > Roundabout.minDistanceForLargeRoundabout
+    }
+
+    var summary: Summary {
+        Summary(localizedName: localizedName, isLarge: isLarge)
     }
 
     var membership: Membership {

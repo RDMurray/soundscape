@@ -7,6 +7,16 @@ import SSGeo
 
 @MainActor
 public struct Roundabout {
+    public struct Summary {
+        public let localizedName: String?
+        public let isLarge: Bool
+
+        init(localizedName: String?, isLarge: Bool) {
+            self.localizedName = localizedName
+            self.isLarge = isLarge
+        }
+    }
+
     public struct Membership {
         private let intersectionKeys: Set<String>
 
@@ -21,12 +31,16 @@ public struct Roundabout {
 
     private static let minDistanceForLargeRoundabout = CLLocationDistance(90)
 
-    public let localizedName: String?
+    let localizedName: String?
     let intersection: Intersection
     private let exits: [Intersection: [Road]]
 
-    public var isLarge: Bool {
+    var isLarge: Bool {
         Self.maxDistance(from: intersection, to: Array(exits.keys)) > Self.minDistanceForLargeRoundabout
+    }
+
+    public var summary: Summary {
+        Summary(localizedName: localizedName, isLarge: isLarge)
     }
 
     public var membership: Membership {
