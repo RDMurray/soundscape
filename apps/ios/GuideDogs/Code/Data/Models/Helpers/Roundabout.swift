@@ -18,6 +18,17 @@ import SoundscapeIOSRealm
 /// Roundabouts are synthesized objects we calculate from specific intersections
 @MainActor
 struct Roundabout {
+    struct Membership {
+        private let intersectionKeys: Set<String>
+
+        init(intersectionKeys: Set<String>) {
+            self.intersectionKeys = intersectionKeys
+        }
+
+        func contains(_ intersection: Intersection) -> Bool {
+            intersectionKeys.contains(intersection.key)
+        }
+    }
     
     // MARK: Constants
     
@@ -34,6 +45,10 @@ struct Roundabout {
     /// to any other intersection (exit) is more than 90 meters.
     var isLarge: Bool {
         return Roundabout.maxDistance(from: intersection, to: Array(exits.keys)) > Roundabout.minDistanceForLargeRoundabout
+    }
+
+    var membership: Membership {
+        Membership(intersectionKeys: Set(exits.keys.map(\.key)))
     }
 
     // MARK: Initialization
@@ -57,10 +72,6 @@ struct Roundabout {
     
     // MARK: Methods
 
-    func containsIntersection(withKey key: String) -> Bool {
-        exits.keys.contains(where: { $0.key == key })
-    }
-    
 }
 
 // MARK: - Name
