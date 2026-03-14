@@ -68,6 +68,20 @@ private enum IntersectionGeneratorRoadDirectionSort {
 }
 
 @MainActor
+private enum IntersectionGeneratorRoadGeometry {
+    static func bearing(for road: Road,
+                        reversedDirection: Bool = false,
+                        maxRoadDistance: CLLocationDistance = SSGeoPath.maxDistanceForBearingCalculation) -> CLLocationDirection? {
+        guard let coordinates = road.coordinates, !coordinates.isEmpty else {
+            return nil
+        }
+
+        let path = reversedDirection ? Array(coordinates.reversed()) : coordinates
+        return SSGeoPath.pathBearing(for: path.map(\.ssGeoCoordinate), maxDistance: maxRoadDistance)
+    }
+}
+
+@MainActor
 enum IntersectionGeneratorRuntime {
     static func audioOutputType() -> String {
         BehaviorRuntimeProviderRegistry.providers.behaviorAudioOutputType()
@@ -660,14 +674,14 @@ extension Intersection {
         let intersectionCoordinate = coordinate
 
         if intersectionCoordinate == roadCoordinates.first {
-            guard let bearing = road.bearing() else {
+            guard let bearing = IntersectionGeneratorRoadGeometry.bearing(for: road) else {
                 return nil
             }
 
             let direction = Direction(from: heading, to: bearing, type: .leftRight)
             return [RoadDirection(road, bearing, direction)]
         } else if intersectionCoordinate == roadCoordinates.last {
-            guard let bearing = road.bearing(reversedDirection: true) else {
+            guard let bearing = IntersectionGeneratorRoadGeometry.bearing(for: road, reversedDirection: true) else {
                 return nil
             }
 
