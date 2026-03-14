@@ -88,7 +88,6 @@ readonly -a APPROVED_REALM_FALLBACK_FILES=(
   "App/Framework Extensions/Geo Extensions/MKCoordinateRegion+Extensions.swift"
   "Data/Models/Extensions/OSM Entity/GDASpatialDataResultEntity+Distance.swift"
   "Data/Models/Helpers/Roundabout.swift"
-  "Data/Spatial Data/SecondaryRoadsContext.swift"
 )
 
 fail() {

@@ -7,44 +7,18 @@ import SSGeo
 
 @MainActor
 public struct Roundabout {
-    public struct Summary {
-        public let localizedName: String?
-        public let isLarge: Bool
-
-        init(localizedName: String?, isLarge: Bool) {
-            self.localizedName = localizedName
-            self.isLarge = isLarge
-        }
-    }
-
-    public struct Membership {
-        private let intersectionKeys: Set<String>
-
-        init(intersectionKeys: Set<String>) {
-            self.intersectionKeys = intersectionKeys
-        }
-
-        public func contains(_ intersection: Intersection) -> Bool {
-            intersectionKeys.contains(intersection.key)
-        }
-    }
-
     private static let minDistanceForLargeRoundabout = CLLocationDistance(90)
 
-    let localizedName: String?
+    public let localizedName: String?
     let intersection: Intersection
     private let exits: [Intersection: [Road]]
 
-    var isLarge: Bool {
+    public var isLarge: Bool {
         Self.maxDistance(from: intersection, to: Array(exits.keys)) > Self.minDistanceForLargeRoundabout
     }
 
-    public var summary: Summary {
-        Summary(localizedName: localizedName, isLarge: isLarge)
-    }
-
-    public var membership: Membership {
-        Membership(intersectionKeys: Set(exits.keys.map(\.key)))
+    public func contains(_ intersection: Intersection) -> Bool {
+        exits.keys.contains { $0.key == intersection.key }
     }
 
     var location: CLLocation {

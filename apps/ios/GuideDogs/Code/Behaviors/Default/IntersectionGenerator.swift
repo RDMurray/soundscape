@@ -136,7 +136,7 @@ class IntersectionGenerator: AutomaticGenerator, BehaviorEventStreamSubscribing 
     
     private let heading: Heading
     private var localCalloutHistory: [String: Date] = [:]
-    private var currentRoundaboutTracker: RoundaboutTracker?
+    private var currentRoundabout: Roundabout?
     
     private var cancellationTokens: [AnyCancellable] = []
     
@@ -338,8 +338,8 @@ class IntersectionGenerator: AutomaticGenerator, BehaviorEventStreamSubscribing 
         }
         
         // If we reached an intersection that is not part of the current roundabout, clear the roundabout
-        if let currentRoundaboutTracker = currentRoundaboutTracker,
-           !currentRoundaboutTracker.contains(intersection) {
+        if let currentRoundabout = currentRoundabout,
+           !currentRoundabout.contains(intersection) {
             clearCurrentRoundabout()
         }
         
@@ -347,12 +347,11 @@ class IntersectionGenerator: AutomaticGenerator, BehaviorEventStreamSubscribing 
         
         // Check if the intersection should be announced as a roundabout
         // Note: We treat large roundabouts as intersection
-        if currentRoundaboutTracker == nil,
-           let roundabout = intersection.roundaboutPresentation,
-           let tracker = intersection.roundaboutTracker,
+        if currentRoundabout == nil,
+           let roundabout = intersection.roundabout,
            !roundabout.isLarge {
             isRoundabout = true
-            currentRoundaboutTracker = tracker
+            currentRoundabout = roundabout
         } else {
             guard let roadDirections = intersection.directions(relativeTo: heading), roadDirections.count > 0 else {
                 GDLogIntersectionWarn("No road directions")
@@ -418,7 +417,7 @@ class IntersectionGenerator: AutomaticGenerator, BehaviorEventStreamSubscribing 
     
     /// Release the roundabout intersecion
     private func clearCurrentRoundabout() {
-        currentRoundaboutTracker = nil
+        currentRoundabout = nil
     }
     
     func reset() {

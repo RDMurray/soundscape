@@ -12,84 +12,14 @@ import MapKit
 import CocoaLumberjackSwift
 import SSDataDomain
 import SSGeo
+#if canImport(SoundscapeIOSRealm)
 import SoundscapeIOSRealm
-
-@MainActor
-struct RoundaboutPresentation {
-    let localizedName: String?
-    let isLarge: Bool
-    let location: CLLocation
-
-    private let exitDirectionsProvider: (CLLocationDirection) -> [RoadDirection]?
-
-    init(_ roundabout: SoundscapeIOSRealm.Roundabout, location: CLLocation) {
-        let summary = roundabout.summary
-        localizedName = summary.localizedName
-        isLarge = summary.isLarge
-        self.location = location
-        exitDirectionsProvider = { heading in
-            roundabout.exitDirections(relativeTo: heading)
-        }
-    }
-
-    func exitDirections(relativeTo heading: CLLocationDirection) -> [RoadDirection]? {
-        exitDirectionsProvider(heading)
-    }
-}
-
-@MainActor
-struct RoundaboutTracker {
-    private let membership: SoundscapeIOSRealm.Roundabout.Membership
-
-    init(_ roundabout: SoundscapeIOSRealm.Roundabout) {
-        membership = roundabout.membership
-    }
-
-    func contains(_ intersection: Intersection) -> Bool {
-        membership.contains(intersection)
-    }
-}
-
-@MainActor
-extension Intersection {
-    var roundaboutPresentation: RoundaboutPresentation? {
-        guard let roundabout else {
-            return nil
-        }
-
-        return RoundaboutPresentation(roundabout, location: location)
-    }
-
-    var roundaboutTracker: RoundaboutTracker? {
-        guard let roundabout else {
-            return nil
-        }
-
-        return RoundaboutTracker(roundabout)
-    }
-}
+#endif
 
 #if !canImport(SoundscapeIOSRealm)
 /// Roundabouts are synthesized objects we calculate from specific intersections
 @MainActor
 struct Roundabout {
-    struct Summary {
-        let localizedName: String?
-        let isLarge: Bool
-    }
-
-    struct Membership {
-        private let intersectionKeys: Set<String>
-
-        init(intersectionKeys: Set<String>) {
-            self.intersectionKeys = intersectionKeys
-        }
-
-        func contains(_ intersection: Intersection) -> Bool {
-            intersectionKeys.contains(intersection.key)
-        }
-    }
-    
     // MARK: Constants
     
     /// Used to determine if a roundabout is large.
@@ -107,12 +37,8 @@ struct Roundabout {
         return Roundabout.maxDistance(from: intersection, to: Array(exits.keys)) > Roundabout.minDistanceForLargeRoundabout
     }
 
-    var summary: Summary {
-        Summary(localizedName: localizedName, isLarge: isLarge)
-    }
-
-    var membership: Membership {
-        Membership(intersectionKeys: Set(exits.keys.map(\.key)))
+    func contains(_ intersection: Intersection) -> Bool {
+        exits.keys.contains { $0.key == intersection.key }
     }
 
     // MARK: Initialization
@@ -314,6 +240,13 @@ extension Roundabout {
         }
         
         return maxDistance
+    }
+}
+
+@MainActor
+extension Intersection {
+    var roundabout: Roundabout? {
+        Roundabout(intersection: self)
     }
 }
 

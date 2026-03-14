@@ -2,7 +2,7 @@
 
 # Modularization Plan
 
-Last updated: 2026-03-13
+Last updated: 2026-03-14
 
 ## Summary
 Continue extracting shared data/domain logic into `apps/common` while keeping Realm isolated behind a stable app-facing storage boundary.
@@ -379,9 +379,10 @@ Remaining focus:
 - Replaced the lone app-owned `SpatialDataCacheRuntime.spatialDataViewInputs(...)` transport bag use with direct runtime reads (`tileData(around:radius:zoomLevel:)`, `markersNear`, and `genericLocations(near:range:)`), then demoted `SpatialDataViewInputs` and the bag-returning helper back to package-internal scope. Validation stayed green with `swift build --package-path apps/ios --target SoundscapeIOSRealm`, `swift test --package-path apps/ios -q`, and `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`.
 - Replaced the remaining app-owned `SpatialDataCacheRuntime.tileEntities(in:)` transport bag reads with direct entity-list accessors (`pointOfInterestEntities(in:)`, `roadEntities(in:)`, and `intersectionEntities(in:)`), then demoted `TileEntities` and the bag-returning helper back to package-internal scope. Validation stayed green with `swift build --package-path apps/ios --target SoundscapeIOSRealm`, `swift test --package-path apps/ios -q`, and `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`.
 - Moved the preview-only `Road.supportsPreviewTraversal()` convenience out of the package surface and into an app-owned `Road` helper in `RoadAdjacentDataView`, leaving the backend package to expose only the broader road-shape helpers that other app paths still need. Validation stayed green with `swift build --package-path apps/ios --target SoundscapeIOSRealm`, `swift test --package-path apps/ios -q`, and `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`.
+- Removed the app-owned `RoundaboutPresentation` / `RoundaboutTracker` split after confirming the concept is already small enough to keep whole, rewired `IntersectionCallout`, `AlongRoadLocationCallout`, `IntersectionFinder`, and `IntersectionGenerator` back onto a single `Roundabout`, aligned the `#if !canImport(SoundscapeIOSRealm)` fallback to the same shape, and simplified the package API by exposing direct `Roundabout.localizedName`, `Roundabout.isLarge`, and `Roundabout.contains(_:)` members instead of the previous `Summary` / `Membership` fragments. Validation stayed green with `swift build --package-path apps/ios --target SoundscapeIOSRealm`, `swift test --package-path apps/ios -q`, and `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet` (`66` tests, `0` failures).
 
 ## Next Steps
-1. Continue shrinking the package-support/helper slice by focusing next on public/testable helpers in `RealmPOISupport.swift`, `SpatialDataCacheRuntime`, and adjacent support files that are still broader than the app/runtime boundary now requires.
+1. Continue shrinking the package-support/helper slice by focusing next on public/testable helpers in `RealmPOISupport.swift`, `Road.swift`, `Intersection.swift`, and adjacent support files that are still broader than the app/runtime boundary now requires.
 2. Keep the backend-candidate inventory/docs aligned as more boundary-neutral types move into `apps/common`, so the audited Realm file counts and support classification stay mechanically checked.
 
 ## Handoff
