@@ -122,7 +122,7 @@ class IntersectionGenerator: AutomaticGenerator, BehaviorEventStreamSubscribing 
     
     private let heading: Heading
     private var localCalloutHistory: [String: Date] = [:]
-    private var currentRoundaboutMembership: Roundabout.Membership?
+    private var currentRoundaboutTracker: RoundaboutTracker?
     
     private var cancellationTokens: [AnyCancellable] = []
     
@@ -324,8 +324,8 @@ class IntersectionGenerator: AutomaticGenerator, BehaviorEventStreamSubscribing 
         }
         
         // If we reached an intersection that is not part of the current roundabout, clear the roundabout
-        if let currentRoundaboutMembership = currentRoundaboutMembership,
-           !currentRoundaboutMembership.contains(intersection) {
+        if let currentRoundaboutTracker = currentRoundaboutTracker,
+           !currentRoundaboutTracker.contains(intersection) {
             clearCurrentRoundabout()
         }
         
@@ -333,9 +333,12 @@ class IntersectionGenerator: AutomaticGenerator, BehaviorEventStreamSubscribing 
         
         // Check if the intersection should be announced as a roundabout
         // Note: We treat large roundabouts as intersection
-        if currentRoundaboutMembership == nil, let roundabout = intersection.roundabout, !roundabout.isLarge {
+        if currentRoundaboutTracker == nil,
+           let roundabout = intersection.roundaboutPresentation,
+           let tracker = intersection.roundaboutTracker,
+           !roundabout.isLarge {
             isRoundabout = true
-            currentRoundaboutMembership = roundabout.membership
+            currentRoundaboutTracker = tracker
         } else {
             guard let roadDirections = intersection.directions(relativeTo: heading), roadDirections.count > 0 else {
                 GDLogIntersectionWarn("No road directions")
@@ -401,7 +404,7 @@ class IntersectionGenerator: AutomaticGenerator, BehaviorEventStreamSubscribing 
     
     /// Release the roundabout intersecion
     private func clearCurrentRoundabout() {
-        currentRoundaboutMembership = nil
+        currentRoundaboutTracker = nil
     }
     
     func reset() {

@@ -65,7 +65,7 @@ struct IntersectionCallout: CalloutProtocol {
             // If this is a repeat and the user isn't next to the intersection anymore, switch to using the
             // intersection's name instead of the road directions.
             if location.coordinate.ssGeoCoordinate.distance(to: intersection.coordinate.ssGeoCoordinate) > IntersectionGenerator.arrivalDistance {
-                if isRoundabout, let roundabout = intersection.roundabout, !roundabout.isLarge {
+                if isRoundabout, let roundabout = intersection.roundaboutPresentation, !roundabout.isLarge {
                     // "Pike roundabout" ("Pike" is the roundabout name)
                     sounds.append(contentsOf: IntersectionCallout.roundaboutSounds(roundabout: roundabout,
                                                                                    at: intersection.location,
@@ -81,7 +81,7 @@ struct IntersectionCallout: CalloutProtocol {
             }
         }
         
-        if isRoundabout, let roundabout = intersection.roundabout, !roundabout.isLarge {
+        if isRoundabout, let roundabout = intersection.roundaboutPresentation, !roundabout.isLarge {
             sounds.append(contentsOf: IntersectionCallout.roundaboutSounds(roundabout: roundabout,
                                                                            at: intersection.location,
                                                                            relativeTo: heading))
@@ -206,7 +206,7 @@ extension IntersectionCallout {
     /// Example output 1: "Approaching [roundabout name] roundabout. Road A, goes left. Road B, goes right."
     /// Example output 2: "Approaching roundabout with 6 exits."
     /// Example output 3: "Roundabout. Road A, goes left. Road B, goes right."
-    private static func roundaboutSounds(roundabout: Roundabout,
+    private static func roundaboutSounds(roundabout: RoundaboutPresentation,
                                          at location: CLLocation,
                                          relativeTo direction: CLLocationDirection,
                                          withoutExits: Bool = false) -> [Sound] {
@@ -270,7 +270,7 @@ extension IntersectionCallout {
         return IntersectionCallout.sounds(for: roadDirections, relativeTo: direction)
     }
     
-    private static func directionSounds(roundabout: Roundabout, relativeTo direction: CLLocationDirection) -> [Sound]? {
+    private static func directionSounds(roundabout: RoundaboutPresentation, relativeTo direction: CLLocationDirection) -> [Sound]? {
         // Get the roads directions
         guard let roadDirections = roundabout.exitDirections(relativeTo: direction), roadDirections.count > 0 else {
             DDLogWarn("[INT] No road directions")

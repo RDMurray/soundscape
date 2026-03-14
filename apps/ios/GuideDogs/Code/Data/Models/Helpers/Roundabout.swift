@@ -14,6 +14,60 @@ import SSDataDomain
 import SSGeo
 import SoundscapeIOSRealm
 
+@MainActor
+struct RoundaboutPresentation {
+    let localizedName: String?
+    let isLarge: Bool
+    let location: CLLocation
+
+    private let exitDirectionsProvider: (CLLocationDirection) -> [RoadDirection]?
+
+    init(_ roundabout: SoundscapeIOSRealm.Roundabout, location: CLLocation) {
+        localizedName = roundabout.localizedName
+        isLarge = roundabout.isLarge
+        self.location = location
+        exitDirectionsProvider = { heading in
+            roundabout.exitDirections(relativeTo: heading)
+        }
+    }
+
+    func exitDirections(relativeTo heading: CLLocationDirection) -> [RoadDirection]? {
+        exitDirectionsProvider(heading)
+    }
+}
+
+@MainActor
+struct RoundaboutTracker {
+    private let membership: SoundscapeIOSRealm.Roundabout.Membership
+
+    init(_ roundabout: SoundscapeIOSRealm.Roundabout) {
+        membership = roundabout.membership
+    }
+
+    func contains(_ intersection: Intersection) -> Bool {
+        membership.contains(intersection)
+    }
+}
+
+@MainActor
+extension Intersection {
+    var roundaboutPresentation: RoundaboutPresentation? {
+        guard let roundabout else {
+            return nil
+        }
+
+        return RoundaboutPresentation(roundabout, location: location)
+    }
+
+    var roundaboutTracker: RoundaboutTracker? {
+        guard let roundabout else {
+            return nil
+        }
+
+        return RoundaboutTracker(roundabout)
+    }
+}
+
 #if !canImport(SoundscapeIOSRealm)
 /// Roundabouts are synthesized objects we calculate from specific intersections
 @MainActor

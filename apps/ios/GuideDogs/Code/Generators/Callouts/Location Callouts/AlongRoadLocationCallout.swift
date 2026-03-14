@@ -187,7 +187,7 @@ struct AlongRoadLocationCallout: LocationCalloutProtocol {
                 directionString = automotive ? Direction.ahead.localizedString : intComponents.encodedDirection
             }
             
-            if let roundabout = intersection.roundabout, !roundabout.isLarge {
+            if let roundabout = intersection.roundaboutPresentation, !roundabout.isLarge {
                 guard let exitDirections = roundabout.exitDirections(relativeTo: direction ?? Heading.defaultValue) else { return Sounds(sounds) }
                 
                 let string = LanguageFormatter.roundaboutString(
@@ -220,7 +220,7 @@ struct AlongRoadLocationCallout: LocationCalloutProtocol {
                 return Sounds(sounds)
             }
             
-            if let roundabout = intersection.roundabout, !roundabout.isLarge {
+            if let roundabout = intersection.roundaboutPresentation, !roundabout.isLarge {
                 guard let exitDirections = roundabout.exitDirections(relativeTo: direction ?? Heading.defaultValue) else { return Sounds(sounds) }
                 let string = LanguageFormatter.roundaboutString(
                     exitCount: exitDirections.count,
