@@ -896,12 +896,6 @@ class SpatialDataCache: NSObject {
         }
     }
     
-    // MARK: POI Type
-    
-    static func isAddress(poi: POI) -> Bool {
-        return poi as? Address != nil
-    }
-    
     // MARK: Search by POI Characteristic
     
     private static func lastSelectedObjects() -> [POI] {

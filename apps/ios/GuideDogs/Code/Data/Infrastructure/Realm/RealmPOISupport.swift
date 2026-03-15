@@ -7,21 +7,6 @@ import SSDataDomain
 import SSGeo
 import SoundscapeIOSData
 
-public extension POI {
-    var isAddress: Bool {
-        self is Address
-    }
-
-    var addressCacheRecord: AddressCacheRecord? {
-        (self as? Address)?.cacheRecord
-    }
-
-    @MainActor
-    var isGenericPOI: Bool {
-        (self as? GDASpatialDataResultEntity)?.isGenericPOI ?? false
-    }
-}
-
 extension Address: SelectablePOI {
     public var localizedName: String {
         name

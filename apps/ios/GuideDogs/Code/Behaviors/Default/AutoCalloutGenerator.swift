@@ -732,14 +732,14 @@ private extension POI {
     }
     
     var isGenericOSMPOI: Bool {
-        isGenericPOI
+        (self as? GDASpatialDataResultEntity)?.isGenericPOI ?? false
     }
     
     var keyForTracking: String {
         // Use the POI's key for tracking in the lastCallout dictionaries, unless the POI is a generic OSM
         // POI like a crossing, in which case, use the POI's localized name. This will prevent repeating
         // generic callouts like "Crossing" multiple times in a row
-        if isGenericPOI {
+        if isGenericOSMPOI {
             return localizedName
         } else {
             return key

@@ -94,7 +94,7 @@ class POITableViewCellConfigurator: TableViewCellConfigurator {
         
         cell.titleLabel.text = name
         
-        if poi.isAddress, marker.nickname == nil {
+        if poi is Address, marker.nickname == nil {
             cell.titleLabel.accessibilityLabel = GDLocalizedString("markers.generic_name")
         } else {
             cell.titleLabel.accessibilityLabel = GDLocalizedString("markers.marker_with_name", name)

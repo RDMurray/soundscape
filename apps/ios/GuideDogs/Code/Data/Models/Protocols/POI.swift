@@ -15,7 +15,13 @@ typealias POI = SSDataDomain.POI
 typealias SelectablePOI = SSDataDomain.SelectablePOI
 typealias MatchablePOI = SSDataDomain.MatchablePOI
 
+struct POIKeys {
+    static let lastSelectedDate = "lastSelectedDate"
+}
+
 extension SSDataDomain.POI {
+    typealias Keys = POIKeys
+
     var centroidCoordinate: CLLocationCoordinate2D {
         CLLocationCoordinate2D(latitude: centroidLatitude, longitude: centroidLongitude)
     }
