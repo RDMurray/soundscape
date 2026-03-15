@@ -11,6 +11,10 @@ public extension POI {
     var isAddress: Bool {
         self is Address
     }
+
+    var addressCacheRecord: AddressCacheRecord? {
+        (self as? Address)?.cacheRecord
+    }
 }
 
 extension Address: SelectablePOI {

@@ -358,7 +358,7 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         XCTAssertEqual(expiredAllTilesCount, 1)
     }
 
-    func testAppOwnedAddressCacheRecordBridgePreservesRealmBackedFields() {
+    func testPOIAddressCacheRecordProjectionPreservesRealmBackedFields() throws {
         let date = Date(timeIntervalSince1970: 123)
         let address = Address()
         address.key = "address-key"
@@ -372,7 +372,7 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         address.centroidLongitude = -122.3494
         address.setValue("main search", forKey: "searchString")
 
-        let record = address.cacheRecord
+        let record = try XCTUnwrap(address.addressCacheRecord)
 
         XCTAssertEqual(record.key, "address-key")
         XCTAssertEqual(record.lastSelectedDate, date)

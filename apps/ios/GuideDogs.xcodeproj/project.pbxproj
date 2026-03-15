@@ -720,7 +720,6 @@
 		C3B3311C20100E3900CD20F9 /* GeocodedAddress.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3B3311B20100E3900CD20F9 /* GeocodedAddress.swift */; };
 		C3B3312220112C7800CD20F9 /* Path.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3B3312120112C7800CD20F9 /* Path.swift */; };
 		C3B331242011615A00CD20F9 /* Address.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3B331232011615A00CD20F9 /* Address.swift */; };
-		C3B3312A2012B8C600CD20F9 /* Address+Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3B331292012B8C600CD20F9 /* Address+Extensions.swift */; };
 		C3BC95D3231F053600B78903 /* (null) in Sources */ = {isa = PBXBuildFile; };
 		C3BC95D5231F054F00B78903 /* HeadingType.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3BC95D4231F054F00B78903 /* HeadingType.swift */; };
 		C3BC95DB2321DA6A00B78903 /* HeadingValue.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3BC95DA2321DA6A00B78903 /* HeadingValue.swift */; };
@@ -1520,7 +1519,6 @@
 		C3B3311B20100E3900CD20F9 /* GeocodedAddress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GeocodedAddress.swift; path = "Code/Data/Infrastructure/Realm/Support/GeocodedAddress.swift"; sourceTree = "<group>"; };
 		C3B3312120112C7800CD20F9 /* Path.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Path.swift; path = Code/Data/Models/Protocols/Path.swift; sourceTree = "<group>"; };
 		C3B331232011615A00CD20F9 /* Address.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Address.swift; path = Code/Data/Infrastructure/Realm/Address.swift; sourceTree = "<group>"; };
-		C3B331292012B8C600CD20F9 /* Address+Extensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Address+Extensions.swift"; path = "Code/Data/Models/Extensions/Address+Extensions.swift"; sourceTree = "<group>"; };
 		C3BC95D4231F054F00B78903 /* HeadingType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = HeadingType.swift; path = Code/Sensors/Geolocation/Heading/HeadingType.swift; sourceTree = "<group>"; };
 		C3BC95DA2321DA6A00B78903 /* HeadingValue.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = HeadingValue.swift; path = Code/Sensors/Geolocation/Heading/HeadingValue.swift; sourceTree = "<group>"; };
 		C3BC95DC2322D6F600B78903 /* RawCourseProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RawCourseProvider.swift; path = Code/Sensors/Geolocation/Providers/RawCourseProvider.swift; sourceTree = "<group>"; };
@@ -2583,7 +2581,6 @@
 				628855442656F96800EFFB91 /* Route */,
 				C38841D32268FCAE00F6DFA5 /* POI */,
 				C30DDAE72256849D00104085 /* OSM Entity */,
-				C3B331292012B8C600CD20F9 /* Address+Extensions.swift */,
 			);
 			name = Extensions;
 			sourceTree = "<group>";
@@ -5021,7 +5018,6 @@
 				622CAFA226AB815300F804D6 /* BeaconTitleContentView.swift in Sources */,
 				B97791511E8ED1B100498320 /* UINavigationBar+Extentions.swift in Sources */,
 				623E0103244767BB0081CA5B /* MarkerParameters.swift in Sources */,
-				C3B3312A2012B8C600CD20F9 /* Address+Extensions.swift in Sources */,
 				284D798D255DE69500E8C72E /* TTSConfigHelper.swift in Sources */,
 				28A16139283D8FDA0081CFA4 /* TourWaypointDetailAnnotation.swift in Sources */,
 				2872D15026D89C58000BE465 /* BeaconOrientation.swift in Sources */,
