@@ -24,7 +24,7 @@ extension Route {
     }
 
     private static func resolvedFirstWaypointCoordinate(for waypoints: [RouteWaypoint],
-                                                        using spatialRead: any ReferenceReadContract) async -> CLLocationCoordinate2D? {
+                                                        using spatialRead: any SpatialReadContract) async -> CLLocationCoordinate2D? {
         guard let first = waypoints.ordered.first else {
             return nil
         }
@@ -57,7 +57,7 @@ extension Route {
         return (name: finalName, existingRoute: nil)
     }
 
-    static func appReversedRoute(from route: Route, using spatialRead: any ReferenceReadContract) async -> Route? {
+    static func appReversedRoute(from route: Route, using spatialRead: any SpatialReadContract) async -> Route? {
         guard !route.waypoints.isEmpty else {
             return nil
         }
@@ -77,7 +77,7 @@ extension Route {
     }
 
     static func appCreatedReversedRoute(from route: Route,
-                                        using spatialRead: any ReferenceReadContract,
+                                        using spatialRead: any SpatialReadContract,
                                         existingRoutes: [Route]) async -> (route: Route, existingRoute: Route?)? {
         guard var reversed = await appReversedRoute(from: route, using: spatialRead) else {
             return nil
@@ -144,7 +144,7 @@ extension Route {
     }
 
     @MainActor
-    static func firstWaypointCoordinate(for waypoints: [RouteWaypointParameters], using spatialRead: any ReferenceReadContract) async -> CLLocationCoordinate2D? {
+    static func firstWaypointCoordinate(for waypoints: [RouteWaypointParameters], using spatialRead: any SpatialReadContract) async -> CLLocationCoordinate2D? {
         guard let first = waypoints.min(by: { $0.index < $1.index }) else {
             return nil
         }

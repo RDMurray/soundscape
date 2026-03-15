@@ -118,26 +118,6 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         func genericLocations(near location: SSGeoLocation, rangeMeters: Double?) async -> [POI] { [] }
     }
 
-    final class MockReferenceReadContract: ReferenceReadContract {
-        func referenceEntity(byID id: String) async -> ReferenceEntity? { nil }
-        func referenceCallout(byID id: String) async -> ReferenceCalloutReadData? { nil }
-        func distanceToClosestLocation(forMarkerID id: String, from location: SSGeoLocation) async -> Double? { nil }
-        func referenceMetadata(byID id: String) async -> ReferenceReadMetadata? { nil }
-        func referenceMetadata(byEntityKey key: String) async -> ReferenceReadMetadata? { nil }
-        func markerParameters(byID id: String) async -> MarkerParameters? { nil }
-        func markerParameters(byCoordinate coordinate: SSGeoCoordinate) async -> MarkerParameters? { nil }
-        func markerParameters(byEntityKey key: String) async -> MarkerParameters? { nil }
-        func markerParametersForBackup() async -> [MarkerParameters] { [] }
-        func referenceEntity(byEntityKey key: String) async -> ReferenceEntity? { nil }
-        func referenceEntity(byCoordinate coordinate: SSGeoCoordinate) async -> ReferenceEntity? { nil }
-        func referenceEntity(byGenericLocation location: GenericLocation) async -> ReferenceEntity? { nil }
-        func referenceEntities() async -> [ReferenceEntity] { [] }
-        func recentlySelectedPOIs() async -> [POI] { [] }
-        func estimatedAddress(near location: SSGeoLocation) async -> EstimatedAddressReadData? { nil }
-        func referenceEntities(near coordinate: SSGeoCoordinate, rangeMeters: Double) async -> [ReferenceEntity] { [] }
-        func poi(byKey key: String) async -> POI? { nil }
-    }
-
     @MainActor
     final class CloudDispatchProbeRuntimeProviders {
         private(set) var referenceUpdateMarkerParametersCalls = 0
@@ -183,9 +163,9 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
     }
 
     private func configureSpatialData(
-        spatialRead: SpatialReadContract,
-        spatialWrite: SpatialWriteContract? = nil,
-        spatialMaintenanceWrite: SpatialMaintenanceWriteContract? = nil
+        spatialRead: any SpatialReadContract,
+        spatialWrite: (any SpatialWriteContract)? = nil,
+        spatialMaintenanceWrite: (any SpatialMaintenanceWriteContract)? = nil
     ) {
         let resolvedWrite = spatialWrite ?? RealmBackend.makeDefaultSpatialWrite(spatialRead: spatialRead)
         let resolvedMaintenanceWrite = spatialMaintenanceWrite ?? RealmBackend.makeDefaultSpatialMaintenanceWrite(spatialRead: spatialRead)
@@ -234,34 +214,6 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         try await Route.removeWaypointFromAllRoutes(markerId: "marker-id", using: readMock)
 
         XCTAssertEqual(readMock.routesContainingMarkerIDCalls, ["marker-id"])
-    }
-
-    func testRemoveWaypointFromAllRoutesThrowsWhenSpatialRouteReadsAreUnavailable() async {
-        let readMock = MockReferenceReadContract()
-
-        do {
-            try await Route.removeWaypointFromAllRoutes(markerId: "marker-id", using: readMock)
-            XCTFail("Expected invalidReadContract error")
-        } catch {
-            guard case RouteDataError.invalidReadContract = error else {
-                XCTFail("Expected invalidReadContract, received: \(error)")
-                return
-            }
-        }
-    }
-
-    func testUpdateWaypointInAllRoutesThrowsWhenSpatialRouteReadsAreUnavailable() async {
-        let readMock = MockReferenceReadContract()
-
-        do {
-            try await Route.updateWaypointInAllRoutes(markerId: "marker-id", using: readMock)
-            XCTFail("Expected invalidReadContract error")
-        } catch {
-            guard case RouteDataError.invalidReadContract = error else {
-                XCTFail("Expected invalidReadContract, received: \(error)")
-                return
-            }
-        }
     }
 
     func testDeleteAllUsesPersistenceWithoutInjectedSpatialStoreFallback() throws {

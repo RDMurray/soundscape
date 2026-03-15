@@ -47,7 +47,7 @@ extension Route {
     private static func addReferenceEntity(for waypoint: RouteWaypoint,
                                            telemetryContext: String?,
                                            notify: Bool,
-                                           using spatialRead: ReferenceReadContract) async throws -> String? {
+                                           using spatialRead: any SpatialReadContract) async throws -> String? {
         if let marker = await spatialRead.referenceEntity(byID: waypoint.markerId) {
             try await RealmReferenceEntity.update(id: marker.id,
                                                   location: marker.coordinate.clCoordinate,
@@ -162,7 +162,7 @@ extension Route {
     }
     
     /// Async version of objectKeys for background sorting/filtering without blocking main actor
-    private static func asyncObjectKeys(sortedBy: SortStyle, using spatialRead: SpatialReadContract) async -> [String] {
+    private static func asyncObjectKeys(sortedBy: SortStyle, using spatialRead: any SpatialReadContract) async -> [String] {
         if sortedBy == .distance {
             return await distanceSortedRouteIDs(using: spatialRead)
         }
@@ -172,7 +172,7 @@ extension Route {
             .map(\.id)
     }
 
-    private static func distanceSortedRouteIDs(using spatialRead: SpatialReadContract) async -> [String] {
+    private static func distanceSortedRouteIDs(using spatialRead: any SpatialReadContract) async -> [String] {
         let userLocation = RouteRuntime.currentUserLocation() ?? CLLocation(latitude: 0.0, longitude: 0.0)
         let routes = await spatialRead.routes()
 
@@ -237,7 +237,7 @@ extension Route {
     
     static func add(_ route: Route,
                     firstWaypointCoordinate: CLLocationCoordinate2D? = nil,
-                    using spatialRead: ReferenceReadContract) async throws {
+                    using spatialRead: any SpatialReadContract) async throws {
         var route = route
 
         for index in route.waypoints.indices {
@@ -384,7 +384,7 @@ extension Route {
                        waypoints: [RouteWaypoint],
                        firstWaypointCoordinate: CLLocationCoordinate2D? = nil,
                        reversedRouteId: String? = nil,
-                       using spatialRead: ReferenceReadContract) async throws {
+                       using spatialRead: any SpatialReadContract) async throws {
         let resolvedFirstWaypointCoordinate: CLLocationCoordinate2D?
         if let firstWaypointCoordinate {
             resolvedFirstWaypointCoordinate = firstWaypointCoordinate
@@ -404,7 +404,7 @@ extension Route {
     
     static func removeWaypoint(from route: Route,
                                markerId: String,
-                               using spatialRead: ReferenceReadContract) async throws {
+                               using spatialRead: any SpatialReadContract) async throws {
         guard let index = route.waypoints.firstIndex(where: { $0.markerId == markerId }) else {
             return
         }
@@ -425,16 +425,12 @@ extension Route {
     }
 
     private static func routesContaining(markerId: String,
-                                         using spatialRead: ReferenceReadContract) async throws -> [Route] {
-        guard let spatialRouteRead = spatialRead as? SpatialReadContract else {
-            throw RouteDataError.invalidReadContract
-        }
-
-        return await spatialRouteRead.routes(containingMarkerID: markerId)
+                                         using spatialRead: any SpatialReadContract) async throws -> [Route] {
+        await spatialRead.routes(containingMarkerID: markerId)
     }
 
     static func removeWaypointFromAllRoutes(markerId: String,
-                                            using spatialRead: ReferenceReadContract) async throws {
+                                            using spatialRead: any SpatialReadContract) async throws {
         let routesContainingMarker = try await routesContaining(markerId: markerId,
                                                                 using: spatialRead)
 
@@ -459,7 +455,7 @@ extension Route {
     }
 
     static func updateWaypointInAllRoutes(markerId: String,
-                                          using spatialRead: ReferenceReadContract) async throws {
+                                          using spatialRead: any SpatialReadContract) async throws {
         let routesContainingMarker = try await routesContaining(markerId: markerId,
                                                                 using: spatialRead)
 
@@ -484,7 +480,7 @@ extension Route {
     
     /// Async-first reversed-route construction that hydrates first-waypoint coordinates
     /// through the read contract before route persistence.
-    static func reversedRoute(from route: Route, using spatialRead: ReferenceReadContract) async -> Route? {
+    static func reversedRoute(from route: Route, using spatialRead: any SpatialReadContract) async -> Route? {
         guard !route.waypoints.isEmpty else { return nil }
 
         let orderedWaypoints = route.waypoints.ordered

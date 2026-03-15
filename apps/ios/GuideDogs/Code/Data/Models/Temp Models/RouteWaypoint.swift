@@ -21,7 +21,7 @@ typealias RouteWaypoint = SSDataDomain.RouteWaypoint
 
 @MainActor
 extension RouteWaypoint {
-    func locationDetail(using spatialRead: ReferenceReadContract) async -> LocationDetail? {
+    func locationDetail(using spatialRead: SpatialReadContract) async -> LocationDetail? {
         if let importedReferenceEntity {
             return LocationDetail(marker: importedReferenceEntity)
         }
@@ -78,7 +78,7 @@ extension RouteWaypoint {
                                                                         markerId: markerId))
     }
 
-    static func validated(index: Int, markerId: String, using spatialRead: ReferenceReadContract) async -> RouteWaypoint? {
+    static func validated(index: Int, markerId: String, using spatialRead: SpatialReadContract) async -> RouteWaypoint? {
         guard await spatialRead.referenceEntity(byID: markerId) != nil else {
             return nil
         }
@@ -112,7 +112,7 @@ extension RouteWaypoint {
 
 @MainActor
 extension Array where Element == RouteWaypoint {
-    func locationDetails(using spatialRead: ReferenceReadContract) async -> [LocationDetail] {
+    func locationDetails(using spatialRead: SpatialReadContract) async -> [LocationDetail] {
         var details: [LocationDetail] = []
 
         for waypoint in self {

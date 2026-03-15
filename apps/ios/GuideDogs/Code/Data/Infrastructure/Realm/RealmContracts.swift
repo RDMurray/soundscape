@@ -8,16 +8,10 @@ import SSGeo
 import SoundscapeIOSData
 
 @MainActor
-public protocol ReferenceReadContract: SSDataContracts.SpatialReferenceReadContract,
-                                       SSDataContracts.SpatialReferenceMarkerReadContract,
-                                       SSDataContracts.SpatialPointOfInterestReadContract
-where MarkerParametersValue == MarkerParameters,
-      PointOfInterestValue == POI,
-      GenericLocationValue == GenericLocation {}
-
-@MainActor
 public protocol SpatialReadContract: SSDataContracts.SpatialReadContract,
-                                     ReferenceReadContract,
+                                     SSDataContracts.SpatialReferenceReadContract,
+                                     SSDataContracts.SpatialReferenceMarkerReadContract,
+                                     SSDataContracts.SpatialPointOfInterestReadContract,
                                      SSDataContracts.SpatialRouteReadContract,
                                      SSDataContracts.SpatialRouteParametersReadContract,
                                      SSDataContracts.SpatialTileReadContract

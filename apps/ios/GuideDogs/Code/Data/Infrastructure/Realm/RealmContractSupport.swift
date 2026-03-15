@@ -44,7 +44,7 @@ extension MarkerParameters {
                   lastUpdatedDate: marker.lastUpdatedDate)
     }
 
-    init?(markerId: String, using spatialRead: any ReferenceReadContract) async {
+    init?(markerId: String, using spatialRead: any SpatialReadContract) async {
         guard let marker = await spatialRead.referenceEntity(byID: markerId) else {
             return nil
         }
@@ -63,7 +63,7 @@ extension MarkerParameters {
 
 @MainActor
 extension RouteParameters {
-    init?(route: Route, context: Context, using spatialRead: any ReferenceReadContract) async {
+    init?(route: Route, context: Context, using spatialRead: any SpatialReadContract) async {
         let id = route.id
         let name = route.name
         let routeDescription = route.routeDescription

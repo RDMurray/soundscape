@@ -60,7 +60,7 @@ extension SSDataContracts.MarkerParameters {
     }
 
     @MainActor
-    init?(markerId: String, using spatialRead: ReferenceReadContract) async {
+    init?(markerId: String, using spatialRead: SpatialReadContract) async {
         guard let marker = await spatialRead.referenceEntity(byID: markerId) else {
             return nil
         }
@@ -82,7 +82,7 @@ extension SSDataContracts.MarkerParameters {
     }
 
     @MainActor
-    init?(entity: POI, using spatialRead: ReferenceReadContract) async {
+    init?(entity: POI, using spatialRead: SpatialReadContract) async {
         let matchedMarker: ReferenceEntity?
         if let location = entity as? GenericLocation {
             matchedMarker = await spatialRead.referenceEntity(byGenericLocation: location)

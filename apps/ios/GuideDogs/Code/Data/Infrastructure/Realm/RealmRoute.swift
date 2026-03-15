@@ -47,7 +47,7 @@ extension Route {
     }
 
     @MainActor
-    static func firstWaypointCoordinate(for waypoints: [RouteWaypoint], using spatialRead: ReferenceReadContract) async -> CLLocationCoordinate2D? {
+    static func firstWaypointCoordinate(for waypoints: [RouteWaypoint], using spatialRead: any SpatialReadContract) async -> CLLocationCoordinate2D? {
         guard let first = waypoints.ordered.first else {
             return nil
         }
@@ -60,7 +60,7 @@ extension Route {
     }
 
     @MainActor
-    static func firstWaypointCoordinate(for waypoints: [RouteWaypointParameters], using spatialRead: ReferenceReadContract) async -> CLLocationCoordinate2D? {
+    static func firstWaypointCoordinate(for waypoints: [RouteWaypointParameters], using spatialRead: any SpatialReadContract) async -> CLLocationCoordinate2D? {
         guard let first = waypoints.min(by: { $0.index < $1.index }) else {
             return nil
         }
@@ -79,7 +79,7 @@ extension Route {
     }
 
     @MainActor
-    static func markerCoordinate(forMarkerID markerID: String, using spatialRead: ReferenceReadContract) async -> CLLocationCoordinate2D? {
+    static func markerCoordinate(forMarkerID markerID: String, using spatialRead: any SpatialReadContract) async -> CLLocationCoordinate2D? {
         guard let marker = await spatialRead.referenceEntity(byID: markerID) else {
             return nil
         }

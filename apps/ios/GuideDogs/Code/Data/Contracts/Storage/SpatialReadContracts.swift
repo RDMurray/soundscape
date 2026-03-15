@@ -21,7 +21,6 @@ typealias ReferenceCalloutReadData = SSDataContracts.ReferenceCalloutReadData
 typealias EstimatedAddressReadData = SSDataContracts.EstimatedAddressReadData
 typealias AddressCacheRecord = SSDataContracts.AddressCacheRecord
 
-typealias ReferenceReadContract = SoundscapeIOSRealm.ReferenceReadContract
 typealias SpatialReadContract = SoundscapeIOSRealm.SpatialReadContract
 typealias SpatialWriteContract = SoundscapeIOSRealm.SpatialWriteContract
 typealias SpatialMaintenanceWriteContract = SoundscapeIOSRealm.SpatialMaintenanceWriteContract
@@ -35,16 +34,10 @@ typealias EstimatedAddressReadData = SSDataContracts.EstimatedAddressReadData
 typealias AddressCacheRecord = SSDataContracts.AddressCacheRecord
 
 @MainActor
-protocol ReferenceReadContract: SpatialReferenceReadContract,
-                                SpatialReferenceMarkerReadContract,
-                                SpatialPointOfInterestReadContract
-where MarkerParametersValue == MarkerParameters,
-      PointOfInterestValue == POI,
-      GenericLocationValue == GenericLocation {}
-
-@MainActor
 protocol SpatialReadContract: SSDataContracts.SpatialReadContract,
-                              ReferenceReadContract,
+                              SpatialReferenceReadContract,
+                              SpatialReferenceMarkerReadContract,
+                              SpatialPointOfInterestReadContract,
                               SpatialRouteReadContract,
                               SpatialRouteParametersReadContract,
                               SpatialTileReadContract

@@ -430,7 +430,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
 
     static func importFromCloud(markerParameters: MarkerParameters,
                                 entity: POI,
-                                using spatialRead: ReferenceReadContract) async throws {
+                                using spatialRead: any SpatialReadContract) async throws {
         guard let referenceEntity = RealmReferenceEntity(markerParameters: markerParameters, entity: entity) else {
             throw ReferenceEntityError.cannotAddMarker
         }
@@ -529,7 +529,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
                     temporary: Bool = false,
                     context: String? = nil,
                     notify: Bool = true,
-                    using spatialRead: ReferenceReadContract) async throws -> String {
+                    using spatialRead: any SpatialReadContract) async throws -> String {
         if let existingMarker = await spatialRead.referenceEntity(byEntityKey: entityKey) {
             try await update(id: existingMarker.id,
                              nickname: nickname,
@@ -684,7 +684,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
                        annotation: String?,
                        context: String? = nil,
                        isTemp: Bool,
-                       using spatialRead: ReferenceReadContract) async throws {
+                       using spatialRead: any SpatialReadContract) async throws {
         var locChanged: Bool = false
         if let loc = location, !loc.approximatelyEquals(entity.coordinate) {
             locChanged = true
@@ -748,7 +748,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
 
     private static func updatePOILastSelectedDate(forEntityKey entityKey: String,
                                                   to date: Date,
-                                                  using spatialRead: ReferenceReadContract) async throws -> POI? {
+                                                  using spatialRead: any SpatialReadContract) async throws -> POI? {
         guard let poi = await spatialRead.poi(byKey: entityKey) else {
             return nil
         }
@@ -766,7 +766,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
 
     private static func markerParametersForCloudUpdate(entity: RealmReferenceEntity,
                                                        resolvedPOI: POI?,
-                                                       using spatialRead: ReferenceReadContract) async -> MarkerParameters? {
+                                                       using spatialRead: any SpatialReadContract) async -> MarkerParameters? {
         let cloudPOI: POI?
         if let resolvedPOI {
             cloudPOI = resolvedPOI
@@ -796,7 +796,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
     }
 
     private static func resolvedCloudPOI(for entity: RealmReferenceEntity,
-                                         using spatialRead: ReferenceReadContract) async -> POI? {
+                                         using spatialRead: any SpatialReadContract) async -> POI? {
         guard let entityKey = entity.entityKey else {
             return nil
         }
@@ -811,7 +811,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
                        annotation: String?,
                        context: String? = nil,
                        isTemp: Bool,
-                       using spatialRead: ReferenceReadContract) async throws {
+                       using spatialRead: any SpatialReadContract) async throws {
         let database = try RealmHelper.getDatabaseRealm()
 
         guard let entity = database.object(ofType: RealmReferenceEntity.self, forPrimaryKey: id) else {
@@ -886,7 +886,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
                     temporary: Bool = false,
                     context: String? = nil,
                     notify: Bool = true,
-                    using spatialRead: ReferenceReadContract) async throws -> String {
+                    using spatialRead: any SpatialReadContract) async throws -> String {
         if let existingMarker = await spatialRead.referenceEntity(byGenericLocation: location) {
             let tempStatusMatches = existingMarker.isTemp == temporary
             let propertiesMatch = existingMarker.nickname == nickname &&
@@ -1075,7 +1075,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
     ///
     /// - Parameter id: ID of the reference entity to remove
     /// - Throws: If the database/cache cannot be accessed or no reference entity exists for the provided ID
-    static func remove(id: String, using spatialRead: ReferenceReadContract) async throws {
+    static func remove(id: String, using spatialRead: any SpatialReadContract) async throws {
         let database = try RealmHelper.getDatabaseRealm()
         let persistedEntity = database.object(ofType: RealmReferenceEntity.self, forPrimaryKey: id)
 
@@ -1158,7 +1158,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
         }
     }
 
-    static func cleanCorruptEntities(using spatialRead: ReferenceReadContract) async throws {
+    static func cleanCorruptEntities(using spatialRead: any SpatialReadContract) async throws {
         let entities = try RealmHelper.getDatabaseRealm().objects(RealmReferenceEntity.self).filter("isTemp == false")
         let candidates = entities.map { entity in
             (id: entity.id, entityKey: entity.entityKey, nickname: entity.nickname)
