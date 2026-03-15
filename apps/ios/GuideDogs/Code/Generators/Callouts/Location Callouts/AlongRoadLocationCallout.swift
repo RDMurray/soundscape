@@ -76,7 +76,7 @@ struct AlongRoadLocationCallout: LocationCalloutProtocol {
 
         // If address does not match the road that the user is on,
         // do not return an address
-        guard Address.addressContainsStreet(address: estimatedStreetName, streetName: roadName) else {
+        guard LanguageFormatter.addressContainsStreet(address: estimatedStreetName, streetName: roadName) else {
             DDLogDebug("Address in Locate - Address and nearest road do not match - address: \"\(estimatedAddress)\", nearest road: \"\(roadName)\"")
             return nil
         }

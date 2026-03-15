@@ -151,6 +151,16 @@ enum LanguageFormatter {
         )
     }
 
+    static func addressContainsStreet(address: String, streetName: String) -> Bool {
+        let addressNorm = expandCodedDirection(for: address).lowercasedWithAppLocale()
+        let streetNameNorm = PostalAbbreviations.format(
+            streetName,
+            locale: LocalizationContext.currentAppLocale
+        ).lowercasedWithAppLocale()
+
+        return addressNorm.contains(streetNameNorm)
+    }
+
     static func roadNameString(
         name: String,
         direction: RoadNameDirection,
