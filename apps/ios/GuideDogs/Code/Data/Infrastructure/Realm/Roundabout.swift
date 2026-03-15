@@ -25,7 +25,7 @@ public struct Roundabout {
         intersection.location
     }
 
-    init?(intersection: Intersection) {
+    public init?(intersection: Intersection) {
         guard intersection.isPartOfRoundabout else {
             return nil
         }

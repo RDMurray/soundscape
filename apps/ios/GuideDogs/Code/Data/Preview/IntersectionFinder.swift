@@ -201,7 +201,7 @@ struct IntersectionFinder {
             let intersection = firstIntersection.intersection
             
             let style: PreviewIntersectionStyle
-            if let roundabout = intersection.roundabout, !roundabout.isLarge {
+            if let roundabout = Roundabout(intersection: intersection), !roundabout.isLarge {
                 style = .roundabout
             } else if intersection.isMainIntersectionWithAClose(context: secondaryRoadsContext) {
                 style = .circleDrive

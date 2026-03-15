@@ -348,7 +348,7 @@ class IntersectionGenerator: AutomaticGenerator, BehaviorEventStreamSubscribing 
         // Check if the intersection should be announced as a roundabout
         // Note: We treat large roundabouts as intersection
         if currentRoundabout == nil,
-           let roundabout = intersection.roundabout,
+           let roundabout = Roundabout(intersection: intersection),
            !roundabout.isLarge {
             isRoundabout = true
             currentRoundabout = roundabout
@@ -622,7 +622,7 @@ extension Intersection {
     }
 
     private func isMainIntersectionOnRoundabout(context: SecondaryRoadsContext = .standard) -> Bool {
-        guard roundabout != nil else {
+        guard Roundabout(intersection: self) != nil else {
             return false
         }
 

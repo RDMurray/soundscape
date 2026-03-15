@@ -65,7 +65,7 @@ struct IntersectionCallout: CalloutProtocol {
             // If this is a repeat and the user isn't next to the intersection anymore, switch to using the
             // intersection's name instead of the road directions.
             if location.coordinate.ssGeoCoordinate.distance(to: intersection.coordinate.ssGeoCoordinate) > IntersectionGenerator.arrivalDistance {
-                if isRoundabout, let roundabout = intersection.roundabout, !roundabout.isLarge {
+                if isRoundabout, let roundabout = Roundabout(intersection: intersection), !roundabout.isLarge {
                     // "Pike roundabout" ("Pike" is the roundabout name)
                     sounds.append(contentsOf: IntersectionCallout.roundaboutSounds(roundabout: roundabout,
                                                                                    at: intersection.location,
@@ -81,7 +81,7 @@ struct IntersectionCallout: CalloutProtocol {
             }
         }
         
-        if isRoundabout, let roundabout = intersection.roundabout, !roundabout.isLarge {
+        if isRoundabout, let roundabout = Roundabout(intersection: intersection), !roundabout.isLarge {
             sounds.append(contentsOf: IntersectionCallout.roundaboutSounds(roundabout: roundabout,
                                                                            at: intersection.location,
                                                                            relativeTo: heading))

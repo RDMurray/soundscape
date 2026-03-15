@@ -447,7 +447,7 @@ extension Intersection {
     
     /// Returns the roundabout object the intersection is a part of.
     /// - note: Only valid for intersections which are part of roundabouts.
-    public var roundabout: Roundabout? {
+    var roundabout: Roundabout? {
         return Roundabout(intersection: self)
     }
     
