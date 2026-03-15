@@ -15,6 +15,9 @@ public enum ReverseGeocoderLookup { }
 public enum RoadAdjacentDataStoreAdapter { }
 
 @MainActor
+public enum DestinationReferenceLookup { }
+
+@MainActor
 public enum SpatialDataTileEntityStore { }
 
 @MainActor
@@ -53,6 +56,28 @@ public extension ReverseGeocoderLookup {
 public extension RoadAdjacentDataStoreAdapter {
     static func markersNear(_ coordinate: CLLocationCoordinate2D, range: CLLocationDistance) -> [ReferenceEntity] {
         SpatialDataCacheRuntime.markersNear(coordinate, range: range)
+    }
+}
+
+public extension DestinationReferenceLookup {
+    static func poi(byID id: String) -> POI? {
+        SpatialDataCacheRuntime.referenceEntityPOI(byID: id)
+    }
+
+    static func entityKey(byID id: String) -> String? {
+        SpatialDataCacheRuntime.referenceEntityKey(byID: id)
+    }
+
+    static func isTemporary(byID id: String) -> Bool {
+        SpatialDataCacheRuntime.referenceEntityIsTemporary(byID: id)
+    }
+
+    static func nickname(byID id: String) -> String? {
+        SpatialDataCacheRuntime.referenceEntityNickname(byID: id)
+    }
+
+    static func estimatedAddress(byID id: String) -> String? {
+        SpatialDataCacheRuntime.referenceEntityEstimatedAddress(byID: id)
     }
 }
 

@@ -36,14 +36,14 @@ public enum SpatialDataCacheRuntime {
         }
     }
 
-    public struct ReferenceEntityData {
-        public let poi: POI
-        public let entityKey: String?
-        public let isTemporary: Bool
-        public let nickname: String?
-        public let estimatedAddress: String?
+    struct ReferenceEntityData {
+        let poi: POI
+        let entityKey: String?
+        let isTemporary: Bool
+        let nickname: String?
+        let estimatedAddress: String?
 
-        public init(
+        init(
             poi: POI,
             entityKey: String?,
             isTemporary: Bool,
@@ -282,7 +282,7 @@ public enum SpatialDataCacheRuntime {
         integration.fetchEstimatedAddress(location, completion)
     }
 
-    public static func referenceEntity(byID id: String) -> ReferenceEntityData? {
+    static func referenceEntity(byID id: String) -> ReferenceEntityData? {
         integration.referenceEntityByID(id)
     }
 
