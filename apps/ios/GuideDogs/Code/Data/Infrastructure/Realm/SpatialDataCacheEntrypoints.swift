@@ -18,6 +18,9 @@ public enum RoadAdjacentDataStoreAdapter { }
 public enum DestinationReferenceLookup { }
 
 @MainActor
+public enum IntersectionFactory { }
+
+@MainActor
 public enum SpatialDataTileEntityStore { }
 
 @MainActor
@@ -78,6 +81,14 @@ public extension DestinationReferenceLookup {
 
     static func estimatedAddress(byID id: String) -> String? {
         SpatialDataCacheRuntime.referenceEntityEstimatedAddress(byID: id)
+    }
+}
+
+public extension IntersectionFactory {
+    static func synthesized(key: String,
+                            coordinate: CLLocationCoordinate2D,
+                            roadIDs: [String]) -> Intersection {
+        Intersection.synthesized(key: key, coordinate: coordinate, roadIDs: roadIDs)
     }
 }
 

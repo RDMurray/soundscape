@@ -15,6 +15,7 @@ import SoundscapeIOSRealm
 typealias SpatialSearchBootstrap = SoundscapeIOSRealm.SpatialSearchBootstrap
 typealias ReverseGeocoderLookup = SoundscapeIOSRealm.ReverseGeocoderLookup
 typealias RoadAdjacentDataStoreAdapter = SoundscapeIOSRealm.RoadAdjacentDataStoreAdapter
+typealias IntersectionFactory = SoundscapeIOSRealm.IntersectionFactory
 typealias SpatialDataTileEntityStore = SoundscapeIOSRealm.SpatialDataTileEntityStore
 typealias SpatialDataTileStore = SoundscapeIOSRealm.SpatialDataTileStore
 typealias SpatialDataTileFetchStatus = SoundscapeIOSRealm.SpatialDataTileFetchStatus
