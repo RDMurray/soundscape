@@ -45,7 +45,7 @@ public extension ReferenceEntity {
         nickname ?? givenLocalizedName
     }
 
-    var givenLocalizedName: String {
+    internal var givenLocalizedName: String {
         getPOI().localizedName
     }
 
