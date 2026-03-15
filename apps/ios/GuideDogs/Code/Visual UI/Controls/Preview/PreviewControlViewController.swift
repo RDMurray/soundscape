@@ -140,11 +140,11 @@ class PreviewControlViewController: UIViewController {
                 let titleAccessibilityText: String
                 
                 if let cDirection = CardinalDirection(direction: edgeDirection) {
-                    titleText = GDLocalizedString("preview.content.edge.text", cDirection.localizedAbbreviatedString, edge.direction.road.localizedName)
-                    titleAccessibilityText = GDLocalizedString("preview.content.edge.text", cDirection.localizedString, edge.direction.road.localizedName)
+                    titleText = GDLocalizedString("preview.content.edge.text", cDirection.localizedAbbreviatedString, edge.direction.localizedRoadName)
+                    titleAccessibilityText = GDLocalizedString("preview.content.edge.text", cDirection.localizedString, edge.direction.localizedRoadName)
                 } else {
-                    titleText = edge.direction.road.localizedName
-                    titleAccessibilityText = edge.direction.road.localizedName
+                    titleText = edge.direction.localizedRoadName
+                    titleAccessibilityText = edge.direction.localizedRoadName
                 }
                 
                 // Initialize subtitle

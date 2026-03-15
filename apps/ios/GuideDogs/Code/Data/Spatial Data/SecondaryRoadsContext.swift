@@ -42,6 +42,22 @@ extension Road {
     }
 }
 
+@MainActor
+extension RoadDirection {
+    func isMainRoad(context: SecondaryRoadsContext = .standard) -> Bool {
+        if !roadName.isEmpty {
+            return true
+        }
+
+        let secondaryRoadNames = context.localizedSecondaryRoadNames.map { $0.lowercasedWithAppLocale() }
+        return !secondaryRoadNames.contains(localizedRoadName.lowercasedWithAppLocale())
+    }
+
+    func supportsPreviewTraversal() -> Bool {
+        !matchesAnyRoadType(in: SecondaryRoadsContext.standard.secondaryRoadTypes)
+    }
+}
+
 extension SecondaryRoadsContext {
     /// A list of localized road names openscape considers secondary, depending on the context.
     var localizedSecondaryRoadNames: [String] {

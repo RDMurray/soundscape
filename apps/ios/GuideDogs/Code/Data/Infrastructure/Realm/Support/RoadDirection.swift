@@ -12,7 +12,7 @@ import CoreLocation
 import SSLanguage
 
 public struct RoadDirection {
-    public let road: Road
+    let road: Road
     public let bearing: CLLocationDirection
     public let direction: Direction
     
@@ -48,7 +48,20 @@ extension RoadDirection: Equatable {
     }
 }
 
+@MainActor
 extension RoadDirection {
+    public var roadName: String {
+        road.name
+    }
+
+    public var localizedRoadName: String {
+        road.localizedName
+    }
+
+    public func matchesAnyRoadType(in types: [String]) -> Bool {
+        road.matchesAnyType(in: types)
+    }
+
     static func clockwiseSort(_ lhs: RoadDirection, _ rhs: RoadDirection) -> Bool {
         lhs.direction.clockwiseSortOrder < rhs.direction.clockwiseSortOrder
     }

@@ -73,13 +73,13 @@ struct RoadAdjacentDataView: AdjacentDataView, Equatable {
         // named or not (Note: this intentionally uses .standard rather than the current value of
         // `SettingsContext.shared.previewIntersectionsIncludeUnnamedRoads` since we are only concerned
         // with paths that aren't roads for this first check
-        guard direction.road.supportsPreviewTraversal() else {
+        guard direction.supportsPreviewTraversal() else {
             return false
         }
         
         // Check if we consider this edge a main road by name
         let secondaryRoadsContext: SecondaryRoadsContext = SettingsContext.shared.previewIntersectionsIncludeUnnamedRoads ? .standard : .strict
-        return direction.road.isMainRoad(context: secondaryRoadsContext)
+        return direction.isMainRoad(context: secondaryRoadsContext)
     }
     
     // MARK: Initialization
@@ -159,7 +159,7 @@ struct RoadAdjacentDataView: AdjacentDataView, Equatable {
     ///
     /// - Returns: An array of callouts for the focus event
     func makeCalloutsForFocusEvent() -> [CalloutProtocol] {
-        let name = direction.road.localizedName
+        let name = direction.localizedRoadName
         let bearing = direction.bearing
         let asset: StaticAudioEngineAsset = isSupported ? .streetFound : .roadFinderError
         
@@ -242,7 +242,7 @@ struct RoadAdjacentDataView: AdjacentDataView, Equatable {
     func makeCalloutsForSelectedEvent(from previousEdgeData: RoadAdjacentDataView) -> [CalloutProtocol] {
         // If we are leaving a roundabout, make that clear
         if previousEdgeData.style == .roundabout && self.style != .roundabout {
-            return [StringCallout(.preview, GDLocalizedString("preview.callout.turn.roundabout", self.direction.road.localizedName))]
+            return [StringCallout(.preview, GDLocalizedString("preview.callout.turn.roundabout", self.direction.localizedRoadName))]
         }
         
         // Calculate the bearing between the user's previously selected edge
@@ -253,11 +253,11 @@ struct RoadAdjacentDataView: AdjacentDataView, Equatable {
         
         switch direction {
         case .left, .aheadLeft, .behindLeft:
-            return [StringCallout(.preview, GDLocalizedString("preview.callout.turn.left", self.direction.road.localizedName))]
+            return [StringCallout(.preview, GDLocalizedString("preview.callout.turn.left", self.direction.localizedRoadName))]
         case .right, .aheadRight, .behindRight:
-            return [StringCallout(.preview, GDLocalizedString("preview.callout.turn.right", self.direction.road.localizedName))]
+            return [StringCallout(.preview, GDLocalizedString("preview.callout.turn.right", self.direction.localizedRoadName))]
         case .ahead:
-            return [StringCallout(.preview, GDLocalizedString("preview.callout.turn.continue", self.direction.road.localizedName))]
+            return [StringCallout(.preview, GDLocalizedString("preview.callout.turn.continue", self.direction.localizedRoadName))]
         default:
             return []
         }

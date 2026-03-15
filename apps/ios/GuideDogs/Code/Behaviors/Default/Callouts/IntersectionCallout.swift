@@ -126,7 +126,7 @@ extension IntersectionCallout {
         
         func leftSound(_ direction: RoadDirection) -> Sound {
             let string = LanguageFormatter.roadNameString(
-                name: direction.road.localizedName,
+                name: direction.localizedRoadName,
                 direction: .left,
                 roundabout: roundabout
             )
@@ -137,7 +137,7 @@ extension IntersectionCallout {
         
         func aheadSound(_ direction: RoadDirection) -> Sound {
             let string = LanguageFormatter.roadNameString(
-                name: direction.road.localizedName,
+                name: direction.localizedRoadName,
                 direction: .ahead,
                 roundabout: roundabout
             )
@@ -147,7 +147,7 @@ extension IntersectionCallout {
         
         func rightSound(_ direction: RoadDirection) -> Sound {
             let string = LanguageFormatter.roadNameString(
-                name: direction.road.localizedName,
+                name: direction.localizedRoadName,
                 direction: .right,
                 roundabout: roundabout
             )

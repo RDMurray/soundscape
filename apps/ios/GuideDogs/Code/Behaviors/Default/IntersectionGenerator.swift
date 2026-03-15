@@ -358,7 +358,7 @@ class IntersectionGenerator: AutomaticGenerator, BehaviorEventStreamSubscribing 
                 return
             }
             
-            let distinctRoadNames = roadDirections.map { $0.road.localizedName }.dropDuplicates()
+            let distinctRoadNames = roadDirections.map(\.localizedRoadName).dropDuplicates()
             guard distinctRoadNames.count > 1 else {
                 GDLogIntersectionWarn("Intersection is a road intersecting with itself.")
                 return
@@ -602,10 +602,10 @@ extension Intersection {
 
             for direction in roadDirections {
                 guard allDirections.firstIndex(where: {
-                    $0.direction == direction.direction && $0.road.name == direction.road.name
+                    $0.direction == direction.direction && $0.roadName == direction.roadName
                 }) == nil else {
                     GDLogIntersectionWarn(
-                        "A road direction has been detected twice, excluding: (\(direction.road.name), \(direction.direction))."
+                        "A road direction has been detected twice, excluding: (\(direction.roadName), \(direction.direction))."
                     )
                     continue
                 }
