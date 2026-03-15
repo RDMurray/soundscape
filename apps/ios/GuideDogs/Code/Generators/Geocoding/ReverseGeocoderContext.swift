@@ -328,22 +328,20 @@ class ReverseGeocoderContext: ReverseGeocoder {
         
         // Find the nearest road
         for road in roads {
-            guard let osmEntity = road as? GDASpatialDataResultEntity else {
+            guard let points = road.coordinates, points.count > 1 else {
                 continue
             }
-            
-            guard let points = osmEntity.coordinates as? GALine else { continue }
 
             let isStickyRoad = stickyRoad?.localizedName == road.localizedName
             var previous: CLLocationCoordinate2D?
 
             for point in points {
                 guard previous != nil else {
-                    previous = point.toCoordinate()
+                    previous = point
                     continue
                 }
                 
-                let current = point.toCoordinate()
+                let current = point
                 
                 // Calculate the distance from the user's location to the road segment
                 let (dist, lat, lon) = GeometryUtils.squaredDistance(location: usersLocation.coordinate,
