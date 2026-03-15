@@ -34,24 +34,28 @@ extension Road {
 
 @MainActor
 struct SpatialDataDestinationEntityStore: DestinationEntityStore {
+    private func destinationData(for id: String) -> SpatialDataCacheRuntime.ReferenceEntityData? {
+        SpatialDataCacheRuntime.referenceEntity(byID: id)
+    }
+
     func destinationPOI(forReferenceID id: String) -> POI? {
-        SpatialDataCacheRuntime.referenceEntityPOI(byID: id)
+        destinationData(for: id)?.poi
     }
 
     func destinationEntityKey(forReferenceID id: String) -> String? {
-        SpatialDataCacheRuntime.referenceEntityKey(byID: id)
+        destinationData(for: id)?.entityKey
     }
 
     func destinationIsTemporary(forReferenceID id: String) -> Bool {
-        SpatialDataCacheRuntime.referenceEntityIsTemporary(byID: id)
+        destinationData(for: id)?.isTemporary ?? false
     }
 
     func destinationNickname(forReferenceID id: String) -> String? {
-        SpatialDataCacheRuntime.referenceEntityNickname(byID: id)
+        destinationData(for: id)?.nickname
     }
 
     func destinationEstimatedAddress(forReferenceID id: String) -> String? {
-        SpatialDataCacheRuntime.referenceEntityEstimatedAddress(byID: id)
+        destinationData(for: id)?.estimatedAddress
     }
 
     func markReferenceEntitySelected(forReferenceID id: String) async throws {

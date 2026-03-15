@@ -36,14 +36,14 @@ public enum SpatialDataCacheRuntime {
         }
     }
 
-    struct ReferenceEntityData {
-        let poi: POI
-        let entityKey: String?
-        let isTemporary: Bool
-        let nickname: String?
-        let estimatedAddress: String?
+    public struct ReferenceEntityData {
+        public let poi: POI
+        public let entityKey: String?
+        public let isTemporary: Bool
+        public let nickname: String?
+        public let estimatedAddress: String?
 
-        init(
+        public init(
             poi: POI,
             entityKey: String?,
             isTemporary: Bool,
@@ -282,27 +282,27 @@ public enum SpatialDataCacheRuntime {
         integration.fetchEstimatedAddress(location, completion)
     }
 
-    static func referenceEntity(byID id: String) -> ReferenceEntityData? {
+    public static func referenceEntity(byID id: String) -> ReferenceEntityData? {
         integration.referenceEntityByID(id)
     }
 
-    public static func referenceEntityPOI(byID id: String) -> POI? {
+    static func referenceEntityPOI(byID id: String) -> POI? {
         referenceEntity(byID: id)?.poi
     }
 
-    public static func referenceEntityKey(byID id: String) -> String? {
+    static func referenceEntityKey(byID id: String) -> String? {
         referenceEntity(byID: id)?.entityKey
     }
 
-    public static func referenceEntityIsTemporary(byID id: String) -> Bool {
+    static func referenceEntityIsTemporary(byID id: String) -> Bool {
         referenceEntity(byID: id)?.isTemporary ?? false
     }
 
-    public static func referenceEntityNickname(byID id: String) -> String? {
+    static func referenceEntityNickname(byID id: String) -> String? {
         referenceEntity(byID: id)?.nickname
     }
 
-    public static func referenceEntityEstimatedAddress(byID id: String) -> String? {
+    static func referenceEntityEstimatedAddress(byID id: String) -> String? {
         referenceEntity(byID: id)?.estimatedAddress
     }
 
