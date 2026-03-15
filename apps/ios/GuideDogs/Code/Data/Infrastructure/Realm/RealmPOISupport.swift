@@ -7,6 +7,12 @@ import SSDataDomain
 import SSGeo
 import SoundscapeIOSData
 
+public extension POI {
+    var isAddress: Bool {
+        self is Address
+    }
+}
+
 extension Address: SelectablePOI {
     public var localizedName: String {
         name
