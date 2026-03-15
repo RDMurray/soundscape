@@ -103,7 +103,7 @@ extension Road {
 extension Road {
     
     /// Road type (via openscape custom tag), such as "walking_path", "service_road", "road", etc.
-    public var type: String {
+    var type: String {
         guard let osmObject = self as? GDASpatialDataResultEntity else { return "road" }
         return osmObject.nameTag
     }
@@ -112,6 +112,18 @@ extension Road {
         guard let osmEntity = self as? GDASpatialDataResultEntity else { return nil }
         guard let points = osmEntity.coordinates as? GALine else { return nil }
         return points.map { CLLocationCoordinate2D(latitude: $0[1], longitude: $0[0]) }
+    }
+
+    public func matchesType(of other: Road) -> Bool {
+        type == other.type
+    }
+
+    public func differsInType(from other: Road) -> Bool {
+        type != other.type
+    }
+
+    public func matchesAnyType(in types: [String]) -> Bool {
+        types.contains(type)
     }
     
     func isMainRoad(context: SecondaryRoadsContext = .standard) -> Bool {

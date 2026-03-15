@@ -633,7 +633,7 @@ extension Intersection {
         let namedRoads = roads.filter { !$0.name.isEmpty }
 
         return namedRoads.contains { road in
-            namedRoads.contains(where: { $0.key != road.key && $0.name == road.name && $0.type != road.type })
+            namedRoads.contains(where: { $0.key != road.key && $0.name == road.name && $0.differsInType(from: road) })
         }
     }
 

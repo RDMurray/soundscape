@@ -37,7 +37,7 @@ extension Road {
             let secondaryRoadNames = context.localizedSecondaryRoadNames.map { $0.lowercasedWithAppLocale() }
             return !secondaryRoadNames.contains(localizedName.lowercasedWithAppLocale())
         case .roadType:
-            return !context.secondaryRoadTypes.contains(type)
+            return !matchesAnyType(in: context.secondaryRoadTypes)
         }
     }
 }
