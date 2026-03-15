@@ -339,7 +339,7 @@ class IntersectionGenerator: AutomaticGenerator, BehaviorEventStreamSubscribing 
         
         // If we reached an intersection that is not part of the current roundabout, clear the roundabout
         if let currentRoundabout = currentRoundabout,
-           !currentRoundabout.contains(intersection) {
+           !currentRoundabout.containsIntersection(withKey: intersection.key) {
             clearCurrentRoundabout()
         }
         
