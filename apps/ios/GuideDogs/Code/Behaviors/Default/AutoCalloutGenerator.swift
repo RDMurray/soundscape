@@ -732,19 +732,15 @@ private extension POI {
     }
     
     var isGenericOSMPOI: Bool {
-        if let osmPOI = self as? GDASpatialDataResultEntity, osmPOI.isGenericPOI {
-            return true
-        }
-        
-        return false
+        isGenericPOI
     }
     
     var keyForTracking: String {
         // Use the POI's key for tracking in the lastCallout dictionaries, unless the POI is a generic OSM
         // POI like a crossing, in which case, use the POI's localized name. This will prevent repeating
         // generic callouts like "Crossing" multiple times in a row
-        if let osmPOI = self as? GDASpatialDataResultEntity, osmPOI.isGenericPOI {
-            return osmPOI.localizedName
+        if isGenericPOI {
+            return localizedName
         } else {
             return key
         }
