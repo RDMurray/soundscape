@@ -256,7 +256,7 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
             nickname: "nickname",
             estimatedAddress: "estimated-address"
         )
-        let expectedReferenceEntityData = SpatialDataCacheRuntime.ReferenceEntityData(
+        let expectedReferenceEntityData = ReferenceEntitySnapshot(
             poi: expectedReferenceEntity.poi,
             entityKey: expectedReferenceEntity.entityKey,
             isTemporary: expectedReferenceEntity.isTemporary,

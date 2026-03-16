@@ -22,28 +22,6 @@ public enum SpatialDataCacheRuntime {
         case current
     }
 
-    struct ReferenceEntityData {
-        public let poi: POI
-        public let entityKey: String?
-        public let isTemporary: Bool
-        public let nickname: String?
-        public let estimatedAddress: String?
-
-        init(
-            poi: POI,
-            entityKey: String?,
-            isTemporary: Bool,
-            nickname: String?,
-            estimatedAddress: String?
-        ) {
-            self.poi = poi
-            self.entityKey = entityKey
-            self.isTemporary = isTemporary
-            self.nickname = nickname
-            self.estimatedAddress = estimatedAddress
-        }
-    }
-
     struct Integration {
         var didMissGeocodeCoordinateResults: () -> Void
         var configureDefaults: @MainActor () -> Void
@@ -51,7 +29,7 @@ public enum SpatialDataCacheRuntime {
         var poiByKey: @MainActor (String?) -> POI?
         var intersectionByKey: @MainActor (String?) -> Intersection?
         var fetchEstimatedAddress: @MainActor (CLLocation, @escaping (EstimatedAddressReadData?) -> Void) -> Void
-        var referenceEntityByID: @MainActor (String) -> ReferenceEntityData?
+        var referenceEntityByID: @MainActor (String) -> ReferenceEntitySnapshot?
         var tileFetchStatus: @MainActor (VectorTile) throws -> TileFetchStatus
         var replaceTile: @MainActor (VectorTile, TileData) throws -> Void
         var extendTileExpiration: @MainActor (VectorTile) throws -> Void
@@ -97,15 +75,7 @@ public enum SpatialDataCacheRuntime {
                     }
                 },
                 referenceEntityByID: { id in
-                    ReferenceEntityLookup.snapshot(byID: id).map {
-                        ReferenceEntityData(
-                            poi: $0.poi,
-                            entityKey: $0.entityKey,
-                            isTemporary: $0.isTemporary,
-                            nickname: $0.nickname,
-                            estimatedAddress: $0.estimatedAddress
-                        )
-                    }
+                    ReferenceEntityLookup.snapshot(byID: id)
                 },
                 tileFetchStatus: { tile in
                     try autoreleasepool {
@@ -254,7 +224,7 @@ public enum SpatialDataCacheRuntime {
         integration.fetchEstimatedAddress(location, completion)
     }
 
-    static func referenceEntityData(byID id: String) -> ReferenceEntityData? {
+    static func referenceEntityData(byID id: String) -> ReferenceEntitySnapshot? {
         integration.referenceEntityByID(id)
     }
 
