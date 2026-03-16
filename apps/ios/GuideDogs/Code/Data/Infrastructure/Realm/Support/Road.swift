@@ -92,10 +92,6 @@ extension Road {
         return points.map { CLLocationCoordinate2D(latitude: $0[1], longitude: $0[0]) }
     }
 
-    public func matchesType(of other: Road) -> Bool {
-        type == other.type
-    }
-
     public func differsInType(from other: Road) -> Bool {
         type != other.type
     }

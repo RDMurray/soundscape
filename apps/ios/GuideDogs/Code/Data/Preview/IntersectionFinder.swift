@@ -28,7 +28,7 @@ private extension Road {
         return intersection.roads
             .filter { $0.key != key && $0.name == name }
             .sorted { road1, road2 in
-                if road1.matchesType(of: self) && road2.differsInType(from: self) {
+                if !road1.differsInType(from: self) && road2.differsInType(from: self) {
                     return true
                 }
 
