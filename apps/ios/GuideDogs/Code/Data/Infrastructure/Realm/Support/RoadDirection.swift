@@ -13,12 +13,19 @@ import SSDataDomain
 import SSLanguage
 
 public struct RoadDirection {
-    private let road: Road
+    private let roadKey: String
+    private let roadType: String
+    let roadName: String
+    public let localizedRoadName: String
     public let bearing: CLLocationDirection
     public let direction: Direction
     
+    @MainActor
     public init(_ road: Road, _ bearing: CLLocationDirection, _ direction: Direction) {
-        self.road = road
+        roadKey = road.key
+        roadType = road.type
+        roadName = road.name
+        localizedRoadName = road.localizedName
         self.bearing = bearing
         self.direction = direction
     }
@@ -45,26 +52,18 @@ extension Direction {
 
 extension RoadDirection: Equatable {
     public static func == (lhs: RoadDirection, rhs: RoadDirection) -> Bool {
-        return lhs.road.key == rhs.road.key && lhs.bearing == rhs.bearing && lhs.direction == rhs.direction
+        lhs.roadKey == rhs.roadKey && lhs.bearing == rhs.bearing && lhs.direction == rhs.direction
     }
 }
 
 @MainActor
 extension RoadDirection {
     private var hasExplicitName: Bool {
-        !road.name.isEmpty
-    }
-
-    var roadName: String {
-        road.name
-    }
-
-    public var localizedRoadName: String {
-        road.localizedName
+        !roadName.isEmpty
     }
 
     public func isSupportedPreviewTraversal(context: SecondaryRoadsContext = .standard) -> Bool {
-        guard !context.secondaryRoadTypes.contains(road.type) else {
+        guard !context.secondaryRoadTypes.contains(roadType) else {
             return false
         }
 
