@@ -140,7 +140,7 @@ import SoundscapeIOSData
 // Example: (51.455464, -0.975333) Multi (cross) intersection with roads:
 // Oxford Road, West Street, Broad Street and St Mary's Butts.
 
-public class Intersection: Object, Locatable, Localizable {
+public final class Intersection: Object, Locatable, Localizable {
     
     // MARK: Types
     
