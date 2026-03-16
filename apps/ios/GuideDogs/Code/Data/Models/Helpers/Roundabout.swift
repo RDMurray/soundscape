@@ -37,8 +37,8 @@ struct Roundabout {
         return Roundabout.maxDistance(from: intersection, to: Array(exits.keys)) > Roundabout.minDistanceForLargeRoundabout
     }
 
-    func containsIntersection(withKey key: String) -> Bool {
-        exits.keys.contains { $0.key == key }
+    func contains(_ intersection: Intersection) -> Bool {
+        exits.keys.contains(intersection)
     }
 
     // MARK: Initialization
