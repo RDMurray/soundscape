@@ -13,9 +13,6 @@ import SoundscapeIOSData
 import SoundscapeIOSRealm
 
 typealias IntersectionFactory = SoundscapeIOSRealm.IntersectionFactory
-typealias SpatialDataTileEntityStore = SoundscapeIOSRealm.SpatialDataTileEntityStore
-typealias SpatialDataTileStore = SoundscapeIOSRealm.SpatialDataTileStore
-typealias SpatialDataTileFetchStatus = SoundscapeIOSRealm.SpatialDataTileFetchStatus
 
 @MainActor
 enum SpatialSearchBootstrap { }
@@ -82,6 +79,91 @@ extension DestinationReferenceLookup {
 
     static func estimatedAddress(byID id: String) -> String? {
         SpatialDataCacheRuntime.referenceEntityEstimatedAddress(byID: id)
+    }
+}
+
+@MainActor
+enum SpatialDataTileEntityStore { }
+
+@MainActor
+extension SpatialDataTileEntityStore {
+    static func pointOfInterestEntities(in tile: TileData) -> [GDASpatialDataResultEntity] {
+        SpatialDataCacheRuntime.pointOfInterestEntities(in: tile)
+    }
+
+    static func roadEntities(in tile: TileData) -> [GDASpatialDataResultEntity] {
+        SpatialDataCacheRuntime.roadEntities(in: tile)
+    }
+
+    static func intersectionEntities(in tile: TileData) -> [Intersection] {
+        SpatialDataCacheRuntime.intersectionEntities(in: tile)
+    }
+}
+
+enum SpatialDataTileFetchStatus: Int {
+    case missing
+    case stale
+    case current
+}
+
+@MainActor
+enum SpatialDataTileStore { }
+
+@MainActor
+extension SpatialDataTileStore {
+    static func clearCacheFiles() -> Bool {
+        SpatialDataCacheRuntime.clearCacheFiles()
+    }
+
+    static func markersNear(_ coordinate: CLLocationCoordinate2D, range: CLLocationDistance) -> [ReferenceEntity] {
+        SpatialDataCacheRuntime.markersNear(coordinate, range: range)
+    }
+
+    static func trackedTiles(at zoomLevel: UInt,
+                             destinationCoordinate: CLLocationCoordinate2D? = nil) -> Set<VectorTile> {
+        SpatialDataCacheRuntime.trackedTiles(at: zoomLevel, destinationCoordinate: destinationCoordinate)
+    }
+
+    static func tileData(around location: CLLocation,
+                         radius: CLLocationDistance,
+                         zoomLevel: UInt) -> [TileData] {
+        SpatialDataCacheRuntime.tileData(around: location, radius: radius, zoomLevel: zoomLevel)
+    }
+
+    static func genericLocations(near location: CLLocation,
+                                 range: CLLocationDistance?) -> [POI] {
+        SpatialDataCacheRuntime.genericLocations(near: location, range: range)
+    }
+
+    nonisolated static func cachedTileETag(for tile: VectorTile) throws -> String {
+        try SpatialDataCacheRuntime.cachedTileETag(for: tile)
+    }
+
+    static func tileFetchStatus(for tile: VectorTile) throws -> SpatialDataTileFetchStatus {
+        let statusCode = try SpatialDataCacheRuntime.tileFetchStatusCode(for: tile)
+        guard let status = SpatialDataTileFetchStatus(rawValue: statusCode) else {
+            preconditionFailure("Unexpected tile fetch status code: \(statusCode)")
+        }
+
+        return status
+    }
+
+    static func storeFetchedTile(_ tile: VectorTile,
+                                 parsedData json: [String: Any],
+                                 etag: String,
+                                 superCategories: SuperCategories) throws {
+        try SpatialDataCacheRuntime.storeFetchedTile(tile,
+                                                     parsedData: json,
+                                                     etag: etag,
+                                                     superCategories: superCategories)
+    }
+
+    static func refreshCachedTile(_ tile: VectorTile) throws {
+        try SpatialDataCacheRuntime.refreshCachedTile(tile)
+    }
+
+    static func expireCachedTiles() throws {
+        try SpatialDataCacheRuntime.expireCachedTiles()
     }
 }
 
