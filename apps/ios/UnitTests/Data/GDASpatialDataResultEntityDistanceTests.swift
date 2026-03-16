@@ -49,8 +49,8 @@ final class GDASpatialDataResultEntityDistanceTests: XCTestCase {
         XCTAssertTrue(poi.isAddress)
         XCTAssertEqual(record.key, "address-key")
         XCTAssertEqual(record.name, "123 Example Street")
-        XCTAssertEqual(record.addressLine, "123 Example Street, London")
-        XCTAssertEqual(record.streetName, "Example Street")
+        XCTAssertEqual(record.estimatedAddress?.addressLine, "123 Example Street, London")
+        XCTAssertEqual(record.estimatedAddress?.streetName, "Example Street")
         XCTAssertEqual(record.centroidCoordinate.latitude, 51.5007, accuracy: 1e-9)
         XCTAssertEqual(record.centroidCoordinate.longitude, -0.1246, accuracy: 1e-9)
     }

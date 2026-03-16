@@ -61,8 +61,7 @@ public struct AddressCacheRecord: Sendable {
     public let key: String
     public let lastSelectedDate: Date?
     public let name: String
-    public let addressLine: String?
-    public let streetName: String?
+    public let estimatedAddress: EstimatedAddressReadData?
     public let coordinate: SSGeoCoordinate
     public let centroidCoordinate: SSGeoCoordinate
     public let searchString: String?
@@ -71,8 +70,7 @@ public struct AddressCacheRecord: Sendable {
         key: String,
         lastSelectedDate: Date?,
         name: String,
-        addressLine: String?,
-        streetName: String?,
+        estimatedAddress: EstimatedAddressReadData?,
         coordinate: SSGeoCoordinate,
         centroidCoordinate: SSGeoCoordinate,
         searchString: String?
@@ -80,8 +78,7 @@ public struct AddressCacheRecord: Sendable {
         self.key = key
         self.lastSelectedDate = lastSelectedDate
         self.name = name
-        self.addressLine = addressLine
-        self.streetName = streetName
+        self.estimatedAddress = estimatedAddress
         self.coordinate = coordinate
         self.centroidCoordinate = centroidCoordinate
         self.searchString = searchString

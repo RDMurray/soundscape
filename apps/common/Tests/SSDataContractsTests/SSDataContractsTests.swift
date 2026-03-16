@@ -124,8 +124,9 @@ struct SSDataContractsTests {
         let record = AddressCacheRecord(key: "address-1",
                                         lastSelectedDate: now,
                                         name: "Home",
-                                        addressLine: "123 Main St",
-                                        streetName: "Main St",
+                                        estimatedAddress: EstimatedAddressReadData(addressLine: "123 Main St",
+                                                                                   streetName: "Main St",
+                                                                                   subThoroughfare: "123"),
                                         coordinate: SSGeoCoordinate(latitude: 47.62, longitude: -122.34),
                                         centroidCoordinate: SSGeoCoordinate(latitude: 47.62, longitude: -122.34),
                                         searchString: "home")
@@ -133,6 +134,8 @@ struct SSDataContractsTests {
         #expect(record.key == "address-1")
         #expect(record.lastSelectedDate == now)
         #expect(record.name == "Home")
+        #expect(record.estimatedAddress?.addressLine == "123 Main St")
+        #expect(record.estimatedAddress?.streetName == "Main St")
         #expect(record.coordinate.latitude == 47.62)
         #expect(record.coordinate.longitude == -122.34)
     }

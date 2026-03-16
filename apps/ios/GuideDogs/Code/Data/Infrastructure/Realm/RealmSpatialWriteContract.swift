@@ -199,8 +199,8 @@ struct RealmSpatialMaintenanceWriteContract: SpatialMaintenanceWriteContract {
                 address.key = record.key
                 address.lastSelectedDate = record.lastSelectedDate
                 address.name = record.name
-                address.addressLine = record.addressLine
-                address.streetName = record.streetName
+                address.addressLine = record.estimatedAddress?.addressLine
+                address.streetName = record.estimatedAddress?.streetName
                 address.latitude = record.coordinate.latitude
                 address.longitude = record.coordinate.longitude
                 address.centroidLatitude = record.centroidCoordinate.latitude

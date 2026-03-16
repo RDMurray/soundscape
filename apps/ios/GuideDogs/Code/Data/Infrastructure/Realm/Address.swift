@@ -48,8 +48,9 @@ class Address: Object {
             key: key,
             lastSelectedDate: lastSelectedDate,
             name: name,
-            addressLine: addressLine,
-            streetName: streetName,
+            estimatedAddress: EstimatedAddressReadData(addressLine: addressLine,
+                                                       streetName: streetName,
+                                                       subThoroughfare: nil),
             coordinate: SSGeoCoordinate(latitude: latitude, longitude: longitude),
             centroidCoordinate: SSGeoCoordinate(latitude: centroidLatitude, longitude: centroidLongitude),
             searchString: searchString
