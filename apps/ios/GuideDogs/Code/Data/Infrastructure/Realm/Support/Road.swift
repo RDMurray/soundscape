@@ -24,16 +24,6 @@ public extension Road {
     }
 }
 
-// MARK: - Main Road Detection Type
-
-private enum MainRoadDetectionType {
-    /// Detect a main road by its name
-    case roadName
-    
-    /// Detect a main road by its type
-    case roadType
-}
-
 // MARK: - Bearing
 
 @MainActor
@@ -100,31 +90,11 @@ extension Road {
         types.contains(type)
     }
     
-    public func isMainRoad(context: SecondaryRoadsContext = .standard) -> Bool {
-        isMainRoad(context: context, detectionType: .roadName)
-    }
-
     func supportsPreviewTraversal() -> Bool {
-        isMainRoad(context: .standard, detectionType: .roadType)
+        isMainRoadByType(context: .standard)
     }
 
     func isMainRoadByType(context: SecondaryRoadsContext = .standard) -> Bool {
-        isMainRoad(context: context, detectionType: .roadType)
-    }
-
-    private func isMainRoad(context: SecondaryRoadsContext, detectionType: MainRoadDetectionType) -> Bool {
-        switch detectionType {
-        case .roadName:
-            // If the road has a given name, it is a main road.
-            if !name.isEmpty {
-                return true
-            }
-            
-            // Make sure the road's synthesized name is not included in the secondary roads list
-            let secondaryRoadNames = context.localizedSecondaryRoadNames.map(RealmBackendSupportRuntime.lowercasedWithCurrentLocale)
-            return !secondaryRoadNames.contains(RealmBackendSupportRuntime.lowercasedWithCurrentLocale(localizedName))
-        case .roadType:
-            return !context.secondaryRoadTypes.contains(self.type)
-        }
+        !context.secondaryRoadTypes.contains(type)
     }
 }
