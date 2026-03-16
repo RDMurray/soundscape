@@ -59,24 +59,28 @@ enum DestinationReferenceLookup { }
 
 @MainActor
 extension DestinationReferenceLookup {
+    private static func referenceEntityData(byID id: String) -> SpatialDataCacheRuntime.ReferenceEntityData? {
+        SpatialDataCacheRuntime.referenceEntityData(byID: id)
+    }
+
     static func poi(byID id: String) -> POI? {
-        SpatialDataCacheRuntime.referenceEntityPOI(byID: id)
+        referenceEntityData(byID: id)?.poi
     }
 
     static func entityKey(byID id: String) -> String? {
-        SpatialDataCacheRuntime.referenceEntityKey(byID: id)
+        referenceEntityData(byID: id)?.entityKey
     }
 
     static func isTemporary(byID id: String) -> Bool {
-        SpatialDataCacheRuntime.referenceEntityIsTemporary(byID: id)
+        referenceEntityData(byID: id)?.isTemporary ?? false
     }
 
     static func nickname(byID id: String) -> String? {
-        SpatialDataCacheRuntime.referenceEntityNickname(byID: id)
+        referenceEntityData(byID: id)?.nickname
     }
 
     static func estimatedAddress(byID id: String) -> String? {
-        SpatialDataCacheRuntime.referenceEntityEstimatedAddress(byID: id)
+        referenceEntityData(byID: id)?.estimatedAddress
     }
 }
 
@@ -97,16 +101,20 @@ enum SpatialDataTileEntityStore { }
 
 @MainActor
 extension SpatialDataTileEntityStore {
+    private static func tileEntityData(in tile: TileData) -> SpatialDataCacheRuntime.TileEntities {
+        SpatialDataCacheRuntime.tileEntityData(in: tile)
+    }
+
     static func pointOfInterestEntities(in tile: TileData) -> [GDASpatialDataResultEntity] {
-        SpatialDataCacheRuntime.pointOfInterestEntities(in: tile)
+        tileEntityData(in: tile).pointOfInterestEntities
     }
 
     static func roadEntities(in tile: TileData) -> [GDASpatialDataResultEntity] {
-        SpatialDataCacheRuntime.roadEntities(in: tile)
+        tileEntityData(in: tile).roadEntities
     }
 
     static func intersectionEntities(in tile: TileData) -> [Intersection] {
-        SpatialDataCacheRuntime.intersectionEntities(in: tile)
+        tileEntityData(in: tile).intersectionEntities
     }
 }
 
