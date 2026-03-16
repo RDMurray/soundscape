@@ -2,7 +2,7 @@
 
 # Modularization Plan
 
-Last updated: 2026-03-15
+Last updated: 2026-03-16
 
 ## Summary
 Continue extracting shared data/domain logic into `apps/common` while keeping Realm isolated behind a stable app-facing storage boundary.
@@ -395,6 +395,7 @@ Remaining focus:
 - Replaced the remaining app-owned raw `Road.type` reads with semantic comparison helpers (`matchesType(of:)` / `differsInType(from:)`) in preview and intersection-generation logic, then demoted the raw road-type string back to package-internal scope. The next slice remains broader helper trimming in `Road.swift`, `Intersection.swift`, `Roundabout.swift`, and adjacent support files.
 - Replaced the app-owned `intersection.roundabout` reads with direct `Roundabout(intersection:)` construction, then demoted the package-side `Intersection.roundabout` convenience back to internal scope so the public roundabout entrypoint now lives on `Roundabout` itself. The next slice remains broader helper trimming in `Road.swift`, `Intersection.swift`, `Roundabout.swift`, and adjacent support files.
 - Moved the app-only ephemeral intersection constructor behind a package-owned `IntersectionFactory` runtime entrypoint, updated preview and reverse-geocoder synthesis callsites to use that wrapper, and demoted `Intersection.synthesized(key:coordinate:roadIDs:)` back to package-internal scope. The next slice remains broader helper trimming in `Road.swift`, `Intersection.swift`, `Roundabout.swift`, and adjacent support files.
+- Moved the bootstrap, reverse-geocoder, nearby-marker, and destination-reference wrapper enums back onto the app-owned `SpatialDataRuntimeEntrypoints.swift` file, exposed only the specific `SpatialDataCacheRuntime` hooks those wrappers need, and removed that helper cluster from the package-support shim file so `SoundscapeIOSRealm` no longer exports those names just to satisfy app-owned runtime adapters. Immediate next step: apply the same treatment to the remaining tile/cache wrapper enums before deleting the now-thin package-support entrypoint file entirely.
 
 ## Next Steps
 1. Continue shrinking the package-support/helper slice by focusing next on public/testable helpers in `RealmPOISupport.swift`, `Road.swift`, `Intersection.swift`, and adjacent support files that are still broader than the app/runtime boundary now requires.

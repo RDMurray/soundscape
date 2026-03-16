@@ -12,13 +12,78 @@ import SSDataDomain
 import SoundscapeIOSData
 import SoundscapeIOSRealm
 
-typealias SpatialSearchBootstrap = SoundscapeIOSRealm.SpatialSearchBootstrap
-typealias ReverseGeocoderLookup = SoundscapeIOSRealm.ReverseGeocoderLookup
-typealias RoadAdjacentDataStoreAdapter = SoundscapeIOSRealm.RoadAdjacentDataStoreAdapter
 typealias IntersectionFactory = SoundscapeIOSRealm.IntersectionFactory
 typealias SpatialDataTileEntityStore = SoundscapeIOSRealm.SpatialDataTileEntityStore
 typealias SpatialDataTileStore = SoundscapeIOSRealm.SpatialDataTileStore
 typealias SpatialDataTileFetchStatus = SoundscapeIOSRealm.SpatialDataTileFetchStatus
+
+@MainActor
+enum SpatialSearchBootstrap { }
+
+@MainActor
+extension SpatialSearchBootstrap {
+    static func configureDefaults() {
+        SpatialDataCacheRuntime.configureDefaults()
+    }
+}
+
+@MainActor
+enum ReverseGeocoderLookup { }
+
+@MainActor
+extension ReverseGeocoderLookup {
+    static func road(by key: String?) -> Road? {
+        SpatialDataCacheRuntime.poi(by: key) as? Road
+    }
+
+    static func poi(by key: String?) -> POI? {
+        SpatialDataCacheRuntime.poi(by: key)
+    }
+
+    static func intersection(by key: String?) -> Intersection? {
+        SpatialDataCacheRuntime.intersection(by: key)
+    }
+
+    static func fetchEstimatedAddress(for location: CLLocation, completion: @escaping (EstimatedAddressReadData?) -> Void) {
+        SpatialDataCacheRuntime.fetchEstimatedAddress(for: location, completion: completion)
+    }
+}
+
+@MainActor
+enum RoadAdjacentDataStoreAdapter { }
+
+@MainActor
+extension RoadAdjacentDataStoreAdapter {
+    static func markersNear(_ coordinate: CLLocationCoordinate2D, range: CLLocationDistance) -> [ReferenceEntity] {
+        SpatialDataCacheRuntime.markersNear(coordinate, range: range)
+    }
+}
+
+@MainActor
+enum DestinationReferenceLookup { }
+
+@MainActor
+extension DestinationReferenceLookup {
+    static func poi(byID id: String) -> POI? {
+        SpatialDataCacheRuntime.referenceEntityPOI(byID: id)
+    }
+
+    static func entityKey(byID id: String) -> String? {
+        SpatialDataCacheRuntime.referenceEntityKey(byID: id)
+    }
+
+    static func isTemporary(byID id: String) -> Bool {
+        SpatialDataCacheRuntime.referenceEntityIsTemporary(byID: id)
+    }
+
+    static func nickname(byID id: String) -> String? {
+        SpatialDataCacheRuntime.referenceEntityNickname(byID: id)
+    }
+
+    static func estimatedAddress(byID id: String) -> String? {
+        SpatialDataCacheRuntime.referenceEntityEstimatedAddress(byID: id)
+    }
+}
 
 @MainActor
 enum SpatialPreviewSamples { }

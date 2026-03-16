@@ -6,18 +6,6 @@ import SSDataDomain
 import SoundscapeIOSData
 
 @MainActor
-public enum SpatialSearchBootstrap { }
-
-@MainActor
-public enum ReverseGeocoderLookup { }
-
-@MainActor
-public enum RoadAdjacentDataStoreAdapter { }
-
-@MainActor
-public enum DestinationReferenceLookup { }
-
-@MainActor
 public enum IntersectionFactory { }
 
 @MainActor
@@ -30,58 +18,6 @@ public enum SpatialDataTileFetchStatus: Int {
     case missing
     case stale
     case current
-}
-
-public extension SpatialSearchBootstrap {
-    static func configureDefaults() {
-        SpatialDataCacheRuntime.configureDefaults()
-    }
-}
-
-public extension ReverseGeocoderLookup {
-    static func road(by key: String?) -> Road? {
-        SpatialDataCacheRuntime.poi(by: key) as? Road
-    }
-
-    static func poi(by key: String?) -> POI? {
-        SpatialDataCacheRuntime.poi(by: key)
-    }
-
-    static func intersection(by key: String?) -> Intersection? {
-        SpatialDataCacheRuntime.intersection(by: key)
-    }
-
-    static func fetchEstimatedAddress(for location: CLLocation, completion: @escaping (EstimatedAddressReadData?) -> Void) {
-        SpatialDataCacheRuntime.fetchEstimatedAddress(for: location, completion: completion)
-    }
-}
-
-public extension RoadAdjacentDataStoreAdapter {
-    static func markersNear(_ coordinate: CLLocationCoordinate2D, range: CLLocationDistance) -> [ReferenceEntity] {
-        SpatialDataCacheRuntime.markersNear(coordinate, range: range)
-    }
-}
-
-public extension DestinationReferenceLookup {
-    static func poi(byID id: String) -> POI? {
-        SpatialDataCacheRuntime.referenceEntityPOI(byID: id)
-    }
-
-    static func entityKey(byID id: String) -> String? {
-        SpatialDataCacheRuntime.referenceEntityKey(byID: id)
-    }
-
-    static func isTemporary(byID id: String) -> Bool {
-        SpatialDataCacheRuntime.referenceEntityIsTemporary(byID: id)
-    }
-
-    static func nickname(byID id: String) -> String? {
-        SpatialDataCacheRuntime.referenceEntityNickname(byID: id)
-    }
-
-    static func estimatedAddress(byID id: String) -> String? {
-        SpatialDataCacheRuntime.referenceEntityEstimatedAddress(byID: id)
-    }
 }
 
 public extension IntersectionFactory {
