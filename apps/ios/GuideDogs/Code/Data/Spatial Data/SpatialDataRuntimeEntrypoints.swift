@@ -158,12 +158,12 @@ extension SpatialDataTileStore {
     }
 
     static func tileFetchStatus(for tile: VectorTile) throws -> SpatialDataTileFetchStatus {
-        let statusCode = try SpatialDataCacheRuntime.tileFetchStatusCode(for: tile)
-        guard let status = SpatialDataTileFetchStatus(rawValue: statusCode) else {
-            preconditionFailure("Unexpected tile fetch status code: \(statusCode)")
+        let status = try SpatialDataCacheRuntime.tileFetchStatus(for: tile)
+        guard let runtimeStatus = SpatialDataTileFetchStatus(rawValue: status.rawValue) else {
+            preconditionFailure("Unexpected tile fetch status: \(status)")
         }
 
-        return status
+        return runtimeStatus
     }
 
     static func storeFetchedTile(_ tile: VectorTile,
