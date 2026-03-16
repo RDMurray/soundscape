@@ -6,7 +6,6 @@
 //  Licensed under the MIT License.
 //
 
-import CoreLocation
 import SSDataDomain
 
 @MainActor
@@ -29,9 +28,5 @@ enum ReferenceEntityLookup {
 
     static func estimatedAddress(byID id: String) -> String? {
         RealmReferenceEntity.entity(byID: id)?.estimatedAddress
-    }
-
-    static func coordinate(byID id: String) -> CLLocationCoordinate2D? {
-        RealmReferenceEntity.entity(byID: id)?.coordinate
     }
 }

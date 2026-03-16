@@ -21,10 +21,6 @@ public struct Roundabout {
         exits.keys.contains { $0.key == key }
     }
 
-    var location: CLLocation {
-        intersection.location
-    }
-
     public init?(intersection: Intersection) {
         guard intersection.isPartOfRoundabout else {
             return nil

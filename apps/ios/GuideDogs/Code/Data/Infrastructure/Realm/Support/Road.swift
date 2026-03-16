@@ -34,28 +34,6 @@ private enum MainRoadDetectionType {
     case roadType
 }
 
-// MARK: - Road Direction at Intersection
-
-private enum RoadDirectionAtIntersection {
-    /// The road is leading up to an intersection
-    ///        →
-    /// --------------⦿
-    case leading
-    
-    /// The road continues on from an intersection
-    ///        →
-    /// ⦿--------------
-    case trailing
-    
-    /// The road is leading up to and continues on from an intersection
-    ///    →       →
-    /// -------⦿-------
-    case leadingAndTrailing
-    
-    /// The road does not contain the intersection
-    case none
-}
-
 // MARK: - Bearing
 
 @MainActor
@@ -153,23 +131,4 @@ extension Road {
             return !context.secondaryRoadTypes.contains(self.type)
         }
     }
-    
-    /// Returns the road direction type at an intersection
-    private func direction(at intersection: Intersection) -> RoadDirectionAtIntersection {
-        guard let roadCoordinates = coordinates else { return .none }
-        let intersectionCoordinate = intersection.coordinate
-        
-        if let firstCoordinate = roadCoordinates.first,
-           intersectionCoordinate.approximatelyEquals(firstCoordinate) {
-            return .leading
-        } else if let lastCoordinate = roadCoordinates.last,
-                  intersectionCoordinate.approximatelyEquals(lastCoordinate) {
-            return .trailing
-        } else if roadCoordinates.contains(where: { $0.approximatelyEquals(intersectionCoordinate) }) {
-            return .leadingAndTrailing
-        }
-        
-        return .none
-    }
-    
 }
