@@ -126,7 +126,7 @@ extension Road {
         types.contains(type)
     }
     
-    func isMainRoad(context: SecondaryRoadsContext = .standard) -> Bool {
+    public func isMainRoad(context: SecondaryRoadsContext = .standard) -> Bool {
         isMainRoad(context: context, detectionType: .roadName)
     }
 

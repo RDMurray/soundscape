@@ -9,6 +9,7 @@
 
 import Foundation
 import CoreLocation
+import SSDataDomain
 import SSLanguage
 
 public struct RoadDirection {
@@ -58,8 +59,21 @@ extension RoadDirection {
         road.localizedName
     }
 
-    public func matchesAnyRoadType(in types: [String]) -> Bool {
-        road.matchesAnyType(in: types)
+    public func isMainRoad(context: SecondaryRoadsContext = .standard) -> Bool {
+        if !roadName.isEmpty {
+            return true
+        }
+
+        let secondaryRoadNames = context.localizedSecondaryRoadNames.map(
+            RealmBackendSupportRuntime.lowercasedWithCurrentLocale
+        )
+        return !secondaryRoadNames.contains(
+            RealmBackendSupportRuntime.lowercasedWithCurrentLocale(localizedRoadName)
+        )
+    }
+
+    public func supportsPreviewTraversal() -> Bool {
+        road.isMainRoadByType(context: .standard)
     }
 
     static func clockwiseSort(_ lhs: RoadDirection, _ rhs: RoadDirection) -> Bool {
