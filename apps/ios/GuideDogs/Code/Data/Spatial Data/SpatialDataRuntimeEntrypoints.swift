@@ -172,13 +172,6 @@ enum SpatialPreviewSamples { }
 enum SpatialPreviewEnvironment { }
 
 @MainActor
-extension Road {
-    func intersection(atCoordinate coordinate: CLLocationCoordinate2D) -> Intersection? {
-        intersections.first(where: { $0.coordinate == coordinate })
-    }
-}
-
-@MainActor
 struct SpatialDataDestinationEntityStore: DestinationEntityStore {
     func destinationPOI(forReferenceID id: String) -> POI? {
         DestinationReferenceLookup.poi(byID: id)

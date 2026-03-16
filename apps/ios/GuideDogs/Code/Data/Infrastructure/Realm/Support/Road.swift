@@ -20,6 +20,10 @@ public extension Road {
     var intersections: [Intersection] {
         SpatialDataCache.intersections(forRoadKey: key) ?? []
     }
+
+    func intersection(atCoordinate coordinate: CLLocationCoordinate2D) -> Intersection? {
+        intersections.first(where: { $0.coordinate.approximatelyEquals(coordinate) })
+    }
 }
 
 // MARK: - Bearing
