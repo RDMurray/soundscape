@@ -436,29 +436,6 @@ class IntersectionGenerator: AutomaticGenerator, BehaviorEventStreamSubscribing 
 
 @MainActor
 extension Intersection {
-    func localizedName(excluding excludedRoadName: String? = nil) -> String {
-        var localizedRoadNames = roads
-            .map(\.localizedName)
-            .filter { !$0.isEmpty }
-            .dropDuplicates()
-
-        if let excludedRoadName {
-            let excluded = localizedRoadNames.filter { $0 != excludedRoadName }
-            if !excluded.isEmpty {
-                localizedRoadNames = excluded
-            }
-        }
-
-        guard !localizedRoadNames.isEmpty else {
-            return GDLocalizedString("osm.tag.intersection")
-        }
-
-        let listFormatter = ListFormatter()
-        listFormatter.locale = LocalizationContext.currentAppLocale
-
-        return listFormatter.string(from: localizedRoadNames) ?? GDLocalizedString("osm.tag.intersection")
-    }
-
     func isMainIntersection(context: SecondaryRoadsContext = .standard) -> Bool {
         containAtLeastTwoDistinctMainRoads(context: context)
             || isMainIntersectionWithAClose(context: context)

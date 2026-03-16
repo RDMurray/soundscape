@@ -193,7 +193,7 @@ public final class Intersection: Object, Locatable, Localizable {
     @MainActor
     public var localizedName: String {
         if _localizedName.isEmpty {
-            _localizedName = formattedLocalizedName()
+            _localizedName = localizedName(excluding: nil)
         }
         
         return _localizedName
@@ -281,7 +281,7 @@ public final class Intersection: Object, Locatable, Localizable {
     /// - Parameter excludedRoadName: A road name to exclude from the intersection name.
     /// - Returns: The localized name for the intersection.
     @MainActor
-    func formattedLocalizedName(excluding excludedRoadName: String? = nil) -> String {
+    public func localizedName(excluding excludedRoadName: String? = nil) -> String {
         var localizedRoadNames = self.localizedRoadNames
         
         // Exclude road name if needed
