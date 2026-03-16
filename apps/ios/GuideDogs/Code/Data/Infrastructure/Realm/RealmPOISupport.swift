@@ -7,6 +7,13 @@ import SSDataDomain
 import SSGeo
 import SoundscapeIOSData
 
+@MainActor
+public extension POI {
+    var isGenericPOI: Bool {
+        (self as? GDASpatialDataResultEntity)?.isGenericPOI ?? false
+    }
+}
+
 extension Address: SelectablePOI {
     public var localizedName: String {
         name
@@ -163,7 +170,7 @@ extension GDASpatialDataResultEntity: SelectablePOI {
         nameTag.isEmpty ? nil : "osm.tag.\(nameTag)"
     }
 
-    public var isGenericPOI: Bool {
+    var isGenericPOI: Bool {
         !nameTag.isEmpty && name.isEmpty && ref.isEmpty
     }
 

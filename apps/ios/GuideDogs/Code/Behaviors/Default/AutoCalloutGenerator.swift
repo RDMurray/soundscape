@@ -732,7 +732,7 @@ private extension POI {
     }
     
     var isGenericOSMPOI: Bool {
-        (self as? GDASpatialDataResultEntity)?.isGenericPOI ?? false
+        isGenericPOI
     }
     
     var keyForTracking: String {

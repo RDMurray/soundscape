@@ -9,12 +9,30 @@
 
 import XCTest
 import CoreLocation
+import SSDataDomain
 import SSGeo
 @testable import SoundscapeIOSRealm
 @testable import Soundscape
 
 @MainActor
 final class GDASpatialDataResultEntityDistanceTests: XCTestCase {
+    func testPOIIsGenericPOIReturnsTrueForUnnamedTaggedEntity() {
+        let entity = GDASpatialDataResultEntity()
+        entity.nameTag = "crossing"
+        entity.name = ""
+        entity.ref = ""
+
+        XCTAssertTrue((entity as any SSDataDomain.POI).isGenericPOI)
+    }
+
+    func testPOIIsGenericPOIReturnsFalseForNamedEntity() {
+        let entity = GDASpatialDataResultEntity()
+        entity.nameTag = "crossing"
+        entity.name = "Pine Street crossing"
+        entity.ref = ""
+
+        XCTAssertFalse((entity as any SSDataDomain.POI).isGenericPOI)
+    }
 
     func testClosestLocationFallsBackToEntityCoordinate() {
         let entity = GDASpatialDataResultEntity()
