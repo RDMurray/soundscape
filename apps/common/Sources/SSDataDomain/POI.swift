@@ -9,7 +9,6 @@ public protocol POI {
     var localizedName: String { get }
     var superCategory: String { get }
     var addressLine: String? { get }
-    var streetName: String? { get }
     var centroidCoordinate: SSGeoCoordinate { get }
 
     func contains(location: SSGeoCoordinate) -> Bool
