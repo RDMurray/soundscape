@@ -81,18 +81,6 @@ extension DestinationReferenceLookup {
 }
 
 @MainActor
-enum IntersectionFactory { }
-
-@MainActor
-extension IntersectionFactory {
-    static func synthesized(key: String,
-                            coordinate: CLLocationCoordinate2D,
-                            roadIDs: [String]) -> Intersection {
-        Intersection.synthesized(key: key, coordinate: coordinate, roadIDs: roadIDs)
-    }
-}
-
-@MainActor
 enum SpatialDataTileEntityStore { }
 
 @MainActor
