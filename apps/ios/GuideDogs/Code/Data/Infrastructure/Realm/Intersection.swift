@@ -234,9 +234,10 @@ public final class Intersection: Object, Locatable, Localizable {
         self.key += String(latitude) + String(longitude)
     }
 
-    static func synthesized(key: String,
-                            coordinate: CLLocationCoordinate2D,
-                            roadIDs: [String]) -> Intersection {
+    @MainActor
+    public static func synthesized(key: String,
+                                   coordinate: CLLocationCoordinate2D,
+                                   roadIDs: [String]) -> Intersection {
         let intersection = Intersection()
         intersection.key = key
         intersection.latitude = coordinate.latitude
@@ -300,18 +301,6 @@ public final class Intersection: Object, Locatable, Localizable {
         listFormatter.locale = RealmBackendSupportRuntime.currentLocale()
         
         return listFormatter.string(from: localizedRoadNames) ?? RealmBackendSupportRuntime.localizedString("osm.tag.intersection")
-    }
-}
-
-@MainActor
-public enum IntersectionFactory { }
-
-@MainActor
-public extension IntersectionFactory {
-    static func synthesized(key: String,
-                            coordinate: CLLocationCoordinate2D,
-                            roadIDs: [String]) -> Intersection {
-        Intersection.synthesized(key: key, coordinate: coordinate, roadIDs: roadIDs)
     }
 }
 
