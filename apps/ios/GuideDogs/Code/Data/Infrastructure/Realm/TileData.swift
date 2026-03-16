@@ -45,7 +45,7 @@ private class Point: Hashable {
 /// TileData is a model object for storing all of the POI data belonging to a single
 /// vector tile. It stores POIs, roads, and intersections in separate arrays allowing for
 /// simple access to the fundamentally different types of OSM data.
-public class TileData: Object {
+public final class TileData: Object {
     
     @objc dynamic var quadkey = ""
     
