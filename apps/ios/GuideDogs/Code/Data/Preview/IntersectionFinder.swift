@@ -51,11 +51,13 @@ private extension Road {
 
         let intersectionCoordinate = intersection.coordinate
 
-        if intersectionCoordinate == roadCoordinates.first {
+        if let firstCoordinate = roadCoordinates.first,
+           intersectionCoordinate.approximatelyEquals(firstCoordinate) {
             return .leading
-        } else if intersectionCoordinate == roadCoordinates.last {
+        } else if let lastCoordinate = roadCoordinates.last,
+                  intersectionCoordinate.approximatelyEquals(lastCoordinate) {
             return .trailing
-        } else if roadCoordinates.contains(intersectionCoordinate) {
+        } else if roadCoordinates.contains(where: { $0.approximatelyEquals(intersectionCoordinate) }) {
             return .leadingAndTrailing
         }
 
@@ -89,7 +91,8 @@ struct IntersectionFinder {
           road: Road,
           preferMainIntersections: Bool = false,
           secondaryRoadsContext: SecondaryRoadsContext = .standard) {
-        guard let roadCoordinates = road.coordinates, roadCoordinates.contains(rootCoordinate) else {
+        guard let roadCoordinates = road.coordinates,
+              roadCoordinates.contains(where: { $0.approximatelyEquals(rootCoordinate) }) else {
             return nil
         }
         
@@ -249,10 +252,12 @@ struct IntersectionFinder {
             coordinatesFromRoot :
             (trailingCoordinates + coordinatesFromRoot.dropFirst())
         
-        guard let endpointIntersection = intersections.first(where: { $0.coordinate == lastCoordinate }) else {
+        guard let endpointIntersection = intersections.first(where: {
+            $0.coordinate.approximatelyEquals(lastCoordinate)
+        }) else {
             // Reached the end of the road
             
-            if road.intersections.contains(where: { $0.coordinate == lastCoordinate }) {
+            if road.intersections.contains(where: { $0.coordinate.approximatelyEquals(lastCoordinate) }) {
                 // Don't synthesize an intersection here since we already filtered this intersection out
                 return nil
             }
@@ -352,7 +357,7 @@ struct IntersectionFinder {
         // If so, reverse the direction of calculation
         // note: We want the first adjacent road coordinate to be the same as the last coordinate of the root road
         guard let lastAdjacentRoadCoordinate = nextRoadSegmentCoordinates.last else { return nil }
-        let reversedDirection = (rootCoordinate == lastAdjacentRoadCoordinate)
+        let reversedDirection = rootCoordinate.approximatelyEquals(lastAdjacentRoadCoordinate)
         
         if let adjacentRoadClosestIntersection = closestIntersection(fromCoordinate: rootCoordinate,
                                                                      onRoad: nextRoadSegment,
@@ -388,7 +393,7 @@ struct IntersectionFinder {
         }
         
         for (i, coordinate) in roadCoordinates.enumerated() {
-            if let intersection = intersections.first(where: { $0.coordinate == coordinate }) {
+            if let intersection = intersections.first(where: { $0.coordinate.approximatelyEquals(coordinate) }) {
                 let similarIntersectionWithMaxRoads = Intersection.similarIntersectionWithMaxRoads(intersection: intersection, intersections: intersections)
                 return (similarIntersectionWithMaxRoads, i)
             }
@@ -447,7 +452,7 @@ struct IntersectionFinder {
          }
         
         if IntersectionFinder.roadContainsCycle(road: nextRoadSegment, to: trailingCoordinates) {
-            if intersection.coordinate == self.rootCoordinate {
+            if intersection.coordinate.approximatelyEquals(self.rootCoordinate) {
                 // If the road loops back to the root coordinate, no need to return an intersection.
                 return nil
             } else {
@@ -481,7 +486,10 @@ struct IntersectionFinder {
         guard let roadCoordinates = road.coordinates else { return false }
         guard let lastCoordinate = coordinates.last else { return false }
         
-        if roadCoordinates.first == lastCoordinate && roadCoordinates.last == lastCoordinate {
+        if let firstCoordinate = roadCoordinates.first,
+           let lastRoadCoordinate = roadCoordinates.last,
+           firstCoordinate.approximatelyEquals(lastCoordinate),
+           lastRoadCoordinate.approximatelyEquals(lastCoordinate) {
             // The road starts and ends at the same coordinate (loops back)
             return true
         }
@@ -491,15 +499,19 @@ struct IntersectionFinder {
         var coordinatesExcludingRoot: [CLLocationCoordinate2D]
         
         // Because of road segments direction, we check if the root coordinate is the first or last.
-        if roadCoordinates.first == lastCoordinate {
+        if let firstCoordinate = roadCoordinates.first,
+           firstCoordinate.approximatelyEquals(lastCoordinate) {
             coordinatesExcludingRoot = Array(roadCoordinates.dropFirst())
-        } else if roadCoordinates.last == lastCoordinate {
+        } else if let lastRoadCoordinate = roadCoordinates.last,
+                  lastRoadCoordinate.approximatelyEquals(lastCoordinate) {
             coordinatesExcludingRoot = roadCoordinates.dropLast()
         } else {
             return false
         }
         
-        if coordinatesExcludingRoot.contains(where: { coordinates.contains($0) }) {
+        if coordinatesExcludingRoot.contains(where: { candidate in
+            coordinates.contains(where: { $0.approximatelyEquals(candidate) })
+        }) {
             return true
         }
         
