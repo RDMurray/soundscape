@@ -348,8 +348,8 @@ extension Intersection {
             for direction in roadDirections {
                 // Check that we don't add the same road and direction twice.
                 // For example, in some instances we can have (`Road A`, `left`) twice.
-                guard directions.firstIndex(where: { $0.direction == direction.direction && $0.road.name == direction.road.name }) == nil else {
-                    RealmBackendSupportRuntime.logIntersectionWarning("A road direction has been detected twice, excluding: (\(direction.road.name), \(direction.direction)).")
+                guard directions.firstIndex(where: { $0.direction == direction.direction && $0.roadName == direction.roadName }) == nil else {
+                    RealmBackendSupportRuntime.logIntersectionWarning("A road direction has been detected twice, excluding: (\(direction.roadName), \(direction.direction)).")
                     continue
                 }
                 

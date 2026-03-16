@@ -77,10 +77,10 @@ extension Roundabout {
 
                 for direction in directions {
                     guard roundaboutExitDirections.firstIndex(where: {
-                        $0.direction == direction.direction && $0.road.name == direction.road.name
+                        $0.direction == direction.direction && $0.roadName == direction.roadName
                     }) == nil else {
                         RealmBackendSupportRuntime.logIntersectionWarning(
-                            "An exit direction has been detected twice, excluding: <\(direction.road.name), \(direction.direction)>."
+                            "An exit direction has been detected twice, excluding: <\(direction.roadName), \(direction.direction)>."
                         )
                         continue
                     }
