@@ -9,6 +9,14 @@ import SoundscapeIOSData
 
 @MainActor
 public extension POI {
+    var isAddress: Bool {
+        self is Address
+    }
+
+    var addressCacheRecord: AddressCacheRecord? {
+        (self as? Address)?.addressCacheRecord
+    }
+
     var isGenericPOI: Bool {
         (self as? GDASpatialDataResultEntity)?.isGenericPOI ?? false
     }

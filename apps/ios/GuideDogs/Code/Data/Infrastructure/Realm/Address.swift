@@ -42,7 +42,7 @@ public class Address: Object {
         self.searchString = searchString
     }
 
-    public var addressCacheRecord: AddressCacheRecord {
+    var addressCacheRecord: AddressCacheRecord {
         AddressCacheRecord(
             key: key,
             lastSelectedDate: lastSelectedDate,
