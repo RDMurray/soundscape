@@ -22,20 +22,6 @@ public enum SpatialDataCacheRuntime {
         case current
     }
 
-    struct TileEntities {
-        public let pointOfInterestEntities: [GDASpatialDataResultEntity]
-        public let roadEntities: [GDASpatialDataResultEntity]
-        public let intersectionEntities: [Intersection]
-
-        init(pointOfInterestEntities: [GDASpatialDataResultEntity],
-             roadEntities: [GDASpatialDataResultEntity],
-             intersectionEntities: [Intersection]) {
-            self.pointOfInterestEntities = pointOfInterestEntities
-            self.roadEntities = roadEntities
-            self.intersectionEntities = intersectionEntities
-        }
-    }
-
     struct ReferenceEntityData {
         public let poi: POI
         public let entityKey: String?
@@ -358,22 +344,16 @@ public enum SpatialDataCacheRuntime {
         genericLocationsNearby(location, range: range)
     }
 
-    static func tileEntityData(in tile: TileData) -> TileEntities {
-        TileEntities(pointOfInterestEntities: Array(tile.pois),
-                     roadEntities: Array(tile.roads),
-                     intersectionEntities: Array(tile.intersections))
-    }
-
     public static func pointOfInterestEntities(in tile: TileData) -> [GDASpatialDataResultEntity] {
-        tileEntityData(in: tile).pointOfInterestEntities
+        Array(tile.pois)
     }
 
     public static func roadEntities(in tile: TileData) -> [GDASpatialDataResultEntity] {
-        tileEntityData(in: tile).roadEntities
+        Array(tile.roads)
     }
 
     public static func intersectionEntities(in tile: TileData) -> [Intersection] {
-        tileEntityData(in: tile).intersectionEntities
+        Array(tile.intersections)
     }
 
     nonisolated public static func cachedTileETag(for tile: VectorTile) throws -> String {
