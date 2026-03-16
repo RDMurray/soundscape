@@ -353,7 +353,7 @@ extension Intersection {
      Calculate the direction of a road in an intersection, relative to a reference heading.
      For example, if the reference heading is 90°, and the road's bearing is 180°, the road's direction will be `right`.
      */
-    public func directions(for road: Road, relativeTo heading: CLLocationDirection) -> [RoadDirection]? {
+    func directions(for road: Road, relativeTo heading: CLLocationDirection) -> [RoadDirection]? {
         guard let roadCoordinates = road.coordinates, roadCoordinates.count > 1 else {
             RealmBackendSupportRuntime.logIntersectionInfo("Road coordinates not valid for road: \(road.name)")
             return nil
