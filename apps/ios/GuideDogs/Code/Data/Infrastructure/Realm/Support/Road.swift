@@ -13,9 +13,7 @@ import SSDataDomain
 import SSGeo
 import SoundscapeIOSData
 
-public protocol Road: POI {
-    @MainActor var intersections: [Intersection] { get }
-}
+public protocol Road: POI {}
 
 @MainActor
 public extension Road {
