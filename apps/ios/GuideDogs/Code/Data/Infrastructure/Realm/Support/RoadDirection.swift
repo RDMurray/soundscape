@@ -51,7 +51,7 @@ extension RoadDirection: Equatable {
 
 @MainActor
 extension RoadDirection {
-    public var hasExplicitName: Bool {
+    var hasExplicitName: Bool {
         !road.name.isEmpty
     }
 
@@ -59,7 +59,7 @@ extension RoadDirection {
         road.localizedName
     }
 
-    func isMainRoad(context: SecondaryRoadsContext = .standard) -> Bool {
+    public func isMainRoad(context: SecondaryRoadsContext = .standard) -> Bool {
         if hasExplicitName {
             return true
         }
