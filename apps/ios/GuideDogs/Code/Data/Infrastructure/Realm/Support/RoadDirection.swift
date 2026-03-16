@@ -59,7 +59,11 @@ extension RoadDirection {
         road.localizedName
     }
 
-    public func isMainRoad(context: SecondaryRoadsContext = .standard) -> Bool {
+    public func isSupportedPreviewTraversal(context: SecondaryRoadsContext = .standard) -> Bool {
+        guard road.isMainRoadByType(context: .standard) else {
+            return false
+        }
+
         if hasExplicitName {
             return true
         }
@@ -70,10 +74,6 @@ extension RoadDirection {
         return !secondaryRoadNames.contains(
             RealmBackendSupportRuntime.lowercasedWithCurrentLocale(localizedRoadName)
         )
-    }
-
-    public func supportsPreviewTraversal() -> Bool {
-        road.isMainRoadByType(context: .standard)
     }
 
     static func clockwiseSort(_ lhs: RoadDirection, _ rhs: RoadDirection) -> Bool {

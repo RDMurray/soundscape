@@ -73,13 +73,8 @@ struct RoadAdjacentDataView: AdjacentDataView, Equatable {
         // named or not (Note: this intentionally uses .standard rather than the current value of
         // `SettingsContext.shared.previewIntersectionsIncludeUnnamedRoads` since we are only concerned
         // with paths that aren't roads for this first check
-        guard direction.supportsPreviewTraversal() else {
-            return false
-        }
-        
-        // Check if we consider this edge a main road by name
         let secondaryRoadsContext: SecondaryRoadsContext = SettingsContext.shared.previewIntersectionsIncludeUnnamedRoads ? .standard : .strict
-        return direction.isMainRoad(context: secondaryRoadsContext)
+        return direction.isSupportedPreviewTraversal(context: secondaryRoadsContext)
     }
     
     // MARK: Initialization
