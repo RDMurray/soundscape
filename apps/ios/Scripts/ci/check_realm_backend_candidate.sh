@@ -54,7 +54,6 @@ readonly -a PACKAGE_SUPPORT_FILES=(
   "ReferenceEntityLookup.swift"
   "Roundabout.swift"
   "SecondaryRoadsContext.swift"
-  "SpatialDataCacheEntrypoints.swift"
   "SpatialDataEntityDebugRuntime.swift"
 )
 
@@ -208,7 +207,7 @@ main() {
 
   [[ "${#BACKEND_READY_FILES[@]}" -eq 19 ]] || fail "expected 19 backend-ready files, found ${#BACKEND_READY_FILES[@]}"
   [[ "${#RUNTIME_OWNED_FILES[@]}" -eq 3 ]] || fail "expected 3 runtime-owned files, found ${#RUNTIME_OWNED_FILES[@]}"
-  [[ "${#PACKAGE_SUPPORT_FILES[@]}" -eq 10 ]] || fail "expected 10 package-support files, found ${#PACKAGE_SUPPORT_FILES[@]}"
+  [[ "${#PACKAGE_SUPPORT_FILES[@]}" -eq 9 ]] || fail "expected 9 package-support files, found ${#PACKAGE_SUPPORT_FILES[@]}"
 
   local pattern
   for pattern in "${REQUIRED_HOOK_PATTERNS[@]}"; do

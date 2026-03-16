@@ -12,8 +12,6 @@ import SSDataDomain
 import SoundscapeIOSData
 import SoundscapeIOSRealm
 
-typealias IntersectionFactory = SoundscapeIOSRealm.IntersectionFactory
-
 @MainActor
 enum SpatialSearchBootstrap { }
 
@@ -79,6 +77,18 @@ extension DestinationReferenceLookup {
 
     static func estimatedAddress(byID id: String) -> String? {
         SpatialDataCacheRuntime.referenceEntityEstimatedAddress(byID: id)
+    }
+}
+
+@MainActor
+enum IntersectionFactory { }
+
+@MainActor
+extension IntersectionFactory {
+    static func synthesized(key: String,
+                            coordinate: CLLocationCoordinate2D,
+                            roadIDs: [String]) -> Intersection {
+        Intersection.synthesized(key: key, coordinate: coordinate, roadIDs: roadIDs)
     }
 }
 

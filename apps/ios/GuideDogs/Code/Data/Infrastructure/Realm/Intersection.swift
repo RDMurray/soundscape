@@ -234,9 +234,9 @@ public class Intersection: Object, Locatable, Localizable {
         self.key += String(latitude) + String(longitude)
     }
 
-    static func synthesized(key: String,
-                            coordinate: CLLocationCoordinate2D,
-                            roadIDs: [String]) -> Intersection {
+    public static func synthesized(key: String,
+                                   coordinate: CLLocationCoordinate2D,
+                                   roadIDs: [String]) -> Intersection {
         let intersection = Intersection()
         intersection.key = key
         intersection.latitude = coordinate.latitude
