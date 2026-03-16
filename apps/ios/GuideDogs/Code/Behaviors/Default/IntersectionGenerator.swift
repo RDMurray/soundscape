@@ -602,10 +602,10 @@ extension Intersection {
 
             for direction in roadDirections {
                 guard allDirections.firstIndex(where: {
-                    $0.direction == direction.direction && $0.roadName == direction.roadName
+                    $0.direction == direction.direction && $0.localizedRoadName == direction.localizedRoadName
                 }) == nil else {
                     GDLogIntersectionWarn(
-                        "A road direction has been detected twice, excluding: (\(direction.roadName), \(direction.direction))."
+                        "A road direction has been detected twice, excluding: (\(direction.localizedRoadName), \(direction.direction))."
                     )
                     continue
                 }
