@@ -122,7 +122,7 @@ extension Road {
         type != other.type
     }
 
-    public func matchesAnyType(in types: [String]) -> Bool {
+    func matchesAnyType(in types: [String]) -> Bool {
         types.contains(type)
     }
     

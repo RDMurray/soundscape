@@ -27,9 +27,9 @@ public enum SpatialDataCacheRuntime {
         public let roadEntities: [GDASpatialDataResultEntity]
         public let intersectionEntities: [Intersection]
 
-        public init(pointOfInterestEntities: [GDASpatialDataResultEntity],
-                    roadEntities: [GDASpatialDataResultEntity],
-                    intersectionEntities: [Intersection]) {
+        init(pointOfInterestEntities: [GDASpatialDataResultEntity],
+             roadEntities: [GDASpatialDataResultEntity],
+             intersectionEntities: [Intersection]) {
             self.pointOfInterestEntities = pointOfInterestEntities
             self.roadEntities = roadEntities
             self.intersectionEntities = intersectionEntities
@@ -43,7 +43,7 @@ public enum SpatialDataCacheRuntime {
         public let nickname: String?
         public let estimatedAddress: String?
 
-        public init(
+        init(
             poi: POI,
             entityKey: String?,
             isTemporary: Bool,

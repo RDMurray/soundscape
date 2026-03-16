@@ -30,6 +30,18 @@ private extension Intersection {
 }
 
 @MainActor
+private extension RoadDirection {
+    func isMainRoad(context: SecondaryRoadsContext = .standard) -> Bool {
+        if hasExplicitName {
+            return true
+        }
+
+        let secondaryRoadNames = context.localizedSecondaryRoadNames.map { $0.lowercasedWithAppLocale() }
+        return !secondaryRoadNames.contains(localizedRoadName.lowercasedWithAppLocale())
+    }
+}
+
+@MainActor
 struct RoadAdjacentDataView: AdjacentDataView, Equatable {
     
     typealias ReferenceEntityID = String

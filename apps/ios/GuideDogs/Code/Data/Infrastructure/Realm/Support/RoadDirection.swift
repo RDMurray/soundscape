@@ -59,7 +59,7 @@ extension RoadDirection {
         road.localizedName
     }
 
-    public func isMainRoad(context: SecondaryRoadsContext = .standard) -> Bool {
+    func isMainRoad(context: SecondaryRoadsContext = .standard) -> Bool {
         if hasExplicitName {
             return true
         }
