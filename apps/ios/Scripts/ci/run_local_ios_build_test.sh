@@ -102,6 +102,33 @@ list_available_iphone_simulators() {
     || true
 }
 
+repair_broken_sourcepackages_if_needed() {
+  if [[ -z "${DERIVED_DATA_PATH}" ]]; then
+    return 0
+  fi
+
+  local checkouts_dir="${DERIVED_DATA_PATH}/SourcePackages/checkouts"
+  if [[ ! -d "${checkouts_dir}" ]]; then
+    return 0
+  fi
+
+  local broken_checkouts=()
+  local checkout_dir
+  while IFS= read -r -d '' checkout_dir; do
+    if [[ ! -f "${checkout_dir}/Package.swift" ]]; then
+      broken_checkouts+=("$(basename "${checkout_dir}")")
+    fi
+  done < <(find "${checkouts_dir}" -mindepth 1 -maxdepth 1 -type d -print0)
+
+  if [[ "${#broken_checkouts[@]}" -eq 0 ]]; then
+    return 0
+  fi
+
+  echo "Detected broken SourcePackages state in ${DERIVED_DATA_PATH}; clearing stale DerivedData."
+  echo "Broken checkouts: ${broken_checkouts[*]}"
+  rm -rf "${DERIVED_DATA_PATH}"
+}
+
 resolve_destination() {
   if [[ -n "${DESTINATION}" ]]; then
     return 0
@@ -299,6 +326,7 @@ if [[ ${LIST_SIMULATORS} -eq 1 ]]; then
 fi
 
 resolve_destination
+repair_broken_sourcepackages_if_needed
 
 declare -a common_args=(
   -workspace "${WORKSPACE_PATH}"

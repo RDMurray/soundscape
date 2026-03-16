@@ -10,7 +10,7 @@ readonly IOS_DIR="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 WORKSPACE_PATH="${IOS_DIR}/GuideDogs.xcworkspace"
 SCHEME_NAME="Soundscape"
 OUTPUT_MODE="errors"
-DERIVED_DATA_PATH="/tmp/soundscape-modularization-dd"
+DERIVED_DATA_PATH=""
 LOG_DIR="${TMPDIR:-/tmp}/soundscape-ios-logs"
 DESTINATION=""
 SIMULATOR_ID=""
@@ -46,7 +46,7 @@ Options:
                                Full xcodebuild destination string.
   --simulator-id <id>          iOS simulator UDID to use.
   --simulator-name <name>      Preferred iPhone device name substring.
-  --derived-data-path <path>   DerivedData path (default: /tmp/soundscape-modularization-dd).
+  --derived-data-path <path>   DerivedData path (default: fresh temporary path under TMPDIR).
   --log-dir <path>             Directory for full xcodebuild logs.
   --workspace <path>           Workspace path (default: GuideDogs.xcworkspace).
   --scheme <name>              Scheme name (default: Soundscape).
@@ -114,6 +114,29 @@ list_available_iphone_simulators() {
     | grep 'iPhone' \
     | grep -E '\([0-9A-F-]{36}\)' \
     || true
+}
+
+repair_broken_sourcepackages_if_needed() {
+  local checkouts_dir="${DERIVED_DATA_PATH}/SourcePackages/checkouts"
+  if [[ ! -d "${checkouts_dir}" ]]; then
+    return 0
+  fi
+
+  local broken_checkouts=()
+  local checkout_dir
+  while IFS= read -r -d '' checkout_dir; do
+    if [[ ! -f "${checkout_dir}/Package.swift" ]]; then
+      broken_checkouts+=("$(basename "${checkout_dir}")")
+    fi
+  done < <(find "${checkouts_dir}" -mindepth 1 -maxdepth 1 -type d -print0)
+
+  if [[ "${#broken_checkouts[@]}" -eq 0 ]]; then
+    return 0
+  fi
+
+  echo "Detected broken SourcePackages state in ${DERIVED_DATA_PATH}; clearing stale DerivedData."
+  echo "Broken checkouts: ${broken_checkouts[*]}"
+  rm -rf "${DERIVED_DATA_PATH}"
 }
 
 resolve_destination() {
@@ -313,6 +336,13 @@ if [[ ${LIST_SIMULATORS} -eq 1 ]]; then
 fi
 
 resolve_destination
+
+if [[ -z "${DERIVED_DATA_PATH}" ]]; then
+  DERIVED_DATA_PATH="$(mktemp -d "${TMPDIR:-/tmp}/soundscape-modularization-dd.XXXXXX")"
+  echo "Using temporary DerivedData: ${DERIVED_DATA_PATH}"
+fi
+
+repair_broken_sourcepackages_if_needed
 
 if [[ ${RUN_BUILD} -eq 1 ]]; then
   bash "${SCRIPT_DIR}/run_local_ios_build_test.sh" \
