@@ -46,7 +46,7 @@ Current extraction decision:
 - `apps/ios/Package.swift` is now a real local `SoundscapeIOS` package, and `SoundscapeIOSData` is already consumed by the app and unit-test targets; it should hold only iOS-specific bridge/support modules that sit above `apps/common`, not runtime-neutral code that belongs in `apps/common`.
 - `apps/ios/Package.swift` now also contains the first physical `SoundscapeIOSRealm` target/product around the audited Realm backend/support slice, currently compiled in Swift 5 mode with concurrency diagnostics left as warnings while the extraction is still shedding app-era assumptions.
 - Realm replacement readiness now depends on two things: continuing pure-type extraction into `apps/common`, and eliminating non-infrastructure dependencies on Realm-backed entities/caches in favor of contracts plus shared value types.
-- The first package extraction attempt proved that the audited Realm slice was structurally backend-ready but not yet SwiftPM-ready as a physical product: the current package boundary is now explicit as `19` backend-ready Realm files, `3` runtime-owned exclusions, and `10` package-support helpers, with the support layer now using stable file names instead of temporary `RealmPackage*` naming.
+- The first package extraction attempt proved that the audited Realm slice was structurally backend-ready but not yet SwiftPM-ready as a physical product: the current package boundary is now explicit as `19` backend-ready Realm files, `3` runtime-owned exclusions, and `9` package-support helpers, with the support layer now using stable file names instead of temporary `RealmPackage*` naming.
 - Use `docs/plans/artifacts/2026-03-11-realm-readiness-audit.md` for the historical readiness audit and `docs/plans/artifacts/2026-03-11-realm-backend-candidate.md` for the current physical package boundary/checker state.
 
 Local evidence as of 2026-03-10:
@@ -143,14 +143,16 @@ Preferred local workflow:
 2. `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`
 3. Refresh dependency analysis only when dependency shape meaningfully changes.
 
-Latest local results on 2026-03-12:
+Current local workflow note:
+- `run_data_modularization_targeted_tests.sh` now uses a fresh temporary DerivedData path by default; pass `--derived-data-path` only when a stable path is intentionally required.
+- Both local iOS wrappers now auto-clear a custom DerivedData path if its `SourcePackages/checkouts` entries exist without root `Package.swift` manifests.
+
+Latest local results on 2026-03-16:
+- `swift build --package-path apps/ios --target SoundscapeIOSRealm`: passed.
 - `swift test --package-path apps/ios`: passed, `3` tests, `0` failures.
 - `bash apps/ios/Scripts/ci/check_spatial_data_cache_seam.sh`: passed.
 - `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`: passed.
-- `bash apps/ios/Scripts/ci/run_local_ios_build_test.sh --build-only --output quiet`: passed.
-- `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`: passed, `65` tests, `0` failures.
-- `xcodebuild test-without-building -workspace apps/ios/GuideDogs.xcworkspace -scheme Soundscape -derivedDataPath /tmp/soundscape-modularization-dd -destination 'platform=iOS Simulator,id=7FBB0420-3968-4598-8DA4-B57D4B60A404' -only-testing:UnitTests/DataRuntimeProviderDispatchTests`: passed, `10` tests, `0` failures.
-- `bash apps/ios/Scripts/ci/run_local_validation.sh -- --output quiet`: boundary scripts green, iOS build-for-testing passed, full-suite test phase reached only the two known non-blocking `AudioEngineTest` failures.
+- `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`: passed, `64` tests, `0` failures.
 
 ## Milestone Status
 ### Milestone A: Reset and Guardrail Simplification
@@ -406,6 +408,6 @@ Remaining focus:
 ## Handoff
 - Use `docs/plans/data_modularization_north_star.md` for the stable target.
 - Use this file for current status only.
-- Use `docs/plans/artifacts/2026-03-11-realm-readiness-audit.md` for the current file-by-file Realm replaceability inventory; the runtime-decoupling pass, bridge-package adoption, contract-injection cleanup, and route/detail persistence cleanup are complete, and the next slice is the remaining support-slice/package-compatibility work before the first physical backend product.
-- Temporary destination creation and retained-destination temporary mutation are now contract-backed, the app-owned tile ETag path now goes through `SpatialDataCacheRuntime` instead of a standalone package helper, nearby reference/generic-location reads, POI lookups, tile-data reads, reference/destination tile selection, reference-entity metadata lookups, and tile-cache lifecycle checks/mutations now also go through `SpatialDataCacheRuntime`, the app-owned cache-reset path now uses `SpatialDataCacheRuntime.currentCacheFileURL()` / `rotateCacheFile()` instead of touching `RealmHelper`, app-owned route-detail flows no longer synchronously reach back through `Route.object(forPrimaryKey:)`, `ReferenceEntityLookup` and `RealmBackendSupportRuntime` are package-internal again, the old `SSDataContracts` value-type re-export bag is removed from `SoundscapeIOSRealm`, the standalone package `ReferenceReadContract` export is gone because `SpatialReadContract` now composes the shared reference-read capabilities directly, the roundabout-membership API is narrowed to key-based tracking for the lone remaining app caller, the old public `TileData` expiration helpers are gone, `RealmRoute` and `RealmHelper.getDatabaseRealm()` are package-internal/testable again, the marker-add telemetry callback no longer exports a dedicated enum, the old bundled default-contract bag is gone, `SpatialDataCache` itself plus its former direct cache/entity helpers are internalized behind runtime wrappers and narrower lookup helpers, `DirectionRange` no longer exports its stored bounds or low-level `start/end` initializer, `GeocodedAddress` is now fully package-internal at the stored-state level, `CLLocationCoordinate2D.coordinateBetween(coordinate:distance:)` is package-internal again, `nameTagLocalizationKey` is internalized behind `isGenericPOI`, and previews now use an app-owned in-memory contract-backed fixture instead of a persisted Realm bootstrap; the next slice is the remaining public support surface plus additional helper trimming in `RealmPOISupport.swift`, `SpatialDataCacheRuntime`, and adjacent support files.
-- Trimmed the unused public `ReferenceEntity.givenLocalizedName` helper back to internal scope after confirming non-package callers already use the higher-level `name` and `displayAddress` surfaces instead; validation stayed green with `swift test --package-path apps/ios -q`, `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`, and `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`, and the next slice remains broader helper trimming in `RealmPOISupport.swift`, `Road.swift`, `Intersection.swift`, and adjacent support files.
+- Use `docs/plans/artifacts/2026-03-11-realm-readiness-audit.md` for the file-by-file Realm replaceability inventory and `docs/plans/artifacts/2026-03-11-realm-backend-candidate.md` for the current physical package boundary.
+- The runtime-entrypoint shim cleanup is complete: app-owned wrapper enums live in `SpatialDataRuntimeEntrypoints.swift`, `SpatialDataCacheEntrypoints.swift` is gone, and the audited helper inventory is `19` backend-ready files, `3` runtime-owned files, and `9` package-support helpers.
+- The next implementation slice remains broader helper trimming in `RealmPOISupport.swift`, `Road.swift`, `Intersection.swift`, `Roundabout.swift`, and adjacent support files.

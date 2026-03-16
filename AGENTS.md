@@ -90,6 +90,7 @@ bash apps/ios/Scripts/ci/run_local_ios_build_test.sh
 # Targeted data-modularization suites (low-noise wrapper):
 bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh
 bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet
+# Uses a fresh temporary DerivedData path by default; pass `--derived-data-path` only when a stable path is specifically needed.
 
 # Focused seam/boundary spot check (`SpatialDataCache`, direct `RealmHelper` reach-backs, direct `RealmSwift` imports, retired sync-store seam):
 bash apps/ios/Scripts/ci/check_spatial_data_cache_seam.sh
@@ -103,7 +104,7 @@ swift build --package-path apps/ios --target SoundscapeIOSRealm
 
 `check_realm_backend_candidate.sh` also verifies the backend-owned runtime-hook declarations in `RealmBackendHooks.swift`, with hook usage isolated to `RealmBackend.swift`, `Route+Realm.swift`, and `RealmReferenceEntity.swift`, plus the Xcode project-side package cutover (`Soundscape` explicitly depends on/links `SoundscapeIOSData` and `SoundscapeIOSRealm`, package-owned Realm files stay out of the app target's direct sources list, and app-owned `#if !canImport(SoundscapeIOSRealm)` compatibility wrappers stay confined to the audited file list). The current checker boundary is `19` backend-ready Realm files, `3` runtime-owned files, and `9` package-support helpers; the semantic cache/search/tile wrapper enums now live app-owned in `SpatialDataRuntimeEntrypoints.swift`.
 
-`run_data_modularization_targeted_tests.sh` now uses a fresh temporary DerivedData path by default unless `--derived-data-path` is passed, and both `run_local_ios_build_test.sh` and `run_data_modularization_targeted_tests.sh` auto-clear an entire custom DerivedData path when its `SourcePackages/checkouts` entries exist but their root `Package.swift` manifests are missing. This avoids repeated Xcode package-resolution and stale-module failures on reused `/tmp/...` DerivedData paths.
+`run_data_modularization_targeted_tests.sh` now uses a fresh temporary DerivedData path by default unless `--derived-data-path` is passed, and both `run_local_ios_build_test.sh` and `run_data_modularization_targeted_tests.sh` auto-clear an entire custom DerivedData path when its `SourcePackages/checkouts` entries exist but their root `Package.swift` manifests are missing. Prefer the default temporary path unless a stable custom path is explicitly needed for repeatability.
 
 ## Tool Output and Context Hygiene
 - Watch for high-volume tools (especially `xcodebuild`) polluting agent/user context with low-signal logs.
