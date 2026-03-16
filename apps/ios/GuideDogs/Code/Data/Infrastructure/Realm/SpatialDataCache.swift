@@ -29,7 +29,11 @@ public enum SpatialDataCacheRuntime {
         var poiByKey: @MainActor (String?) -> POI?
         var intersectionByKey: @MainActor (String?) -> Intersection?
         var fetchEstimatedAddress: @MainActor (CLLocation, @escaping (EstimatedAddressReadData?) -> Void) -> Void
-        var referenceEntityByID: @MainActor (String) -> ReferenceEntitySnapshot?
+        var referenceEntityPOIByID: @MainActor (String) -> POI?
+        var referenceEntityKeyByID: @MainActor (String) -> String?
+        var referenceEntityIsTemporaryByID: @MainActor (String) -> Bool
+        var referenceEntityNicknameByID: @MainActor (String) -> String?
+        var referenceEntityEstimatedAddressByID: @MainActor (String) -> String?
         var tileFetchStatus: @MainActor (VectorTile) throws -> TileFetchStatus
         var replaceTile: @MainActor (VectorTile, TileData) throws -> Void
         var extendTileExpiration: @MainActor (VectorTile) throws -> Void
@@ -74,9 +78,11 @@ public enum SpatialDataCacheRuntime {
                         completion(address?.estimatedAddressReadData)
                     }
                 },
-                referenceEntityByID: { id in
-                    ReferenceEntityLookup.snapshot(byID: id)
-                },
+                referenceEntityPOIByID: ReferenceEntityLookup.poi(byID:),
+                referenceEntityKeyByID: ReferenceEntityLookup.entityKey(byID:),
+                referenceEntityIsTemporaryByID: ReferenceEntityLookup.isTemporary(byID:),
+                referenceEntityNicknameByID: ReferenceEntityLookup.nickname(byID:),
+                referenceEntityEstimatedAddressByID: ReferenceEntityLookup.estimatedAddress(byID:),
                 tileFetchStatus: { tile in
                     try autoreleasepool {
                         let cache = try RealmHelper.getCacheRealm()
@@ -224,28 +230,24 @@ public enum SpatialDataCacheRuntime {
         integration.fetchEstimatedAddress(location, completion)
     }
 
-    static func referenceEntityData(byID id: String) -> ReferenceEntitySnapshot? {
-        integration.referenceEntityByID(id)
-    }
-
     public static func referenceEntityPOI(byID id: String) -> POI? {
-        referenceEntityData(byID: id)?.poi
+        integration.referenceEntityPOIByID(id)
     }
 
     public static func referenceEntityKey(byID id: String) -> String? {
-        referenceEntityData(byID: id)?.entityKey
+        integration.referenceEntityKeyByID(id)
     }
 
     public static func referenceEntityIsTemporary(byID id: String) -> Bool {
-        referenceEntityData(byID: id)?.isTemporary ?? false
+        integration.referenceEntityIsTemporaryByID(id)
     }
 
     public static func referenceEntityNickname(byID id: String) -> String? {
-        referenceEntityData(byID: id)?.nickname
+        integration.referenceEntityNicknameByID(id)
     }
 
     public static func referenceEntityEstimatedAddress(byID id: String) -> String? {
-        referenceEntityData(byID: id)?.estimatedAddress
+        integration.referenceEntityEstimatedAddressByID(id)
     }
 
     public static func tileFetchStatus(for tile: VectorTile) throws -> TileFetchStatus {

@@ -256,13 +256,6 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
             nickname: "nickname",
             estimatedAddress: "estimated-address"
         )
-        let expectedReferenceEntityData = ReferenceEntitySnapshot(
-            poi: expectedReferenceEntity.poi,
-            entityKey: expectedReferenceEntity.entityKey,
-            isTemporary: expectedReferenceEntity.isTemporary,
-            nickname: expectedReferenceEntity.nickname,
-            estimatedAddress: expectedReferenceEntity.estimatedAddress
-        )
         let expectedAddress = GeocodedAddress(name: "Runtime Address",
                                               location: CLLocation(latitude: 47.62, longitude: -122.34),
                                               addressLine: "Runtime Address",
@@ -297,9 +290,25 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
                         completion(nil)
                     }
                 },
-                referenceEntityByID: { id in
+                referenceEntityPOIByID: { id in
                     referenceEntityLookupIDs.append(id)
-                    return id == "reference-id" ? expectedReferenceEntityData : nil
+                    return id == "reference-id" ? expectedReferenceEntity.poi : nil
+                },
+                referenceEntityKeyByID: { id in
+                    referenceEntityLookupIDs.append(id)
+                    return id == "reference-id" ? expectedReferenceEntity.entityKey : nil
+                },
+                referenceEntityIsTemporaryByID: { id in
+                    referenceEntityLookupIDs.append(id)
+                    return id == "reference-id" ? expectedReferenceEntity.isTemporary : false
+                },
+                referenceEntityNicknameByID: { id in
+                    referenceEntityLookupIDs.append(id)
+                    return id == "reference-id" ? expectedReferenceEntity.nickname : nil
+                },
+                referenceEntityEstimatedAddressByID: { id in
+                    referenceEntityLookupIDs.append(id)
+                    return id == "reference-id" ? expectedReferenceEntity.estimatedAddress : nil
                 },
                 tileFetchStatus: { tile in
                     tileFetchStatusByQuadKey[tile.quadKey] ?? .missing
@@ -333,7 +342,8 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         XCTAssertEqual(destinationStore.destinationIsTemporary(forReferenceID: "reference-id"), expectedReferenceEntity.isTemporary)
         XCTAssertEqual(destinationStore.destinationNickname(forReferenceID: "reference-id"), expectedReferenceEntity.nickname)
         XCTAssertEqual(destinationStore.destinationEstimatedAddress(forReferenceID: "reference-id"), expectedReferenceEntity.estimatedAddress)
-        XCTAssertEqual(referenceEntityLookupIDs, ["reference-id"])
+        XCTAssertEqual(referenceEntityLookupIDs,
+                       ["reference-id", "reference-id", "reference-id", "reference-id", "reference-id"])
 
         let expectation = expectation(description: "estimated address completion")
         ReverseGeocoderLookup.fetchEstimatedAddress(for: expectedAddress.location) { address in
