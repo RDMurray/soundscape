@@ -29,7 +29,7 @@ class LocalizedString: Object {
     }
 }
 
-public class GDASpatialDataResultEntity: Object {
+public final class GDASpatialDataResultEntity: Object {
     
     // MARK: - Realm properties
     
