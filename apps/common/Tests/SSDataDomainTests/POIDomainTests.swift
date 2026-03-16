@@ -283,8 +283,7 @@ private struct TestPOI: SelectablePOI, Typeable {
     let superCategory: String
     let addressLine: String?
     let streetName: String?
-    let centroidLatitude: Double
-    let centroidLongitude: Double
+    let centroidCoordinate: SSGeoCoordinate
     var lastSelectedDate: Date?
     let primaryTypes: Set<PrimaryType>
     let secondaryTypes: Set<SecondaryType>
@@ -307,8 +306,7 @@ private struct TestPOI: SelectablePOI, Typeable {
         self.addressLine = addressLine
         self.streetName = streetName
         self.lastSelectedDate = lastSelectedDate
-        centroidLatitude = coordinate.latitude
-        centroidLongitude = coordinate.longitude
+        centroidCoordinate = coordinate
         self.primaryTypes = primaryTypes
         self.secondaryTypes = secondaryTypes
     }

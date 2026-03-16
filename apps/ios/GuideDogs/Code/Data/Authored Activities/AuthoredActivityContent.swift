@@ -524,13 +524,9 @@ extension ActivityPOI: POI {
     var streetName: String? {
         return nil
     }
-    
-    var centroidLatitude: Double {
-        coordinate.latitude
-    }
 
-    var centroidLongitude: Double {
-        coordinate.longitude
+    var centroidCoordinate: SSGeoCoordinate {
+        coordinate.ssGeoCoordinate
     }
 
     func contains(location: SSGeoCoordinate) -> Bool {

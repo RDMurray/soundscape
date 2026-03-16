@@ -28,7 +28,9 @@ protocol EntityParameterRepresentablePOI: POI {
 extension SSDataContracts.MarkerParameters {
     @MainActor
     init?(entity: POI, markerId: String?, estimatedAddress: String?, nickname: String?, annotation: String?, lastUpdatedDate: Date?) {
-        let coordinate = CoordinateParameters(latitude: entity.centroidLatitude, longitude: entity.centroidLongitude)
+        let centroidCoordinate = entity.centroidCoordinate
+        let coordinate = CoordinateParameters(latitude: centroidCoordinate.latitude,
+                                             longitude: centroidCoordinate.longitude)
         let entityParameters = (entity as? EntityParameterRepresentablePOI)?.entityParametersForSerialization
         let address = entityParameters == nil ? nil : entity.addressLine
         let location = LocationParameters(name: entity.localizedName,

@@ -10,8 +10,7 @@ public protocol POI {
     var superCategory: String { get }
     var addressLine: String? { get }
     var streetName: String? { get }
-    var centroidLatitude: Double { get }
-    var centroidLongitude: Double { get }
+    var centroidCoordinate: SSGeoCoordinate { get }
 
     func contains(location: SSGeoCoordinate) -> Bool
     func closestLocation(from location: SSGeoLocation, useEntranceIfAvailable: Bool) -> SSGeoLocation
@@ -28,12 +27,20 @@ public protocol MatchablePOI: POI {
 }
 
 public extension POI {
+    var centroidLatitude: Double {
+        centroidCoordinate.latitude
+    }
+
+    var centroidLongitude: Double {
+        centroidCoordinate.longitude
+    }
+
     var centroidSSGeoCoordinate: SSGeoCoordinate {
-        SSGeoCoordinate(latitude: centroidLatitude, longitude: centroidLongitude)
+        centroidCoordinate
     }
 
     var centroidSSGeoLocation: SSGeoLocation {
-        SSGeoLocation(coordinate: centroidSSGeoCoordinate)
+        SSGeoLocation(coordinate: centroidCoordinate)
     }
 
     func isEqual(_ poi: any POI) -> Bool {

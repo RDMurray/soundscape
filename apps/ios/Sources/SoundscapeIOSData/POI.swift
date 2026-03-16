@@ -10,7 +10,7 @@ public typealias MatchablePOI = SSDataDomain.MatchablePOI
 
 public extension SSDataDomain.POI {
     var centroidCoordinate: CLLocationCoordinate2D {
-        CLLocationCoordinate2D(latitude: centroidLatitude, longitude: centroidLongitude)
+        centroidSSGeoCoordinate.clCoordinate
     }
 
     var centroidLocation: CLLocation {

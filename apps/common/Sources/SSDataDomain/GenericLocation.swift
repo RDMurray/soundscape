@@ -20,18 +20,12 @@ public final class GenericLocation: SelectablePOI {
     public var coordinates: [Any]?
     public var entrances: [any POI]?
 
-    public var centroidLatitude: Double {
-        get { latitude }
-        set { latitude = newValue }
-    }
-
-    public var centroidLongitude: Double {
-        get { longitude }
-        set { longitude = newValue }
+    public var centroidCoordinate: SSGeoCoordinate {
+        SSGeoCoordinate(latitude: latitude, longitude: longitude)
     }
 
     public var geoCoordinate: SSGeoCoordinate {
-        SSGeoCoordinate(latitude: latitude, longitude: longitude)
+        centroidCoordinate
     }
 
     public var geoLocation: SSGeoLocation {

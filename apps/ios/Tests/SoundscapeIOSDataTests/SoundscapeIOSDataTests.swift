@@ -46,8 +46,7 @@ private struct TestPOI: SelectablePOI {
     let superCategory = "place"
     let addressLine: String? = "Seattle"
     let streetName: String? = "Broad St"
-    let centroidLatitude = 47.6205
-    let centroidLongitude = -122.3493
+    let centroidCoordinate = SSGeoCoordinate(latitude: 47.6205, longitude: -122.3493)
     var lastSelectedDate: Date? = nil
 
     func contains(location: SSGeoCoordinate) -> Bool {

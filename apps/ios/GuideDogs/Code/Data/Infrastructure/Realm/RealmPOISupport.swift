@@ -23,6 +23,10 @@ public extension POI {
 }
 
 extension Address: SelectablePOI {
+    public var centroidCoordinate: SSGeoCoordinate {
+        SSGeoCoordinate(latitude: centroidLatitude, longitude: centroidLongitude)
+    }
+
     public var localizedName: String {
         name
     }
@@ -54,6 +58,10 @@ extension Address: SelectablePOI {
 
 @MainActor
 extension GDASpatialDataResultEntity: SelectablePOI {
+    public var centroidCoordinate: SSGeoCoordinate {
+        SSGeoCoordinate(latitude: centroidLatitude, longitude: centroidLongitude)
+    }
+
     public func contains(location: SSGeoCoordinate) -> Bool {
         geoCoordinate == location
     }
