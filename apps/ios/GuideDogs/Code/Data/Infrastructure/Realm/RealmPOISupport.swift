@@ -170,10 +170,6 @@ extension GDASpatialDataResultEntity: SelectablePOI {
         return closestLocationCoordinate?.clLocation
     }
 
-    var searchString: String? {
-        nil
-    }
-
     private var nameTagLocalizationKey: String? {
         nameTag.isEmpty ? nil : "osm.tag.\(nameTag)"
     }
