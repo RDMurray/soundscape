@@ -22,7 +22,7 @@ public enum SpatialDataCacheRuntime {
         case current
     }
 
-    public struct TileEntities {
+    struct TileEntities {
         public let pointOfInterestEntities: [GDASpatialDataResultEntity]
         public let roadEntities: [GDASpatialDataResultEntity]
         public let intersectionEntities: [Intersection]
@@ -36,7 +36,7 @@ public enum SpatialDataCacheRuntime {
         }
     }
 
-    public struct ReferenceEntityData {
+    struct ReferenceEntityData {
         public let poi: POI
         public let entityKey: String?
         public let isTemporary: Bool
@@ -268,8 +268,28 @@ public enum SpatialDataCacheRuntime {
         integration.fetchEstimatedAddress(location, completion)
     }
 
-    public static func referenceEntityData(byID id: String) -> ReferenceEntityData? {
+    static func referenceEntityData(byID id: String) -> ReferenceEntityData? {
         integration.referenceEntityByID(id)
+    }
+
+    public static func referenceEntityPOI(byID id: String) -> POI? {
+        referenceEntityData(byID: id)?.poi
+    }
+
+    public static func referenceEntityKey(byID id: String) -> String? {
+        referenceEntityData(byID: id)?.entityKey
+    }
+
+    public static func referenceEntityIsTemporary(byID id: String) -> Bool {
+        referenceEntityData(byID: id)?.isTemporary ?? false
+    }
+
+    public static func referenceEntityNickname(byID id: String) -> String? {
+        referenceEntityData(byID: id)?.nickname
+    }
+
+    public static func referenceEntityEstimatedAddress(byID id: String) -> String? {
+        referenceEntityData(byID: id)?.estimatedAddress
     }
 
     public static func tileFetchStatus(for tile: VectorTile) throws -> TileFetchStatus {
@@ -338,10 +358,22 @@ public enum SpatialDataCacheRuntime {
         genericLocationsNearby(location, range: range)
     }
 
-    public static func tileEntityData(in tile: TileData) -> TileEntities {
+    static func tileEntityData(in tile: TileData) -> TileEntities {
         TileEntities(pointOfInterestEntities: Array(tile.pois),
                      roadEntities: Array(tile.roads),
                      intersectionEntities: Array(tile.intersections))
+    }
+
+    public static func pointOfInterestEntities(in tile: TileData) -> [GDASpatialDataResultEntity] {
+        tileEntityData(in: tile).pointOfInterestEntities
+    }
+
+    public static func roadEntities(in tile: TileData) -> [GDASpatialDataResultEntity] {
+        tileEntityData(in: tile).roadEntities
+    }
+
+    public static func intersectionEntities(in tile: TileData) -> [Intersection] {
+        tileEntityData(in: tile).intersectionEntities
     }
 
     nonisolated public static func cachedTileETag(for tile: VectorTile) throws -> String {

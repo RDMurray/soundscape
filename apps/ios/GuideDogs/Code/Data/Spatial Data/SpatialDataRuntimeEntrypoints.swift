@@ -59,28 +59,24 @@ enum DestinationReferenceLookup { }
 
 @MainActor
 extension DestinationReferenceLookup {
-    private static func referenceEntityData(byID id: String) -> SpatialDataCacheRuntime.ReferenceEntityData? {
-        SpatialDataCacheRuntime.referenceEntityData(byID: id)
-    }
-
     static func poi(byID id: String) -> POI? {
-        referenceEntityData(byID: id)?.poi
+        SpatialDataCacheRuntime.referenceEntityPOI(byID: id)
     }
 
     static func entityKey(byID id: String) -> String? {
-        referenceEntityData(byID: id)?.entityKey
+        SpatialDataCacheRuntime.referenceEntityKey(byID: id)
     }
 
     static func isTemporary(byID id: String) -> Bool {
-        referenceEntityData(byID: id)?.isTemporary ?? false
+        SpatialDataCacheRuntime.referenceEntityIsTemporary(byID: id)
     }
 
     static func nickname(byID id: String) -> String? {
-        referenceEntityData(byID: id)?.nickname
+        SpatialDataCacheRuntime.referenceEntityNickname(byID: id)
     }
 
     static func estimatedAddress(byID id: String) -> String? {
-        referenceEntityData(byID: id)?.estimatedAddress
+        SpatialDataCacheRuntime.referenceEntityEstimatedAddress(byID: id)
     }
 }
 
@@ -101,20 +97,16 @@ enum SpatialDataTileEntityStore { }
 
 @MainActor
 extension SpatialDataTileEntityStore {
-    private static func tileEntityData(in tile: TileData) -> SpatialDataCacheRuntime.TileEntities {
-        SpatialDataCacheRuntime.tileEntityData(in: tile)
-    }
-
     static func pointOfInterestEntities(in tile: TileData) -> [GDASpatialDataResultEntity] {
-        tileEntityData(in: tile).pointOfInterestEntities
+        SpatialDataCacheRuntime.pointOfInterestEntities(in: tile)
     }
 
     static func roadEntities(in tile: TileData) -> [GDASpatialDataResultEntity] {
-        tileEntityData(in: tile).roadEntities
+        SpatialDataCacheRuntime.roadEntities(in: tile)
     }
 
     static func intersectionEntities(in tile: TileData) -> [Intersection] {
-        tileEntityData(in: tile).intersectionEntities
+        SpatialDataCacheRuntime.intersectionEntities(in: tile)
     }
 }
 
