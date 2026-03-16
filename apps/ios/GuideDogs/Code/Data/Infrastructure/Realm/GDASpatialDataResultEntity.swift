@@ -60,8 +60,8 @@ public final class GDASpatialDataResultEntity: Object {
     @objc dynamic var dynamicData: String?
     @objc private dynamic var latitudeStorage: CLLocationDegrees = 0.0
     @objc private dynamic var longitudeStorage: CLLocationDegrees = 0.0
-    @objc dynamic public var centroidLatitude: CLLocationDegrees = 0.0
-    @objc dynamic public var centroidLongitude: CLLocationDegrees = 0.0
+    @objc dynamic var centroidLatitude: CLLocationDegrees = 0.0
+    @objc dynamic var centroidLongitude: CLLocationDegrees = 0.0
     
     // MARK: - Computed & Non-Realm Properties
     
