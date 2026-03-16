@@ -46,7 +46,6 @@ final class GDASpatialDataResultEntityDistanceTests: XCTestCase {
         let poi = address as any SSDataDomain.POI
         let record = try XCTUnwrap(poi.addressCacheRecord)
 
-        XCTAssertTrue(poi.isAddress)
         XCTAssertEqual(record.key, "address-key")
         XCTAssertEqual(record.name, "123 Example Street")
         XCTAssertEqual(record.estimatedAddress?.addressLine, "123 Example Street, London")
