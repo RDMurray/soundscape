@@ -504,7 +504,9 @@ extension Intersection {
             return intersection
         }
 
-        let similarIntersections = intersections.filter { $0.coordinate == intersection.coordinate }
+        let similarIntersections = intersections.filter {
+            $0.coordinate.approximatelyEquals(intersection.coordinate)
+        }
         guard similarIntersections.count > 1 else {
             return intersection
         }
@@ -558,7 +560,10 @@ extension Intersection {
                 return false
             }
 
-            guard intersectionCoordinate == roadCoordinates.first || intersectionCoordinate == roadCoordinates.last else {
+            guard let firstCoordinate = roadCoordinates.first,
+                  let lastCoordinate = roadCoordinates.last,
+                  intersectionCoordinate.approximatelyEquals(firstCoordinate)
+                    || intersectionCoordinate.approximatelyEquals(lastCoordinate) else {
                 return false
             }
 
@@ -571,8 +576,13 @@ extension Intersection {
                     return false
                 }
 
-                return intersectionCoordinate != otherRoadCoordinates.first
-                    && intersectionCoordinate != otherRoadCoordinates.last
+                guard let otherFirstCoordinate = otherRoadCoordinates.first,
+                      let otherLastCoordinate = otherRoadCoordinates.last else {
+                    return false
+                }
+
+                return !intersectionCoordinate.approximatelyEquals(otherFirstCoordinate)
+                    && !intersectionCoordinate.approximatelyEquals(otherLastCoordinate)
             }
         }
     }
