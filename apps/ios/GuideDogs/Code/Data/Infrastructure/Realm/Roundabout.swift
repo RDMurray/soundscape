@@ -21,7 +21,7 @@ public struct Roundabout {
         exits.keys.contains(intersection)
     }
 
-    public init?(intersection: Intersection) {
+    init?(intersection: Intersection) {
         guard intersection.isPartOfRoundabout else {
             return nil
         }
