@@ -86,15 +86,4 @@ extension Road {
         type != other.type
     }
 
-    func matchesAnyType(in types: [String]) -> Bool {
-        types.contains(type)
-    }
-    
-    func supportsPreviewTraversal() -> Bool {
-        isMainRoadByType(context: .standard)
-    }
-
-    func isMainRoadByType(context: SecondaryRoadsContext = .standard) -> Bool {
-        !context.secondaryRoadTypes.contains(type)
-    }
 }

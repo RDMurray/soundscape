@@ -60,7 +60,7 @@ extension RoadDirection {
     }
 
     public func isSupportedPreviewTraversal(context: SecondaryRoadsContext = .standard) -> Bool {
-        guard road.isMainRoadByType(context: .standard) else {
+        guard !SecondaryRoadsContext.standard.secondaryRoadTypes.contains(road.type) else {
             return false
         }
 
