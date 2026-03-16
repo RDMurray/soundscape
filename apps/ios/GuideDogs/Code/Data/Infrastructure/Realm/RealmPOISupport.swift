@@ -31,28 +31,12 @@ extension Address: SelectablePOI {
         SuperCategory.places.rawValue
     }
 
-    var location: CLLocation {
-        CLLocation(latitude: latitude, longitude: longitude)
-    }
-
-    var geoCoordinate: SSGeoCoordinate {
+    private var geoCoordinate: SSGeoCoordinate {
         SSGeoCoordinate(latitude: latitude, longitude: longitude)
-    }
-
-    var coordinates: [Any]? {
-        nil
-    }
-
-    var entrances: [POI]? {
-        nil
     }
 
     public func contains(location: SSGeoCoordinate) -> Bool {
         latitude == location.latitude && longitude == location.longitude
-    }
-
-    func updateDistanceAndBearing(with location: CLLocation) {
-        // Address distances are computed on demand from stored coordinates.
     }
 
     public func closestLocation(from location: SSGeoLocation, useEntranceIfAvailable: Bool) -> SSGeoLocation {
@@ -98,7 +82,7 @@ extension GDASpatialDataResultEntity: SelectablePOI {
         return SSGeoMath.initialBearingDegrees(from: location.coordinate, to: closest.coordinate)
     }
 
-    func closestEntrance(from location: CLLocation) -> POI? {
+    private func closestEntrance(from location: CLLocation) -> POI? {
         guard let entrances else {
             return nil
         }
@@ -174,7 +158,7 @@ extension GDASpatialDataResultEntity: SelectablePOI {
         nameTag.isEmpty ? nil : "osm.tag.\(nameTag)"
     }
 
-    var isGenericPOI: Bool {
+    fileprivate var isGenericPOI: Bool {
         !nameTag.isEmpty && name.isEmpty && ref.isEmpty
     }
 
