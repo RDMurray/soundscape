@@ -389,10 +389,10 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         XCTAssertEqual(record.name, "Test Address")
         XCTAssertEqual(record.addressLine, "1 Main St")
         XCTAssertEqual(record.streetName, "Main St")
-        XCTAssertEqual(record.latitude, 47.6205)
-        XCTAssertEqual(record.longitude, -122.3493)
-        XCTAssertEqual(record.centroidLatitude, 47.6206)
-        XCTAssertEqual(record.centroidLongitude, -122.3494)
+        XCTAssertEqual(record.coordinate.latitude, 47.6205)
+        XCTAssertEqual(record.coordinate.longitude, -122.3493)
+        XCTAssertEqual(record.centroidCoordinate.latitude, 47.6206)
+        XCTAssertEqual(record.centroidCoordinate.longitude, -122.3494)
         XCTAssertEqual(record.searchString, "main search")
     }
 

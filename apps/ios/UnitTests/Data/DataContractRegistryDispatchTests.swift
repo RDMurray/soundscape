@@ -595,20 +595,16 @@ final class DataContractRegistryDispatchTests: XCTestCase {
                                               name: "Address 1",
                                               addressLine: "1 Main",
                                               streetName: "Main",
-                                              latitude: 47.62,
-                                              longitude: -122.35,
-                                              centroidLatitude: 47.62,
-                                              centroidLongitude: -122.35,
+                                              coordinate: SSGeoCoordinate(latitude: 47.62, longitude: -122.35),
+                                              centroidCoordinate: SSGeoCoordinate(latitude: 47.62, longitude: -122.35),
                                               searchString: nil)
         let secondAddress = AddressCacheRecord(key: "address-2",
                                                lastSelectedDate: nil,
                                                name: "Address 2",
                                                addressLine: "2 Main",
                                                streetName: "Main",
-                                               latitude: 47.63,
-                                               longitude: -122.36,
-                                               centroidLatitude: 47.63,
-                                               centroidLongitude: -122.36,
+                                               coordinate: SSGeoCoordinate(latitude: 47.63, longitude: -122.36),
+                                               centroidCoordinate: SSGeoCoordinate(latitude: 47.63, longitude: -122.36),
                                                searchString: nil)
         try await DataContractRegistry.spatialData.restoreCachedAddresses([firstAddress, secondAddress])
         try await DataContractRegistry.spatialData.cleanCorruptReferenceEntities()
@@ -1659,20 +1655,16 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
                                               name: "Address 1",
                                               addressLine: "1 Main",
                                               streetName: "Main",
-                                              latitude: 47.62,
-                                              longitude: -122.35,
-                                              centroidLatitude: 47.62,
-                                              centroidLongitude: -122.35,
+                                              coordinate: SSGeoCoordinate(latitude: 47.62, longitude: -122.35),
+                                              centroidCoordinate: SSGeoCoordinate(latitude: 47.62, longitude: -122.35),
                                               searchString: nil)
         let secondAddress = AddressCacheRecord(key: "address-2",
                                                lastSelectedDate: nil,
                                                name: "Address 2",
                                                addressLine: "2 Main",
                                                streetName: "Main",
-                                               latitude: 47.63,
-                                               longitude: -122.36,
-                                               centroidLatitude: 47.63,
-                                               centroidLongitude: -122.36,
+                                               coordinate: SSGeoCoordinate(latitude: 47.63, longitude: -122.36),
+                                               centroidCoordinate: SSGeoCoordinate(latitude: 47.63, longitude: -122.36),
                                                searchString: nil)
         try await DataContractRegistry.spatialData.restoreCachedAddresses([firstAddress, secondAddress])
         XCTAssertEqual(store.restoredAddressCount, 2)

@@ -126,17 +126,15 @@ struct SSDataContractsTests {
                                         name: "Home",
                                         addressLine: "123 Main St",
                                         streetName: "Main St",
-                                        latitude: 47.62,
-                                        longitude: -122.34,
-                                        centroidLatitude: 47.62,
-                                        centroidLongitude: -122.34,
+                                        coordinate: SSGeoCoordinate(latitude: 47.62, longitude: -122.34),
+                                        centroidCoordinate: SSGeoCoordinate(latitude: 47.62, longitude: -122.34),
                                         searchString: "home")
 
         #expect(record.key == "address-1")
         #expect(record.lastSelectedDate == now)
         #expect(record.name == "Home")
-        #expect(record.latitude == 47.62)
-        #expect(record.longitude == -122.34)
+        #expect(record.coordinate.latitude == 47.62)
+        #expect(record.coordinate.longitude == -122.34)
     }
 
     @Test

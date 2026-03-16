@@ -201,10 +201,10 @@ struct RealmSpatialMaintenanceWriteContract: SpatialMaintenanceWriteContract {
                 address.name = record.name
                 address.addressLine = record.addressLine
                 address.streetName = record.streetName
-                address.latitude = record.latitude
-                address.longitude = record.longitude
-                address.centroidLatitude = record.centroidLatitude
-                address.centroidLongitude = record.centroidLongitude
+                address.latitude = record.coordinate.latitude
+                address.longitude = record.coordinate.longitude
+                address.centroidLatitude = record.centroidCoordinate.latitude
+                address.centroidLongitude = record.centroidCoordinate.longitude
                 address.searchString = record.searchString
                 cache.create(Address.self, value: address, update: .modified)
             }

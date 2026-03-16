@@ -63,10 +63,8 @@ public struct AddressCacheRecord: Sendable {
     public let name: String
     public let addressLine: String?
     public let streetName: String?
-    public let latitude: Double
-    public let longitude: Double
-    public let centroidLatitude: Double
-    public let centroidLongitude: Double
+    public let coordinate: SSGeoCoordinate
+    public let centroidCoordinate: SSGeoCoordinate
     public let searchString: String?
 
     public init(
@@ -75,10 +73,8 @@ public struct AddressCacheRecord: Sendable {
         name: String,
         addressLine: String?,
         streetName: String?,
-        latitude: Double,
-        longitude: Double,
-        centroidLatitude: Double,
-        centroidLongitude: Double,
+        coordinate: SSGeoCoordinate,
+        centroidCoordinate: SSGeoCoordinate,
         searchString: String?
     ) {
         self.key = key
@@ -86,10 +82,8 @@ public struct AddressCacheRecord: Sendable {
         self.name = name
         self.addressLine = addressLine
         self.streetName = streetName
-        self.latitude = latitude
-        self.longitude = longitude
-        self.centroidLatitude = centroidLatitude
-        self.centroidLongitude = centroidLongitude
+        self.coordinate = coordinate
+        self.centroidCoordinate = centroidCoordinate
         self.searchString = searchString
     }
 }

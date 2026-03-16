@@ -51,8 +51,8 @@ final class GDASpatialDataResultEntityDistanceTests: XCTestCase {
         XCTAssertEqual(record.name, "123 Example Street")
         XCTAssertEqual(record.addressLine, "123 Example Street, London")
         XCTAssertEqual(record.streetName, "Example Street")
-        XCTAssertEqual(record.centroidLatitude, 51.5007, accuracy: 1e-9)
-        XCTAssertEqual(record.centroidLongitude, -0.1246, accuracy: 1e-9)
+        XCTAssertEqual(record.centroidCoordinate.latitude, 51.5007, accuracy: 1e-9)
+        XCTAssertEqual(record.centroidCoordinate.longitude, -0.1246, accuracy: 1e-9)
     }
 
     func testClosestLocationFallsBackToEntityCoordinate() {

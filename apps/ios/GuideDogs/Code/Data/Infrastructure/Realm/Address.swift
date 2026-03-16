@@ -11,6 +11,7 @@ import Foundation
 import CoreLocation
 import RealmSwift
 import SSDataContracts
+import SSGeo
 
 class Address: Object {
     
@@ -49,10 +50,8 @@ class Address: Object {
             name: name,
             addressLine: addressLine,
             streetName: streetName,
-            latitude: latitude,
-            longitude: longitude,
-            centroidLatitude: centroidLatitude,
-            centroidLongitude: centroidLongitude,
+            coordinate: SSGeoCoordinate(latitude: latitude, longitude: longitude),
+            centroidCoordinate: SSGeoCoordinate(latitude: centroidLatitude, longitude: centroidLongitude),
             searchString: searchString
         )
     }
