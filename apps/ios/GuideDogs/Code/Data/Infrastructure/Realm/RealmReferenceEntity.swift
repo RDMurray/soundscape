@@ -32,7 +32,7 @@ extension ReferenceEntity {
 }
 
 @MainActor
-public extension ReferenceEntity {
+extension ReferenceEntity {
     private var poi: POI? {
         guard let entityKey else {
             return nil

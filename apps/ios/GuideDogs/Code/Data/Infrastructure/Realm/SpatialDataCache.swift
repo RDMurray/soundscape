@@ -34,6 +34,7 @@ public enum SpatialDataCacheRuntime {
         var referenceEntityIsTemporaryByID: @MainActor (String) -> Bool
         var referenceEntityNicknameByID: @MainActor (String) -> String?
         var referenceEntityEstimatedAddressByID: @MainActor (String) -> String?
+        var referenceEntityCachedAddressRecordByID: @MainActor (String) -> AddressCacheRecord?
         var tileFetchStatus: @MainActor (VectorTile) throws -> TileFetchStatus
         var replaceTile: @MainActor (VectorTile, TileData) throws -> Void
         var extendTileExpiration: @MainActor (VectorTile) throws -> Void
@@ -83,6 +84,7 @@ public enum SpatialDataCacheRuntime {
                 referenceEntityIsTemporaryByID: ReferenceEntityLookup.isTemporary(byID:),
                 referenceEntityNicknameByID: ReferenceEntityLookup.nickname(byID:),
                 referenceEntityEstimatedAddressByID: ReferenceEntityLookup.estimatedAddress(byID:),
+                referenceEntityCachedAddressRecordByID: ReferenceEntityLookup.cachedAddressRecord(byID:),
                 tileFetchStatus: { tile in
                     try autoreleasepool {
                         let cache = try RealmHelper.getCacheRealm()
@@ -248,6 +250,10 @@ public enum SpatialDataCacheRuntime {
 
     public static func referenceEntityEstimatedAddress(byID id: String) -> String? {
         integration.referenceEntityEstimatedAddressByID(id)
+    }
+
+    public static func referenceEntityCachedAddressRecord(byID id: String) -> AddressCacheRecord? {
+        integration.referenceEntityCachedAddressRecordByID(id)
     }
 
     public static func tileFetchStatus(for tile: VectorTile) throws -> TileFetchStatus {

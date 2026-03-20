@@ -310,6 +310,10 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
                     referenceEntityLookupIDs.append(id)
                     return id == "reference-id" ? expectedReferenceEntity.estimatedAddress : nil
                 },
+                referenceEntityCachedAddressRecordByID: { id in
+                    referenceEntityLookupIDs.append(id)
+                    return nil
+                },
                 tileFetchStatus: { tile in
                     tileFetchStatusByQuadKey[tile.quadKey] ?? .missing
                 },

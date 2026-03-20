@@ -78,6 +78,10 @@ extension DestinationReferenceLookup {
     static func estimatedAddress(byID id: String) -> String? {
         SpatialDataCacheRuntime.referenceEntityEstimatedAddress(byID: id)
     }
+
+    static func cachedAddressRecord(byID id: String) -> AddressCacheRecord? {
+        SpatialDataCacheRuntime.referenceEntityCachedAddressRecord(byID: id)
+    }
 }
 
 @MainActor

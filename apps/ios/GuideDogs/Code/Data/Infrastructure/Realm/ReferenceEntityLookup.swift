@@ -6,6 +6,7 @@
 //  Licensed under the MIT License.
 //
 
+import SSDataContracts
 import SSDataDomain
 
 @MainActor
@@ -28,5 +29,9 @@ enum ReferenceEntityLookup {
 
     static func estimatedAddress(byID id: String) -> String? {
         RealmReferenceEntity.entity(byID: id)?.estimatedAddress
+    }
+
+    static func cachedAddressRecord(byID id: String) -> AddressCacheRecord? {
+        (RealmReferenceEntity.entity(byID: id)?.getPOI() as? Address)?.addressCacheRecord
     }
 }
