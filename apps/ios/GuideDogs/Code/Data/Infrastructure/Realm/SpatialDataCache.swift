@@ -26,6 +26,8 @@ public enum SpatialDataCacheRuntime {
         var didMissGeocodeCoordinateResults: () -> Void
         var configureDefaults: @MainActor () -> Void
         var roadByKey: @MainActor (String?) -> Road?
+        var roadCoordinatesForKey: @MainActor (String) -> [CLLocationCoordinate2D]?
+        var roadTypeForKey: @MainActor (String) -> String?
         var poiByKey: @MainActor (String?) -> POI?
         var intersectionsForRoadKey: @MainActor (String) -> [Intersection]
         var intersectionByKey: @MainActor (String?) -> Intersection?
@@ -60,6 +62,17 @@ public enum SpatialDataCacheRuntime {
                     }
 
                     return SpatialDataCache.road(withKey: key)
+                },
+                roadCoordinatesForKey: { key in
+                    guard let road = SpatialDataCache.road(withKey: key) as? GDASpatialDataResultEntity,
+                          let points = road.coordinates as? GALine else {
+                        return nil
+                    }
+
+                    return points.map { CLLocationCoordinate2D(latitude: $0[1], longitude: $0[0]) }
+                },
+                roadTypeForKey: { key in
+                    (SpatialDataCache.road(withKey: key) as? GDASpatialDataResultEntity)?.nameTag ?? "road"
                 },
                 poiByKey: { key in
                     guard let key else {
@@ -201,6 +214,14 @@ public enum SpatialDataCacheRuntime {
 
     static func road(by key: String?) -> Road? {
         integration.roadByKey(key)
+    }
+
+    public static func roadCoordinates(forKey key: String) -> [CLLocationCoordinate2D]? {
+        integration.roadCoordinatesForKey(key)
+    }
+
+    public static func roadType(forKey key: String) -> String? {
+        integration.roadTypeForKey(key)
     }
 
     public static func poi(by key: String?) -> POI? {

@@ -22,12 +22,24 @@ extension SecondaryRoadsContext {
 
 @MainActor
 extension Road {
+    private var roadType: String {
+        SpatialDataCacheRuntime.roadType(forKey: key) ?? "road"
+    }
+
     var intersections: [Intersection] {
         SpatialDataCacheRuntime.intersections(forRoadKey: key)
     }
 
+    var coordinates: [CLLocationCoordinate2D]? {
+        SpatialDataCacheRuntime.roadCoordinates(forKey: key)
+    }
+
     func intersection(atCoordinate coordinate: CLLocationCoordinate2D) -> Intersection? {
         intersections.first(where: { $0.coordinate.approximatelyEquals(coordinate) })
+    }
+
+    func differsInType(from other: Road) -> Bool {
+        roadType != other.roadType
     }
 
     func isMainRoad(context: SecondaryRoadsContext = .standard) -> Bool {

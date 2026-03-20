@@ -240,6 +240,8 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         var didMissGeocodeCoordinateResultsCount = 0
         var configureDefaultsCount = 0
         var roadLookupKeys: [String?] = []
+        var roadCoordinateLookupKeys: [String] = []
+        var roadTypeLookupKeys: [String] = []
         var poiLookupKeys: [String?] = []
         var intersectionLookupKeys: [String?] = []
         var referenceEntityLookupIDs: [String] = []
@@ -273,6 +275,28 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
                 roadByKey: { key in
                     roadLookupKeys.append(key)
                     return nil
+                },
+                roadCoordinatesForKey: { key in
+                    roadCoordinateLookupKeys.append(key)
+                    guard key == "road-key" else {
+                        return nil
+                    }
+
+                    return [
+                        CLLocationCoordinate2D(latitude: 47.61, longitude: -122.33),
+                        CLLocationCoordinate2D(latitude: 47.62, longitude: -122.34),
+                    ]
+                },
+                roadTypeForKey: { key in
+                    roadTypeLookupKeys.append(key)
+                    switch key {
+                    case "road-key":
+                        return "road"
+                    case "other-road-key":
+                        return "service_road"
+                    default:
+                        return nil
+                    }
                 },
                 poiByKey: { key in
                     poiLookupKeys.append(key)
@@ -340,6 +364,10 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         XCTAssertEqual(didMissGeocodeCoordinateResultsCount, 1)
         XCTAssertNil(ReverseGeocoderLookup.road(by: "road-key"))
         XCTAssertEqual(roadLookupKeys, ["road-key"])
+        XCTAssertEqual(SpatialDataCacheRuntime.roadCoordinates(forKey: "road-key")?.count, 2)
+        XCTAssertEqual(roadCoordinateLookupKeys, ["road-key"])
+        XCTAssertEqual(SpatialDataCacheRuntime.roadType(forKey: "road-key"), "road")
+        XCTAssertEqual(roadTypeLookupKeys, ["road-key"])
         XCTAssertEqual(ReverseGeocoderLookup.poi(by: "poi-key")?.localizedName, expectedPOI.localizedName)
         XCTAssertEqual(poiLookupKeys, ["poi-key"])
         XCTAssertEqual(ReverseGeocoderLookup.intersection(by: "intersection-key")?.key, expectedIntersection.key)

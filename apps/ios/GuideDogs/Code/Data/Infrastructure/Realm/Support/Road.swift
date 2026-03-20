@@ -74,14 +74,10 @@ extension Road {
         return osmObject.nameTag
     }
     
-    public var coordinates: [CLLocationCoordinate2D]? {
+    var coordinates: [CLLocationCoordinate2D]? {
         guard let osmEntity = self as? GDASpatialDataResultEntity else { return nil }
         guard let points = osmEntity.coordinates as? GALine else { return nil }
         return points.map { CLLocationCoordinate2D(latitude: $0[1], longitude: $0[0]) }
-    }
-
-    public func differsInType(from other: Road) -> Bool {
-        type != other.type
     }
 
 }
