@@ -2,7 +2,7 @@
 
 # Data Modularization North Star
 
-Last updated: 2026-03-13
+Last updated: 2026-03-20
 
 ## Document Contract
 - This document defines the stable modularization target for shared data/domain code and storage boundaries.
@@ -51,7 +51,8 @@ Database/cache-backed route-detail loading follows the same rule: waypoint hydra
 
 It exposes:
 - `spatialData: SpatialDataContract`
-- deprecated compatibility forwards for `spatialRead`, `spatialWrite`, and `spatialMaintenanceWrite` during migration
+
+The read/write/maintenance capability protocols still matter for backend organization, focused helpers, and test doubles, but they are not separate app-facing registry entry points.
 
 ### Contract Responsibilities
 - `SpatialDataContract`: the primary app-facing storage contract, composed from read, write, and maintenance capabilities.
@@ -84,7 +85,7 @@ Platform-specific wrappers should stay in `apps/ios` only when they genuinely de
 
 ## Async and Compatibility Policy
 - Contracts are async-first (`async`/`await`) and explicit about failure (`throws`).
-- Do not reintroduce removed compatibility surfaces (`spatialReadCompatibility`, `spatialWriteCompatibility`).
+- Do not reintroduce removed compatibility surfaces or split registry entry points.
 - Temporary compatibility seams must be explicitly deprecated and short-lived.
 - Do not reintroduce retired sync-store registry/shim patterns.
 

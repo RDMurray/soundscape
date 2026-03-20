@@ -28,7 +28,7 @@ This file is the canonical instruction source for coding agents in this reposito
 
 ## Data Modularization Status
 - `SSDataStructures`, `SSGeo`, `SSLanguage`, `SSDataDomain`, and `SSDataContracts` are extracted into `apps/common`.
-- `DataContractRegistry.spatialData` is the primary app-facing data ingress; `spatialRead`, `spatialWrite`, and `spatialMaintenanceWrite` remain temporary deprecated compatibility forwards during migration.
+- `DataContractRegistry.spatialData` is the only app-facing storage ingress; keep read/write/maintenance capability protocols as implementation details rather than separate registry entry points.
 - Realm implementation remains infrastructure-local under `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm`.
 - Current replaceability focus: Realm may remain in the iOS app target for now, but non-infrastructure code should reach storage only through `DataContractRegistry` contracts and shared value types.
 - `SpatialDataCache` usage is confined to Realm infrastructure and the retired sync-store seam (`SpatialDataStoreRegistry`, `DefaultSpatialDataStore`, `SpatialDataStore`) must not be reintroduced.
@@ -54,10 +54,12 @@ This file is the canonical instruction source for coding agents in this reposito
 ## Plan Documents
 - Active plans live in `docs/plans/`.
 - Modularization progress is tracked in `docs/plans/modularization_plan.md`.
-- Language extraction progress is tracked in `docs/plans/language_modularization_plan.md`.
+- `SSLanguage` extraction status and maintenance guidance live in `docs/plans/language_modularization_plan.md`.
 - Stable target/boundary rules live in `docs/plans/data_modularization_north_star.md`.
 - Each active plan must include: summary, scope, current status, progress updates, and next steps.
 - After each implementation in plan scope, update the plan document in the same change with current progress and immediate next steps.
+- Keep active plans current-state and decision-oriented; do not let them turn into append-only journals when the git history or plan artifacts already hold that detail.
+- When a plan gets noisy or contradictory, rewrite it around the current trajectory instead of stacking another historical layer on top.
 - After each plan step is complete and validation tests/scripts are successful, stage and commit the scoped changes before starting the next plan step.
 - When modularization lands a new module, update both `docs/plans/modularization_plan.md` and this file's modularization status section (concisely).
 
@@ -213,15 +215,15 @@ Historical planning docs are valuable context, but commands and tooling details 
 - Realm replaceability target: keep Realm in `apps/ios` until the caller surface is clean, but treat any new direct dependency on Realm object models or cache/search helpers outside infrastructure as a boundary regression.
 - `DataContractRegistry` should store installed defaults, but concrete Realm adapter construction belongs in infrastructure-owned installer code (`configureWithRealmDefaults()`), not in the registry file itself.
 - Shared route/marker/location parameter models, `UniversalLinkParameters`, and universal-link path/version/component parsing types now live in `apps/common/Sources/SSDataContracts`; keep only runtime managers/handlers and other app-specific behavior in `apps/ios`.
-- Imported `LocationParameters` entity materialization now goes through `DataContractRegistry.spatialMaintenanceWrite.materializePointOfInterest(from:)`; do not reintroduce direct serialization-layer calls to `GDASpatialDataResultEntity.addOrUpdateSpatialCacheEntity(...)`.
-- `MarkerParameters(markerId:)`, `MarkerParameters(entity:)`, and route-parameter serialization now resolve persisted marker data through async `DataContractRegistry.spatialRead` lookups; do not reintroduce synchronous `LocationDetailStoreAdapter` lookups in serialization code.
+- Imported `LocationParameters` entity materialization now goes through `DataContractRegistry.spatialData.materializePointOfInterest(from:)`; do not reintroduce direct serialization-layer calls to `GDASpatialDataResultEntity.addOrUpdateSpatialCacheEntity(...)`.
+- `MarkerParameters(markerId:)`, `MarkerParameters(entity:)`, and route-parameter serialization now resolve persisted marker data through async `SpatialDataContract` reads (typically `DataContractRegistry.spatialData`); do not reintroduce synchronous `LocationDetailStoreAdapter` lookups in serialization code.
 - Serialization should determine shareable entity payloads through protocol-based POI capabilities rather than direct casts to infrastructure types like `GDASpatialDataResultEntity`.
-- `LocationDetail.updateLastSelectedDate()` now routes marker/POI selection writes through `DataContractRegistry.spatialWrite`; do not reintroduce direct `LocationDetailStoreAdapter` selection writes from non-infrastructure code.
+- `LocationDetail.updateLastSelectedDate()` now routes marker/POI selection writes through `DataContractRegistry.spatialData`; do not reintroduce direct `LocationDetailStoreAdapter` selection writes from non-infrastructure code.
 - Route sharing should serialize from the already-loaded `RouteDetail`/`LocationDetail` surface when possible instead of synchronously re-querying persistence for share payload assembly.
-- `RouteDetail` waypoint hydration for database/cache-backed routes now resolves through async `DataContractRegistry.spatialRead` lookups; do not add new route UI paths that depend on `RouteWaypoint.asLocationDetail` or `LocationDetail(markerId:)` for production persistence reads.
+- `RouteDetail` waypoint hydration for database/cache-backed routes now resolves through async `SpatialDataContract` reads; do not add new route UI paths that depend on `RouteWaypoint.asLocationDetail` or `LocationDetail(markerId:)` for production persistence reads.
 - Route first-waypoint fallback coordinate resolution and imported-route waypoint comparison should use persisted marker IDs or imported `ReferenceEntity` coordinates directly; do not reintroduce `RouteWaypoint.asLocationDetail` for those helpers.
 - `RouteWaypoint.asLocationDetail` has been removed, and the sync `LocationDetail.init?(markerId:)` / `init?(entityId:)` loaders are deprecated compatibility seams; new persisted detail loading should use the async `LocationDetail.load(...)` entry points.
-- Search/nearby/home/current-location flows should prefer the async `LocationDetail.load(entity:)` / `LocationDetail.load(location:)` builders so marker state is pre-resolved through `DataContractRegistry.spatialRead` instead of falling back to sync `LocationDetail` cache/entity lookups later.
+- Search/nearby/home/current-location flows should prefer the async `LocationDetail.load(entity:)` / `LocationDetail.load(location:)` builders so marker state is pre-resolved through `DataContractRegistry.spatialData` instead of falling back to sync `LocationDetail` cache/entity lookups later.
 - `VectorTile` and `GDAJSONObject` now live in `apps/common/Sources/SSDataContracts`; keep the iOS helper file as a CoreLocation shim only, and do not reintroduce the old Objective-C bridge.
 - `GeometryType`, the raw GeoJSON coordinate-shape aliases, and the shared `GeoJSONGeometryParser` now live in `apps/common/Sources/SSDataContracts`; keep `GeometryUtils` and `GeoJsonGeometry` in `apps/ios` only as compatibility wrappers over that shared parser plus app-specific model behavior.
 - `POI`, `GenericLocation`, `SuperCategory`, portable POI equality/matching, type/filter/sort/queue/query helpers, and generic `[POI]` array helper logic now live in `apps/common/Sources/SSDataDomain`; keep only Realm keys, CoreLocation conveniences/bridges, quadrant-specific wrappers, and glyph/audio presentation mapping in `apps/ios`.
