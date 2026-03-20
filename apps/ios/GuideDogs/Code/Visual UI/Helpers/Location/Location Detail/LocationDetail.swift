@@ -105,6 +105,10 @@ struct LocationDetail {
         return markerId != nil
     }
 
+    var isCachedAddressMarker: Bool {
+        marker?.cachedAddressRecord != nil
+    }
+
     var isNew: Bool {
         marker?.isNew ?? false
     }

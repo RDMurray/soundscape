@@ -345,7 +345,7 @@ extension StatusTableViewController {
             // Preserve addresses since they can't be reloaded like POI reference points can
             let markers = await DataContractRegistry.spatialData.referenceEntities()
             for marker in markers {
-                guard let record = marker.getPOI().addressCacheRecord else {
+                guard let record = marker.cachedAddressRecord else {
                     continue
                 }
 

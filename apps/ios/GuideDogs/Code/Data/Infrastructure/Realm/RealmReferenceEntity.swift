@@ -41,6 +41,10 @@ public extension ReferenceEntity {
         return SpatialDataCache.searchByKey(key: entityKey)
     }
 
+    var cachedAddressRecord: AddressCacheRecord? {
+        (poi as? Address)?.addressCacheRecord
+    }
+
     var name: String {
         nickname ?? givenLocalizedName
     }

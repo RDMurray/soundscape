@@ -2,17 +2,12 @@
 
 import CoreLocation
 import Foundation
-import SSDataContracts
 import SSDataDomain
 import SSGeo
 import SoundscapeIOSData
 
 @MainActor
 public extension POI {
-    var addressCacheRecord: AddressCacheRecord? {
-        (self as? Address)?.addressCacheRecord
-    }
-
     var isGenericPOI: Bool {
         (self as? GDASpatialDataResultEntity)?.isGenericPOI ?? false
     }

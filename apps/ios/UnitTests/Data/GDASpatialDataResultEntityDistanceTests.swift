@@ -34,7 +34,7 @@ final class GDASpatialDataResultEntityDistanceTests: XCTestCase {
         XCTAssertFalse((entity as any SSDataDomain.POI).isGenericPOI)
     }
 
-    func testPOIAddressHelpersProjectAddressSemantics() throws {
+    func testAddressCacheRecordProjectionPreservesAddressSemantics() throws {
         let address = Address()
         address.key = "address-key"
         address.name = "123 Example Street"
@@ -43,8 +43,7 @@ final class GDASpatialDataResultEntityDistanceTests: XCTestCase {
         address.centroidLatitude = 51.5007
         address.centroidLongitude = -0.1246
 
-        let poi = address as any SSDataDomain.POI
-        let record = try XCTUnwrap(poi.addressCacheRecord)
+        let record = address.addressCacheRecord
 
         XCTAssertEqual(record.key, "address-key")
         XCTAssertEqual(record.name, "123 Example Street")
