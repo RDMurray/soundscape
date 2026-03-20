@@ -16,7 +16,7 @@ import SoundscapeIOSData
 public protocol Road: POI {}
 
 @MainActor
-public extension Road {
+extension Road {
     var intersections: [Intersection] {
         SpatialDataCache.intersections(forRoadKey: key) ?? []
     }

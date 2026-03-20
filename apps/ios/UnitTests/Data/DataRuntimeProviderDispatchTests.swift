@@ -278,6 +278,10 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
                     poiLookupKeys.append(key)
                     return key == "poi-key" ? expectedPOI : nil
                 },
+                intersectionsForRoadKey: { key in
+                    roadLookupKeys.append(key)
+                    return key == "road-key" ? [expectedIntersection] : []
+                },
                 intersectionByKey: { key in
                     intersectionLookupKeys.append(key)
                     return key == "intersection-key" ? expectedIntersection : nil

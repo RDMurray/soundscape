@@ -27,6 +27,7 @@ public enum SpatialDataCacheRuntime {
         var configureDefaults: @MainActor () -> Void
         var roadByKey: @MainActor (String?) -> Road?
         var poiByKey: @MainActor (String?) -> POI?
+        var intersectionsForRoadKey: @MainActor (String) -> [Intersection]
         var intersectionByKey: @MainActor (String?) -> Intersection?
         var fetchEstimatedAddress: @MainActor (CLLocation, @escaping (EstimatedAddressReadData?) -> Void) -> Void
         var referenceEntityPOIByID: @MainActor (String) -> POI?
@@ -66,6 +67,9 @@ public enum SpatialDataCacheRuntime {
                     }
 
                     return SpatialDataCache.searchByKey(key: key)
+                },
+                intersectionsForRoadKey: { key in
+                    SpatialDataCache.intersections(forRoadKey: key) ?? []
                 },
                 intersectionByKey: { key in
                     guard let key else {
@@ -201,6 +205,10 @@ public enum SpatialDataCacheRuntime {
 
     public static func poi(by key: String?) -> POI? {
         integration.poiByKey(key)
+    }
+
+    public static func intersections(forRoadKey key: String) -> [Intersection] {
+        integration.intersectionsForRoadKey(key)
     }
 
     static func makeTileData(withParsedData json: [String: Any],
