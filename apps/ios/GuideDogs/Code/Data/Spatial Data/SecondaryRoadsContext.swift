@@ -7,6 +7,7 @@
 //  Licensed under the MIT License.
 //
 
+import CoreLocation
 import SSDataDomain
 #if canImport(SoundscapeIOSRealm)
 import SoundscapeIOSRealm
@@ -21,6 +22,10 @@ extension SecondaryRoadsContext {
 
 @MainActor
 extension Road {
+    func intersection(atCoordinate coordinate: CLLocationCoordinate2D) -> Intersection? {
+        intersections.first(where: { $0.coordinate.approximatelyEquals(coordinate) })
+    }
+
     func isMainRoad(context: SecondaryRoadsContext = .standard) -> Bool {
         if !name.isEmpty {
             return true
