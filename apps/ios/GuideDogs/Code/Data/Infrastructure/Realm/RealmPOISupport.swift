@@ -6,13 +6,6 @@ import SSDataDomain
 import SSGeo
 import SoundscapeIOSData
 
-@MainActor
-public extension POI {
-    var isGenericPOI: Bool {
-        (self as? GDASpatialDataResultEntity)?.isGenericPOI ?? false
-    }
-}
-
 extension Address: SelectablePOI {
     public var centroidCoordinate: SSGeoCoordinate {
         SSGeoCoordinate(latitude: centroidLatitude, longitude: centroidLongitude)
@@ -157,7 +150,7 @@ extension GDASpatialDataResultEntity: SelectablePOI {
         nameTag.isEmpty ? nil : "osm.tag.\(nameTag)"
     }
 
-    fileprivate var isGenericPOI: Bool {
+    public var isGenericPOI: Bool {
         !nameTag.isEmpty && name.isEmpty && ref.isEmpty
     }
 

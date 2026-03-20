@@ -16,22 +16,22 @@ import SSGeo
 
 @MainActor
 final class GDASpatialDataResultEntityDistanceTests: XCTestCase {
-    func testPOIIsGenericPOIReturnsTrueForUnnamedTaggedEntity() {
+    func testEntityIsGenericPOIReturnsTrueForUnnamedTaggedEntity() {
         let entity = GDASpatialDataResultEntity()
         entity.nameTag = "crossing"
         entity.name = ""
         entity.ref = ""
 
-        XCTAssertTrue((entity as any SSDataDomain.POI).isGenericPOI)
+        XCTAssertTrue(entity.isGenericPOI)
     }
 
-    func testPOIIsGenericPOIReturnsFalseForNamedEntity() {
+    func testEntityIsGenericPOIReturnsFalseForNamedEntity() {
         let entity = GDASpatialDataResultEntity()
         entity.nameTag = "crossing"
         entity.name = "Pine Street crossing"
         entity.ref = ""
 
-        XCTAssertFalse((entity as any SSDataDomain.POI).isGenericPOI)
+        XCTAssertFalse(entity.isGenericPOI)
     }
 
     func testAddressCacheRecordProjectionPreservesAddressSemantics() throws {
