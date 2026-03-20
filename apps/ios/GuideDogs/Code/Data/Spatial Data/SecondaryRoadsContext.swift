@@ -51,3 +51,29 @@ extension Road {
         return !secondaryRoadNames.contains(localizedName.lowercasedWithAppLocale())
     }
 }
+
+@MainActor
+extension Intersection {
+    func localizedName(excluding excludedRoadName: String? = nil) -> String {
+        var localizedRoadNames = roads
+            .map(\.localizedName)
+            .filter { !$0.isEmpty }
+            .dropDuplicates()
+
+        if let excludedRoadName {
+            let excluded = localizedRoadNames.filter { $0 != excludedRoadName }
+            if !excluded.isEmpty {
+                localizedRoadNames = excluded
+            }
+        }
+
+        guard !localizedRoadNames.isEmpty else {
+            return GDLocalizedString("osm.tag.intersection")
+        }
+
+        let formatter = ListFormatter()
+        formatter.locale = LocalizationContext.currentAppLocale
+
+        return formatter.string(from: localizedRoadNames) ?? GDLocalizedString("osm.tag.intersection")
+    }
+}
