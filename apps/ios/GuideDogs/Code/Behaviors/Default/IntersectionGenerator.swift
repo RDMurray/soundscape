@@ -402,6 +402,108 @@ class IntersectionGenerator: AutomaticGenerator, BehaviorEventStreamSubscribing 
 
 @MainActor
 extension Intersection {
+    func directions(relativeTo heading: CLLocationDirection) -> [RoadDirection]? {
+        let roads = self.roads
+        guard !roads.isEmpty else {
+            return nil
+        }
+
+        var directions: [RoadDirection] = []
+        var seenDirectionKeys = Set<String>()
+
+        for road in roads {
+            guard let roadDirections = appDirections(for: road, relativeTo: heading), !roadDirections.isEmpty else {
+                GDLogIntersectionWarn("A road direction could not be computed for road with ID: \(road.key)")
+                continue
+            }
+
+            for direction in roadDirections {
+                let directionKey = "\(road.name)|\(direction.direction)"
+                guard !seenDirectionKeys.contains(directionKey) else {
+                    GDLogIntersectionWarn(
+                        "A road direction has been detected twice, excluding: (\(road.name), \(direction.direction))."
+                    )
+                    continue
+                }
+
+                seenDirectionKeys.insert(directionKey)
+                directions.append(direction)
+            }
+        }
+
+        return directions.sorted { lhs, rhs in
+            clockwiseSortOrder(for: lhs.direction) < clockwiseSortOrder(for: rhs.direction)
+        }
+    }
+
+    private func appDirections(for road: Road, relativeTo heading: CLLocationDirection) -> [RoadDirection]? {
+        guard let roadCoordinates = road.coordinates, roadCoordinates.count > 1 else {
+            GDLogIntersectionInfo("Road coordinates not valid for road: \(road.name)")
+            return nil
+        }
+
+        let intersectionCoordinate = coordinate
+
+        if intersectionCoordinate.approximatelyEquals(roadCoordinates.first!) {
+            guard let bearing = pathBearing(for: roadCoordinates) else {
+                return nil
+            }
+
+            return [RoadDirection(road, bearing, Direction(from: heading, to: bearing, type: .leftRight))]
+        } else if intersectionCoordinate.approximatelyEquals(roadCoordinates.last!) {
+            guard let bearing = pathBearing(for: roadCoordinates.reversed()) else {
+                return nil
+            }
+
+            return [RoadDirection(road, bearing, Direction(from: heading, to: bearing, type: .leftRight))]
+        } else {
+            guard let intersectionCoordinateIndex = roadCoordinates.firstIndex(where: {
+                $0.approximatelyEquals(intersectionCoordinate)
+            }) else {
+                GDLogIntersectionInfo("Could not find an intersection coordinate for road: \(road.name)")
+                return nil
+            }
+
+            let path1 = Array(roadCoordinates[intersectionCoordinateIndex...])
+            let path2 = Array(roadCoordinates[...intersectionCoordinateIndex].reversed())
+
+            var directions: [RoadDirection] = []
+
+            if let path1Bearing = pathBearing(for: path1) {
+                directions.append(RoadDirection(road,
+                                                path1Bearing,
+                                                Direction(from: heading, to: path1Bearing, type: .leftRight)))
+            }
+
+            if let path2Bearing = pathBearing(for: path2) {
+                directions.append(RoadDirection(road,
+                                                path2Bearing,
+                                                Direction(from: heading, to: path2Bearing, type: .leftRight)))
+            }
+
+            return directions
+        }
+    }
+
+    private func pathBearing<S: Sequence>(for coordinates: S) -> CLLocationDirection? where S.Element == CLLocationCoordinate2D {
+        SSGeoPath.pathBearing(for: Array(coordinates).map(\.ssGeoCoordinate),
+                              maxDistance: SSGeoPath.maxDistanceForBearingCalculation)
+    }
+
+    private func clockwiseSortOrder(for direction: Direction) -> Int {
+        switch direction {
+        case .behind:      return 0
+        case .behindLeft:  return 1
+        case .left:        return 2
+        case .aheadLeft:   return 3
+        case .ahead:       return 4
+        case .aheadRight:  return 5
+        case .right:       return 6
+        case .behindRight: return 7
+        case .unknown:     return 8
+        }
+    }
+
     func isMainIntersection(context: SecondaryRoadsContext = .standard) -> Bool {
         containAtLeastTwoDistinctMainRoads(context: context)
             || isMainIntersectionWithAClose(context: context)

@@ -321,7 +321,7 @@ extension Intersection {
      The returned array is sorted by `Direction` enum order (behind, left, ahead, right, unknown)
      See `roadDirection()` for specific direction calculation info.
      */
-    public func directions(relativeTo heading: CLLocationDirection) -> [RoadDirection]? {
+    func directions(relativeTo heading: CLLocationDirection) -> [RoadDirection]? {
         let roads = self.roads
         guard roads.count > 0 else { return nil }
         
