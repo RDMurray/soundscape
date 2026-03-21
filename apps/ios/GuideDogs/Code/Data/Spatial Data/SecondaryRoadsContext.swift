@@ -22,6 +22,47 @@ extension SecondaryRoadsContext {
     }
 }
 
+struct RoadDirection {
+    private let roadKey: String
+    private let roadType: String
+    let roadName: String
+    let localizedRoadName: String
+    let bearing: CLLocationDirection
+    let direction: Direction
+
+    @MainActor
+    init(_ road: Road, _ bearing: CLLocationDirection, _ direction: Direction) {
+        roadKey = road.key
+        roadType = SpatialDataCacheRuntime.roadType(forKey: road.key) ?? "road"
+        roadName = road.name
+        localizedRoadName = road.localizedName
+        self.bearing = bearing
+        self.direction = direction
+    }
+}
+
+extension RoadDirection: Equatable {
+    static func == (lhs: RoadDirection, rhs: RoadDirection) -> Bool {
+        lhs.roadKey == rhs.roadKey && lhs.bearing == rhs.bearing && lhs.direction == rhs.direction
+    }
+}
+
+extension RoadDirection {
+    @MainActor
+    func isSupportedPreviewTraversal(context: SecondaryRoadsContext = .standard) -> Bool {
+        guard !context.secondaryRoadTypes.contains(roadType) else {
+            return false
+        }
+
+        if !roadName.isEmpty {
+            return true
+        }
+
+        let secondaryRoadNames = context.localizedSecondaryRoadNames.map { $0.lowercasedWithAppLocale() }
+        return !secondaryRoadNames.contains(localizedRoadName.lowercasedWithAppLocale())
+    }
+}
+
 @MainActor
 extension Road {
     var roundabout: Bool {
