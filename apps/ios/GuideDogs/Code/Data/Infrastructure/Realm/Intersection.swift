@@ -434,27 +434,3 @@ extension Intersection {
     }
     
 }
-
-// MARK: - Roundabout Calculations
-
-@MainActor
-extension Intersection {
-    
-    /// Indicating if the intersection is a part of a roundabout.
-    /// Returns `true` if at least one of the roads is part of a roundabout.
-    var isPartOfRoundabout: Bool {
-        return !roundaboutRoads.isEmpty
-    }
-    
-    /// Returns the roundabout object the intersection is a part of.
-    /// - note: Only valid for intersections which are part of roundabouts.
-    public var roundabout: Roundabout? {
-        return Roundabout(intersection: self)
-    }
-    
-    /// Returns the roads that connect to the intersection and are a part of a roundabout.
-    var roundaboutRoads: [Road] {
-        return self.roads.filter { $0.roundabout }
-    }
-    
-}

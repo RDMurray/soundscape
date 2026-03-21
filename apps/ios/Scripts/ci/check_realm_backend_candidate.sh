@@ -52,7 +52,6 @@ readonly -a PACKAGE_SUPPORT_FILES=(
   "RealmContracts.swift"
   "RealmPOISupport.swift"
   "ReferenceEntityLookup.swift"
-  "Roundabout.swift"
   "SecondaryRoadsContext.swift"
   "SpatialDataEntityDebugRuntime.swift"
 )
@@ -87,7 +86,6 @@ readonly -a FORBIDDEN_BACKEND_PATTERNS=(
 readonly -a APPROVED_REALM_FALLBACK_FILES=(
   "App/Framework Extensions/Geo Extensions/MKCoordinateRegion+Extensions.swift"
   "Data/Models/Extensions/OSM Entity/GDASpatialDataResultEntity+Distance.swift"
-  "Data/Models/Helpers/Roundabout.swift"
 )
 
 fail() {
@@ -207,7 +205,7 @@ main() {
 
   [[ "${#BACKEND_READY_FILES[@]}" -eq 19 ]] || fail "expected 19 backend-ready files, found ${#BACKEND_READY_FILES[@]}"
   [[ "${#RUNTIME_OWNED_FILES[@]}" -eq 3 ]] || fail "expected 3 runtime-owned files, found ${#RUNTIME_OWNED_FILES[@]}"
-  [[ "${#PACKAGE_SUPPORT_FILES[@]}" -eq 9 ]] || fail "expected 9 package-support files, found ${#PACKAGE_SUPPORT_FILES[@]}"
+  [[ "${#PACKAGE_SUPPORT_FILES[@]}" -eq 8 ]] || fail "expected 8 package-support files, found ${#PACKAGE_SUPPORT_FILES[@]}"
 
   local pattern
   for pattern in "${REQUIRED_HOOK_PATTERNS[@]}"; do
@@ -232,7 +230,7 @@ main() {
   local package_owned_file
   for package_owned_file in "${BACKEND_READY_FILES[@]}" "${PACKAGE_SUPPORT_FILES[@]}"; do
     case "${package_owned_file}" in
-      "Array+Extensions.swift"|"MKCoordinateRegion+Extensions.swift"|"Roundabout.swift"|"SecondaryRoadsContext.swift")
+      "Array+Extensions.swift"|"MKCoordinateRegion+Extensions.swift"|"SecondaryRoadsContext.swift")
         continue
         ;;
     esac

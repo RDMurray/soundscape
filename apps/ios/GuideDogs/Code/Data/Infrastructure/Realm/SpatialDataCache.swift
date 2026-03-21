@@ -27,6 +27,7 @@ public enum SpatialDataCacheRuntime {
         var configureDefaults: @MainActor () -> Void
         var roadByKey: @MainActor (String?) -> Road?
         var roadCoordinatesForKey: @MainActor (String) -> [CLLocationCoordinate2D]?
+        var roadIsRoundaboutForKey: @MainActor (String) -> Bool
         var roadTypeForKey: @MainActor (String) -> String?
         var poiByKey: @MainActor (String?) -> POI?
         var intersectionsForRoadKey: @MainActor (String) -> [Intersection]
@@ -70,6 +71,9 @@ public enum SpatialDataCacheRuntime {
                     }
 
                     return points.map { CLLocationCoordinate2D(latitude: $0[1], longitude: $0[0]) }
+                },
+                roadIsRoundaboutForKey: { key in
+                    (SpatialDataCache.road(withKey: key) as? GDASpatialDataResultEntity)?.roundabout ?? false
                 },
                 roadTypeForKey: { key in
                     (SpatialDataCache.road(withKey: key) as? GDASpatialDataResultEntity)?.nameTag ?? "road"
@@ -218,6 +222,10 @@ public enum SpatialDataCacheRuntime {
 
     public static func roadCoordinates(forKey key: String) -> [CLLocationCoordinate2D]? {
         integration.roadCoordinatesForKey(key)
+    }
+
+    public static func roadIsRoundabout(forKey key: String) -> Bool {
+        integration.roadIsRoundaboutForKey(key)
     }
 
     public static func roadType(forKey key: String) -> String? {

@@ -241,6 +241,7 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         var configureDefaultsCount = 0
         var roadLookupKeys: [String?] = []
         var roadCoordinateLookupKeys: [String] = []
+        var roadRoundaboutLookupKeys: [String] = []
         var roadTypeLookupKeys: [String] = []
         var poiLookupKeys: [String?] = []
         var intersectionLookupKeys: [String?] = []
@@ -286,6 +287,10 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
                         CLLocationCoordinate2D(latitude: 47.61, longitude: -122.33),
                         CLLocationCoordinate2D(latitude: 47.62, longitude: -122.34),
                     ]
+                },
+                roadIsRoundaboutForKey: { key in
+                    roadRoundaboutLookupKeys.append(key)
+                    return key == "roundabout-road-key"
                 },
                 roadTypeForKey: { key in
                     roadTypeLookupKeys.append(key)
@@ -366,6 +371,8 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         XCTAssertEqual(roadLookupKeys, ["road-key"])
         XCTAssertEqual(SpatialDataCacheRuntime.roadCoordinates(forKey: "road-key")?.count, 2)
         XCTAssertEqual(roadCoordinateLookupKeys, ["road-key"])
+        XCTAssertFalse(SpatialDataCacheRuntime.roadIsRoundabout(forKey: "road-key"))
+        XCTAssertEqual(roadRoundaboutLookupKeys, ["road-key"])
         XCTAssertEqual(SpatialDataCacheRuntime.roadType(forKey: "road-key"), "road")
         XCTAssertEqual(roadTypeLookupKeys, ["road-key"])
         XCTAssertEqual(ReverseGeocoderLookup.poi(by: "poi-key")?.localizedName, expectedPOI.localizedName)

@@ -9,14 +9,13 @@
 
 import Foundation
 import MapKit
-import CocoaLumberjackSwift
 import SSDataDomain
 import SSGeo
+import SSLanguage
 #if canImport(SoundscapeIOSRealm)
 import SoundscapeIOSRealm
 #endif
 
-#if !canImport(SoundscapeIOSRealm)
 /// Roundabouts are synthesized objects we calculate from specific intersections
 @MainActor
 struct Roundabout {
@@ -109,8 +108,12 @@ extension Roundabout {
                 for direction in directions {
                     // Check that we don't add the same exit and direction twice.
                     // For example, in some instances we can have (`Road A`, `left`) twice.
-                    guard roundaboutExitDirections.firstIndex(where: { $0.direction == direction.direction && $0.road.name == direction.road.name }) == nil else {
-                        DDLogWarn("An exit direction has been detected twice, excluding: <\(direction.road.name), \(direction.direction)>.")
+                    guard roundaboutExitDirections.firstIndex(where: {
+                        $0.direction == direction.direction && $0.localizedRoadName == direction.localizedRoadName
+                    }) == nil else {
+                        GDLogIntersectionWarn(
+                            "An exit direction has been detected twice, excluding: <\(road.name), \(direction.direction)>."
+                        )
                         continue
                     }
                     
@@ -119,7 +122,23 @@ extension Roundabout {
             }
         }
         
-        return roundaboutExitDirections.sorted()
+        return roundaboutExitDirections.sorted { lhs, rhs in
+            clockwiseSortOrder(for: lhs.direction) < clockwiseSortOrder(for: rhs.direction)
+        }
+    }
+
+    private func clockwiseSortOrder(for direction: Direction) -> Int {
+        switch direction {
+        case .behind:      return 0
+        case .behindLeft:  return 1
+        case .left:        return 2
+        case .aheadLeft:   return 3
+        case .ahead:       return 4
+        case .aheadRight:  return 5
+        case .right:       return 6
+        case .behindRight: return 7
+        case .unknown:     return 8
+        }
     }
 }
 
@@ -245,6 +264,14 @@ extension Roundabout {
 
 @MainActor
 extension Intersection {
+    fileprivate var isPartOfRoundabout: Bool {
+        !roundaboutRoads.isEmpty
+    }
+
+    fileprivate var roundaboutRoads: [Road] {
+        roads.filter(\.roundabout)
+    }
+
     var roundabout: Roundabout? {
         Roundabout(intersection: self)
     }
@@ -252,8 +279,12 @@ extension Intersection {
 
 private extension MKCoordinateRegion {
     func contains(_ coordinate: CLLocationCoordinate2D) -> Bool {
-        let topLeft = northWest
-        let bottomRight = southEast
+        let latitudeDelta = span.latitudeDelta / 2
+        let longitudeDelta = span.longitudeDelta / 2
+        let topLeft = CLLocationCoordinate2D(latitude: center.latitude + latitudeDelta,
+                                             longitude: center.longitude - longitudeDelta)
+        let bottomRight = CLLocationCoordinate2D(latitude: center.latitude - latitudeDelta,
+                                                 longitude: center.longitude + longitudeDelta)
 
         return coordinate.latitude < topLeft.latitude
             && coordinate.latitude > bottomRight.latitude
@@ -261,4 +292,3 @@ private extension MKCoordinateRegion {
             && coordinate.longitude < bottomRight.longitude
     }
 }
-#endif
