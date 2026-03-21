@@ -43,7 +43,6 @@ The first physical `SoundscapeIOSRealm` package target now also uses a small pac
 - `RealmContracts.swift`
 - `RealmPOISupport.swift`
 - `ReferenceEntityLookup.swift`
-- `SecondaryRoadsContext.swift`
 - `SpatialDataEntityDebugRuntime.swift`
 
 These files are package-support helpers, not part of the audited `19` backend-ready file count and not part of the `3` runtime-owned exclusions. The helper layer now uses stable file names instead of temporary `RealmPackage*` naming; `RealmContracts.swift` holds the stable package-facing contract surface, while `RealmContractSupport.swift` and `RealmPOISupport.swift` hold backend-only convenience logic that the standalone package build still expects from the monolithic app target. Roundabout synthesis now lives app-owned in `apps/ios/GuideDogs/Code/Data/Models/Helpers/Roundabout.swift` instead of the package-support slice.
@@ -107,7 +106,7 @@ bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh
 This checker verifies:
 - every Swift file under `Data/Infrastructure/Realm` is classified as either backend-ready or runtime-owned
 - package-support helper files are explicitly classified and accounted for separately
-- the file counts still match the audited boundary (`19` backend-ready, `3` runtime-owned, `8` package-support)
+- the file counts still match the audited boundary (`19` backend-ready, `3` runtime-owned, `7` package-support)
 - the required backend-owned runtime-hook declarations still exist in `RealmBackendHooks.swift`
 - only `RealmBackend.swift`, `Route+Realm.swift`, and `RealmReferenceEntity.swift` consume the runtime-hook declarations
 - backend-ready files do not reach unrelated runtime globals such as `SpatialDataContextRuntime`, `DataRuntimeProviderRegistry`, `UIRuntimeProviderRegistry`, or `AppContext`
@@ -122,7 +121,7 @@ The first post-cutover surface cleanup is also in place:
 - `ReferenceEntityRuntime` is back to package-internal/testable-only reachability instead of being exported as part of the package API.
 - `RealmBackend.AddedReferenceEntityType` is the public app-facing bridge for marker-add telemetry callback typing.
 - `RealmBackend.RuntimeIntegration` and `RealmBackendSupportRuntime.Integration` now expose public initializers without exporting their stored callback closures as mutable public API.
-- The former `RealmPackage*` layer now uses stable file names throughout (`RealmContracts.swift`, `RealmPOISupport.swift`, `SecondaryRoadsContext.swift`, `Array+Extensions.swift`, `MKCoordinateRegion+Extensions.swift`, and `SpatialDataEntityDebugRuntime.swift`), so follow-on cleanup can focus on surface area instead of temporary bridge naming.
+- The former `RealmPackage*` layer now uses stable file names throughout (`RealmContracts.swift`, `RealmPOISupport.swift`, `Array+Extensions.swift`, `MKCoordinateRegion+Extensions.swift`, and `SpatialDataEntityDebugRuntime.swift`), so follow-on cleanup can focus on surface area instead of temporary bridge naming.
 - `RealmContracts.swift` now contains only the stable package-facing contract/typealias surface, with backend-only route/marker helper extensions split into `RealmContractSupport.swift`.
 - The first declaration-level helper trim is also in place: `GDASpatialDataResultEntity.searchString` and `Address.updateDistanceAndBearing(with:)` are package-internal now, confirming those convenience members were not needed by app/test consumers outside the package.
 - The next declaration-level trim is also in place: `Address.location`, `Address.geoCoordinate`, `Address.coordinates`, and `Address.entrances` are package-internal now, confirming the package can keep those address-only conveniences backend-local while the app/test cutover remains green.
