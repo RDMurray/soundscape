@@ -48,24 +48,6 @@ extension ReverseGeocoderLookup {
     }
 }
 
-@MainActor
-enum SpatialDataTileEntityStore { }
-
-@MainActor
-extension SpatialDataTileEntityStore {
-    static func pointOfInterestEntities(in tile: TileData) -> [GDASpatialDataResultEntity] {
-        SpatialDataCacheRuntime.pointOfInterestEntities(in: tile)
-    }
-
-    static func roadEntities(in tile: TileData) -> [GDASpatialDataResultEntity] {
-        SpatialDataCacheRuntime.roadEntities(in: tile)
-    }
-
-    static func intersectionEntities(in tile: TileData) -> [Intersection] {
-        SpatialDataCacheRuntime.intersectionEntities(in: tile)
-    }
-}
-
 enum SpatialDataTileFetchStatus: Int {
     case missing
     case stale
