@@ -236,10 +236,3 @@ public final class Intersection: Object {
     }
     
 }
-
-// MARK: - Helper Methods
-
-@MainActor
-extension Intersection {
-    
-}
