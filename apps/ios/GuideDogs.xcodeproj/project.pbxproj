@@ -562,7 +562,6 @@
 		B9533FFB24B4DCC100605B07 /* IntersectionSearchResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9533FFA24B4DCC100605B07 /* IntersectionSearchResult.swift */; };
 		A1C0D5212F12000100000001 /* RealmBackendHooks.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0D5202F12000100000001 /* RealmBackendHooks.swift */; };
 		A1C0D5232F12000100000001 /* SpatialDataDefaults.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0D5222F12000100000001 /* SpatialDataDefaults.swift */; };
-		A1C0D5252F12000100000001 /* SpatialDataRuntimeEntrypoints.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0D5242F12000100000001 /* SpatialDataRuntimeEntrypoints.swift */; };
 		B954678A24EB2B02006866EF /* SecondaryRoadsContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = B954678924EB2B02006866EF /* SecondaryRoadsContext.swift */; };
 		B96755A3251D21AF00B366F6 /* TintedImageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B96755A2251D21AF00B366F6 /* TintedImageView.swift */; };
 		B97140DA204835BC00B15BD0 /* Roundabout.swift in Sources */ = {isa = PBXBuildFile; fileRef = B97140D9204835BB00B15BD0 /* Roundabout.swift */; };
@@ -1326,7 +1325,6 @@
 		B9533FFA24B4DCC100605B07 /* IntersectionSearchResult.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = IntersectionSearchResult.swift; path = Code/Data/Preview/IntersectionSearchResult.swift; sourceTree = "<group>"; };
 		A1C0D5202F12000100000001 /* RealmBackendHooks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RealmBackendHooks.swift; path = "Code/Data/Infrastructure/Realm/RealmBackendHooks.swift"; sourceTree = "<group>"; };
 		A1C0D5222F12000100000001 /* SpatialDataDefaults.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SpatialDataDefaults.swift; path = "Code/Data/Infrastructure/Realm/SpatialDataDefaults.swift"; sourceTree = "<group>"; };
-		A1C0D5242F12000100000001 /* SpatialDataRuntimeEntrypoints.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SpatialDataRuntimeEntrypoints.swift; path = "Code/Data/Spatial Data/SpatialDataRuntimeEntrypoints.swift"; sourceTree = "<group>"; };
 		B954678924EB2B02006866EF /* SecondaryRoadsContext.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SecondaryRoadsContext.swift; path = "Code/Data/Spatial Data/SecondaryRoadsContext.swift"; sourceTree = "<group>"; };
 		B9546B211E54AB36002776D4 /* Soundscape.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = Soundscape.entitlements; path = Assets/PropertyLists/Soundscape.entitlements; sourceTree = "<group>"; };
 		B958961125536F01005B1AE8 /* MixAudioSettingCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = MixAudioSettingCell.swift; path = "Code/Visual UI/Controls/Settings/MixAudioSettingCell.swift"; sourceTree = "<group>"; };
@@ -1910,7 +1908,6 @@
 				C3B33114200EFE5700CD20F9 /* SpatialDataCache.swift */,
 				A1C0D5202F12000100000001 /* RealmBackendHooks.swift */,
 				A1C0D5222F12000100000001 /* SpatialDataDefaults.swift */,
-				A1C0D5242F12000100000001 /* SpatialDataRuntimeEntrypoints.swift */,
 				B954678924EB2B02006866EF /* SecondaryRoadsContext.swift */,
 			);
 			name = "Spatial Data";
@@ -4869,7 +4866,6 @@
 				C34333AE221CDB2F00D9CECD /* FilterTableViewHeaderView.swift in Sources */,
 				6201428424BF986400F003D5 /* NearbyFilterTableViewController.swift in Sources */,
 				C31BEE252215EA1B00EE9284 /* TableViewDelegate.swift in Sources */,
-				A1C0D5252F12000100000001 /* SpatialDataRuntimeEntrypoints.swift in Sources */,
 				B954678A24EB2B02006866EF /* SecondaryRoadsContext.swift in Sources */,
 				C3652797224A9D5B0056F570 /* NotificationController.swift in Sources */,
 				C31BEE102214D84E00EE9284 /* POITableViewDelegate.swift in Sources */,

@@ -67,6 +67,66 @@ protocol DestinationEntityStore {
 }
 
 @MainActor
+struct SpatialDataDestinationEntityStore: DestinationEntityStore {
+    func destinationPOI(forReferenceID id: String) -> POI? {
+        SpatialDataCacheRuntime.referenceEntityPOI(byID: id)
+    }
+
+    func destinationEntityKey(forReferenceID id: String) -> String? {
+        SpatialDataCacheRuntime.referenceEntityKey(byID: id)
+    }
+
+    func destinationIsTemporary(forReferenceID id: String) -> Bool {
+        SpatialDataCacheRuntime.referenceEntityIsTemporary(byID: id)
+    }
+
+    func destinationNickname(forReferenceID id: String) -> String? {
+        SpatialDataCacheRuntime.referenceEntityNickname(byID: id)
+    }
+
+    func destinationEstimatedAddress(forReferenceID id: String) -> String? {
+        SpatialDataCacheRuntime.referenceEntityEstimatedAddress(byID: id)
+    }
+
+    func markReferenceEntitySelected(forReferenceID id: String) async throws {
+        try await DataContractRegistry.spatialData.markReferenceEntitySelected(id: id)
+    }
+
+    func setReferenceEntityTemporary(forReferenceID id: String, temporary: Bool) async throws {
+        try await DataContractRegistry.spatialData.setReferenceEntityTemporary(id: id, temporary: temporary)
+    }
+
+    func referenceEntityID(forGenericLocation location: GenericLocation) async -> String? {
+        await DataContractRegistry.spatialData.referenceEntity(byGenericLocation: location)?.id
+    }
+
+    func referenceEntityID(forEntityKey key: String) async -> String? {
+        await DataContractRegistry.spatialData.referenceEntity(byEntityKey: key)?.id
+    }
+
+    func addTemporaryReferenceEntity(location: GenericLocation, estimatedAddress: String?) async throws -> String {
+        try await DataContractRegistry.spatialData.addTemporaryReferenceEntity(location: location,
+                                                                               nickname: nil,
+                                                                               estimatedAddress: estimatedAddress)
+    }
+
+    func addTemporaryReferenceEntity(location: GenericLocation, nickname: String?, estimatedAddress: String?) async throws -> String {
+        try await DataContractRegistry.spatialData.addTemporaryReferenceEntity(location: location,
+                                                                               nickname: nickname,
+                                                                               estimatedAddress: estimatedAddress)
+    }
+
+    func addTemporaryReferenceEntity(entityKey: String, estimatedAddress: String?) async throws -> String {
+        try await DataContractRegistry.spatialData.addTemporaryReferenceEntity(entityKey: entityKey,
+                                                                               estimatedAddress: estimatedAddress)
+    }
+
+    func removeAllTemporaryReferenceEntities() async throws {
+        try await DataContractRegistry.spatialData.removeTemporaryReferenceEntities()
+    }
+}
+
+@MainActor
 class DestinationManager: DestinationManagerProtocol {
     
     // MARK: Notification Keys
