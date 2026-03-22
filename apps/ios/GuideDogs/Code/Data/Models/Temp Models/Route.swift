@@ -16,14 +16,6 @@ typealias Route = SSDataDomain.Route
 
 @MainActor
 extension Route {
-    private static func resolvedFirstWaypointCoordinate(for waypoints: [RouteWaypoint]) -> CLLocationCoordinate2D? {
-        guard let first = waypoints.ordered.first else {
-            return nil
-        }
-
-        return first.importedReferenceEntity?.coordinate.clCoordinate
-    }
-
     static func createReversedRoute(from route: Route, using spatialData: any SoundscapeIOSRealm.SpatialDataContract) async throws -> Route? {
         if let reversedId = route.reversedRouteId,
            let existing = await spatialData.route(byKey: reversedId) {
@@ -166,8 +158,9 @@ extension Route {
                   routeDescription: description,
                   waypoints: waypoints)
 
-        if let resolvedFirstWaypointCoordinate = firstWaypointCoordinate
-            ?? Self.resolvedFirstWaypointCoordinate(for: waypoints) {
+        let resolvedFirstWaypointCoordinate = firstWaypointCoordinate
+            ?? waypoints.ordered.first?.importedReferenceEntity?.coordinate.clCoordinate
+        if let resolvedFirstWaypointCoordinate {
             firstWaypointLatitude = resolvedFirstWaypointCoordinate.latitude
             firstWaypointLongitude = resolvedFirstWaypointCoordinate.longitude
         }
@@ -180,7 +173,7 @@ extension Route {
                           importedReferenceEntity: nil)
         }
         let resolvedFirstWaypointCoordinate = firstWaypointCoordinate
-            ?? Self.resolvedFirstWaypointCoordinate(for: parameterWaypoints)
+            ?? parameterWaypoints.ordered.first?.importedReferenceEntity?.coordinate.clCoordinate
 
         self.init(id: parameters.id,
                   name: parameters.name,
