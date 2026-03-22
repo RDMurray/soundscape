@@ -6,6 +6,7 @@
 //
 
 import CoreLocation
+import SSDataContracts
 import SSDataDomain
 import SSGeo
 import SoundscapeIOSData
@@ -18,7 +19,7 @@ extension ReferenceEntity {
         DestinationReferenceLookup.poi(byID: id)
     }
 
-    var cachedAddressRecord: AddressCacheRecord? {
+    var cachedAddressRecord: SSDataContracts.AddressCacheRecord? {
         DestinationReferenceLookup.cachedAddressRecord(byID: id)
     }
 

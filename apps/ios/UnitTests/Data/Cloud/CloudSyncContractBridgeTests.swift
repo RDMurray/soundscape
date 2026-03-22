@@ -6,12 +6,18 @@
 //
 
 import XCTest
+import struct SSDataContracts.AddressCacheRecord
 import struct SSDataContracts.CoordinateParameters
+import struct SSDataContracts.EstimatedAddressReadData
 import struct SSDataContracts.EntityParameters
 import struct SSDataContracts.LocationParameters
 import struct SSDataContracts.MarkerParameters
+import struct SSDataContracts.ReferenceCalloutReadData
+import struct SSDataContracts.ReferenceReadMetadata
+import struct SSDataContracts.RouteReadMetadata
 import struct SSDataContracts.RouteParameters
 import struct SSDataContracts.RouteWaypointParameters
+import struct SSDataContracts.SpatialIntersectionRegion
 import SSGeo
 import SoundscapeIOSData
 @testable import SoundscapeIOSRealm
@@ -26,7 +32,7 @@ final class CloudSyncContractBridgeTests: XCTestCase {
 
     private final class MockSpatialReadContract: SpatialReadContract {
         var routesByKey: [String: Route] = [:]
-        var routeMetadataByKey: [String: RouteReadMetadata] = [:]
+        var routeMetadataByKey: [String: SSDataContracts.RouteReadMetadata] = [:]
         var routeParametersForBackupResults: [RouteParameters] = []
         var markerParametersForBackupResults: [MarkerParameters] = []
         var referenceByID: [String: ReferenceEntity] = [:]
@@ -49,7 +55,7 @@ final class CloudSyncContractBridgeTests: XCTestCase {
             return routesByKey[key]
         }
 
-        func routeMetadata(byKey key: String) async -> RouteReadMetadata? {
+        func routeMetadata(byKey key: String) async -> SSDataContracts.RouteReadMetadata? {
             routeMetadataByKeyCalls.append(key)
             onRouteMetadataByKey?(key)
             return routeMetadataByKey[key]
@@ -73,7 +79,7 @@ final class CloudSyncContractBridgeTests: XCTestCase {
             return referenceByID[id]
         }
 
-        func referenceCallout(byID id: String) async -> ReferenceCalloutReadData? {
+        func referenceCallout(byID id: String) async -> SSDataContracts.ReferenceCalloutReadData? {
             nil
         }
 
@@ -81,11 +87,11 @@ final class CloudSyncContractBridgeTests: XCTestCase {
             nil
         }
 
-        func referenceMetadata(byID id: String) async -> ReferenceReadMetadata? {
+        func referenceMetadata(byID id: String) async -> SSDataContracts.ReferenceReadMetadata? {
             nil
         }
 
-        func referenceMetadata(byEntityKey key: String) async -> ReferenceReadMetadata? {
+        func referenceMetadata(byEntityKey key: String) async -> SSDataContracts.ReferenceReadMetadata? {
             nil
         }
 
@@ -126,7 +132,7 @@ final class CloudSyncContractBridgeTests: XCTestCase {
             []
         }
 
-        func estimatedAddress(near location: SSGeoLocation) async -> EstimatedAddressReadData? {
+        func estimatedAddress(near location: SSGeoLocation) async -> SSDataContracts.EstimatedAddressReadData? {
             nil
         }
 
@@ -150,7 +156,7 @@ final class CloudSyncContractBridgeTests: XCTestCase {
             nil
         }
 
-        func intersections(forRoadKey key: String, in region: SpatialIntersectionRegion) async -> [Intersection]? {
+        func intersections(forRoadKey key: String, in region: SSDataContracts.SpatialIntersectionRegion) async -> [Intersection]? {
             nil
         }
 
@@ -229,7 +235,7 @@ final class CloudSyncContractBridgeTests: XCTestCase {
 
         func clearNewReferenceEntitiesAndRoutes() async throws {}
 
-        func restoreCachedAddresses(_ addresses: [AddressCacheRecord]) async throws {}
+        func restoreCachedAddresses(_ addresses: [SSDataContracts.AddressCacheRecord]) async throws {}
 
         func cleanCorruptReferenceEntities() async throws {}
     }
@@ -305,7 +311,7 @@ final class CloudSyncContractBridgeTests: XCTestCase {
 
         let mock = MockSpatialReadContract()
         mock.routesByKey[id] = localRoute
-        mock.routeMetadataByKey[id] = RouteReadMetadata(id: id, lastUpdatedDate: localRoute.lastUpdatedDate)
+        mock.routeMetadataByKey[id] = SSDataContracts.RouteReadMetadata(id: id, lastUpdatedDate: localRoute.lastUpdatedDate)
         let writeMock = MockSpatialWriteContract()
         configureSpatialData(read: mock, write: writeMock)
 

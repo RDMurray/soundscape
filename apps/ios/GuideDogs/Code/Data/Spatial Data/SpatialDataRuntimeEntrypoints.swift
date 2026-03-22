@@ -43,7 +43,7 @@ extension ReverseGeocoderLookup {
         SpatialDataCacheRuntime.intersection(by: key)
     }
 
-    static func fetchEstimatedAddress(for location: CLLocation, completion: @escaping (EstimatedAddressReadData?) -> Void) {
+    static func fetchEstimatedAddress(for location: CLLocation, completion: @escaping (SSDataContracts.EstimatedAddressReadData?) -> Void) {
         SpatialDataCacheRuntime.fetchEstimatedAddress(for: location, completion: completion)
     }
 }
@@ -83,7 +83,7 @@ extension DestinationReferenceLookup {
         SpatialDataCacheRuntime.referenceEntityEstimatedAddress(byID: id)
     }
 
-    static func cachedAddressRecord(byID id: String) -> AddressCacheRecord? {
+    static func cachedAddressRecord(byID id: String) -> SSDataContracts.AddressCacheRecord? {
         SpatialDataCacheRuntime.referenceEntityCachedAddressRecord(byID: id)
     }
 }

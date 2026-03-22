@@ -250,7 +250,7 @@ extension CloudKeyValueStore {
         return CloudKeyValueStore.shouldUpdate(localRouteMetadata: localRouteMetadata, withRouteParameters: routeParameters)
     }
 
-    private static func shouldUpdate(localRouteMetadata: RouteReadMetadata, withRouteParameters routeParameters: RouteParameters) -> Bool {
+    private static func shouldUpdate(localRouteMetadata: SSDataContracts.RouteReadMetadata, withRouteParameters routeParameters: RouteParameters) -> Bool {
         // False if the cloud entity does not have a `lastUpdatedDate` property
         guard let otherLastUpdated = routeParameters.lastUpdatedDate else { return false }
 

@@ -211,7 +211,7 @@ extension CloudKeyValueStore {
         return cloudMarkerParameters.shouldUpdate(withMarkerParameters: localMarkerParameters)
     }
 
-    private static func shouldUpdate(localReferenceMetadata: ReferenceReadMetadata, withMarkerParameters markerParameters: MarkerParameters) -> Bool {
+    private static func shouldUpdate(localReferenceMetadata: SSDataContracts.ReferenceReadMetadata, withMarkerParameters markerParameters: MarkerParameters) -> Bool {
         // False if the cloud entity does not have a `lastUpdatedDate` property
         guard let otherLastUpdated = markerParameters.lastUpdatedDate else { return false }
 

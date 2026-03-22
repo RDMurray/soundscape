@@ -33,13 +33,13 @@ public enum SpatialDataCacheRuntime {
         var poiByKey: @MainActor (String?) -> POI?
         var intersectionsForRoadKey: @MainActor (String) -> [Intersection]
         var intersectionByKey: @MainActor (String?) -> Intersection?
-        var fetchEstimatedAddress: @MainActor (CLLocation, @escaping (EstimatedAddressReadData?) -> Void) -> Void
+        var fetchEstimatedAddress: @MainActor (CLLocation, @escaping (SSDataContracts.EstimatedAddressReadData?) -> Void) -> Void
         var referenceEntityPOIByID: @MainActor (String) -> POI?
         var referenceEntityKeyByID: @MainActor (String) -> String?
         var referenceEntityIsTemporaryByID: @MainActor (String) -> Bool
         var referenceEntityNicknameByID: @MainActor (String) -> String?
         var referenceEntityEstimatedAddressByID: @MainActor (String) -> String?
-        var referenceEntityCachedAddressRecordByID: @MainActor (String) -> AddressCacheRecord?
+        var referenceEntityCachedAddressRecordByID: @MainActor (String) -> SSDataContracts.AddressCacheRecord?
         var tileFetchStatus: @MainActor (VectorTile) throws -> TileFetchStatus
         var replaceTile: @MainActor (VectorTile, TileData) throws -> Void
         var extendTileExpiration: @MainActor (VectorTile) throws -> Void
@@ -277,7 +277,7 @@ public enum SpatialDataCacheRuntime {
         integration.intersectionByKey(key)
     }
 
-    public static func fetchEstimatedAddress(for location: CLLocation, completion: @escaping (EstimatedAddressReadData?) -> Void) {
+    public static func fetchEstimatedAddress(for location: CLLocation, completion: @escaping (SSDataContracts.EstimatedAddressReadData?) -> Void) {
         integration.fetchEstimatedAddress(location, completion)
     }
 
@@ -301,7 +301,7 @@ public enum SpatialDataCacheRuntime {
         integration.referenceEntityEstimatedAddressByID(id)
     }
 
-    public static func referenceEntityCachedAddressRecord(byID id: String) -> AddressCacheRecord? {
+    public static func referenceEntityCachedAddressRecord(byID id: String) -> SSDataContracts.AddressCacheRecord? {
         integration.referenceEntityCachedAddressRecordByID(id)
     }
 

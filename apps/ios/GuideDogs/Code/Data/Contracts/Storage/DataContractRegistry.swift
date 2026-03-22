@@ -33,19 +33,19 @@ struct CompositeSpatialDataContract: SpatialDataContract {
 
     func routes() async -> [Route] { await spatialRead.routes() }
     func route(byKey key: String) async -> Route? { await spatialRead.route(byKey: key) }
-    func routeMetadata(byKey key: String) async -> RouteReadMetadata? { await spatialRead.routeMetadata(byKey: key) }
+    func routeMetadata(byKey key: String) async -> SSDataContracts.RouteReadMetadata? { await spatialRead.routeMetadata(byKey: key) }
     func routes(containingMarkerID markerID: String) async -> [Route] { await spatialRead.routes(containingMarkerID: markerID) }
     func routeParameters(byKey key: String, context: RouteParameters.Context) async -> RouteParameters? { await spatialRead.routeParameters(byKey: key, context: context) }
     func routeParametersForBackup() async -> [RouteParameters] { await spatialRead.routeParametersForBackup() }
     func referenceEntity(byID id: String) async -> ReferenceEntity? { await spatialRead.referenceEntity(byID: id) }
-    func referenceCallout(byID id: String) async -> ReferenceCalloutReadData? { await spatialRead.referenceCallout(byID: id) }
+    func referenceCallout(byID id: String) async -> SSDataContracts.ReferenceCalloutReadData? { await spatialRead.referenceCallout(byID: id) }
     func distanceToClosestLocation(forMarkerID id: String, from location: SSGeoLocation) async -> Double? { await spatialRead.distanceToClosestLocation(forMarkerID: id, from: location) }
-    func referenceMetadata(byID id: String) async -> ReferenceReadMetadata? { await spatialRead.referenceMetadata(byID: id) }
-    func referenceMetadata(byEntityKey key: String) async -> ReferenceReadMetadata? { await spatialRead.referenceMetadata(byEntityKey: key) }
+    func referenceMetadata(byID id: String) async -> SSDataContracts.ReferenceReadMetadata? { await spatialRead.referenceMetadata(byID: id) }
+    func referenceMetadata(byEntityKey key: String) async -> SSDataContracts.ReferenceReadMetadata? { await spatialRead.referenceMetadata(byEntityKey: key) }
     func referenceEntity(byEntityKey key: String) async -> ReferenceEntity? { await spatialRead.referenceEntity(byEntityKey: key) }
     func referenceEntity(byCoordinate coordinate: SSGeoCoordinate) async -> ReferenceEntity? { await spatialRead.referenceEntity(byCoordinate: coordinate) }
     func referenceEntities() async -> [ReferenceEntity] { await spatialRead.referenceEntities() }
-    func estimatedAddress(near location: SSGeoLocation) async -> EstimatedAddressReadData? { await spatialRead.estimatedAddress(near: location) }
+    func estimatedAddress(near location: SSGeoLocation) async -> SSDataContracts.EstimatedAddressReadData? { await spatialRead.estimatedAddress(near: location) }
     func referenceEntities(near coordinate: SSGeoCoordinate, rangeMeters: Double) async -> [ReferenceEntity] { await spatialRead.referenceEntities(near: coordinate, rangeMeters: rangeMeters) }
     func markerParameters(byID id: String) async -> MarkerParameters? { await spatialRead.markerParameters(byID: id) }
     func markerParameters(byCoordinate coordinate: SSGeoCoordinate) async -> MarkerParameters? { await spatialRead.markerParameters(byCoordinate: coordinate) }
@@ -95,7 +95,7 @@ struct CompositeSpatialDataContract: SpatialDataContract {
     func cleanCorruptReferenceEntities() async throws { try await spatialMaintenanceWrite.cleanCorruptReferenceEntities() }
     func importRouteFromCloud(_ route: Route) async throws { try await spatialMaintenanceWrite.importRouteFromCloud(route) }
     func removeAllRoutes() async throws { try await spatialMaintenanceWrite.removeAllRoutes() }
-    func restoreCachedAddresses(_ addresses: [AddressCacheRecord]) async throws { try await spatialMaintenanceWrite.restoreCachedAddresses(addresses) }
+    func restoreCachedAddresses(_ addresses: [SSDataContracts.AddressCacheRecord]) async throws { try await spatialMaintenanceWrite.restoreCachedAddresses(addresses) }
 }
 
 @MainActor

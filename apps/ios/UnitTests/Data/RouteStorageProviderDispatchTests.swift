@@ -10,12 +10,17 @@
 import XCTest
 import CoreLocation
 import MapKit
+import struct SSDataContracts.EstimatedAddressReadData
 import struct SSDataContracts.CoordinateParameters
 import struct SSDataContracts.EntityParameters
 import struct SSDataContracts.LocationParameters
 import struct SSDataContracts.MarkerParameters
+import struct SSDataContracts.ReferenceCalloutReadData
+import struct SSDataContracts.ReferenceReadMetadata
+import struct SSDataContracts.RouteReadMetadata
 import struct SSDataContracts.RouteParameters
 import struct SSDataContracts.RouteWaypointParameters
+import struct SSDataContracts.SpatialIntersectionRegion
 import enum SSDataContracts.RouteDataError
 @testable import SoundscapeIOSRealm
 import SSGeo
@@ -50,7 +55,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
             routeByKeyCalls.append(key)
             return routesByKey[key]
         }
-        func routeMetadata(byKey key: String) async -> RouteReadMetadata? { nil }
+        func routeMetadata(byKey key: String) async -> SSDataContracts.RouteReadMetadata? { nil }
         func routeParameters(byKey key: String, context: RouteParameters.Context) async -> RouteParameters? { nil }
         func routeParametersForBackup() async -> [RouteParameters] { [] }
         func routes(containingMarkerID markerID: String) async -> [Route] {
@@ -63,16 +68,16 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
             return referenceEntitiesByID[id]
         }
 
-        func referenceCallout(byID id: String) async -> ReferenceCalloutReadData? { nil }
+        func referenceCallout(byID id: String) async -> SSDataContracts.ReferenceCalloutReadData? { nil }
 
         func distanceToClosestLocation(forMarkerID id: String, from location: SSGeoLocation) async -> Double? {
             distanceToClosestLocationCallIDs.append(id)
             return distancesByMarkerID[id]
         }
 
-        func referenceMetadata(byID id: String) async -> ReferenceReadMetadata? { nil }
+        func referenceMetadata(byID id: String) async -> SSDataContracts.ReferenceReadMetadata? { nil }
 
-        func referenceMetadata(byEntityKey key: String) async -> ReferenceReadMetadata? { nil }
+        func referenceMetadata(byEntityKey key: String) async -> SSDataContracts.ReferenceReadMetadata? { nil }
 
         func markerParameters(byID id: String) async -> MarkerParameters? { nil }
 
@@ -100,7 +105,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
 
         func recentlySelectedPOIs() async -> [POI] { [] }
 
-        func estimatedAddress(near location: SSGeoLocation) async -> EstimatedAddressReadData? { nil }
+        func estimatedAddress(near location: SSGeoLocation) async -> SSDataContracts.EstimatedAddressReadData? { nil }
 
         func referenceEntities(near coordinate: SSGeoCoordinate, rangeMeters: Double) async -> [ReferenceEntity] { [] }
 
@@ -115,7 +120,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
 
         func intersection(forRoadKey key: String, at coordinate: SSGeoCoordinate) async -> Intersection? { nil }
 
-        func intersections(forRoadKey key: String, in region: SpatialIntersectionRegion) async -> [Intersection]? { nil }
+        func intersections(forRoadKey key: String, in region: SSDataContracts.SpatialIntersectionRegion) async -> [Intersection]? { nil }
 
         func tiles(forDestinations: Bool, forReferences: Bool, at zoomLevel: UInt, destination: ReferenceEntity?) async -> Set<VectorTile> { [] }
 

@@ -43,12 +43,12 @@ class Address: Object {
         self.searchString = searchString
     }
 
-    var addressCacheRecord: AddressCacheRecord {
-        AddressCacheRecord(
+    var addressCacheRecord: SSDataContracts.AddressCacheRecord {
+        SSDataContracts.AddressCacheRecord(
             key: key,
             lastSelectedDate: lastSelectedDate,
             name: name,
-            estimatedAddress: EstimatedAddressReadData(addressLine: addressLine,
+            estimatedAddress: SSDataContracts.EstimatedAddressReadData(addressLine: addressLine,
                                                        streetName: streetName,
                                                        subThoroughfare: nil),
             coordinate: SSGeoCoordinate(latitude: latitude, longitude: longitude),

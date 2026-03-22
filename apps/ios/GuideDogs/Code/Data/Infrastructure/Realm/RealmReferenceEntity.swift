@@ -41,7 +41,7 @@ extension ReferenceEntity {
         return SpatialDataCache.searchByKey(key: entityKey)
     }
 
-    var cachedAddressRecord: AddressCacheRecord? {
+    var cachedAddressRecord: SSDataContracts.AddressCacheRecord? {
         (poi as? Address)?.addressCacheRecord
     }
 

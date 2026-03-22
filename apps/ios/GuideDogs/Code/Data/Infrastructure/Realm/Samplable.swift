@@ -129,12 +129,12 @@ private final class PreviewSpatialContractStore: SpatialReadContract, SpatialWri
         routesByID[key]
     }
 
-    func routeMetadata(byKey key: String) async -> RouteReadMetadata? {
+    func routeMetadata(byKey key: String) async -> SSDataContracts.RouteReadMetadata? {
         guard let route = routesByID[key] else {
             return nil
         }
 
-        return RouteReadMetadata(id: route.id, lastUpdatedDate: route.lastUpdatedDate)
+        return SSDataContracts.RouteReadMetadata(id: route.id, lastUpdatedDate: route.lastUpdatedDate)
     }
 
     func routeParameters(byKey key: String, context: RouteParameters.Context) async -> RouteParameters? {
@@ -207,12 +207,12 @@ private final class PreviewSpatialContractStore: SpatialReadContract, SpatialWri
         referenceByID[id]
     }
 
-    func referenceCallout(byID id: String) async -> ReferenceCalloutReadData? {
+    func referenceCallout(byID id: String) async -> SSDataContracts.ReferenceCalloutReadData? {
         guard let reference = referenceByID[id] else {
             return nil
         }
 
-        return ReferenceCalloutReadData(name: displayName(for: reference), superCategory: SuperCategory.places.rawValue)
+        return SSDataContracts.ReferenceCalloutReadData(name: displayName(for: reference), superCategory: SuperCategory.places.rawValue)
     }
 
     func distanceToClosestLocation(forMarkerID id: String, from location: SSGeoLocation) async -> Double? {
@@ -223,20 +223,20 @@ private final class PreviewSpatialContractStore: SpatialReadContract, SpatialWri
         return SSGeoMath.distanceMeters(from: location.coordinate, to: reference.coordinate)
     }
 
-    func referenceMetadata(byID id: String) async -> ReferenceReadMetadata? {
+    func referenceMetadata(byID id: String) async -> SSDataContracts.ReferenceReadMetadata? {
         guard let reference = referenceByID[id] else {
             return nil
         }
 
-        return ReferenceReadMetadata(id: reference.id, lastUpdatedDate: reference.lastUpdatedDate)
+        return SSDataContracts.ReferenceReadMetadata(id: reference.id, lastUpdatedDate: reference.lastUpdatedDate)
     }
 
-    func referenceMetadata(byEntityKey key: String) async -> ReferenceReadMetadata? {
+    func referenceMetadata(byEntityKey key: String) async -> SSDataContracts.ReferenceReadMetadata? {
         guard let reference = referenceByID.values.first(where: { $0.entityKey == key }) else {
             return nil
         }
 
-        return ReferenceReadMetadata(id: reference.id, lastUpdatedDate: reference.lastUpdatedDate)
+        return SSDataContracts.ReferenceReadMetadata(id: reference.id, lastUpdatedDate: reference.lastUpdatedDate)
     }
 
     func markerParameters(byID id: String) async -> MarkerParameters? {
@@ -288,7 +288,7 @@ private final class PreviewSpatialContractStore: SpatialReadContract, SpatialWri
         []
     }
 
-    func estimatedAddress(near location: SSGeoLocation) async -> EstimatedAddressReadData? {
+    func estimatedAddress(near location: SSGeoLocation) async -> SSDataContracts.EstimatedAddressReadData? {
         nil
     }
 
@@ -495,7 +495,7 @@ private final class PreviewSpatialContractStore: SpatialReadContract, SpatialWri
         })
     }
 
-    func restoreCachedAddresses(_ addresses: [AddressCacheRecord]) async throws {}
+    func restoreCachedAddresses(_ addresses: [SSDataContracts.AddressCacheRecord]) async throws {}
 
     func cleanCorruptReferenceEntities() async throws {}
 

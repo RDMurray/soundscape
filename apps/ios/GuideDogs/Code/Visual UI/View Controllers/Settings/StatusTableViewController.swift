@@ -9,6 +9,7 @@
 
 import UIKit
 import CocoaLumberjackSwift
+import SSDataContracts
 import SoundscapeIOSData
 import SoundscapeIOSRealm
 
@@ -329,7 +330,7 @@ extension StatusTableViewController {
     
     @MainActor
     private func clearCache(_ deletePORs: Bool) async {
-        var storedAddresses: [AddressCacheRecord] = []
+        var storedAddresses: [SSDataContracts.AddressCacheRecord] = []
         
         if deletePORs {
             do {

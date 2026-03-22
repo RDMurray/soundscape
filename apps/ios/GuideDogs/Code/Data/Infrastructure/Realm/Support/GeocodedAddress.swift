@@ -31,8 +31,8 @@ import SSDataContracts
         self.subThoroughfare = subThoroughfare
     }
 
-    var estimatedAddressReadData: EstimatedAddressReadData {
-        EstimatedAddressReadData(addressLine: addressLine,
+    var estimatedAddressReadData: SSDataContracts.EstimatedAddressReadData {
+        SSDataContracts.EstimatedAddressReadData(addressLine: addressLine,
                                  streetName: streetName,
                                  subThoroughfare: subThoroughfare)
     }

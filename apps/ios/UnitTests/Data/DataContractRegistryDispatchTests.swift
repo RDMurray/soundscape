@@ -7,12 +7,18 @@
 
 import XCTest
 import CoreLocation
+import struct SSDataContracts.AddressCacheRecord
 import struct SSDataContracts.CoordinateParameters
+import struct SSDataContracts.EstimatedAddressReadData
 import struct SSDataContracts.EntityParameters
 import struct SSDataContracts.LocationParameters
 import struct SSDataContracts.MarkerParameters
+import struct SSDataContracts.ReferenceCalloutReadData
+import struct SSDataContracts.ReferenceReadMetadata
+import struct SSDataContracts.RouteReadMetadata
 import struct SSDataContracts.RouteParameters
 import struct SSDataContracts.RouteWaypointParameters
+import struct SSDataContracts.SpatialIntersectionRegion
 import enum SSDataContracts.RouteDataError
 import SSGeo
 import SoundscapeIOSData
@@ -51,17 +57,17 @@ final class DataContractRegistryDispatchTests: XCTestCase {
     private final class MockSpatialReadContract: SpatialReadContract {
         var routesToReturn: [Route] = []
         var routesByKey: [String: Route] = [:]
-        var routeMetadataByKey: [String: RouteReadMetadata] = [:]
+        var routeMetadataByKey: [String: SSDataContracts.RouteReadMetadata] = [:]
         var routeParametersByLookupKey: [String: RouteParameters] = [:]
         var routeParametersToReturn: [RouteParameters] = []
         var routesContainingByMarkerID: [String: [Route]] = [:]
         var referenceByID: [String: RealmReferenceEntity] = [:]
-        var referenceCalloutByID: [String: ReferenceCalloutReadData] = [:]
+        var referenceCalloutByID: [String: SSDataContracts.ReferenceCalloutReadData] = [:]
         var distanceToClosestLocationByMarkerID: [String: Double] = [:]
-        var referenceMetadataByID: [String: ReferenceReadMetadata] = [:]
+        var referenceMetadataByID: [String: SSDataContracts.ReferenceReadMetadata] = [:]
         var markerParametersByID: [String: MarkerParameters] = [:]
         var markerParametersByCoordinate: [String: MarkerParameters] = [:]
-        var referenceMetadataByEntityKey: [String: ReferenceReadMetadata] = [:]
+        var referenceMetadataByEntityKey: [String: SSDataContracts.ReferenceReadMetadata] = [:]
         var markerParametersByEntityKey: [String: MarkerParameters] = [:]
         var markerParametersToReturn: [MarkerParameters] = []
         var referenceByEntityKey: [String: RealmReferenceEntity] = [:]
@@ -91,7 +97,7 @@ final class DataContractRegistryDispatchTests: XCTestCase {
             return routesByKey[key]
         }
 
-        func routeMetadata(byKey key: String) async -> RouteReadMetadata? {
+        func routeMetadata(byKey key: String) async -> SSDataContracts.RouteReadMetadata? {
             routeMetadataByKeyCalls.append(key)
             return routeMetadataByKey[key]
         }
@@ -117,7 +123,7 @@ final class DataContractRegistryDispatchTests: XCTestCase {
             return referenceByID[id]?.domainEntity
         }
 
-        func referenceCallout(byID id: String) async -> ReferenceCalloutReadData? {
+        func referenceCallout(byID id: String) async -> SSDataContracts.ReferenceCalloutReadData? {
             referenceCalloutByIDCalls.append(id)
             return referenceCalloutByID[id]
         }
@@ -127,12 +133,12 @@ final class DataContractRegistryDispatchTests: XCTestCase {
             return distanceToClosestLocationByMarkerID[id]
         }
 
-        func referenceMetadata(byID id: String) async -> ReferenceReadMetadata? {
+        func referenceMetadata(byID id: String) async -> SSDataContracts.ReferenceReadMetadata? {
             referenceMetadataByIDCalls.append(id)
             return referenceMetadataByID[id]
         }
 
-        func referenceMetadata(byEntityKey key: String) async -> ReferenceReadMetadata? {
+        func referenceMetadata(byEntityKey key: String) async -> SSDataContracts.ReferenceReadMetadata? {
             referenceMetadataByEntityKeyCalls.append(key)
             return referenceMetadataByEntityKey[key]
         }
@@ -179,7 +185,7 @@ final class DataContractRegistryDispatchTests: XCTestCase {
             []
         }
 
-        func estimatedAddress(near location: SSGeoLocation) async -> EstimatedAddressReadData? {
+        func estimatedAddress(near location: SSGeoLocation) async -> SSDataContracts.EstimatedAddressReadData? {
             nil
         }
 
@@ -203,7 +209,7 @@ final class DataContractRegistryDispatchTests: XCTestCase {
             nil
         }
 
-        func intersections(forRoadKey key: String, in region: SpatialIntersectionRegion) async -> [Intersection]? {
+        func intersections(forRoadKey key: String, in region: SSDataContracts.SpatialIntersectionRegion) async -> [Intersection]? {
             nil
         }
 
@@ -349,7 +355,7 @@ final class DataContractRegistryDispatchTests: XCTestCase {
             clearNewReferenceEntitiesAndRoutesCalls += 1
         }
 
-        func restoreCachedAddresses(_ addresses: [AddressCacheRecord]) async throws {
+        func restoreCachedAddresses(_ addresses: [SSDataContracts.AddressCacheRecord]) async throws {
             restoreCachedAddressCounts.append(addresses.count)
         }
 
@@ -369,7 +375,7 @@ final class DataContractRegistryDispatchTests: XCTestCase {
         route.id = "route-1"
         mock.routesToReturn = [route]
         mock.routesByKey[route.id] = route
-        mock.routeMetadataByKey[route.id] = RouteReadMetadata(id: route.id, lastUpdatedDate: route.lastUpdatedDate)
+        mock.routeMetadataByKey[route.id] = SSDataContracts.RouteReadMetadata(id: route.id, lastUpdatedDate: route.lastUpdatedDate)
         mock.routeParametersByLookupKey["\(route.id)|backup"] = RouteParameters(id: route.id,
                                                                                 name: "Route 1",
                                                                                 routeDescription: nil,
@@ -389,12 +395,12 @@ final class DataContractRegistryDispatchTests: XCTestCase {
         let reference = RealmReferenceEntity(coordinate: CLLocationCoordinate2D(latitude: 47.62, longitude: -122.35))
         reference.id = "marker-1"
         mock.referenceByID[reference.id] = reference
-        mock.referenceCalloutByID[reference.id] = ReferenceCalloutReadData(name: "Marker 1", superCategory: "undefined")
+        mock.referenceCalloutByID[reference.id] = SSDataContracts.ReferenceCalloutReadData(name: "Marker 1", superCategory: "undefined")
         mock.distanceToClosestLocationByMarkerID[reference.id] = 12.34
-        mock.referenceMetadataByID[reference.id] = ReferenceReadMetadata(id: reference.id, lastUpdatedDate: reference.lastUpdatedDate)
+        mock.referenceMetadataByID[reference.id] = SSDataContracts.ReferenceReadMetadata(id: reference.id, lastUpdatedDate: reference.lastUpdatedDate)
         mock.markerParametersByID[reference.id] = MarkerParameters(name: "Marker 1", latitude: 47.62, longitude: -122.35)
         mock.markerParametersByCoordinate["47.62,-122.35"] = MarkerParameters(name: "Marker by Coordinate", latitude: 47.62, longitude: -122.35)
-        mock.referenceMetadataByEntityKey["entity-1"] = ReferenceReadMetadata(id: reference.id, lastUpdatedDate: reference.lastUpdatedDate)
+        mock.referenceMetadataByEntityKey["entity-1"] = SSDataContracts.ReferenceReadMetadata(id: reference.id, lastUpdatedDate: reference.lastUpdatedDate)
         mock.markerParametersByEntityKey["entity-1"] = MarkerParameters(name: "Marker Entity Key 1", latitude: 47.62, longitude: -122.35)
         mock.markerParametersToReturn = [MarkerParameters(name: "Marker 1", latitude: 47.62, longitude: -122.35)]
         mock.referenceByEntityKey["entity-1"] = reference
@@ -596,19 +602,19 @@ final class DataContractRegistryDispatchTests: XCTestCase {
         try await DataContractRegistry.spatialData.removeAllReferenceEntities()
         try await DataContractRegistry.spatialData.removeAllRoutes()
         try await DataContractRegistry.spatialData.clearNewReferenceEntitiesAndRoutes()
-        let firstAddress = AddressCacheRecord(key: "address-1",
+        let firstAddress = SSDataContracts.AddressCacheRecord(key: "address-1",
                                               lastSelectedDate: nil,
                                               name: "Address 1",
-                                              estimatedAddress: EstimatedAddressReadData(addressLine: "1 Main",
+                                              estimatedAddress: SSDataContracts.EstimatedAddressReadData(addressLine: "1 Main",
                                                                                          streetName: "Main",
                                                                                          subThoroughfare: nil),
                                               coordinate: SSGeoCoordinate(latitude: 47.62, longitude: -122.35),
                                               centroidCoordinate: SSGeoCoordinate(latitude: 47.62, longitude: -122.35),
                                               searchString: nil)
-        let secondAddress = AddressCacheRecord(key: "address-2",
+        let secondAddress = SSDataContracts.AddressCacheRecord(key: "address-2",
                                                lastSelectedDate: nil,
                                                name: "Address 2",
-                                               estimatedAddress: EstimatedAddressReadData(addressLine: "2 Main",
+                                               estimatedAddress: SSDataContracts.EstimatedAddressReadData(addressLine: "2 Main",
                                                                                           streetName: "Main",
                                                                                           subThoroughfare: nil),
                                                coordinate: SSGeoCoordinate(latitude: 47.63, longitude: -122.36),
@@ -704,7 +710,7 @@ private final class InMemorySpatialContractStore: SpatialReadContract, SpatialWr
     private var routesByID: [String: Route] = [:]
     private var referenceByID: [String: ReferenceEntity] = [:]
     private var referenceIDByEntityKey: [String: String] = [:]
-    private var addressCacheRecords: [AddressCacheRecord] = []
+    private var addressCacheRecords: [SSDataContracts.AddressCacheRecord] = []
     private var poiByEntityKey: [String: POI] = [:]
     private var destinationReferenceID: String?
 
@@ -745,12 +751,12 @@ private final class InMemorySpatialContractStore: SpatialReadContract, SpatialWr
         routesByID[key]
     }
 
-    func routeMetadata(byKey key: String) async -> RouteReadMetadata? {
+    func routeMetadata(byKey key: String) async -> SSDataContracts.RouteReadMetadata? {
         guard let route = routesByID[key] else {
             return nil
         }
 
-        return RouteReadMetadata(id: route.id, lastUpdatedDate: route.lastUpdatedDate)
+        return SSDataContracts.RouteReadMetadata(id: route.id, lastUpdatedDate: route.lastUpdatedDate)
     }
 
     func routeParameters(byKey key: String, context: RouteParameters.Context) async -> RouteParameters? {
@@ -781,14 +787,14 @@ private final class InMemorySpatialContractStore: SpatialReadContract, SpatialWr
         referenceByID[id]
     }
 
-    func referenceCallout(byID id: String) async -> ReferenceCalloutReadData? {
+    func referenceCallout(byID id: String) async -> SSDataContracts.ReferenceCalloutReadData? {
         guard let reference = referenceByID[id] else {
             return nil
         }
 
         let superCategory = reference.entityKey
             .flatMap { poiByEntityKey[$0]?.superCategory } ?? "undefined"
-        return ReferenceCalloutReadData(name: displayName(for: reference), superCategory: superCategory)
+        return SSDataContracts.ReferenceCalloutReadData(name: displayName(for: reference), superCategory: superCategory)
     }
 
     func distanceToClosestLocation(forMarkerID id: String, from location: SSGeoLocation) async -> Double? {
@@ -799,20 +805,20 @@ private final class InMemorySpatialContractStore: SpatialReadContract, SpatialWr
         return SSGeoMath.distanceMeters(from: location.coordinate, to: reference.coordinate)
     }
 
-    func referenceMetadata(byID id: String) async -> ReferenceReadMetadata? {
+    func referenceMetadata(byID id: String) async -> SSDataContracts.ReferenceReadMetadata? {
         guard let reference = referenceByID[id] else {
             return nil
         }
 
-        return ReferenceReadMetadata(id: reference.id, lastUpdatedDate: reference.lastUpdatedDate)
+        return SSDataContracts.ReferenceReadMetadata(id: reference.id, lastUpdatedDate: reference.lastUpdatedDate)
     }
 
-    func referenceMetadata(byEntityKey key: String) async -> ReferenceReadMetadata? {
+    func referenceMetadata(byEntityKey key: String) async -> SSDataContracts.ReferenceReadMetadata? {
         guard let id = referenceIDByEntityKey[key], let reference = referenceByID[id] else {
             return nil
         }
 
-        return ReferenceReadMetadata(id: reference.id, lastUpdatedDate: reference.lastUpdatedDate)
+        return SSDataContracts.ReferenceReadMetadata(id: reference.id, lastUpdatedDate: reference.lastUpdatedDate)
     }
 
     func markerParameters(byID id: String) async -> MarkerParameters? {
@@ -880,7 +886,7 @@ private final class InMemorySpatialContractStore: SpatialReadContract, SpatialWr
         []
     }
 
-    func estimatedAddress(near location: SSGeoLocation) async -> EstimatedAddressReadData? {
+    func estimatedAddress(near location: SSGeoLocation) async -> SSDataContracts.EstimatedAddressReadData? {
         nil
     }
 
@@ -910,7 +916,7 @@ private final class InMemorySpatialContractStore: SpatialReadContract, SpatialWr
         nil
     }
 
-    func intersections(forRoadKey key: String, in region: SpatialIntersectionRegion) async -> [Intersection]? {
+    func intersections(forRoadKey key: String, in region: SSDataContracts.SpatialIntersectionRegion) async -> [Intersection]? {
         []
     }
 
@@ -1128,7 +1134,7 @@ private final class InMemorySpatialContractStore: SpatialReadContract, SpatialWr
         })
     }
 
-    func restoreCachedAddresses(_ addresses: [AddressCacheRecord]) async throws {
+    func restoreCachedAddresses(_ addresses: [SSDataContracts.AddressCacheRecord]) async throws {
         addressCacheRecords = addresses
     }
 
@@ -1658,19 +1664,19 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
         let containing = await DataContractRegistry.spatialData.routes(containingMarkerID: markerID)
         XCTAssertEqual(containing.map(\.id), ["route-with-marker"])
 
-        let firstAddress = AddressCacheRecord(key: "address-1",
+        let firstAddress = SSDataContracts.AddressCacheRecord(key: "address-1",
                                               lastSelectedDate: nil,
                                               name: "Address 1",
-                                              estimatedAddress: EstimatedAddressReadData(addressLine: "1 Main",
+                                              estimatedAddress: SSDataContracts.EstimatedAddressReadData(addressLine: "1 Main",
                                                                                          streetName: "Main",
                                                                                          subThoroughfare: nil),
                                               coordinate: SSGeoCoordinate(latitude: 47.62, longitude: -122.35),
                                               centroidCoordinate: SSGeoCoordinate(latitude: 47.62, longitude: -122.35),
                                               searchString: nil)
-        let secondAddress = AddressCacheRecord(key: "address-2",
+        let secondAddress = SSDataContracts.AddressCacheRecord(key: "address-2",
                                                lastSelectedDate: nil,
                                                name: "Address 2",
-                                               estimatedAddress: EstimatedAddressReadData(addressLine: "2 Main",
+                                               estimatedAddress: SSDataContracts.EstimatedAddressReadData(addressLine: "2 Main",
                                                                                           streetName: "Main",
                                                                                           subThoroughfare: nil),
                                                coordinate: SSGeoCoordinate(latitude: 47.63, longitude: -122.36),

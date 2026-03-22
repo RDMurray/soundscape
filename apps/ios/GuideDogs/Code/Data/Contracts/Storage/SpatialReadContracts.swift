@@ -14,25 +14,11 @@ import SoundscapeIOSRealm
 #endif
 
 #if canImport(SoundscapeIOSRealm)
-typealias SpatialIntersectionRegion = SSDataContracts.SpatialIntersectionRegion
-typealias RouteReadMetadata = SSDataContracts.RouteReadMetadata
-typealias ReferenceReadMetadata = SSDataContracts.ReferenceReadMetadata
-typealias ReferenceCalloutReadData = SSDataContracts.ReferenceCalloutReadData
-typealias EstimatedAddressReadData = SSDataContracts.EstimatedAddressReadData
-typealias AddressCacheRecord = SSDataContracts.AddressCacheRecord
-
 typealias SpatialReadContract = SoundscapeIOSRealm.SpatialReadContract
 typealias SpatialWriteContract = SoundscapeIOSRealm.SpatialWriteContract
 typealias SpatialMaintenanceWriteContract = SoundscapeIOSRealm.SpatialMaintenanceWriteContract
 typealias SpatialDataContract = SoundscapeIOSRealm.SpatialDataContract
 #else
-typealias SpatialIntersectionRegion = SSDataContracts.SpatialIntersectionRegion
-typealias RouteReadMetadata = SSDataContracts.RouteReadMetadata
-typealias ReferenceReadMetadata = SSDataContracts.ReferenceReadMetadata
-typealias ReferenceCalloutReadData = SSDataContracts.ReferenceCalloutReadData
-typealias EstimatedAddressReadData = SSDataContracts.EstimatedAddressReadData
-typealias AddressCacheRecord = SSDataContracts.AddressCacheRecord
-
 @MainActor
 protocol SpatialReadContract: SSDataContracts.SpatialReadContract,
                               SpatialReferenceReadContract,

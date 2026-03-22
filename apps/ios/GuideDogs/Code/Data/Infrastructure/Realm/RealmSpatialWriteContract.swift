@@ -188,7 +188,7 @@ struct RealmSpatialMaintenanceWriteContract: SpatialMaintenanceWriteContract {
         try Route.clearNew()
     }
 
-    func restoreCachedAddresses(_ addresses: [AddressCacheRecord]) async throws {
+    func restoreCachedAddresses(_ addresses: [SSDataContracts.AddressCacheRecord]) async throws {
         guard let cache = try? RealmHelper.getCacheRealm() else {
             throw RouteDataError.databaseError
         }

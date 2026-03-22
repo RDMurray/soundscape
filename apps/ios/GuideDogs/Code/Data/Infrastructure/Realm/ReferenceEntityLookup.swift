@@ -31,7 +31,7 @@ enum ReferenceEntityLookup {
         RealmReferenceEntity.entity(byID: id)?.estimatedAddress
     }
 
-    static func cachedAddressRecord(byID id: String) -> AddressCacheRecord? {
+    static func cachedAddressRecord(byID id: String) -> SSDataContracts.AddressCacheRecord? {
         (RealmReferenceEntity.entity(byID: id)?.getPOI() as? Address)?.addressCacheRecord
     }
 }

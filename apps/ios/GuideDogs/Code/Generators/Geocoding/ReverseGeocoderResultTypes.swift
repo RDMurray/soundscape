@@ -244,7 +244,7 @@ class AlongsideGeocoderResult: ReverseGeocoderResult {
     let intersectionKey: String?
     
     // Estimated address of the user's location
-    var estimatedAddress: EstimatedAddressReadData?
+    var estimatedAddress: SSDataContracts.EstimatedAddressReadData?
     
     // MARK: Computed Properties
     

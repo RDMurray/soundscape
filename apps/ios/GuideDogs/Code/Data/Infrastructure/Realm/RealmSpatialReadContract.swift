@@ -24,12 +24,12 @@ struct RealmSpatialReadContract: SpatialReadContract {
         SpatialDataCache.routeByKey(key)
     }
 
-    func routeMetadata(byKey key: String) async -> RouteReadMetadata? {
+    func routeMetadata(byKey key: String) async -> SSDataContracts.RouteReadMetadata? {
         guard let route = SpatialDataCache.routeByKey(key) else {
             return nil
         }
 
-        return RouteReadMetadata(id: route.id, lastUpdatedDate: route.lastUpdatedDate)
+        return SSDataContracts.RouteReadMetadata(id: route.id, lastUpdatedDate: route.lastUpdatedDate)
     }
 
     func routeParameters(byKey key: String, context: RouteParameters.Context) async -> RouteParameters? {
@@ -60,12 +60,12 @@ struct RealmSpatialReadContract: SpatialReadContract {
         SpatialDataCache.referenceEntityByKey(id)?.domainEntity
     }
 
-    func referenceCallout(byID id: String) async -> ReferenceCalloutReadData? {
+    func referenceCallout(byID id: String) async -> SSDataContracts.ReferenceCalloutReadData? {
         guard let marker = SpatialDataCache.referenceEntityByKey(id) else {
             return nil
         }
 
-        return ReferenceCalloutReadData(name: marker.name, superCategory: marker.getPOI().superCategory)
+        return SSDataContracts.ReferenceCalloutReadData(name: marker.name, superCategory: marker.getPOI().superCategory)
     }
 
     func distanceToClosestLocation(forMarkerID id: String, from location: SSGeoLocation) async -> Double? {
@@ -76,20 +76,20 @@ struct RealmSpatialReadContract: SpatialReadContract {
         return marker.distanceToClosestLocation(from: location.clLocation)
     }
 
-    func referenceMetadata(byID id: String) async -> ReferenceReadMetadata? {
+    func referenceMetadata(byID id: String) async -> SSDataContracts.ReferenceReadMetadata? {
         guard let referenceEntity = SpatialDataCache.referenceEntityByKey(id) else {
             return nil
         }
 
-        return ReferenceReadMetadata(id: referenceEntity.id, lastUpdatedDate: referenceEntity.lastUpdatedDate)
+        return SSDataContracts.ReferenceReadMetadata(id: referenceEntity.id, lastUpdatedDate: referenceEntity.lastUpdatedDate)
     }
 
-    func referenceMetadata(byEntityKey key: String) async -> ReferenceReadMetadata? {
+    func referenceMetadata(byEntityKey key: String) async -> SSDataContracts.ReferenceReadMetadata? {
         guard let referenceEntity = SpatialDataCache.referenceEntityByEntityKey(key) else {
             return nil
         }
 
-        return ReferenceReadMetadata(id: referenceEntity.id, lastUpdatedDate: referenceEntity.lastUpdatedDate)
+        return SSDataContracts.ReferenceReadMetadata(id: referenceEntity.id, lastUpdatedDate: referenceEntity.lastUpdatedDate)
     }
 
     func markerParameters(byID id: String) async -> MarkerParameters? {
@@ -140,11 +140,11 @@ struct RealmSpatialReadContract: SpatialReadContract {
         SpatialDataCache.recentlySelectedObjects()
     }
 
-    func estimatedAddress(near location: SSGeoLocation) async -> EstimatedAddressReadData? {
+    func estimatedAddress(near location: SSGeoLocation) async -> SSDataContracts.EstimatedAddressReadData? {
         await withCheckedContinuation { continuation in
             SpatialDataCache.fetchEstimatedAddress(location: location.clLocation) { address in
                 continuation.resume(returning: address.map {
-                    EstimatedAddressReadData(addressLine: $0.addressLine,
+                    SSDataContracts.EstimatedAddressReadData(addressLine: $0.addressLine,
                                              streetName: $0.streetName,
                                              subThoroughfare: $0.subThoroughfare)
                 })
