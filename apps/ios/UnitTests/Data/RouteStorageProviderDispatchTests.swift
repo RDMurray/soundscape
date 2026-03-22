@@ -468,8 +468,15 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         configureSpatialData(spatialRead: readMock)
 
         let route = Route(name: "Hydrated Route",
-                          description: "A route description",
-                          waypoints: [RouteWaypoint(index: 0, markerId: markerID)])
+                          routeDescription: "A route description",
+                          waypoints: [RouteWaypoint(index: 0, markerId: markerID)],
+                          firstWaypointLatitude: nil,
+                          firstWaypointLongitude: nil,
+                          isNew: true,
+                          createdDate: Date(),
+                          lastUpdatedDate: Date(),
+                          lastSelectedDate: Date(),
+                          reversedRouteId: nil)
         let detail = RouteDetail(source: .cache(route: route))
 
         for _ in 0..<10 where detail.waypoints.isEmpty {
@@ -824,7 +831,16 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         let waypoint = RouteWaypoint(index: 0,
                                      markerId: "initial-marker-id",
                                      importedLocationDetail: waypointDetail)
-        let route = Route(name: "RouteAddInjectedStore-\(UUID().uuidString)", description: nil, waypoints: [waypoint])
+        let route = Route(name: "RouteAddInjectedStore-\(UUID().uuidString)",
+                          routeDescription: nil,
+                          waypoints: [waypoint],
+                          firstWaypointLatitude: nil,
+                          firstWaypointLongitude: nil,
+                          isNew: true,
+                          createdDate: Date(),
+                          lastUpdatedDate: Date(),
+                          lastSelectedDate: Date(),
+                          reversedRouteId: nil)
 
         let existingMarkerID = "existing-route-add-marker-\(UUID().uuidString)"
         _ = try createPersistedMarker(id: existingMarkerID, coordinate: waypointLocation.coordinate)
@@ -858,8 +874,15 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
 
         let waypoint = RouteWaypoint(index: 0, markerId: existingMarkerID)
         let route = Route(name: "RouteAddContractMarker-\(UUID().uuidString)",
-                          description: nil,
-                          waypoints: [waypoint])
+                          routeDescription: nil,
+                          waypoints: [waypoint],
+                          firstWaypointLatitude: nil,
+                          firstWaypointLongitude: nil,
+                          isNew: true,
+                          createdDate: Date(),
+                          lastUpdatedDate: Date(),
+                          lastSelectedDate: Date(),
+                          reversedRouteId: nil)
 
         let readMock = MockSpatialReadContract()
         readMock.referenceEntitiesByID[existingMarkerID] = ReferenceEntity(id: existingMarkerID,
@@ -1470,7 +1493,16 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         let waypoint = RouteWaypoint(index: 0,
                                      markerId: "route-storage-marker-\(UUID().uuidString)",
                                      importedLocationDetail: waypointDetail)
-        let route = Route(name: name, description: nil, waypoints: [waypoint])
+        let route = Route(name: name,
+                          routeDescription: nil,
+                          waypoints: [waypoint],
+                          firstWaypointLatitude: nil,
+                          firstWaypointLongitude: nil,
+                          isNew: true,
+                          createdDate: Date(),
+                          lastUpdatedDate: Date(),
+                          lastSelectedDate: Date(),
+                          reversedRouteId: nil)
 
         let database = try RealmHelper.getDatabaseRealm()
         try database.write {
@@ -1487,7 +1519,16 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
             waypoints.append(waypoint)
         }
 
-        let route = Route(name: name, description: nil, waypoints: waypoints)
+        let route = Route(name: name,
+                          routeDescription: nil,
+                          waypoints: waypoints,
+                          firstWaypointLatitude: nil,
+                          firstWaypointLongitude: nil,
+                          isNew: true,
+                          createdDate: Date(),
+                          lastUpdatedDate: Date(),
+                          lastSelectedDate: Date(),
+                          reversedRouteId: nil)
         let database = try RealmHelper.getDatabaseRealm()
         try database.write {
             database.add(route.realmObject, update: .modified)

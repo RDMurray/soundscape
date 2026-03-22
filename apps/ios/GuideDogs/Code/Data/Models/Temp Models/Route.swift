@@ -172,21 +172,6 @@ extension Route {
             .map(\.id)
     }
 
-    /**
-     * Initializes a route for which all associated markers have been added to the Realm database
-     *
-     * - Parameters:
-     *     - name: Name of the route, required
-     *     - description: Description of the route, optional
-     *     - waypoints: Array of waypoints - All waypoints are markers that exist in the Realm database
-     */
-    init(name: String, description: String?, waypoints: [RouteWaypoint]) {
-        self.init(name: name,
-                  description: description,
-                  waypoints: waypoints,
-                  firstWaypointCoordinate: nil)
-    }
-
     init(name: String, description: String?, waypoints: [RouteWaypoint], firstWaypointCoordinate: CLLocationCoordinate2D?) {
         self.init(name: name,
                   routeDescription: description,
