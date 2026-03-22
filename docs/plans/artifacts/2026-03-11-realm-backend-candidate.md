@@ -29,10 +29,10 @@ The remaining iOS-only geometry/search support files that the candidate still ne
 - `GeoJsonGeometry.swift`
 - `OSMPOISearchProvider.swift`
 - `POISearchProviderProtocol.swift`
-- `Road.swift`
 - `RoadDirection.swift`
 
 The backend-ready Realm files plus this adjacent support bundle now avoid direct reach-backs to app-global localization/logging/network helpers; those calls dispatch through `RealmBackendSupportRuntime`, configured from `RealmBackend.install(with:)`.
+The app-facing `Road` protocol now lives in `apps/ios/Sources/SoundscapeIOSData/Road.swift` with the other iOS bridge shims instead of the Realm support bundle.
 
 ## Package-Support Files
 The first physical `SoundscapeIOSRealm` package target now also uses a small package-support layer that lives beside the Realm root so SwiftPM can compile the audited backend slice without pulling the full app target into the package:

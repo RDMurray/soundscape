@@ -31,7 +31,7 @@ Current assessment as of 2026-03-20:
 - `DataContractRegistry.spatialData` is the only app-facing storage entry point. The old split registry surface is no longer the public direction.
 - `SoundscapeIOSData` and `SoundscapeIOSRealm` are real local package products consumed by the app/test targets.
 - Realm replaceability is structurally much healthier than before: the backend candidate boundary is currently `19` backend-ready files, `3` runtime-owned files, and `7` package-support helpers, with enforcement via `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`.
-- The main remaining frontier is not broad architecture. It is support-surface cleanup: shrinking live helper/API exposure in `RealmPOISupport.swift`, `Intersection.swift`, `Road.swift`, and adjacent support files so the package boundary reflects actual app/runtime needs.
+- The main remaining frontier is not broad architecture. It is support-surface cleanup: shrinking live helper/API exposure in `RealmPOISupport.swift`, `Intersection.swift`, and adjacent support files so the package boundary reflects actual app/runtime needs.
 
 Plan trajectory:
 1. Keep trimming package-facing helper surface that the app no longer needs.
@@ -61,6 +61,7 @@ Latest recorded modularization-focused results:
 - 2026-03-16: `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet` passed.
 
 ## Progress Updates
+- 2026-03-22: Moved the `Road` bridge protocol out of `SoundscapeIOSRealm` and into `SoundscapeIOSData`, deleting the last Realm support-file declaration for that app-facing POI specialization while leaving backend/runtime callers unchanged apart from explicit bridge imports. Validation passed with `swift build --package-path apps/ios --target SoundscapeIOSRealm`, `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`, and `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`.
 - 2026-03-22: Moved `Intersection.roads` off the exported `SoundscapeIOSRealm` `roadKeys` helper by adding a narrow runtime road lookup for intersection keys, rewiring the app-owned extension through `ReverseGeocoderLookup.roads(for:)`, and keeping the package-side road ID storage internal to the backend. Validation passed with `swift build --package-path apps/ios --target SoundscapeIOSRealm`, `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`, and `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`.
 - 2026-03-22: Moved `Intersection.roads` off the exported `SoundscapeIOSRealm` surface by exposing only `roadKeys` from the package and rebuilding the road lookup in the app-owned `SecondaryRoadsContext` extension, further narrowing the package to primitive intersection data instead of app-facing road convenience. Validation stayed green with `swift build --package-path apps/ios --target SoundscapeIOSRealm`, `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`, and `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`.
 - 2026-03-22: Moved the app-only `Intersection.localizedName` and `Intersection.location` conveniences plus the `Locatable` / `Localizable` conformances off the exported `SoundscapeIOSRealm` surface, deleting the dead package-side naming cache/helper path and keeping those behaviors in app-owned extensions for reverse-geocoder and preview callers. Validation stayed green with `swift build --package-path apps/ios --target SoundscapeIOSRealm`, `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`, and `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`.
@@ -84,7 +85,7 @@ Latest recorded modularization-focused results:
 - 2026-03-10: Completed the major portable-core extraction wave into `apps/common`, including `SSGeo`, `SSLanguage`, `SSDataDomain`, and `SSDataContracts`, while keeping `DataContractRegistry` as the iOS composition root.
 
 ## Next Steps
-1. Continue shrinking the live helper/support surface in `RealmPOISupport.swift`, `Intersection.swift`, `Road.swift`, and adjacent support files.
+1. Continue shrinking the live helper/support surface in `RealmPOISupport.swift`, `Intersection.swift`, and adjacent support files.
 2. Keep moving clearly app-only `Intersection` / road convenience APIs behind app-owned wrappers/extensions instead of keeping them public in `SoundscapeIOSRealm`.
 3. When a helper becomes portable, move it to `apps/common` and update both this plan and `AGENTS.md` in the same change.
 4. Reassess the backend candidate boundary only after the helper-support slice is materially smaller; do not force another package move before the surface is ready.

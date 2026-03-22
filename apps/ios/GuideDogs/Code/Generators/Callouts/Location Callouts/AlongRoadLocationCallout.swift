@@ -11,6 +11,7 @@ import CoreLocation
 import CocoaLumberjackSwift
 import SSGeo
 import SSLanguage
+import SoundscapeIOSData
 import SoundscapeIOSRealm
 
 struct AlongRoadLocationCallout: LocationCalloutProtocol {

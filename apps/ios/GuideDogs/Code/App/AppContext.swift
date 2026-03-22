@@ -14,6 +14,7 @@ import CoreBluetooth
 import AVFoundation
 import SSDataDomain
 import SSGeo
+import SoundscapeIOSData
 import SoundscapeIOSRealm
 
 /// Enumeration describing the running state of the app.

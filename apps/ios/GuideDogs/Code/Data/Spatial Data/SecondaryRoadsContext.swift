@@ -11,6 +11,7 @@ import CoreLocation
 import SSDataDomain
 import SSGeo
 import SSLanguage
+import SoundscapeIOSData
 #if canImport(SoundscapeIOSRealm)
 import SoundscapeIOSRealm
 #endif

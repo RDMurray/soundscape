@@ -8,6 +8,7 @@
 //
 
 import CoreLocation
+import SoundscapeIOSData
 import SoundscapeIOSRealm
 
 protocol Orientable {
