@@ -443,7 +443,9 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         storeMarker.id = markerID
 
         let readMock = MockSpatialReadContract()
-        let waypoint = RouteWaypoint(index: 0, markerId: markerID)
+        let waypoint = RouteWaypoint(index: 0,
+                                     markerId: markerID,
+                                     importedReferenceEntity: nil)
 
         let details = await [waypoint].locationDetails(using: readMock)
 
@@ -469,7 +471,9 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
 
         let route = Route(name: "Hydrated Route",
                           routeDescription: "A route description",
-                          waypoints: [RouteWaypoint(index: 0, markerId: markerID)],
+                          waypoints: [RouteWaypoint(index: 0,
+                                                   markerId: markerID,
+                                                   importedReferenceEntity: nil)],
                           firstWaypointLatitude: nil,
                           firstWaypointLongitude: nil,
                           isNew: true,
@@ -872,7 +876,9 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         let markerCoordinate = makeUniqueCoordinate(baseLatitude: 47.6205, baseLongitude: -122.3493)
         _ = try createPersistedMarker(id: existingMarkerID, coordinate: markerCoordinate)
 
-        let waypoint = RouteWaypoint(index: 0, markerId: existingMarkerID)
+        let waypoint = RouteWaypoint(index: 0,
+                                     markerId: existingMarkerID,
+                                     importedReferenceEntity: nil)
         let route = Route(name: "RouteAddContractMarker-\(UUID().uuidString)",
                           routeDescription: nil,
                           waypoints: [waypoint],
@@ -913,8 +919,12 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
 
         let route = try createPersistedRoute(name: "FirstWaypointUpdate-\(UUID().uuidString)", markerIDs: [firstMarkerID, secondMarkerID])
 
-        let reorderedFirst = RouteWaypoint(index: 0, markerId: secondMarkerID)
-        let reorderedSecond = RouteWaypoint(index: 1, markerId: firstMarkerID)
+        let reorderedFirst = RouteWaypoint(index: 0,
+                                           markerId: secondMarkerID,
+                                           importedReferenceEntity: nil)
+        let reorderedSecond = RouteWaypoint(index: 1,
+                                            markerId: firstMarkerID,
+                                            importedReferenceEntity: nil)
 
         try Route.update(id: route.id,
                          name: route.name,
@@ -1515,7 +1525,9 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
     private func createPersistedRoute(name: String, markerIDs: [String]) throws -> Route {
         var waypoints: [RouteWaypoint] = []
         for (index, markerID) in markerIDs.enumerated() {
-            let waypoint = RouteWaypoint(index: index, markerId: markerID)
+            let waypoint = RouteWaypoint(index: index,
+                                         markerId: markerID,
+                                         importedReferenceEntity: nil)
             waypoints.append(waypoint)
         }
 

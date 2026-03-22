@@ -24,17 +24,6 @@ typealias RouteWaypoint = SSDataDomain.RouteWaypoint
 @MainActor
 extension RouteWaypoint {
     /**
-     * Initializes a waypoint for a persisted marker id.
-     *
-     * - Parameters:
-     *     - index: Index of the waypoint
-     *     - markerId: ID for the marker
-     */
-    init(index: Int, markerId: String) {
-        self.init(index: index, markerId: markerId, importedReferenceEntity: nil)
-    }
-
-    /**
      * Initializes a waypoint from a marker that is being imported from a URL resource (e.g.,
      * sharing activity) and has not been added to the Realm database.
      *
