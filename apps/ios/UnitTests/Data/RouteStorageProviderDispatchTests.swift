@@ -10,6 +10,12 @@
 import XCTest
 import CoreLocation
 import MapKit
+import struct SSDataContracts.CoordinateParameters
+import struct SSDataContracts.EntityParameters
+import struct SSDataContracts.LocationParameters
+import struct SSDataContracts.MarkerParameters
+import struct SSDataContracts.RouteParameters
+import struct SSDataContracts.RouteWaypointParameters
 import enum SSDataContracts.RouteDataError
 @testable import SoundscapeIOSRealm
 import SSGeo

@@ -6,6 +6,12 @@
 //
 
 import XCTest
+import struct SSDataContracts.CoordinateParameters
+import struct SSDataContracts.EntityParameters
+import struct SSDataContracts.LocationParameters
+import struct SSDataContracts.MarkerParameters
+import struct SSDataContracts.RouteParameters
+import struct SSDataContracts.RouteWaypointParameters
 import SSGeo
 import SoundscapeIOSData
 @testable import SoundscapeIOSRealm
