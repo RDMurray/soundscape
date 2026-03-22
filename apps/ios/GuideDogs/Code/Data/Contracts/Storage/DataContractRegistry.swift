@@ -9,23 +9,24 @@ import Foundation
 import SSDataContracts
 import SSGeo
 import SoundscapeIOSData
+import SoundscapeIOSRealm
 
 @MainActor
 private struct DataContractDefaults {
-    let spatialRead: SpatialReadContract
-    let spatialWriteFactory: (SpatialReadContract) -> SpatialWriteContract
-    let spatialMaintenanceWriteFactory: (SpatialReadContract) -> SpatialMaintenanceWriteContract
+    let spatialRead: any SoundscapeIOSRealm.SpatialReadContract
+    let spatialWriteFactory: (any SoundscapeIOSRealm.SpatialReadContract) -> any SoundscapeIOSRealm.SpatialWriteContract
+    let spatialMaintenanceWriteFactory: (any SoundscapeIOSRealm.SpatialReadContract) -> any SoundscapeIOSRealm.SpatialMaintenanceWriteContract
 }
 
 @MainActor
-struct CompositeSpatialDataContract: SpatialDataContract {
-    private let spatialRead: SpatialReadContract
-    private let spatialWrite: SpatialWriteContract
-    private let spatialMaintenanceWrite: SpatialMaintenanceWriteContract
+struct CompositeSpatialDataContract: SoundscapeIOSRealm.SpatialDataContract {
+    private let spatialRead: any SoundscapeIOSRealm.SpatialReadContract
+    private let spatialWrite: any SoundscapeIOSRealm.SpatialWriteContract
+    private let spatialMaintenanceWrite: any SoundscapeIOSRealm.SpatialMaintenanceWriteContract
 
-    init(spatialRead: SpatialReadContract,
-         spatialWrite: SpatialWriteContract,
-         spatialMaintenanceWrite: SpatialMaintenanceWriteContract) {
+    init(spatialRead: any SoundscapeIOSRealm.SpatialReadContract,
+         spatialWrite: any SoundscapeIOSRealm.SpatialWriteContract,
+         spatialMaintenanceWrite: any SoundscapeIOSRealm.SpatialMaintenanceWriteContract) {
         self.spatialRead = spatialRead
         self.spatialWrite = spatialWrite
         self.spatialMaintenanceWrite = spatialMaintenanceWrite
@@ -101,16 +102,16 @@ struct CompositeSpatialDataContract: SpatialDataContract {
 @MainActor
 enum DataContractRegistry {
     private static var installedDefaults: DataContractDefaults?
-    private static var configuredSpatialData: SpatialDataContract?
+    private static var configuredSpatialData: (any SoundscapeIOSRealm.SpatialDataContract)?
 
-    static var spatialData: SpatialDataContract {
+    static var spatialData: any SoundscapeIOSRealm.SpatialDataContract {
         configuredSpatialData ?? makeDefaultSpatialData()
     }
 
     static func installDefaults(
-        spatialRead: SpatialReadContract,
-        spatialWriteFactory: @escaping (SpatialReadContract) -> SpatialWriteContract,
-        spatialMaintenanceWriteFactory: @escaping (SpatialReadContract) -> SpatialMaintenanceWriteContract
+        spatialRead: any SoundscapeIOSRealm.SpatialReadContract,
+        spatialWriteFactory: @escaping (any SoundscapeIOSRealm.SpatialReadContract) -> any SoundscapeIOSRealm.SpatialWriteContract,
+        spatialMaintenanceWriteFactory: @escaping (any SoundscapeIOSRealm.SpatialReadContract) -> any SoundscapeIOSRealm.SpatialMaintenanceWriteContract
     ) {
         let defaults = DataContractDefaults(spatialRead: spatialRead,
                                             spatialWriteFactory: spatialWriteFactory,
@@ -119,7 +120,7 @@ enum DataContractRegistry {
         configuredSpatialData = nil
     }
 
-    static func configure(spatialData: SpatialDataContract) {
+    static func configure(spatialData: any SoundscapeIOSRealm.SpatialDataContract) {
         configuredSpatialData = spatialData
     }
 
@@ -127,7 +128,7 @@ enum DataContractRegistry {
         configuredSpatialData = nil
     }
 
-    private static func makeDefaultSpatialData() -> SpatialDataContract {
+    private static func makeDefaultSpatialData() -> any SoundscapeIOSRealm.SpatialDataContract {
         let defaults = requireInstalledDefaults()
         let spatialRead = defaults.spatialRead
         let spatialWrite = defaults.spatialWriteFactory(spatialRead)

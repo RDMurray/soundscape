@@ -25,7 +25,7 @@ extension Route {
     }
 
     private static func resolvedFirstWaypointCoordinate(for waypoints: [RouteWaypoint],
-                                                        using spatialRead: any SpatialReadContract) async -> CLLocationCoordinate2D? {
+                                                        using spatialRead: any SoundscapeIOSRealm.SpatialReadContract) async -> CLLocationCoordinate2D? {
         guard let first = waypoints.ordered.first else {
             return nil
         }
@@ -58,7 +58,7 @@ extension Route {
         return (name: finalName, existingRoute: nil)
     }
 
-    static func appReversedRoute(from route: Route, using spatialRead: any SpatialReadContract) async -> Route? {
+    static func appReversedRoute(from route: Route, using spatialRead: any SoundscapeIOSRealm.SpatialReadContract) async -> Route? {
         guard !route.waypoints.isEmpty else {
             return nil
         }
@@ -78,7 +78,7 @@ extension Route {
     }
 
     static func appCreatedReversedRoute(from route: Route,
-                                        using spatialRead: any SpatialReadContract,
+                                        using spatialRead: any SoundscapeIOSRealm.SpatialReadContract,
                                         existingRoutes: [Route]) async -> (route: Route, existingRoute: Route?)? {
         guard var reversed = await appReversedRoute(from: route, using: spatialRead) else {
             return nil
@@ -89,7 +89,7 @@ extension Route {
         return (route: reversed, existingRoute: resolution.existingRoute)
     }
 
-    static func createReversedRoute(from route: Route, using spatialData: any SpatialDataContract) async throws -> Route? {
+    static func createReversedRoute(from route: Route, using spatialData: any SoundscapeIOSRealm.SpatialDataContract) async throws -> Route? {
         if let reversedId = route.reversedRouteId,
            let existing = await spatialData.route(byKey: reversedId) {
             return existing
@@ -145,7 +145,7 @@ extension Route {
     }
 
     @MainActor
-    static func firstWaypointCoordinate(for waypoints: [RouteWaypointParameters], using spatialRead: any SpatialReadContract) async -> CLLocationCoordinate2D? {
+    static func firstWaypointCoordinate(for waypoints: [RouteWaypointParameters], using spatialRead: any SoundscapeIOSRealm.SpatialReadContract) async -> CLLocationCoordinate2D? {
         guard let first = waypoints.min(by: { $0.index < $1.index }) else {
             return nil
         }
@@ -163,7 +163,7 @@ extension Route {
                                       longitude: marker.longitude)
     }
 
-    static func asyncObjectKeys(sortedBy: SortStyle, using spatialRead: any SpatialReadContract) async -> [String] {
+    static func asyncObjectKeys(sortedBy: SortStyle, using spatialRead: any SoundscapeIOSRealm.SpatialReadContract) async -> [String] {
         if sortedBy == .distance {
             return await distanceSortedRouteIDs(using: spatialRead)
         }
@@ -173,7 +173,7 @@ extension Route {
             .map(\.id)
     }
 
-    private static func distanceSortedRouteIDs(using spatialRead: any SpatialReadContract) async -> [String] {
+    private static func distanceSortedRouteIDs(using spatialRead: any SoundscapeIOSRealm.SpatialReadContract) async -> [String] {
         let userLocation = AppContext.shared.geolocationManager.location ?? CLLocation(latitude: 0.0, longitude: 0.0)
         let routes = await spatialRead.routes()
 

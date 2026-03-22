@@ -9,6 +9,7 @@ import Foundation
 import SSDataContracts
 import SSDataDomain
 import SSGeo
+import SoundscapeIOSRealm
 
 /*
  Represents the waypoints belonging to a route.
@@ -22,7 +23,7 @@ typealias RouteWaypoint = SSDataDomain.RouteWaypoint
 
 @MainActor
 extension RouteWaypoint {
-    func locationDetail(using spatialRead: SpatialReadContract) async -> LocationDetail? {
+    func locationDetail(using spatialRead: any SoundscapeIOSRealm.SpatialReadContract) async -> LocationDetail? {
         if let importedReferenceEntity {
             return LocationDetail(marker: importedReferenceEntity)
         }
@@ -79,7 +80,7 @@ extension RouteWaypoint {
                                                                         markerId: markerId))
     }
 
-    static func validated(index: Int, markerId: String, using spatialRead: SpatialReadContract) async -> RouteWaypoint? {
+    static func validated(index: Int, markerId: String, using spatialRead: any SoundscapeIOSRealm.SpatialReadContract) async -> RouteWaypoint? {
         guard await spatialRead.referenceEntity(byID: markerId) != nil else {
             return nil
         }
@@ -113,7 +114,7 @@ extension RouteWaypoint {
 
 @MainActor
 extension Array where Element == RouteWaypoint {
-    func locationDetails(using spatialRead: SpatialReadContract) async -> [LocationDetail] {
+    func locationDetails(using spatialRead: any SoundscapeIOSRealm.SpatialReadContract) async -> [LocationDetail] {
         var details: [LocationDetail] = []
 
         for waypoint in self {

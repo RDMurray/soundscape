@@ -13,6 +13,7 @@ import SSDataContracts
 import SwiftUI
 import SSGeo
 import SoundscapeIOSData
+import SoundscapeIOSRealm
 
 protocol Samplable {
     associatedtype Item
@@ -112,7 +113,9 @@ private enum SpatialPreviewFixture {
 }
 
 @MainActor
-private final class PreviewSpatialContractStore: SpatialReadContract, SpatialWriteContract, SpatialMaintenanceWriteContract {
+private final class PreviewSpatialContractStore: SoundscapeIOSRealm.SpatialReadContract,
+                                                 SoundscapeIOSRealm.SpatialWriteContract,
+                                                 SoundscapeIOSRealm.SpatialMaintenanceWriteContract {
     private var routesByID: [String: Route]
     private var referenceByID: [String: ReferenceEntity]
 
