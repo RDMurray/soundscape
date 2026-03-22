@@ -38,58 +38,42 @@ extension Route {
                                       longitude: marker.longitude)
     }
 
-    private static func appResolvedReversedRouteName(for reversedRoute: Route, among existingRoutes: [Route]) -> (name: String, existingRoute: Route?) {
-        var finalName = reversedRoute.name
-        var index = 2
-
-        while let existing = existingRoutes.first(where: { $0.name == finalName }) {
-            if existing.waypoints.ordered.map(\.markerId) == reversedRoute.waypoints.ordered.map(\.markerId) {
-                return (name: finalName, existingRoute: existing)
-            }
-
-            finalName = "\(reversedRoute.name) (\(index))"
-            index += 1
-        }
-
-        return (name: finalName, existingRoute: nil)
-    }
-
-    private static func appReversedRoute(from route: Route, using spatialRead: any SoundscapeIOSRealm.SpatialReadContract) async -> Route? {
-        guard !route.waypoints.isEmpty else {
-            return nil
-        }
-
-        let reversedWaypoints = route.waypoints.ordered.reversed().enumerated().map { index, waypoint -> RouteWaypoint in
-            var reversed = waypoint
-            reversed.index = index
-            return reversed
-        }
-
-        let firstWaypointCoordinate = await resolvedFirstWaypointCoordinate(for: reversedWaypoints, using: spatialRead)
-        let newName = GDLocalizedString("routes.reverse_name_format", route.name)
-        return Route(name: newName,
-                     description: route.routeDescription,
-                     waypoints: reversedWaypoints,
-                     firstWaypointCoordinate: firstWaypointCoordinate)
-    }
-
     static func createReversedRoute(from route: Route, using spatialData: any SoundscapeIOSRealm.SpatialDataContract) async throws -> Route? {
         if let reversedId = route.reversedRouteId,
            let existing = await spatialData.route(byKey: reversedId) {
             return existing
         }
 
-        let existingRoutes = await spatialData.routes()
-        guard var reversed = await appReversedRoute(from: route, using: spatialData) else {
+        guard !route.waypoints.isEmpty else {
             return nil
         }
 
-        let resolution = appResolvedReversedRouteName(for: reversed, among: existingRoutes)
-        reversed.name = resolution.name
-
-        if let existing = resolution.existingRoute {
-            return existing
+        let existingRoutes = await spatialData.routes()
+        let reversedWaypoints = route.waypoints.ordered.reversed().enumerated().map { index, waypoint -> RouteWaypoint in
+            var reversed = waypoint
+            reversed.index = index
+            return reversed
         }
+        let firstWaypointCoordinate = await resolvedFirstWaypointCoordinate(for: reversedWaypoints, using: spatialData)
+        let reversedName = GDLocalizedString("routes.reverse_name_format", route.name)
+        var reversed = Route(name: reversedName,
+                             description: route.routeDescription,
+                             waypoints: reversedWaypoints,
+                             firstWaypointCoordinate: firstWaypointCoordinate)
+
+        var finalName = reversedName
+        var index = 2
+
+        while let existing = existingRoutes.first(where: { $0.name == finalName }) {
+            if existing.waypoints.ordered.map(\.markerId) == reversed.waypoints.ordered.map(\.markerId) {
+                return existing
+            }
+
+            finalName = "\(reversedName) (\(index))"
+            index += 1
+        }
+
+        reversed.name = finalName
 
         var original = route
 
