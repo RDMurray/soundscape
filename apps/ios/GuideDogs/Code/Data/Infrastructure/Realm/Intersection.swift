@@ -158,11 +158,6 @@ public final class Intersection: Object {
     // MARK: Non-Realm Properties
     
     /// The set of roads that participate in this intersection
-    @MainActor
-    public var roads: [Road] {
-        roadKeys.compactMap { SpatialDataCache.road(withKey: $0) }
-    }
-
     var latitude: CLLocationDegrees {
         get { latitudeStorage }
         set { latitudeStorage = newValue }
@@ -173,7 +168,7 @@ public final class Intersection: Object {
         set { longitudeStorage = newValue }
     }
 
-    var roadKeys: [String] {
+    public var roadKeys: [String] {
         roadIds.map(\.id)
     }
     
@@ -229,7 +224,7 @@ public final class Intersection: Object {
     ///
     /// - Returns: List of ignored properties
     public static override func ignoredProperties() -> [String] {
-        return ["roads",
+        return ["roadKeys",
                 "coordinate"]
     }
     
