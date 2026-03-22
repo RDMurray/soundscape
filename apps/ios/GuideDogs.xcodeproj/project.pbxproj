@@ -695,7 +695,6 @@
 		C37E33D92368DBE70033D640 /* NotificationServerDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = C37E33D82368DBE70033D640 /* NotificationServerDelegate.swift */; };
 		C38841CF2268DDBE00F6DFA5 /* GDASpatialDataResultEntity+Distance.swift in Sources */ = {isa = PBXBuildFile; fileRef = C38841CE2268DDBE00F6DFA5 /* GDASpatialDataResultEntity+Distance.swift */; };
 		C38841D22268FC0400F6DFA5 /* String+Similarity.swift in Sources */ = {isa = PBXBuildFile; fileRef = C38841D12268FC0400F6DFA5 /* String+Similarity.swift */; };
-		C38841D52268FCC400F6DFA5 /* POI+Similarity.swift in Sources */ = {isa = PBXBuildFile; fileRef = C38841D42268FCC400F6DFA5 /* POI+Similarity.swift */; };
 		C38841DE22697C6100F6DFA5 /* Fetchable.swift in Sources */ = {isa = PBXBuildFile; fileRef = C38841DD22697C6100F6DFA5 /* Fetchable.swift */; };
 		C38B7B2B2193828F00A6F1BE /* Sounds.swift in Sources */ = {isa = PBXBuildFile; fileRef = C38B7B2A2193828F00A6F1BE /* Sounds.swift */; };
 		C3942C5B23BFE3F300299CCC /* SearchTableViewCellConfigurator.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3942C5A23BFE3F300299CCC /* SearchTableViewCellConfigurator.swift */; };
@@ -1488,7 +1487,6 @@
 		C37E33D82368DBE70033D640 /* NotificationServerDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NotificationServerDelegate.swift; path = "Code/Notifications/Notification Server/NotificationServerDelegate.swift"; sourceTree = "<group>"; };
 		C38841CE2268DDBE00F6DFA5 /* GDASpatialDataResultEntity+Distance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GDASpatialDataResultEntity+Distance.swift"; path = "Code/Data/Models/Extensions/OSM Entity/GDASpatialDataResultEntity+Distance.swift"; sourceTree = "<group>"; };
 		C38841D12268FC0400F6DFA5 /* String+Similarity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "String+Similarity.swift"; path = "Code/App/Framework Extensions/String Extensions/String+Similarity.swift"; sourceTree = "<group>"; };
-		C38841D42268FCC400F6DFA5 /* POI+Similarity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "POI+Similarity.swift"; path = "Code/Data/Models/Extensions/POI/POI+Similarity.swift"; sourceTree = "<group>"; };
 		C38841DD22697C6100F6DFA5 /* Fetchable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Fetchable.swift; path = Code/Data/Models/Helpers/Prefetch/Fetchable.swift; sourceTree = "<group>"; };
 		C38B7B2A2193828F00A6F1BE /* Sounds.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Sounds.swift; path = Code/Audio/Sounds/Sounds.swift; sourceTree = "<group>"; };
 		C3942C5A23BFE3F300299CCC /* SearchTableViewCellConfigurator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchTableViewCellConfigurator.swift; sourceTree = "<group>"; };
@@ -3961,7 +3959,6 @@
 		C38841D32268FCAE00F6DFA5 /* POI */ = {
 			isa = PBXGroup;
 			children = (
-				C38841D42268FCC400F6DFA5 /* POI+Similarity.swift */,
 			);
 			name = POI;
 			sourceTree = "<group>";
@@ -4913,7 +4910,6 @@
 				62E2C040267032BB00F7CBE1 /* CalloutWaypointDetailAnnotationView.swift in Sources */,
 				28AA35F026C1E82800CBD680 /* MarkerLoader.swift in Sources */,
 				B93629B01FCDE25000BAF3A6 /* UIViewController+Extensions.swift in Sources */,
-				C38841D52268FCC400F6DFA5 /* POI+Similarity.swift in Sources */,
 				C363227D22DFB6B700715374 /* Heading+Order.swift in Sources */,
 				D29832921E4CF18100352A5A /* SuperCategory.swift in Sources */,
 				623E0102244767BB0081CA5B /* CoordinateParameters.swift in Sources */,
