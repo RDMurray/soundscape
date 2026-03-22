@@ -100,7 +100,7 @@ struct WaypointAddList_Previews: PreviewProvider {
     
     static var previews: some View {
         
-        SpatialPreviewSamples.bootstrap()
+        RealmPreviewSamples.bootstrap()
         
         let waypoints: [IdentifiableLocationDetail]
 
@@ -116,7 +116,7 @@ struct WaypointAddList_Previews: PreviewProvider {
         )
         waypoints = details.asIdenfifiable
         
-        return SpatialPreviewEnvironment.configure(
+        return RealmPreviewEnvironment.configure(
             Group {
                 WaypointAddList(waypoints: .constant(waypoints), userLocation: userLocation.ssGeoLocation)
                 

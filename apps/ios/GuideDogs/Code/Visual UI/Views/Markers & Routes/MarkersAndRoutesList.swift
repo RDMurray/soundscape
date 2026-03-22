@@ -160,9 +160,9 @@ struct MarkersAndRoutesList_Previews: PreviewProvider {
     static let previewUserLocationStore = UserLocationStore(designValue: CLLocation.sample.ssGeoLocation)
     
     static var previews: some View {
-        SpatialPreviewSamples.bootstrap()
+        RealmPreviewSamples.bootstrap()
         
-        return SpatialPreviewEnvironment.configure(
+        return RealmPreviewEnvironment.configure(
             NavigationView {
                 MarkersAndRoutesList().navigationBarTitleDisplayMode(.inline)
             }

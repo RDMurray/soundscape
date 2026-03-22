@@ -12,7 +12,7 @@ import SwiftUI
 class MarkersAndRoutesListHostViewController: UIHostingController<AnyView> {
     required init?(coder aDecoder: NSCoder) {
         let navHelper = MarkersAndRoutesListNavigationHelper()
-        let root = SpatialPreviewEnvironment.configure(
+        let root = RealmPreviewEnvironment.configure(
             MarkersAndRoutesList()
                 .environmentObject(navHelper)
                 .environmentObject(UserLocationStore())

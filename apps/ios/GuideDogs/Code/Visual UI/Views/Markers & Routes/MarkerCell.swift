@@ -159,11 +159,11 @@ struct MarkerCell_Previews: PreviewProvider {
     static var userLocationStore = UserLocationStore(designValue: CLLocation.sample.ssGeoLocation)
     
     static var previews: some View {
-        SpatialPreviewSamples.bootstrap()
+        RealmPreviewSamples.bootstrap()
         
         return Group {
-            MarkerCell(model: MarkerModel(id: SpatialPreviewSamples.sampleMarkerID()))
-            MarkerCell(model: MarkerModel(id: SpatialPreviewSamples.secondarySampleMarkerID()))
+            MarkerCell(model: MarkerModel(id: RealmPreviewSamples.sampleMarkerID()))
+            MarkerCell(model: MarkerModel(id: RealmPreviewSamples.secondarySampleMarkerID()))
         }
     }
 }

@@ -122,10 +122,10 @@ struct RouteCell: View {
 
 struct RouteCell_Previews: PreviewProvider {
     static var previews: some View {
-        SpatialPreviewSamples.bootstrap()
+        RealmPreviewSamples.bootstrap()
         
         return Group {
-            RouteCell(model: RouteModel(id: SpatialPreviewSamples.sampleRoute().id))
+            RouteCell(model: RouteModel(id: RealmPreviewSamples.sampleRoute().id))
         }
     }
 }

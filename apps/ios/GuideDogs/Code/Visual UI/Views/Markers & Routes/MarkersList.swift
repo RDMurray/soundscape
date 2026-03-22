@@ -187,7 +187,7 @@ struct MarkersList: View {
 
 struct MarkersList_Previews: PreviewProvider {
     static var previews: some View {
-        SpatialPreviewSamples.bootstrap()
+        RealmPreviewSamples.bootstrap()
         
         return Group {
             MarkersList(sort: .constant(.distance))

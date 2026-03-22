@@ -594,30 +594,8 @@ enum RealmPreviewEnvironment {
     }
 }
 
-extension SpatialPreviewSamples {
+extension RealmPreviewSamples {
     static func bootstrap() {
         RealmSampleDataBootstrap.bootstrap()
-    }
-
-    static func markerIDs() -> [String] {
-        RealmPreviewSamples.markerIDs()
-    }
-
-    static func sampleMarkerID() -> String {
-        RealmPreviewSamples.sampleMarkerID()
-    }
-
-    static func secondarySampleMarkerID() -> String {
-        RealmPreviewSamples.secondarySampleMarkerID()
-    }
-
-    static func sampleRoute() -> Route {
-        RealmPreviewSamples.sampleRoute()
-    }
-}
-
-extension SpatialPreviewEnvironment {
-    static func configure<Content: View>(_ view: Content) -> some View {
-        RealmPreviewEnvironment.configure(view)
     }
 }

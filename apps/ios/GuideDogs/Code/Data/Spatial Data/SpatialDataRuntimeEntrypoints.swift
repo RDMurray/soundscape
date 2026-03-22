@@ -106,12 +106,6 @@ extension SpatialDataTileStore {
 }
 
 @MainActor
-enum SpatialPreviewSamples { }
-
-@MainActor
-enum SpatialPreviewEnvironment { }
-
-@MainActor
 struct SpatialDataDestinationEntityStore: DestinationEntityStore {
     func destinationPOI(forReferenceID id: String) -> POI? {
         SpatialDataCacheRuntime.referenceEntityPOI(byID: id)
