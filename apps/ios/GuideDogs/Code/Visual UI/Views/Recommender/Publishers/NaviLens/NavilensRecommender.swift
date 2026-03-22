@@ -10,6 +10,7 @@ import Foundation
 import Combine
 import SwiftUI
 import CoreLocation
+import struct SSDataDomain.Filter
 import SSGeo
 import SoundscapeIOSData
 

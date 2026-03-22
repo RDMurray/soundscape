@@ -10,6 +10,7 @@
 import Foundation
 import CoreLocation
 import SSDataContracts
+import struct SSDataDomain.Sort
 import SSGeo
 import SoundscapeIOSData
 import SoundscapeIOSRealm

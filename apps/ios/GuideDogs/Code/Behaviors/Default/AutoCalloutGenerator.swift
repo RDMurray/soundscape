@@ -11,6 +11,7 @@ import AVFoundation.AVFAudio
 import CoreLocation
 import Combine
 import protocol SSDataDomain.FilterPredicate
+import struct SSDataDomain.Sort
 import SoundscapeIOSData
 import SoundscapeIOSRealm
 

@@ -12,6 +12,8 @@ import DZNEmptyDataSet
 import CoreLocation
 import Combine
 import protocol SSDataDomain.FilterPredicate
+import struct SSDataDomain.Filter
+import struct SSDataDomain.Sort
 import SwiftUI
 import SoundscapeIOSData
 

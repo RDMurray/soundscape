@@ -8,6 +8,7 @@
 //
 
 import Foundation
+import struct SSDataDomain.Sort
 import SoundscapeIOSData
 import SoundscapeIOSRealm
 
