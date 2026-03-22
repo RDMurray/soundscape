@@ -7,15 +7,15 @@ import SSGeo
 import SoundscapeIOSData
 
 extension Address: SelectablePOI {
-    public var centroidCoordinate: SSGeoCoordinate {
+    var centroidCoordinate: SSGeoCoordinate {
         SSGeoCoordinate(latitude: centroidLatitude, longitude: centroidLongitude)
     }
 
-    public var localizedName: String {
+    var localizedName: String {
         name
     }
 
-    public var superCategory: String {
+    var superCategory: String {
         SuperCategory.places.rawValue
     }
 
@@ -23,19 +23,19 @@ extension Address: SelectablePOI {
         SSGeoCoordinate(latitude: latitude, longitude: longitude)
     }
 
-    public func contains(location: SSGeoCoordinate) -> Bool {
+    func contains(location: SSGeoCoordinate) -> Bool {
         latitude == location.latitude && longitude == location.longitude
     }
 
-    public func closestLocation(from location: SSGeoLocation, useEntranceIfAvailable: Bool) -> SSGeoLocation {
+    func closestLocation(from location: SSGeoLocation, useEntranceIfAvailable: Bool) -> SSGeoLocation {
         SSGeoLocation(coordinate: geoCoordinate)
     }
 
-    public func distanceToClosestLocation(from location: SSGeoLocation, useEntranceIfAvailable: Bool) -> Double {
+    func distanceToClosestLocation(from location: SSGeoLocation, useEntranceIfAvailable: Bool) -> Double {
         SSGeoMath.distanceMeters(from: geoCoordinate, to: location.coordinate)
     }
 
-    public func bearingToClosestLocation(from location: SSGeoLocation, useEntranceIfAvailable: Bool) -> Double {
+    func bearingToClosestLocation(from location: SSGeoLocation, useEntranceIfAvailable: Bool) -> Double {
         SSGeoMath.initialBearingDegrees(from: location.coordinate, to: geoCoordinate)
     }
 }
