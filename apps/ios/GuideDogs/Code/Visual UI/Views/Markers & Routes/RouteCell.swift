@@ -23,10 +23,6 @@ class RouteModel: ObservableObject {
     private var tokens: [AnyCancellable] = []
     private var updateTask: Task<Void, Never>?
     
-    var nameAccessibilityLabel: String {
-        return isNew ? GDLocalizedString("markers.new_badge.acc_label", name) :  name
-    }
-    
     init(id: String) {
         self.id = id
         
@@ -103,7 +99,9 @@ struct RouteCell: View {
             VStack(alignment: .leading) {
                 Text(model.name)
                     .locationNameTextFormat()
-                    .accessibilityLabel(Text(model.nameAccessibilityLabel))
+                    .accessibilityLabel(Text(model.isNew
+                                             ? GDLocalizedString("markers.new_badge.acc_label", model.name)
+                                             : model.name))
                 
                 if let desc = model.description {
                     Text(desc)
