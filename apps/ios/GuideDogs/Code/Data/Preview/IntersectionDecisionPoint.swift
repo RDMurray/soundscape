@@ -8,7 +8,10 @@
 //
 
 import CoreLocation
+import SoundscapeIOSData
 import SoundscapeIOSRealm
+
+extension Intersection: Locatable, Localizable {}
 
 @MainActor
 struct IntersectionDecisionPoint: RootedPreviewGraph {

@@ -10,7 +10,6 @@
 import Foundation
 import CoreLocation
 import RealmSwift
-import SSDataDomain
 import SoundscapeIOSData
 
 //--------------------//
@@ -138,7 +137,7 @@ import SoundscapeIOSData
 // Example: (51.455464, -0.975333) Multi (cross) intersection with roads:
 // Oxford Road, West Street, Broad Street and St Mary's Butts.
 
-public final class Intersection: Object, Locatable, Localizable {
+public final class Intersection: Object {
     
     // MARK: Types
     
@@ -176,30 +175,6 @@ public final class Intersection: Object, Locatable, Localizable {
 
     var roadKeys: [String] {
         roadIds.map(\.id)
-    }
-    
-    @MainActor
-    var localizedRoadNames: [String] {
-        return self.roads
-            .map { $0.localizedName }
-            .filter { !$0.isEmpty }
-            .dropDuplicates()
-    }
-    
-    /// Name of the intersection
-    private var _localizedName = ""
-    @MainActor
-    public var localizedName: String {
-        if _localizedName.isEmpty {
-            _localizedName = localizedName(excluding: nil)
-        }
-        
-        return _localizedName
-    }
-    
-    /// Calculated property which synthesizes a `CLLocation` object for the location of the intersection
-    public var location: CLLocation {
-        return CLLocation(latitude: self.latitude, longitude: self.longitude)
     }
     
     /// Calculated property which synthesizes a `CLLocationCoordinate2D` object for the coordinate of the intersection
@@ -255,10 +230,6 @@ public final class Intersection: Object, Locatable, Localizable {
     /// - Returns: List of ignored properties
     public static override func ignoredProperties() -> [String] {
         return ["roads",
-                "localizedRoadNames",
-                "_localizedName",
-                "localizedName",
-                "location",
                 "coordinate"]
     }
     
@@ -269,37 +240,6 @@ public final class Intersection: Object, Locatable, Localizable {
         return "key"
     }
     
-    /// Returns the localized name for the intersection, which contains the
-    /// localized names of the intersecting roads.
-    ///
-    /// - Note: `excludedRoadName` will not be respected if it is the only road in the intersection name.
-    ///         For example, if the intersection name and `excludedRoadName` is "Pike Street", the name
-    ///         will not be excluded.
-    ///
-    /// - Parameter excludedRoadName: A road name to exclude from the intersection name.
-    /// - Returns: The localized name for the intersection.
-    @MainActor
-    func localizedName(excluding excludedRoadName: String? = nil) -> String {
-        var localizedRoadNames = self.localizedRoadNames
-        
-        // Exclude road name if needed
-        if let excludedRoadName = excludedRoadName {
-            let excluded = localizedRoadNames.filter { $0 != excludedRoadName }
-            
-            if !excluded.isEmpty {
-                localizedRoadNames = excluded
-            }
-        }
-        
-        guard !localizedRoadNames.isEmpty else {
-            return RealmBackendSupportRuntime.localizedString("osm.tag.intersection")
-        }
-        
-        let listFormatter = ListFormatter()
-        listFormatter.locale = RealmBackendSupportRuntime.currentLocale()
-        
-        return listFormatter.string(from: localizedRoadNames) ?? RealmBackendSupportRuntime.localizedString("osm.tag.intersection")
-    }
 }
 
 // MARK: - Helper Methods

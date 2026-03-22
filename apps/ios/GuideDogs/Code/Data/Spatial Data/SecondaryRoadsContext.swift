@@ -111,6 +111,14 @@ extension Road {
 
 @MainActor
 extension Intersection {
+    public var location: CLLocation {
+        CLLocation(coordinate)
+    }
+
+    public var localizedName: String {
+        localizedName(excluding: nil)
+    }
+
     func directions(relativeTo heading: CLLocationDirection) -> [RoadDirection]? {
         let roads = self.roads
         guard !roads.isEmpty else {
