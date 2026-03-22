@@ -51,7 +51,6 @@ readonly -a PACKAGE_SUPPORT_FILES=(
   "RealmContractSupport.swift"
   "RealmContracts.swift"
   "RealmPOISupport.swift"
-  "ReferenceEntityLookup.swift"
   "SpatialDataEntityDebugRuntime.swift"
 )
 
@@ -204,7 +203,7 @@ main() {
 
   [[ "${#BACKEND_READY_FILES[@]}" -eq 19 ]] || fail "expected 19 backend-ready files, found ${#BACKEND_READY_FILES[@]}"
   [[ "${#RUNTIME_OWNED_FILES[@]}" -eq 3 ]] || fail "expected 3 runtime-owned files, found ${#RUNTIME_OWNED_FILES[@]}"
-  [[ "${#PACKAGE_SUPPORT_FILES[@]}" -eq 7 ]] || fail "expected 7 package-support files, found ${#PACKAGE_SUPPORT_FILES[@]}"
+  [[ "${#PACKAGE_SUPPORT_FILES[@]}" -eq 6 ]] || fail "expected 6 package-support files, found ${#PACKAGE_SUPPORT_FILES[@]}"
 
   local pattern
   for pattern in "${REQUIRED_HOOK_PATTERNS[@]}"; do

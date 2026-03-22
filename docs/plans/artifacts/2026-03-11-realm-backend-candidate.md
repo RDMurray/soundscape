@@ -42,7 +42,6 @@ The first physical `SoundscapeIOSRealm` package target now also uses a small pac
 - `RealmContractSupport.swift`
 - `RealmContracts.swift`
 - `RealmPOISupport.swift`
-- `ReferenceEntityLookup.swift`
 - `SpatialDataEntityDebugRuntime.swift`
 
 These files are package-support helpers, not part of the audited `19` backend-ready file count and not part of the `3` runtime-owned exclusions. The helper layer now uses stable file names instead of temporary `RealmPackage*` naming; `RealmContracts.swift` holds the stable package-facing contract surface, while `RealmContractSupport.swift` and `RealmPOISupport.swift` hold backend-only convenience logic that the standalone package build still expects from the monolithic app target. Roundabout synthesis now lives app-owned in `apps/ios/GuideDogs/Code/Data/Models/Helpers/Roundabout.swift` instead of the package-support slice.
@@ -106,7 +105,7 @@ bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh
 This checker verifies:
 - every Swift file under `Data/Infrastructure/Realm` is classified as either backend-ready or runtime-owned
 - package-support helper files are explicitly classified and accounted for separately
-- the file counts still match the audited boundary (`19` backend-ready, `3` runtime-owned, `7` package-support)
+- the file counts still match the audited boundary (`19` backend-ready, `3` runtime-owned, `6` package-support)
 - the required backend-owned runtime-hook declarations still exist in `RealmBackendHooks.swift`
 - only `RealmBackend.swift`, `Route+Realm.swift`, and `RealmReferenceEntity.swift` consume the runtime-hook declarations
 - backend-ready files do not reach unrelated runtime globals such as `SpatialDataContextRuntime`, `DataRuntimeProviderRegistry`, `UIRuntimeProviderRegistry`, or `AppContext`
@@ -126,15 +125,15 @@ The first post-cutover surface cleanup is also in place:
 - The first declaration-level helper trim is also in place: `GDASpatialDataResultEntity.searchString` and `Address.updateDistanceAndBearing(with:)` are package-internal now, confirming those convenience members were not needed by app/test consumers outside the package.
 - The next declaration-level trim is also in place: `Address.location`, `Address.geoCoordinate`, `Address.coordinates`, and `Address.entrances` are package-internal now, confirming the package can keep those address-only conveniences backend-local while the app/test cutover remains green.
 - Roundabout synthesis and the `Intersection.roundabout` convenience now live app-owned again, confirming the package no longer needs to export that helper surface just to support callouts and preview flows.
-- The semantic cache/search/tile wrapper layer now lives in the app-owned `SpatialDataRuntimeEntrypoints.swift` file, leaving `SoundscapeIOSRealm` to expose only the narrower `SpatialDataCacheRuntime` hooks and the public `Intersection.synthesized(...)` constructor that those app adapters actually need.
+- The former app-owned semantic cache/search/tile wrapper layer is gone; app-owned callers now use the narrower `SpatialDataCacheRuntime` hooks directly, and the remaining `SpatialDataDestinationEntityStore` adapter lives alongside `DestinationManager` instead of in a standalone wrapper file.
 - The support-layer cleanup now also keeps `Road.bearing(maxRoadDistance:reversedDirection:)` and `Road.type` package-internal, confirming those road-shape helpers are used only within the backend/support slice rather than by app/test consumers outside the package.
 - The destination/runtime adapter cleanup now routes marker selection and temporary-marker cleanup through `DataContractRegistry` contracts instead of direct app-owned `RealmReferenceEntity` calls, trims the unused `LocationDetailStoreAdapter` Realm reach-backs, and keeps `RealmReferenceEntity.markSelected` plus `RealmReferenceEntity.removeAllTemporary` package-internal again.
-- Destination reference snapshot and temporary-state lookup now route through package-owned `ReferenceEntityLookup`, which removes the last app-owned direct calls to `RealmReferenceEntity.entity(byID:)` and allows both that helper and `RealmReferenceEntity.setTemporary(id:temporary:)` to be package-internal again.
-- Retained-destination temporary mutation now also routes through the async `spatialWrite.setReferenceEntityTemporary(id:temporary:)` contract from `DestinationManager` and `ReferenceEntityRuntime`, which lets `ReferenceEntityLookup` stay read-only and drops its former temporary-state mutation entry point from the package-support surface.
+- Destination reference snapshot and temporary-state lookup now route through package-owned `SpatialDataCacheRuntime` closures, which removes the last app-owned direct calls to `RealmReferenceEntity.entity(byID:)` and allows `RealmReferenceEntity.setTemporary(id:temporary:)` to remain package-internal again.
+- Retained-destination temporary mutation now also routes through the async `spatialWrite.setReferenceEntityTemporary(id:temporary:)` contract from `DestinationManager` and `ReferenceEntityRuntime`, which keeps the backend-side reference-entity lookup path read-only without needing a separate package-support helper.
 - The app-side tile-ETag lookup now goes through `SpatialDataCacheRuntime.etag(for:)` instead of the standalone `OSMTileCacheLookup` helper, which allows `OSMTileCacheLookup` itself to be package-internal again while preserving the existing app behavior.
-- `ReferenceEntityLookup` now exposes narrow per-field lookup helpers instead of exporting the `ReferenceEntitySnapshot` transport type, which removes another package-support bag type from the public surface while keeping the destination runtime adapter behavior unchanged.
+- The backend-side reference-entity lookup path now exposes only narrow per-field closures through `SpatialDataCacheRuntime.Integration`, which removes the old `ReferenceEntitySnapshot` transport type while keeping the destination runtime adapter behavior unchanged.
 - `GDASpatialDataResultEntity.nameTagLocalizationKey` is now package-internal, with the app-side auto-callout path using the narrower public `isGenericPOI` semantic helper plus `localizedName` for generic OSM tracking instead of depending on the raw localization key detail.
-- `SpatialDataCache.referenceEntityByKey` is now package-internal again after the remaining app-owned destination metadata lookups moved onto `ReferenceEntityLookup`, trimming one more direct cache/entity reach-back from the public package surface.
+- `SpatialDataCache.referenceEntityByKey` is now package-internal again after the remaining app-owned destination metadata lookups moved onto the narrower runtime-backed field projections, trimming one more direct cache/entity reach-back from the public package surface.
 - The remaining app-owned nearby-marker and nearby-generic-location reads now go through public `SpatialDataCacheRuntime` wrappers instead of direct `SpatialDataCache` reach-backs, which allows `SpatialDataCache.referenceEntitiesNear` and `genericLocationsNear` to be package-internal again.
 - The remaining app-owned POI-key lookups now also go through `SpatialDataCacheRuntime.poi(by:)`, which allows `SpatialDataCache.searchByKey` to be package-internal again and keeps direct POI cache lookup out of the package's public surface.
 - The remaining app-owned tile-data and reference/destination tile-selection reads now go through public `SpatialDataCacheRuntime` wrappers too, which allows `SpatialDataCache.tileData(for:)` and `tiles(...)` to be package-internal again.

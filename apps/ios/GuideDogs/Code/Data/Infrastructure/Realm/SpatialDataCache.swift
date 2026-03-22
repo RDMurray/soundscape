@@ -108,12 +108,24 @@ public enum SpatialDataCacheRuntime {
                         completion(address?.estimatedAddressReadData)
                     }
                 },
-                referenceEntityPOIByID: ReferenceEntityLookup.poi(byID:),
-                referenceEntityKeyByID: ReferenceEntityLookup.entityKey(byID:),
-                referenceEntityIsTemporaryByID: ReferenceEntityLookup.isTemporary(byID:),
-                referenceEntityNicknameByID: ReferenceEntityLookup.nickname(byID:),
-                referenceEntityEstimatedAddressByID: ReferenceEntityLookup.estimatedAddress(byID:),
-                referenceEntityCachedAddressRecordByID: ReferenceEntityLookup.cachedAddressRecord(byID:),
+                referenceEntityPOIByID: { id in
+                    RealmReferenceEntity.entity(byID: id)?.getPOI()
+                },
+                referenceEntityKeyByID: { id in
+                    RealmReferenceEntity.entity(byID: id)?.entityKey
+                },
+                referenceEntityIsTemporaryByID: { id in
+                    RealmReferenceEntity.entity(byID: id)?.isTemp ?? false
+                },
+                referenceEntityNicknameByID: { id in
+                    RealmReferenceEntity.entity(byID: id)?.nickname
+                },
+                referenceEntityEstimatedAddressByID: { id in
+                    RealmReferenceEntity.entity(byID: id)?.estimatedAddress
+                },
+                referenceEntityCachedAddressRecordByID: { id in
+                    (RealmReferenceEntity.entity(byID: id)?.getPOI() as? Address)?.addressCacheRecord
+                },
                 tileFetchStatus: { tile in
                     try autoreleasepool {
                         let cache = try RealmHelper.getCacheRealm()
