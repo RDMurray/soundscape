@@ -2,6 +2,7 @@
 
 import CoreLocation
 import Foundation
+import SSDataContracts
 import SSDataDomain
 import SSGeo
 import SoundscapeIOSData
@@ -104,7 +105,7 @@ extension GDASpatialDataResultEntity: SelectablePOI {
         var minimumDistance = CLLocationDistanceMax
 
         if geometryType == .lineString || geometryType == .multiPoint {
-            guard let coordinates = coordinates as? GALine else {
+            guard let coordinates = coordinates as? SSDataContracts.GALine else {
                 return nil
             }
 
@@ -117,7 +118,7 @@ extension GDASpatialDataResultEntity: SelectablePOI {
                 }
             }
         } else if geometryType == .multiLineString || geometryType == .polygon {
-            guard let polygon = coordinates as? GAMultiLine else {
+            guard let polygon = coordinates as? SSDataContracts.GAMultiLine else {
                 return nil
             }
 
@@ -125,7 +126,7 @@ extension GDASpatialDataResultEntity: SelectablePOI {
                 closestLocationCoordinate = closestEdgeCoordinate
             }
         } else if geometryType == .multiPolygon {
-            guard let polygons = coordinates as? GAMultiLineCollection else {
+            guard let polygons = coordinates as? SSDataContracts.GAMultiLineCollection else {
                 return nil
             }
 
@@ -226,7 +227,7 @@ extension GDASpatialDataResultEntity: SelectablePOI {
         return name.isEmpty ? nil : name
     }
 
-    private func closestCoordinate(on polygon: GAMultiLine, to coordinate: CLLocationCoordinate2D) -> SSGeoCoordinate? {
+    private func closestCoordinate(on polygon: SSDataContracts.GAMultiLine, to coordinate: CLLocationCoordinate2D) -> SSGeoCoordinate? {
         let path = polygon.flatMap { $0.map { $0.toSSGeoCoordinate() } }
         guard !path.isEmpty else {
             return nil

@@ -11,17 +11,11 @@ import Foundation
 import SSDataContracts
 import SSGeo
 
-typealias GeometryType = SSDataContracts.GeometryType
-typealias GAPoint = SSDataContracts.GAPoint
-typealias GALine = SSDataContracts.GALine
-typealias GAMultiLine = SSDataContracts.GAMultiLine
-typealias GAMultiLineCollection = SSDataContracts.GAMultiLineCollection
-
 /// GeoJsonGeometry is a Swift representation of the `geometry` property in a GeoJSON feature.
 class GeoJsonGeometry {
     
     /// Type of this geometry from the parsed GeoJSON
-    private(set) var type: GeometryType
+    private(set) var type: SSDataContracts.GeometryType
     
     /// String encoding of the coordinates in this geometry
     private(set) var coordinateJSON: String
@@ -89,7 +83,7 @@ class GeoJsonGeometry {
             return nil
         }
         
-        guard let parsedType = GeometryType(rawValue: typeString) else {
+        guard let parsedType = SSDataContracts.GeometryType(rawValue: typeString) else {
             return nil
         }
         

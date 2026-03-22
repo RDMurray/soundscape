@@ -65,7 +65,7 @@ public final class GDASpatialDataResultEntity: Object {
     
     // MARK: - Computed & Non-Realm Properties
     
-    var geometryType: GeometryType?
+    var geometryType: SSDataContracts.GeometryType?
 
     /// Portable coordinate payload for cross-platform boundaries.
     var geoCoordinate: SSGeoCoordinate {
@@ -248,7 +248,7 @@ public final class GDASpatialDataResultEntity: Object {
     /// Returns whether a coordinate lies inside the entity.
     /// - note: This is only valid for entities that contain geometries, such as buildings.
     func contains(location: CLLocationCoordinate2D) -> Bool {
-        guard let points = self.coordinates as? GAMultiLine else { return false }
+        guard let points = self.coordinates as? SSDataContracts.GAMultiLine else { return false }
         guard let polygon = points.first?.map({ SSGeoCoordinate(latitude: $0[1], longitude: $0[0]) }),
               !polygon.isEmpty else {
             return false

@@ -74,7 +74,7 @@ public enum SpatialDataCacheRuntime {
                 },
                 roadCoordinatesForKey: { key in
                     guard let road = SpatialDataCache.road(withKey: key) as? GDASpatialDataResultEntity,
-                          let points = road.coordinates as? GALine else {
+                          let points = road.coordinates as? SSDataContracts.GALine else {
                         return nil
                     }
 
