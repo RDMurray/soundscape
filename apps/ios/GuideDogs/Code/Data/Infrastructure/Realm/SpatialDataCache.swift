@@ -26,6 +26,7 @@ public enum SpatialDataCacheRuntime {
         var didMissGeocodeCoordinateResults: () -> Void
         var configureDefaults: @MainActor () -> Void
         var roadByKey: @MainActor (String?) -> Road?
+        var roadsForIntersectionKey: @MainActor (String) -> [Road]
         var roadCoordinatesForKey: @MainActor (String) -> [CLLocationCoordinate2D]?
         var roadIsRoundaboutForKey: @MainActor (String) -> Bool
         var roadTypeForKey: @MainActor (String) -> String?
@@ -63,6 +64,13 @@ public enum SpatialDataCacheRuntime {
                     }
 
                     return SpatialDataCache.road(withKey: key)
+                },
+                roadsForIntersectionKey: { key in
+                    guard let intersection = SpatialDataCache.intersectionByKey(key) else {
+                        return []
+                    }
+
+                    return intersection.roadIds.compactMap { SpatialDataCache.road(withKey: $0.id) }
                 },
                 roadCoordinatesForKey: { key in
                     guard let road = SpatialDataCache.road(withKey: key) as? GDASpatialDataResultEntity,
@@ -218,6 +226,10 @@ public enum SpatialDataCacheRuntime {
 
     static func road(by key: String?) -> Road? {
         integration.roadByKey(key)
+    }
+
+    public static func roads(forIntersectionKey key: String) -> [Road] {
+        integration.roadsForIntersectionKey(key)
     }
 
     public static func roadCoordinates(forKey key: String) -> [CLLocationCoordinate2D]? {

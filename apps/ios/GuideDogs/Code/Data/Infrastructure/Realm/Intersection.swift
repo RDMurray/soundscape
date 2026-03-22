@@ -168,7 +168,7 @@ public final class Intersection: Object {
         set { longitudeStorage = newValue }
     }
 
-    public var roadKeys: [String] {
+    var roadKeys: [String] {
         roadIds.map(\.id)
     }
     

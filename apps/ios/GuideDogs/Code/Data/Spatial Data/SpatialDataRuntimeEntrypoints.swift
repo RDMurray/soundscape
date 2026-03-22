@@ -31,6 +31,10 @@ extension ReverseGeocoderLookup {
         SpatialDataCacheRuntime.poi(by: key) as? Road
     }
 
+    static func roads(for intersection: Intersection) -> [Road] {
+        SpatialDataCacheRuntime.roads(forIntersectionKey: intersection.key)
+    }
+
     static func poi(by key: String?) -> POI? {
         SpatialDataCacheRuntime.poi(by: key)
     }

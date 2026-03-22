@@ -112,7 +112,7 @@ extension Road {
 @MainActor
 extension Intersection {
     var roads: [Road] {
-        roadKeys.compactMap(ReverseGeocoderLookup.road(by:))
+        ReverseGeocoderLookup.roads(for: self)
     }
 
     public var location: CLLocation {

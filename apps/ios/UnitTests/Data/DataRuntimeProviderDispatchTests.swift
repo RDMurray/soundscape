@@ -240,6 +240,7 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         var didMissGeocodeCoordinateResultsCount = 0
         var configureDefaultsCount = 0
         var roadLookupKeys: [String?] = []
+        var intersectionRoadLookupKeys: [String] = []
         var roadCoordinateLookupKeys: [String] = []
         var roadRoundaboutLookupKeys: [String] = []
         var roadTypeLookupKeys: [String] = []
@@ -252,6 +253,12 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         var expiredAllTilesCount = 0
         let expectedPOI = GenericLocation(lat: 47.61, lon: -122.33, name: "Runtime POI")
         let expectedIntersection = Intersection()
+        let expectedRoadParameters = LocationParameters(name: "Runtime Road",
+                                                        address: nil,
+                                                        coordinate: CoordinateParameters(latitude: 47.61,
+                                                                                         longitude: -122.33),
+                                                        entity: nil)
+        let expectedRoad = GDASpatialDataResultEntity(id: "runtime-road", parameters: expectedRoadParameters)
         let expectedReferenceEntity = (
             poi: expectedPOI,
             entityKey: "entity-key",
@@ -276,6 +283,10 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
                 roadByKey: { key in
                     roadLookupKeys.append(key)
                     return nil
+                },
+                roadsForIntersectionKey: { key in
+                    intersectionRoadLookupKeys.append(key)
+                    return key == "intersection-key" ? [expectedRoad] : []
                 },
                 roadCoordinatesForKey: { key in
                     roadCoordinateLookupKeys.append(key)
@@ -379,6 +390,8 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         XCTAssertEqual(poiLookupKeys, ["poi-key"])
         XCTAssertEqual(ReverseGeocoderLookup.intersection(by: "intersection-key")?.key, expectedIntersection.key)
         XCTAssertEqual(intersectionLookupKeys, ["intersection-key"])
+        XCTAssertEqual(ReverseGeocoderLookup.roads(for: expectedIntersection).map(\.key), [expectedRoad.key])
+        XCTAssertEqual(intersectionRoadLookupKeys, ["intersection-key"])
         let destinationStore = SpatialDataDestinationEntityStore()
         XCTAssertEqual(destinationStore.destinationPOI(forReferenceID: "reference-id")?.localizedName, expectedReferenceEntity.poi.localizedName)
         XCTAssertEqual(destinationStore.destinationEntityKey(forReferenceID: "reference-id"), expectedReferenceEntity.entityKey)
