@@ -10,6 +10,7 @@
 import AVFoundation.AVFAudio
 import CoreLocation
 import Combine
+import protocol SSDataDomain.FilterPredicate
 import SoundscapeIOSData
 import SoundscapeIOSRealm
 
