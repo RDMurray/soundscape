@@ -436,7 +436,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         XCTAssertFalse(readMock.referenceEntityByIDCalls.contains(markerID))
     }
 
-    func testRouteWaypointLocationDetailUsesAsyncReadContractWithoutSyncFallback() async {
+    func testRouteWaypointLocationDetailsUseAsyncReadContractWithoutSyncFallback() async {
         let markerID = "waypoint-async-marker-\(UUID().uuidString)"
         let storeMarkerCoordinate = makeUniqueCoordinate(baseLatitude: 47.6205, baseLongitude: -122.3493)
         let storeMarker = RealmReferenceEntity(coordinate: storeMarkerCoordinate, entityKey: nil, name: "Store Marker")
@@ -445,9 +445,9 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         let readMock = MockSpatialReadContract()
         let waypoint = RouteWaypoint(index: 0, markerId: markerID)
 
-        let detail = await waypoint.locationDetail(using: readMock)
+        let details = await [waypoint].locationDetails(using: readMock)
 
-        XCTAssertNil(detail)
+        XCTAssertTrue(details.isEmpty)
         XCTAssertEqual(readMock.referenceEntityByIDCalls, [markerID])
     }
 
