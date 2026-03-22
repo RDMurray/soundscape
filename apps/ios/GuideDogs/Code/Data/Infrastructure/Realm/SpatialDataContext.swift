@@ -282,7 +282,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     
     @MainActor
     func clearCache() -> Bool {
-        let deleted = SpatialDataTileStore.clearCacheFiles()
+        let deleted = SpatialDataCacheRuntime.clearCacheFiles()
         
         if deleted {
             GDLogSpatialDataVerbose("Cache deleted!")
@@ -310,13 +310,13 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
             return nil
         }
         
-        results = SpatialDataView(tiles: SpatialDataTileStore.tileData(around: location,
-                                                                       radius: searchDistance,
-                                                                       zoomLevel: Self.zoomLevel),
-                                  markedPoints: SpatialDataTileStore.markersNear(location.coordinate,
-                                                                                range: searchDistance),
-                                  genericLocations: SpatialDataTileStore.genericLocations(near: location,
-                                                                                         range: searchDistance),
+        results = SpatialDataView(tiles: SpatialDataCacheRuntime.tileData(around: location,
+                                                                          radius: searchDistance,
+                                                                          zoomLevel: Self.zoomLevel),
+                                  markedPoints: SpatialDataCacheRuntime.markersNear(location.coordinate,
+                                                                                    range: searchDistance),
+                                  genericLocations: SpatialDataCacheRuntime.genericLocations(near: location,
+                                                                                            range: searchDistance),
                                   destination: activeDestinationPOI)
         
         return results
@@ -643,7 +643,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     /// - Parameter tile: The VectorTile to check for
     private class func isCached(tile: VectorTile) -> Bool {
         do {
-            let fetchStatus = try SpatialDataTileStore.tileFetchStatus(for: tile)
+            let fetchStatus = try SpatialDataCacheRuntime.tileFetchStatus(for: tile)
             let isCached = fetchStatus != .missing
 
             GDLogSpatialDataVerbose("\(isCached ? "Tile Hit" : "Tile Miss"): (\(tile.x), \(tile.y), \(tile.zoom))")
@@ -658,7 +658,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     /// - Parameter tile: VectorTile to check for
     private class func needsFetching(tile: VectorTile) -> Bool {
         do {
-            let fetchStatus = try SpatialDataTileStore.tileFetchStatus(for: tile)
+            let fetchStatus = try SpatialDataCacheRuntime.tileFetchStatus(for: tile)
             let needsFetching = fetchStatus != .current
 
             if fetchStatus == .stale {
@@ -676,10 +676,10 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     
     private class func storeTile(_ tile: VectorTile, fetchedTile: FetchedTilePayload, categories: SuperCategories) {
         do {
-            try SpatialDataTileStore.storeFetchedTile(tile,
-                                                      parsedData: fetchedTile.parsedData,
-                                                      etag: fetchedTile.etag,
-                                                      superCategories: categories)
+            try SpatialDataCacheRuntime.storeFetchedTile(tile,
+                                                         parsedData: fetchedTile.parsedData,
+                                                         etag: fetchedTile.etag,
+                                                         superCategories: categories)
         } catch {
             GDLogSpatialDataWarn("Unable to store tile (\(tile.x), \(tile.y), \(tile.zoom))")
         }
@@ -700,8 +700,8 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
             var needed = [VectorTile.tileForLocation(location, zoom: Self.zoomLevel)]
             
             if includePORs {
-                needed = Array(SpatialDataTileStore.trackedTiles(at: Self.zoomLevel,
-                                                                 destinationCoordinate: destinationCoordinate).union(needed))
+                needed = Array(SpatialDataCacheRuntime.trackedTiles(at: Self.zoomLevel,
+                                                                    destinationCoordinate: destinationCoordinate).union(needed))
             }
             
             return (Set<VectorTile>(), needed)
@@ -710,8 +710,8 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
         var neededTiles = VectorTile.tilesForRegion(location, radius: Self.cacheDistance, zoom: Self.zoomLevel)
         
         if includePORs {
-            neededTiles = Array(SpatialDataTileStore.trackedTiles(at: Self.zoomLevel,
-                                                                  destinationCoordinate: destinationCoordinate).union(neededTiles))
+            neededTiles = Array(SpatialDataCacheRuntime.trackedTiles(at: Self.zoomLevel,
+                                                                     destinationCoordinate: destinationCoordinate).union(neededTiles))
         }
         
         let remainingTiles = Set(tiles.filter { neededTiles.contains($0) }) // Remove tile we don't need anymore
@@ -722,7 +722,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     
     private class func extendTileExpiration(_ tile: VectorTile) {
         do {
-            try SpatialDataTileStore.refreshCachedTile(tile)
+            try SpatialDataCacheRuntime.refreshCachedTile(tile)
         } catch {
             GDLogSpatialDataWarn("Unable to extend tile's expiration (\(tile.x), \(tile.y), \(tile.zoom))")
         }
@@ -732,7 +732,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
         GDLogAppInfo("Expiring all stored tiles")
         
         do {
-            try SpatialDataTileStore.expireCachedTiles()
+            try SpatialDataCacheRuntime.expireCachedTiles()
         } catch {
             GDLogAppError("Unable to expire all tiles...")
         }

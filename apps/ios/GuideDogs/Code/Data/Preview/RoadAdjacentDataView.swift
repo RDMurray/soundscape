@@ -347,8 +347,8 @@ extension RoadAdjacentDataView {
                 continue
             }
             
-            let markersAtCoordinate = SpatialDataTileStore.markersNear(coordinate,
-                                                                       range: CalloutRangeContext.streetPreview.searchDistance)
+            let markersAtCoordinate = SpatialDataCacheRuntime.markersNear(coordinate,
+                                                                          range: CalloutRangeContext.streetPreview.searchDistance)
             
             for marker in markersAtCoordinate {
                 guard !markers.contains(where: { $0.id == marker.id }) else {

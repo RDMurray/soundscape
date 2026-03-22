@@ -6,78 +6,8 @@
 //  Licensed under the MIT License.
 //
 
-import CoreLocation
-import SSDataContracts
-import SSDataDomain
 import SoundscapeIOSData
 import SoundscapeIOSRealm
-
-enum SpatialDataTileFetchStatus: Int {
-    case missing
-    case stale
-    case current
-}
-
-@MainActor
-enum SpatialDataTileStore { }
-
-@MainActor
-extension SpatialDataTileStore {
-    static func clearCacheFiles() -> Bool {
-        SpatialDataCacheRuntime.clearCacheFiles()
-    }
-
-    static func markersNear(_ coordinate: CLLocationCoordinate2D, range: CLLocationDistance) -> [ReferenceEntity] {
-        SpatialDataCacheRuntime.markersNear(coordinate, range: range)
-    }
-
-    static func trackedTiles(at zoomLevel: UInt,
-                             destinationCoordinate: CLLocationCoordinate2D? = nil) -> Set<VectorTile> {
-        SpatialDataCacheRuntime.trackedTiles(at: zoomLevel, destinationCoordinate: destinationCoordinate)
-    }
-
-    static func tileData(around location: CLLocation,
-                         radius: CLLocationDistance,
-                         zoomLevel: UInt) -> [TileData] {
-        SpatialDataCacheRuntime.tileData(around: location, radius: radius, zoomLevel: zoomLevel)
-    }
-
-    static func genericLocations(near location: CLLocation,
-                                 range: CLLocationDistance?) -> [POI] {
-        SpatialDataCacheRuntime.genericLocations(near: location, range: range)
-    }
-
-    nonisolated static func cachedTileETag(for tile: VectorTile) throws -> String {
-        try SpatialDataCacheRuntime.cachedTileETag(for: tile)
-    }
-
-    static func tileFetchStatus(for tile: VectorTile) throws -> SpatialDataTileFetchStatus {
-        let status = try SpatialDataCacheRuntime.tileFetchStatus(for: tile)
-        guard let runtimeStatus = SpatialDataTileFetchStatus(rawValue: status.rawValue) else {
-            preconditionFailure("Unexpected tile fetch status: \(status)")
-        }
-
-        return runtimeStatus
-    }
-
-    static func storeFetchedTile(_ tile: VectorTile,
-                                 parsedData json: [String: Any],
-                                 etag: String,
-                                 superCategories: SuperCategories) throws {
-        try SpatialDataCacheRuntime.storeFetchedTile(tile,
-                                                     parsedData: json,
-                                                     etag: etag,
-                                                     superCategories: superCategories)
-    }
-
-    static func refreshCachedTile(_ tile: VectorTile) throws {
-        try SpatialDataCacheRuntime.refreshCachedTile(tile)
-    }
-
-    static func expireCachedTiles() throws {
-        try SpatialDataCacheRuntime.expireCachedTiles()
-    }
-}
 
 @MainActor
 struct SpatialDataDestinationEntityStore: DestinationEntityStore {
