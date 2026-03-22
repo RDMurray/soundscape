@@ -8,6 +8,7 @@
 //
 
 import Foundation
+import SSDataContracts
 import SoundscapeIOSData
 
 // MARK: Storing Reference Entities

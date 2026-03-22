@@ -19,8 +19,6 @@ enum ImportMarkerError: Error {
     case failedToFetchMarker
 }
 
-typealias MarkerParameters = SSDataContracts.MarkerParameters
-
 protocol EntityParameterRepresentablePOI: POI {
     var entityParametersForSerialization: EntityParameters? { get }
 }
