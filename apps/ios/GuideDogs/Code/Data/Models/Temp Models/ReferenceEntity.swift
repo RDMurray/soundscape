@@ -25,11 +25,7 @@ extension ReferenceEntity {
     }
 
     var name: String {
-        nickname ?? givenLocalizedName
-    }
-
-    var givenLocalizedName: String {
-        getPOI().localizedName
+        nickname ?? getPOI().localizedName
     }
 
     var address: String {
@@ -48,10 +44,12 @@ extension ReferenceEntity {
     }
 
     var displayAddress: String {
-        if name != givenLocalizedName
-            && !address.localizedCaseInsensitiveContains(givenLocalizedName)
+        let localizedName = getPOI().localizedName
+
+        if name != localizedName
+            && !address.localizedCaseInsensitiveContains(localizedName)
             && cachedAddressRecord == nil {
-            return "\(givenLocalizedName)\n\(address)"
+            return "\(localizedName)\n\(address)"
         }
 
         return address
