@@ -575,13 +575,6 @@ enum RealmPreviewSamples {
     }
 }
 
-@MainActor
-enum RealmPreviewEnvironment {
-    static func configure<Content: View>(_ view: Content) -> some View {
-        view
-    }
-}
-
 extension RealmPreviewSamples {
     static func bootstrap() {
         let store = PreviewSpatialContractStore()

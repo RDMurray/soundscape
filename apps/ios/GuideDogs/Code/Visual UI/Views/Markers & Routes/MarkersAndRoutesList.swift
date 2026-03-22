@@ -162,12 +162,10 @@ struct MarkersAndRoutesList_Previews: PreviewProvider {
     static var previews: some View {
         RealmPreviewSamples.bootstrap()
         
-        return RealmPreviewEnvironment.configure(
-            NavigationView {
-                MarkersAndRoutesList().navigationBarTitleDisplayMode(.inline)
-            }
-            .environmentObject(previewUserLocationStore)
-            .environmentObject(MarkersAndRoutesListNavigationHelper())
-        )
+        return NavigationView {
+            MarkersAndRoutesList().navigationBarTitleDisplayMode(.inline)
+        }
+        .environmentObject(previewUserLocationStore)
+        .environmentObject(MarkersAndRoutesListNavigationHelper())
     }
 }

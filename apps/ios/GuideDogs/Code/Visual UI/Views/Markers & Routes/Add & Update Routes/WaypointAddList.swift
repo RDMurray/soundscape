@@ -116,13 +116,11 @@ struct WaypointAddList_Previews: PreviewProvider {
         )
         waypoints = details.asIdenfifiable
         
-        return RealmPreviewEnvironment.configure(
-            Group {
-                WaypointAddList(waypoints: .constant(waypoints), userLocation: userLocation.ssGeoLocation)
-                
-                WaypointAddList(waypoints: .constant([]), userLocation: userLocation.ssGeoLocation)
-            }
-        )
+        return Group {
+            WaypointAddList(waypoints: .constant(waypoints), userLocation: userLocation.ssGeoLocation)
+            
+            WaypointAddList(waypoints: .constant([]), userLocation: userLocation.ssGeoLocation)
+        }
         
     }
     
