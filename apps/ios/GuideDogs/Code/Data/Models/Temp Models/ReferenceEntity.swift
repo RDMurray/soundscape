@@ -16,10 +16,6 @@ typealias ReferenceEntity = SSDataDomain.ReferenceEntity
 
 @MainActor
 extension ReferenceEntity {
-    private var poi: POI? {
-        SpatialDataCacheRuntime.referenceEntityPOI(byID: id)
-    }
-
     var cachedAddressRecord: SSDataContracts.AddressCacheRecord? {
         SpatialDataCacheRuntime.referenceEntityCachedAddressRecord(byID: id)
     }
@@ -36,7 +32,7 @@ extension ReferenceEntity {
             return estimated
         }
 
-        guard let entity = poi else {
+        guard let entity = SpatialDataCacheRuntime.referenceEntityPOI(byID: id) else {
             return estimatedAddress ?? GDLocalizedString("directions.unknown_address")
         }
 
@@ -56,7 +52,7 @@ extension ReferenceEntity {
     }
 
     func distanceToClosestLocation(from location: CLLocation) -> CLLocationDistance {
-        if let poi {
+        if let poi = SpatialDataCacheRuntime.referenceEntityPOI(byID: id) {
             return poi.distanceToClosestLocation(from: location)
         }
 
@@ -64,7 +60,7 @@ extension ReferenceEntity {
     }
 
     func bearingToClosestLocation(from location: CLLocation) -> CLLocationDirection {
-        if let poi {
+        if let poi = SpatialDataCacheRuntime.referenceEntityPOI(byID: id) {
             return poi.bearingToClosestLocation(from: location)
         }
 
@@ -72,7 +68,7 @@ extension ReferenceEntity {
     }
 
     func closestLocation(from location: CLLocation) -> CLLocation {
-        if let poi {
+        if let poi = SpatialDataCacheRuntime.referenceEntityPOI(byID: id) {
             return poi.closestLocation(from: location, useEntranceIfAvailable: true)
         }
 
@@ -80,6 +76,6 @@ extension ReferenceEntity {
     }
 
     func getPOI() -> POI {
-        poi ?? GenericLocation(ref: self)
+        SpatialDataCacheRuntime.referenceEntityPOI(byID: id) ?? GenericLocation(ref: self)
     }
 }
