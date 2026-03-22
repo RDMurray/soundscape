@@ -38,16 +38,12 @@ extension Route {
                                       longitude: marker.longitude)
     }
 
-    private static func appHasEqualWaypoints(_ lhs: Route, _ rhs: Route) -> Bool {
-        lhs.waypoints.ordered.map(\.markerId) == rhs.waypoints.ordered.map(\.markerId)
-    }
-
     private static func appResolvedReversedRouteName(for reversedRoute: Route, among existingRoutes: [Route]) -> (name: String, existingRoute: Route?) {
         var finalName = reversedRoute.name
         var index = 2
 
         while let existing = existingRoutes.first(where: { $0.name == finalName }) {
-            if appHasEqualWaypoints(existing, reversedRoute) {
+            if existing.waypoints.ordered.map(\.markerId) == reversedRoute.waypoints.ordered.map(\.markerId) {
                 return (name: finalName, existingRoute: existing)
             }
 
@@ -58,7 +54,7 @@ extension Route {
         return (name: finalName, existingRoute: nil)
     }
 
-    static func appReversedRoute(from route: Route, using spatialRead: any SoundscapeIOSRealm.SpatialReadContract) async -> Route? {
+    private static func appReversedRoute(from route: Route, using spatialRead: any SoundscapeIOSRealm.SpatialReadContract) async -> Route? {
         guard !route.waypoints.isEmpty else {
             return nil
         }
@@ -77,18 +73,6 @@ extension Route {
                      firstWaypointCoordinate: firstWaypointCoordinate)
     }
 
-    static func appCreatedReversedRoute(from route: Route,
-                                        using spatialRead: any SoundscapeIOSRealm.SpatialReadContract,
-                                        existingRoutes: [Route]) async -> (route: Route, existingRoute: Route?)? {
-        guard var reversed = await appReversedRoute(from: route, using: spatialRead) else {
-            return nil
-        }
-
-        let resolution = appResolvedReversedRouteName(for: reversed, among: existingRoutes)
-        reversed.name = resolution.name
-        return (route: reversed, existingRoute: resolution.existingRoute)
-    }
-
     static func createReversedRoute(from route: Route, using spatialData: any SoundscapeIOSRealm.SpatialDataContract) async throws -> Route? {
         if let reversedId = route.reversedRouteId,
            let existing = await spatialData.route(byKey: reversedId) {
@@ -96,16 +80,18 @@ extension Route {
         }
 
         let existingRoutes = await spatialData.routes()
-        guard let result = await appCreatedReversedRoute(from: route, using: spatialData, existingRoutes: existingRoutes) else {
+        guard var reversed = await appReversedRoute(from: route, using: spatialData) else {
             return nil
         }
 
-        if let existing = result.existingRoute {
+        let resolution = appResolvedReversedRouteName(for: reversed, among: existingRoutes)
+        reversed.name = resolution.name
+
+        if let existing = resolution.existingRoute {
             return existing
         }
 
         var original = route
-        var reversed = result.route
 
         try await spatialData.addRoute(reversed)
 
