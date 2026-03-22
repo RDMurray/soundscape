@@ -11,6 +11,7 @@ WORKSPACE_PATH="${IOS_DIR}/GuideDogs.xcworkspace"
 SCHEME_NAME="Soundscape"
 OUTPUT_MODE="errors"
 DERIVED_DATA_PATH=""
+DEFAULT_DERIVED_DATA_PATH="/tmp/soundscape-modularization-dd"
 LOG_DIR="${TMPDIR:-/tmp}/soundscape-ios-logs"
 DESTINATION=""
 SIMULATOR_ID=""
@@ -46,7 +47,7 @@ Options:
                                Full xcodebuild destination string.
   --simulator-id <id>          iOS simulator UDID to use.
   --simulator-name <name>      Preferred iPhone device name substring.
-  --derived-data-path <path>   DerivedData path (default: fresh temporary path under TMPDIR).
+  --derived-data-path <path>   DerivedData path (default: /tmp/soundscape-modularization-dd).
   --log-dir <path>             Directory for full xcodebuild logs.
   --workspace <path>           Workspace path (default: GuideDogs.xcworkspace).
   --scheme <name>              Scheme name (default: Soundscape).
@@ -338,8 +339,8 @@ fi
 resolve_destination
 
 if [[ -z "${DERIVED_DATA_PATH}" ]]; then
-  DERIVED_DATA_PATH="$(mktemp -d "${TMPDIR:-/tmp}/soundscape-modularization-dd.XXXXXX")"
-  echo "Using temporary DerivedData: ${DERIVED_DATA_PATH}"
+  DERIVED_DATA_PATH="${DEFAULT_DERIVED_DATA_PATH}"
+  echo "Using default DerivedData: ${DERIVED_DATA_PATH}"
 fi
 
 repair_broken_sourcepackages_if_needed
