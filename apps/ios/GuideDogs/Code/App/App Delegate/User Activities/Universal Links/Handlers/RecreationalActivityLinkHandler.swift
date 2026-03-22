@@ -8,6 +8,7 @@
 
 import Foundation
 import CocoaLumberjackSwift
+import SSDataContracts
 
 extension Notification.Name {
     static let processedActivityDeepLink = Notification.Name("ProcessedActivityDeepLink")

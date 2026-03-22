@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import SSDataContracts
 
 protocol UniversalLinkHandler {
     func handleUniversalLink(with queryItems: [URLQueryItem]?, version: UniversalLinkVersion)

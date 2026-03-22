@@ -12,6 +12,7 @@
 import Foundation
 import CoreLocation
 import CoreGPX
+import SSDataContracts
 
 enum ActivityLoaderError: Error {
     case loadingError

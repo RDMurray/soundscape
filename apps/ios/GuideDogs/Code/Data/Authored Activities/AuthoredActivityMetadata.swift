@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import SSDataContracts
 
 /// Data structure for keeping track of the shared content experiences that can be downloaded
 struct AuthoredActivityMetadata: Codable, CustomStringConvertible {

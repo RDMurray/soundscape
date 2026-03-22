@@ -8,6 +8,7 @@
 
 import Foundation
 import CoreLocation
+import SSDataContracts
 import SoundscapeIOSData
 
 extension Notification.Name {
