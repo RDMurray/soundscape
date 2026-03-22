@@ -199,14 +199,6 @@ extension Route {
         }
     }
 
-    /**
-     Only use this initializer when you made sure all the route waypoints (marker)
-     were already imported to the database.
-     */
-    init(from parameters: RouteParameters) {
-        self.init(from: parameters, firstWaypointCoordinate: nil)
-    }
-
     init(from parameters: RouteParameters, firstWaypointCoordinate: CLLocationCoordinate2D?) {
         let parameterWaypoints = parameters.waypoints.map {
             RouteWaypoint(index: $0.index,

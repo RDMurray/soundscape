@@ -333,7 +333,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                                          lastUpdatedDate: nil,
                                          lastSelectedDate: nil)
 
-        let route = Route(from: parameters)
+        let route = Route(from: parameters, firstWaypointCoordinate: nil)
 
         XCTAssertNil(route.firstWaypointLatitude)
         XCTAssertNil(route.firstWaypointLongitude)
