@@ -49,36 +49,6 @@ extension ReverseGeocoderLookup {
 }
 
 @MainActor
-enum DestinationReferenceLookup { }
-
-@MainActor
-extension DestinationReferenceLookup {
-    static func poi(byID id: String) -> POI? {
-        SpatialDataCacheRuntime.referenceEntityPOI(byID: id)
-    }
-
-    static func entityKey(byID id: String) -> String? {
-        SpatialDataCacheRuntime.referenceEntityKey(byID: id)
-    }
-
-    static func isTemporary(byID id: String) -> Bool {
-        SpatialDataCacheRuntime.referenceEntityIsTemporary(byID: id)
-    }
-
-    static func nickname(byID id: String) -> String? {
-        SpatialDataCacheRuntime.referenceEntityNickname(byID: id)
-    }
-
-    static func estimatedAddress(byID id: String) -> String? {
-        SpatialDataCacheRuntime.referenceEntityEstimatedAddress(byID: id)
-    }
-
-    static func cachedAddressRecord(byID id: String) -> SSDataContracts.AddressCacheRecord? {
-        SpatialDataCacheRuntime.referenceEntityCachedAddressRecord(byID: id)
-    }
-}
-
-@MainActor
 enum SpatialDataTileEntityStore { }
 
 @MainActor
@@ -172,23 +142,23 @@ enum SpatialPreviewEnvironment { }
 @MainActor
 struct SpatialDataDestinationEntityStore: DestinationEntityStore {
     func destinationPOI(forReferenceID id: String) -> POI? {
-        DestinationReferenceLookup.poi(byID: id)
+        SpatialDataCacheRuntime.referenceEntityPOI(byID: id)
     }
 
     func destinationEntityKey(forReferenceID id: String) -> String? {
-        DestinationReferenceLookup.entityKey(byID: id)
+        SpatialDataCacheRuntime.referenceEntityKey(byID: id)
     }
 
     func destinationIsTemporary(forReferenceID id: String) -> Bool {
-        DestinationReferenceLookup.isTemporary(byID: id)
+        SpatialDataCacheRuntime.referenceEntityIsTemporary(byID: id)
     }
 
     func destinationNickname(forReferenceID id: String) -> String? {
-        DestinationReferenceLookup.nickname(byID: id)
+        SpatialDataCacheRuntime.referenceEntityNickname(byID: id)
     }
 
     func destinationEstimatedAddress(forReferenceID id: String) -> String? {
-        DestinationReferenceLookup.estimatedAddress(byID: id)
+        SpatialDataCacheRuntime.referenceEntityEstimatedAddress(byID: id)
     }
 
     func markReferenceEntitySelected(forReferenceID id: String) async throws {

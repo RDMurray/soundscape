@@ -10,17 +10,18 @@ import SSDataContracts
 import SSDataDomain
 import SSGeo
 import SoundscapeIOSData
+import SoundscapeIOSRealm
 
 typealias ReferenceEntity = SSDataDomain.ReferenceEntity
 
 @MainActor
 extension ReferenceEntity {
     private var poi: POI? {
-        DestinationReferenceLookup.poi(byID: id)
+        SpatialDataCacheRuntime.referenceEntityPOI(byID: id)
     }
 
     var cachedAddressRecord: SSDataContracts.AddressCacheRecord? {
-        DestinationReferenceLookup.cachedAddressRecord(byID: id)
+        SpatialDataCacheRuntime.referenceEntityCachedAddressRecord(byID: id)
     }
 
     var name: String {
