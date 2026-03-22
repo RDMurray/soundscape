@@ -557,18 +557,6 @@ private final class PreviewSpatialContractStore: SoundscapeIOSRealm.SpatialReadC
 }
 
 @MainActor
-enum RealmSampleDataBootstrap {
-    static func bootstrap() {
-        let store = PreviewSpatialContractStore()
-        DataContractRegistry.installDefaults(
-            spatialRead: store,
-            spatialWriteFactory: { _ in store },
-            spatialMaintenanceWriteFactory: { _ in store }
-        )
-    }
-}
-
-@MainActor
 enum RealmPreviewSamples {
     static func markerIDs() -> [String] {
         SpatialPreviewFixture.markers.map(\.id)
@@ -596,6 +584,11 @@ enum RealmPreviewEnvironment {
 
 extension RealmPreviewSamples {
     static func bootstrap() {
-        RealmSampleDataBootstrap.bootstrap()
+        let store = PreviewSpatialContractStore()
+        DataContractRegistry.installDefaults(
+            spatialRead: store,
+            spatialWriteFactory: { _ in store },
+            spatialMaintenanceWriteFactory: { _ in store }
+        )
     }
 }
