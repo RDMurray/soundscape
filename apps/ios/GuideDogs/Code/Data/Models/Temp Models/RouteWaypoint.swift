@@ -74,10 +74,20 @@ extension RouteWaypoint {
      *     - importedLocationDetail: Data for marker that is being imported
      */
     init(index: Int, markerId: String, importedLocationDetail: LocationDetail) {
+        let coordinate = SSGeoCoordinate(latitude: importedLocationDetail.location.coordinate.latitude,
+                                         longitude: importedLocationDetail.location.coordinate.longitude)
         self.init(index: index,
                   markerId: markerId,
-                  importedReferenceEntity: Self.importedReferenceEntity(from: importedLocationDetail,
-                                                                        markerId: markerId))
+                  importedReferenceEntity: ReferenceEntity(id: markerId,
+                               entityKey: importedLocationDetail.entity?.key,
+                               lastUpdatedDate: importedLocationDetail.lastUpdatedDate,
+                               lastSelectedDate: nil,
+                               isNew: importedLocationDetail.isNew,
+                               isTemp: true,
+                               coordinate: coordinate,
+                               nickname: importedLocationDetail.nickname,
+                               estimatedAddress: importedLocationDetail.estimatedAddress,
+                               annotation: importedLocationDetail.annotation))
     }
 
     static func validated(index: Int, markerId: String, using spatialRead: any SoundscapeIOSRealm.SpatialReadContract) async -> RouteWaypoint? {
@@ -88,27 +98,6 @@ extension RouteWaypoint {
         return RouteWaypoint(index: index,
                              markerId: markerId,
                              importedReferenceEntity: nil)
-    }
-
-    init(from parameters: RouteWaypointParameters) {
-        self.init(index: parameters.index,
-                  markerId: parameters.markerId,
-                  importedReferenceEntity: nil)
-    }
-
-    private static func importedReferenceEntity(from detail: LocationDetail, markerId: String) -> ReferenceEntity {
-        let coordinate = SSGeoCoordinate(latitude: detail.location.coordinate.latitude,
-                                         longitude: detail.location.coordinate.longitude)
-        return ReferenceEntity(id: markerId,
-                               entityKey: detail.entity?.key,
-                               lastUpdatedDate: detail.lastUpdatedDate,
-                               lastSelectedDate: nil,
-                               isNew: detail.isNew,
-                               isTemp: true,
-                               coordinate: coordinate,
-                               nickname: detail.nickname,
-                               estimatedAddress: detail.estimatedAddress,
-                               annotation: detail.annotation)
     }
 }
 

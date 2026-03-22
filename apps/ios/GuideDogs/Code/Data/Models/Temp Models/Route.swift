@@ -224,7 +224,11 @@ extension Route {
     }
 
     init(from parameters: RouteParameters, firstWaypointCoordinate: CLLocationCoordinate2D?) {
-        let parameterWaypoints = parameters.waypoints.map { RouteWaypoint(from: $0) }
+        let parameterWaypoints = parameters.waypoints.map {
+            RouteWaypoint(index: $0.index,
+                          markerId: $0.markerId,
+                          importedReferenceEntity: nil)
+        }
         let resolvedFirstWaypointCoordinate = firstWaypointCoordinate
             ?? Self.resolvedFirstWaypointCoordinate(for: parameterWaypoints)
 
