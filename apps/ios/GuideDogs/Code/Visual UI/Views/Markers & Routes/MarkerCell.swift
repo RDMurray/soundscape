@@ -66,39 +66,35 @@ class MarkerModel: ObservableObject {
             name = detail.displayName
             address = detail.displayAddress
 
-            updateDistance(for: poi)
-        }
-    }
-    
-    private func updateDistance(for poi: POI) {
-        // Initialize `distance` and `direction` to an invalid value
-        var distance = -1.0
-        var direction = -1.0
-        
-        if let userLocation = location {
-            distance = poi.distanceToClosestLocation(from: userLocation)
-            direction = poi.bearingToClosestLocation(from: userLocation)
-        }
-        
-        if distance > 0, direction.isValid {
-            let cardinalDirection = CardinalDirection(direction: direction)!
-            
-            // "30 m・NW"
-            self.distance = LanguageFormatter.string(from: distance, abbreviated: true) + "・" + cardinalDirection.localizedAbbreviatedString
-            // "30 meters・North West"
-            distanceAccessibilityLabel = LanguageFormatter.spellOutDistance(distance) + cardinalDirection.localizedString
-        } else if distance >= 0 {
-            // "30 m"
-            self.distance = LanguageFormatter.string(from: distance, abbreviated: true)
-            // "30 meters"
-            distanceAccessibilityLabel = LanguageFormatter.spellOutDistance(distance)
-        } else if direction.isValid {
-            let cardinalDirection = CardinalDirection(direction: direction)!
-            
-            // "NW"
-            self.distance = cardinalDirection.localizedAbbreviatedString
-            // "North West"
-            distanceAccessibilityLabel = cardinalDirection.localizedString
+            // Initialize `distance` and `direction` to an invalid value.
+            var distance = -1.0
+            var direction = -1.0
+
+            if let userLocation = location {
+                distance = poi.distanceToClosestLocation(from: userLocation)
+                direction = poi.bearingToClosestLocation(from: userLocation)
+            }
+
+            if distance > 0, direction.isValid {
+                let cardinalDirection = CardinalDirection(direction: direction)!
+
+                // "30 m・NW"
+                self.distance = LanguageFormatter.string(from: distance, abbreviated: true) + "・" + cardinalDirection.localizedAbbreviatedString
+                // "30 meters・North West"
+                distanceAccessibilityLabel = LanguageFormatter.spellOutDistance(distance) + cardinalDirection.localizedString
+            } else if distance >= 0 {
+                // "30 m"
+                self.distance = LanguageFormatter.string(from: distance, abbreviated: true)
+                // "30 meters"
+                distanceAccessibilityLabel = LanguageFormatter.spellOutDistance(distance)
+            } else if direction.isValid {
+                let cardinalDirection = CardinalDirection(direction: direction)!
+
+                // "NW"
+                self.distance = cardinalDirection.localizedAbbreviatedString
+                // "North West"
+                distanceAccessibilityLabel = cardinalDirection.localizedString
+            }
         }
     }
 }
