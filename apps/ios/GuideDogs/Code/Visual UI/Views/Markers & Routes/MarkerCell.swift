@@ -28,10 +28,6 @@ class MarkerModel: ObservableObject {
     private var tokens: [AnyCancellable] = []
     private var updateTask: Task<Void, Never>?
     
-    var nameAccessibilityLabel: String {
-        return isNew ? GDLocalizedString("markers.new_badge.acc_label", name) :  name
-    }
-    
     init(id: String) {
         self.id = id
         
@@ -128,7 +124,9 @@ struct MarkerCell: View {
             VStack(alignment: .leading) {
                 Text(model.name)
                     .locationNameTextFormat()
-                    .accessibilityLabel(Text(model.nameAccessibilityLabel))
+                    .accessibilityLabel(Text(model.isNew
+                                             ? GDLocalizedString("markers.new_badge.acc_label", model.name)
+                                             : model.name))
                 
                 Text(model.distance)
                     .accessibilityLabel(Text(model.distanceAccessibilityLabel))
