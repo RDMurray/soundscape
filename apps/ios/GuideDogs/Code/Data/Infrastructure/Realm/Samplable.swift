@@ -558,10 +558,6 @@ private final class PreviewSpatialContractStore: SoundscapeIOSRealm.SpatialReadC
 
 @MainActor
 enum RealmPreviewSamples {
-    static func markerIDs() -> [String] {
-        SpatialPreviewFixture.markers.map(\.id)
-    }
-
     static func sampleMarkerID() -> String {
         SpatialPreviewFixture.sampleMarker.id
     }
