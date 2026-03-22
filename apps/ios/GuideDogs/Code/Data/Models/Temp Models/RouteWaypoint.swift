@@ -74,15 +74,6 @@ extension RouteWaypoint {
                                annotation: importedLocationDetail.annotation))
     }
 
-    static func validated(index: Int, markerId: String, using spatialRead: any SoundscapeIOSRealm.SpatialReadContract) async -> RouteWaypoint? {
-        guard await spatialRead.referenceEntity(byID: markerId) != nil else {
-            return nil
-        }
-
-        return RouteWaypoint(index: index,
-                             markerId: markerId,
-                             importedReferenceEntity: nil)
-    }
 }
 
 @MainActor

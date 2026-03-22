@@ -144,13 +144,14 @@ class RouteParametersHandler {
             }
         } else {
             Task { @MainActor in
-                guard let value = await RouteWaypoint.validated(index: parameters.index,
-                                                                markerId: parameters.markerId,
-                                                                using: DataContractRegistry.spatialData) else {
+                guard await DataContractRegistry.spatialData.referenceEntity(byID: parameters.markerId) != nil else {
                     completion(.failure(ImportMarkerError.failedToFetchMarker))
                     return
                 }
 
+                let value = RouteWaypoint(index: parameters.index,
+                                          markerId: parameters.markerId,
+                                          importedReferenceEntity: nil)
                 completion(.success(value))
             }
         }
