@@ -43,8 +43,6 @@ public protocol SpatialDataContract: SSDataContracts.SpatialDataContract,
                                      SpatialWriteContract,
                                      SpatialMaintenanceWriteContract {}
 
-enum OSMTileCacheLookup {}
-
 enum SortStyle: String {
     case alphanumeric
     case distance

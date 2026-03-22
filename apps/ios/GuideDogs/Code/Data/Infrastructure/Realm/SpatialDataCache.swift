@@ -396,7 +396,10 @@ public enum SpatialDataCacheRuntime {
     }
 
     nonisolated public static func cachedTileETag(for tile: VectorTile) throws -> String {
-        try OSMTileCacheLookup.etag(for: tile)
+        try autoreleasepool {
+            let cache = try RealmHelper.getCacheRealm()
+            return cache.object(ofType: TileData.self, forPrimaryKey: tile.quadKey)?.etag ?? ""
+        }
     }
 
     nonisolated private static func debugAssertUnconfigured(_ method: StaticString) {
@@ -405,16 +408,6 @@ public enum SpatialDataCacheRuntime {
             assertionFailure("SpatialDataCacheRuntime is unconfigured when calling \(method)")
         }
 #endif
-    }
-}
-
-
-extension OSMTileCacheLookup {
-    static func etag(for tile: VectorTile) throws -> String {
-        try autoreleasepool {
-            let cache = try RealmHelper.getCacheRealm()
-            return cache.object(ofType: TileData.self, forPrimaryKey: tile.quadKey)?.etag ?? ""
-        }
     }
 }
 
