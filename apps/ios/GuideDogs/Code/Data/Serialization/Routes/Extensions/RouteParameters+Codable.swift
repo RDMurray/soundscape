@@ -8,6 +8,7 @@
 //
 
 import Foundation
+import SSDataContracts
 
 extension RouteParameters {
     

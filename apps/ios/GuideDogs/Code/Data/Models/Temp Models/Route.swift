@@ -7,6 +7,7 @@
 
 import Foundation
 import CoreLocation
+import SSDataContracts
 import SSDataDomain
 import SoundscapeIOSData
 import SoundscapeIOSRealm

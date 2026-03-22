@@ -11,8 +11,6 @@ import Foundation
 import SSDataContracts
 import SSDataDomain
 
-typealias RouteParameters = SSDataContracts.RouteParameters
-
 extension SSDataContracts.RouteParameters {
     @MainActor
     init?(route: SSDataDomain.Route, context: Context) async {

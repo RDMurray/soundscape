@@ -9,6 +9,7 @@
 
 import Foundation
 import CoreLocation
+import SSDataContracts
 import SoundscapeIOSRealm
 
 enum RouteParametersHandlerError: Error {

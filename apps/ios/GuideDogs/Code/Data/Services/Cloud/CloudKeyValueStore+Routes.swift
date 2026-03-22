@@ -8,6 +8,7 @@
 //
 
 import Foundation
+import SSDataContracts
 import UIKit
 
 // MARK: Storing Routes

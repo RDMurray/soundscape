@@ -11,8 +11,6 @@ import Foundation
 import SSDataContracts
 import SSDataDomain
 
-typealias RouteWaypointParameters = SSDataContracts.RouteWaypointParameters
-
 extension SSDataContracts.RouteWaypointParameters {
     @MainActor
     init(waypoint: SSDataDomain.RouteWaypoint) async {
