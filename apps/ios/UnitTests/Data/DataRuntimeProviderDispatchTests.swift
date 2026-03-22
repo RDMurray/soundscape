@@ -373,7 +373,7 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
             )
         )
 
-        SpatialSearchBootstrap.configureDefaults()
+        SpatialDataCacheRuntime.configureDefaults()
         SpatialDataCacheRuntime.didMissGeocodeCoordinateResults()
         XCTAssertEqual(configureDefaultsCount, 1)
 

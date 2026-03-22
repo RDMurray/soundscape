@@ -10,6 +10,7 @@
 import UIKit
 
 import Combine
+import SoundscapeIOSRealm
 
 class DynamicLaunchViewController: UIViewController {
 
@@ -37,7 +38,7 @@ class DynamicLaunchViewController: UIViewController {
         
         // If we aren't in the test environment, register search providers for SpatialDataSearch
         if !testEnvironment {
-            SpatialSearchBootstrap.configureDefaults()
+            SpatialDataCacheRuntime.configureDefaults()
         }
         
     }

@@ -13,16 +13,6 @@ import SoundscapeIOSData
 import SoundscapeIOSRealm
 
 @MainActor
-enum SpatialSearchBootstrap { }
-
-@MainActor
-extension SpatialSearchBootstrap {
-    static func configureDefaults() {
-        SpatialDataCacheRuntime.configureDefaults()
-    }
-}
-
-@MainActor
 enum ReverseGeocoderLookup { }
 
 @MainActor
