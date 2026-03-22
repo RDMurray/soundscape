@@ -612,7 +612,6 @@
 		C30DBD2C23AA90FD00082B27 /* SearchTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = C30DBD2B23AA90FD00082B27 /* SearchTableViewCell.swift */; };
 		C30DDAC32252BAF000104085 /* RealmString.swift in Sources */ = {isa = PBXBuildFile; fileRef = C30DDAC22252BAF000104085 /* RealmString.swift */; };
 		C30DDADF2255796B00104085 /* NotificationProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = C30DDADE2255796B00104085 /* NotificationProtocol.swift */; };
-		C30DDAE9225684BC00104085 /* GDASpatialDataResultEntity+Typeable.swift in Sources */ = {isa = PBXBuildFile; fileRef = C30DDAE8225684BC00104085 /* GDASpatialDataResultEntity+Typeable.swift */; };
 		C30DDAEC2256935F00104085 /* Typeable.swift in Sources */ = {isa = PBXBuildFile; fileRef = C30DDAEB2256935F00104085 /* Typeable.swift */; };
 		C30EF61F2089475D00BEA785 /* VoiceSettingsTableViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C30EF61E2089475D00BEA785 /* VoiceSettingsTableViewController.swift */; };
 		C30EF6212089481100BEA785 /* SpeakingRateTableViewCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = C30EF6202089481100BEA785 /* SpeakingRateTableViewCell.swift */; };
@@ -1410,7 +1409,6 @@
 		C30DBD2B23AA90FD00082B27 /* SearchTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SearchTableViewCell.swift; path = "Code/Visual UI/Controls/UITableView/SearchTableViewCell.swift"; sourceTree = "<group>"; };
 		C30DDAC22252BAF000104085 /* RealmString.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RealmString.swift; path = Code/Data/Infrastructure/Realm/RealmString.swift; sourceTree = "<group>"; };
 		C30DDADE2255796B00104085 /* NotificationProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NotificationProtocol.swift; path = Code/Notifications/Notifications/NotificationProtocol.swift; sourceTree = "<group>"; };
-		C30DDAE8225684BC00104085 /* GDASpatialDataResultEntity+Typeable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GDASpatialDataResultEntity+Typeable.swift"; path = "Code/Data/Models/Extensions/OSM Entity/GDASpatialDataResultEntity+Typeable.swift"; sourceTree = "<group>"; };
 		C30DDAEB2256935F00104085 /* Typeable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Typeable.swift; path = Code/Data/Models/Helpers/Types/Typeable.swift; sourceTree = "<group>"; };
 		C30EF61E2089475D00BEA785 /* VoiceSettingsTableViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = VoiceSettingsTableViewController.swift; path = "Code/Visual UI/View Controllers/Settings/Voice/VoiceSettingsTableViewController.swift"; sourceTree = "<group>"; };
 		C30EF6202089481100BEA785 /* SpeakingRateTableViewCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SpeakingRateTableViewCell.swift; path = "Code/Visual UI/Controls/Voice Settings/SpeakingRateTableViewCell.swift"; sourceTree = "<group>"; };
@@ -3600,7 +3598,6 @@
 			isa = PBXGroup;
 			children = (
 				28F0F9331F86D43B00B6A64F /* GDASpatialDataResult+Extensions.swift */,
-				C30DDAE8225684BC00104085 /* GDASpatialDataResultEntity+Typeable.swift */,
 				C38841CE2268DDBE00F6DFA5 /* GDASpatialDataResultEntity+Distance.swift */,
 			);
 			name = "OSM Entity";
@@ -5149,7 +5146,6 @@
 				288C2818243CFC8900CE72BB /* VersionString.swift in Sources */,
 				62B9B40D268A5321007F9DB9 /* BeaconActionHandler.swift in Sources */,
 				62E92B4526546405001C5AC2 /* RouteResourceHandler.swift in Sources */,
-				C30DDAE9225684BC00104085 /* GDASpatialDataResultEntity+Typeable.swift in Sources */,
 				6A4891BB2A5E66DE0002D146 /* ExternalNavigationApps.swift in Sources */,
 				623E0104244767BB0081CA5B /* LocationParameters.swift in Sources */,
 				622AB2F6263767A8006BB729 /* MKMapViewDelegate+Extensions.swift in Sources */,
