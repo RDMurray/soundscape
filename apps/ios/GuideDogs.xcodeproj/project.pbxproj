@@ -1056,7 +1056,6 @@
 		28E60D411FE4903A00EAB5C0 /* Quadrant.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Quadrant.swift; path = Code/Data/Models/Helpers/Quadrant.swift; sourceTree = "<group>"; };
 		28E60D431FE4905F00EAB5C0 /* CompassDirection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CompassDirection.swift; path = Code/Data/Models/Helpers/CompassDirection.swift; sourceTree = "<group>"; };
 		28E60D451FE490D900EAB5C0 /* POICallout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = POICallout.swift; sourceTree = "<group>"; };
-		28E60D541FE9816500EAB5C0 /* POI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = POI.swift; path = Code/Data/Models/Protocols/POI.swift; sourceTree = "<group>"; };
 		28E60D591FE99BBE00EAB5C0 /* RealmMigrationTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RealmMigrationTools.swift; path = Code/Data/Infrastructure/Realm/RealmMigrationTools.swift; sourceTree = "<group>"; };
 		28EB441326B4A16700D5BBE4 /* DeleteModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeleteModifier.swift; sourceTree = "<group>"; };
 		28EB9C74237CBA3A0064E7EF /* ExperimentConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ExperimentConfiguration.swift; path = "Code/App/Feature Flags/Experiment Flighting/ExperimentConfiguration.swift"; sourceTree = "<group>"; };
@@ -1494,7 +1493,6 @@
 		C38841CE2268DDBE00F6DFA5 /* GDASpatialDataResultEntity+Distance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GDASpatialDataResultEntity+Distance.swift"; path = "Code/Data/Models/Extensions/OSM Entity/GDASpatialDataResultEntity+Distance.swift"; sourceTree = "<group>"; };
 		C38841D12268FC0400F6DFA5 /* String+Similarity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "String+Similarity.swift"; path = "Code/App/Framework Extensions/String Extensions/String+Similarity.swift"; sourceTree = "<group>"; };
 		C38841D42268FCC400F6DFA5 /* POI+Similarity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "POI+Similarity.swift"; path = "Code/Data/Models/Extensions/POI/POI+Similarity.swift"; sourceTree = "<group>"; };
-		C38841D62268FCD100F6DFA5 /* POI+Distance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "POI+Distance.swift"; path = "Code/Data/Models/Extensions/POI/POI+Distance.swift"; sourceTree = "<group>"; };
 		C38841DD22697C6100F6DFA5 /* Fetchable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Fetchable.swift; path = Code/Data/Models/Helpers/Prefetch/Fetchable.swift; sourceTree = "<group>"; };
 		C38B7B2A2193828F00A6F1BE /* Sounds.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Sounds.swift; path = Code/Audio/Sounds/Sounds.swift; sourceTree = "<group>"; };
 		C3942C5A23BFE3F300299CCC /* SearchTableViewCellConfigurator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchTableViewCellConfigurator.swift; sourceTree = "<group>"; };
@@ -1511,7 +1509,6 @@
 		C3A5848E22BAFAE80014C55E /* Device.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Device.swift; path = Code/Devices/Protocols/Device.swift; sourceTree = "<group>"; };
 		C3A5849522BC286F0014C55E /* OfflineContext.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = OfflineContext.swift; path = GuideDogs/Code/Offline/OfflineContext.swift; sourceTree = SOURCE_ROOT; };
 		C3A5849622BC286F0014C55E /* OfflineState.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = OfflineState.swift; path = GuideDogs/Code/Offline/OfflineState.swift; sourceTree = SOURCE_ROOT; };
-		C3A6E80F204621E100C221E8 /* POI+Extensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "POI+Extensions.swift"; path = "Code/Data/Models/Extensions/POI/POI+Extensions.swift"; sourceTree = "<group>"; };
 		C3B33114200EFE5700CD20F9 /* SpatialDataCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SpatialDataCache.swift; path = Code/Data/Infrastructure/Realm/SpatialDataCache.swift; sourceTree = "<group>"; };
 		C3B33116200FC2CC00CD20F9 /* Road.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Road.swift; path = "Code/Data/Infrastructure/Realm/Support/Road.swift"; sourceTree = "<group>"; };
 		C3B3311B20100E3900CD20F9 /* GeocodedAddress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GeocodedAddress.swift; path = "Code/Data/Infrastructure/Realm/Support/GeocodedAddress.swift"; sourceTree = "<group>"; };
@@ -2565,7 +2562,6 @@
 		28E60D501FE980D500EAB5C0 /* Protocols */ = {
 			isa = PBXGroup;
 			children = (
-				28E60D541FE9816500EAB5C0 /* POI.swift */,
 				C3B33116200FC2CC00CD20F9 /* Road.swift */,
 				C3B3312120112C7800CD20F9 /* Path.swift */,
 				28162B9D24CB6A0B00B05CCC /* Locatable.swift */,
@@ -3971,9 +3967,7 @@
 		C38841D32268FCAE00F6DFA5 /* POI */ = {
 			isa = PBXGroup;
 			children = (
-				C3A6E80F204621E100C221E8 /* POI+Extensions.swift */,
 				C38841D42268FCC400F6DFA5 /* POI+Similarity.swift */,
-				C38841D62268FCD100F6DFA5 /* POI+Distance.swift */,
 			);
 			name = POI;
 			sourceTree = "<group>";
