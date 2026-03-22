@@ -11,8 +11,6 @@ import Foundation
 import SSDataContracts
 import SoundscapeIOSData
 
-typealias LocationParameters = SSDataContracts.LocationParameters
-
 extension SSDataContracts.LocationParameters {
     typealias Completion = (Result<POI, Error>) -> Void
 
