@@ -8,6 +8,7 @@
 //
 
 import CoreLocation
+import SSDataDomain
 import SoundscapeIOSData
 import SoundscapeIOSRealm
 

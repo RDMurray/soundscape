@@ -672,8 +672,6 @@
 		C36BAD5A224E997500182747 /* OfflineHelpPageViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C36BAD59224E997500182747 /* OfflineHelpPageViewController.swift */; };
 		C36BAD5C224EBE2500182747 /* OfflineHelpBanner.xib in Resources */ = {isa = PBXBuildFile; fileRef = C36BAD5B224EBE2500182747 /* OfflineHelpBanner.xib */; };
 		C36BAD60224EE0E600182747 /* SearchResultsTableViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C36BAD5F224EE0E600182747 /* SearchResultsTableViewController.swift */; };
-		C36E562522A6E1B900E89C6D /* PrimaryType.swift in Sources */ = {isa = PBXBuildFile; fileRef = C36E562422A6E1B900E89C6D /* PrimaryType.swift */; };
-		C36E562722A6E1C700E89C6D /* SecondaryType.swift in Sources */ = {isa = PBXBuildFile; fileRef = C36E562622A6E1C700E89C6D /* SecondaryType.swift */; };
 		C36E562922A8395900E89C6D /* NearbyTableFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = C36E562822A8395900E89C6D /* NearbyTableFilter.swift */; };
 		C36E562C22A87E5300E89C6D /* Array+POI.swift in Sources */ = {isa = PBXBuildFile; fileRef = C36E562B22A87E5300E89C6D /* Array+POI.swift */; };
 		C36E562E22A8871A00E89C6D /* LocationPredicate.swift in Sources */ = {isa = PBXBuildFile; fileRef = C36E562D22A8871A00E89C6D /* LocationPredicate.swift */; };
@@ -1467,8 +1465,6 @@
 		C36BAD59224E997500182747 /* OfflineHelpPageViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OfflineHelpPageViewController.swift; path = "Code/Visual UI/View Controllers/Help/OfflineHelpPageViewController.swift"; sourceTree = "<group>"; };
 		C36BAD5B224EBE2500182747 /* OfflineHelpBanner.xib */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = OfflineHelpBanner.xib; path = "Code/Visual UI/Controls/Banners/OfflineHelpBanner.xib"; sourceTree = "<group>"; };
 		C36BAD5F224EE0E600182747 /* SearchResultsTableViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SearchResultsTableViewController.swift; path = "Code/Visual UI/View Controllers/POI Table/SearchResultsTableViewController.swift"; sourceTree = "<group>"; };
-		C36E562422A6E1B900E89C6D /* PrimaryType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PrimaryType.swift; path = Code/Data/Models/Helpers/Types/PrimaryType.swift; sourceTree = "<group>"; };
-		C36E562622A6E1C700E89C6D /* SecondaryType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SecondaryType.swift; path = Code/Data/Models/Helpers/Types/SecondaryType.swift; sourceTree = "<group>"; };
 		C36E562822A8395900E89C6D /* NearbyTableFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NearbyTableFilter.swift; sourceTree = "<group>"; };
 		C36E562B22A87E5300E89C6D /* Array+POI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Array+POI.swift"; path = "Code/App/Framework Extensions/Base Type Extensions/Array+POI.swift"; sourceTree = "<group>"; };
 		C36E562D22A8871A00E89C6D /* LocationPredicate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LocationPredicate.swift; path = "Code/Data/Models/Helpers/Filter/Predicate Definitions/LocationPredicate.swift"; sourceTree = "<group>"; };
@@ -3932,8 +3928,6 @@
 			children = (
 				C30DDAEB2256935F00104085 /* Typeable.swift */,
 				C36527A0224BF50E0056F570 /* Type.swift */,
-				C36E562422A6E1B900E89C6D /* PrimaryType.swift */,
-				C36E562622A6E1C700E89C6D /* SecondaryType.swift */,
 			);
 			name = Types;
 			sourceTree = "<group>";
@@ -4830,7 +4824,6 @@
 				C38841CF2268DDBE00F6DFA5 /* GDASpatialDataResultEntity+Distance.swift in Sources */,
 				286DC6B021E6BADB001CD88A /* RouteGuidanceState.swift in Sources */,
 				281CB8722016692F0059B8C4 /* CalloutHistory.swift in Sources */,
-				C36E562722A6E1C700E89C6D /* SecondaryType.swift in Sources */,
 				284C9AF623886D3E00CBA392 /* StaticAudioEngineAsset.swift in Sources */,
 				C3FA2EFD236A3A6A00ADB8BC /* BannerContainer.swift in Sources */,
 				C30DDADF2255796B00104085 /* NotificationProtocol.swift in Sources */,
@@ -5038,7 +5031,6 @@
 				28CC609A254B5F5800A2ED18 /* FilterBandParameters.swift in Sources */,
 				623D3C2D264C59150005F405 /* Route.swift in Sources */,
 				6254922F243BE0A900DC49E5 /* UniversalLinkManager.swift in Sources */,
-				C36E562522A6E1B900E89C6D /* PrimaryType.swift in Sources */,
 				2840B64C201007BB00B9A573 /* CalloutProtocol.swift in Sources */,
 				C363227E22DFB6B700715374 /* Heading.swift in Sources */,
 				62CCED5226E2D34F00A91E5A /* AnyModalViewObserver.swift in Sources */,

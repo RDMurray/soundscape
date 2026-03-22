@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import SSDataDomain
 
 struct NearbyTableFilter: Equatable {
     

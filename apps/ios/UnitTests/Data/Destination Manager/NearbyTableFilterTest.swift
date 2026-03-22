@@ -7,6 +7,7 @@
 //
 
 import XCTest
+import SSDataDomain
 @testable import Soundscape
 
 final class NearbyTableFilterTest: XCTestCase {
