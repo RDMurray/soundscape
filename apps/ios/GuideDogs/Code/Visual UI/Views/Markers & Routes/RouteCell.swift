@@ -61,8 +61,16 @@ class RouteModel: ObservableObject {
                 return
             }
 
+            let isActiveRoute: Bool
+            if let routeGuidance = AppContext.shared.eventProcessor.activeBehavior as? RouteGuidance,
+               case let .database(activeID) = routeGuidance.content.source {
+                isActiveRoute = activeID == route.id
+            } else {
+                isActiveRoute = false
+            }
+
             isNew = route.isNew
-            isActive = route.isActive
+            isActive = isActiveRoute
             name = route.name
             description = route.routeDescription
         }

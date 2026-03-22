@@ -73,18 +73,6 @@ extension Route {
         return await spatialData.route(byKey: reversed.id) ?? reversed
     }
 
-    var isActive: Bool {
-        guard let routeGuidance = AppContext.shared.eventProcessor.activeBehavior as? RouteGuidance else {
-            return false
-        }
-
-        guard case let .database(activeID) = routeGuidance.content.source else {
-            return false
-        }
-
-        return activeID == id
-    }
-
     var firstWaypointLocation: CLLocation? {
         guard let latitude = firstWaypointLatitude, let longitude = firstWaypointLongitude else {
             return nil
