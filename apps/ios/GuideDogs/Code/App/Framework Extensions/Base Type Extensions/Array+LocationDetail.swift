@@ -4,6 +4,7 @@
 //
 //  Copyright (c) Microsoft Corporation.
 //  Licensed under the MIT License.
+//  Copyright (c) Soundscape Community Contributers.
 //
 
 import Foundation
@@ -21,7 +22,15 @@ extension Array where Element == LocationDetail {
     
     var asRouteWaypoint: [RouteWaypoint] {
         return enumerated()
-            .compactMap({ return RouteWaypoint(index: $0.offset, locationDetail: $0.element) })
+            .compactMap { offset, locationDetail in
+                guard let markerId = locationDetail.markerId else {
+                    return nil
+                }
+
+                return RouteWaypoint(index: offset,
+                                     markerId: markerId,
+                                     importedReferenceEntity: nil)
+            }
     }
     
 }

@@ -47,22 +47,6 @@ extension RouteWaypoint {
     }
 
     /**
-     * Initializes a waypoint from a marker that exists in the Realm database.
-     *
-     * - Parameters:
-     *     - index: Index of the waypoint
-     *     - locationDetail: Data for a marker that exists in Realm database
-     */
-    init?(index: Int, locationDetail: LocationDetail) {
-        guard let markerId = locationDetail.markerId else {
-            // Location is not a marker
-            return nil
-        }
-
-        self.init(index: index, markerId: markerId, importedReferenceEntity: nil)
-    }
-
-    /**
      * Initializes a waypoint from a marker that is being imported from a URL resource (e.g.,
      * sharing activity) and has not been added to the Realm database.
      *
