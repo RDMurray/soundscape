@@ -12,32 +12,6 @@ import SSDataDomain
 import SoundscapeIOSData
 import SoundscapeIOSRealm
 
-@MainActor
-enum ReverseGeocoderLookup { }
-
-@MainActor
-extension ReverseGeocoderLookup {
-    static func road(by key: String?) -> Road? {
-        SpatialDataCacheRuntime.poi(by: key) as? Road
-    }
-
-    static func roads(for intersection: Intersection) -> [Road] {
-        SpatialDataCacheRuntime.roads(forIntersectionKey: intersection.key)
-    }
-
-    static func poi(by key: String?) -> POI? {
-        SpatialDataCacheRuntime.poi(by: key)
-    }
-
-    static func intersection(by key: String?) -> Intersection? {
-        SpatialDataCacheRuntime.intersection(by: key)
-    }
-
-    static func fetchEstimatedAddress(for location: CLLocation, completion: @escaping (SSDataContracts.EstimatedAddressReadData?) -> Void) {
-        SpatialDataCacheRuntime.fetchEstimatedAddress(for: location, completion: completion)
-    }
-}
-
 enum SpatialDataTileFetchStatus: Int {
     case missing
     case stale

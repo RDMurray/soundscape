@@ -64,15 +64,15 @@ struct GenericGeocoderResult: ReverseGeocoderResult {
     // MARK: Computed Properties
     
     var road: Road? {
-        ReverseGeocoderLookup.road(by: roadKey)
+        SpatialDataCacheRuntime.poi(by: roadKey) as? Road
     }
     
     var closestRoad: Road? {
-        ReverseGeocoderLookup.road(by: closestRoadKey)
+        SpatialDataCacheRuntime.poi(by: closestRoadKey) as? Road
     }
     
     var poi: POI? {
-        ReverseGeocoderLookup.poi(by: poiKey)
+        SpatialDataCacheRuntime.poi(by: poiKey)
     }
     
     // MARK: Methods
@@ -174,7 +174,7 @@ struct InsideGeocoderResult: ReverseGeocoderResult {
     // MARK: Computed Properties
     
     var poi: POI? {
-        ReverseGeocoderLookup.poi(by: poiKey)
+        SpatialDataCacheRuntime.poi(by: poiKey)
     }
     
     // MARK: Methods
@@ -249,15 +249,15 @@ class AlongsideGeocoderResult: ReverseGeocoderResult {
     // MARK: Computed Properties
     
     var road: Road? {
-        ReverseGeocoderLookup.road(by: roadKey)
+        SpatialDataCacheRuntime.poi(by: roadKey) as? Road
     }
     
     var closestRoad: Road? {
-        ReverseGeocoderLookup.road(by: closestRoadKey)
+        SpatialDataCacheRuntime.poi(by: closestRoadKey) as? Road
     }
     
     var intersection: Intersection? {
-        ReverseGeocoderLookup.intersection(by: intersectionKey)
+        SpatialDataCacheRuntime.intersection(by: intersectionKey)
     }
     
     // MARK: Methods
@@ -281,7 +281,7 @@ class AlongsideGeocoderResult: ReverseGeocoderResult {
             guard let self = self else {
                 return
             }
-            ReverseGeocoderLookup.fetchEstimatedAddress(for: self.location) { [weak self] address in
+            SpatialDataCacheRuntime.fetchEstimatedAddress(for: self.location) { [weak self] address in
                 guard let self = self else {
                     return
                 }

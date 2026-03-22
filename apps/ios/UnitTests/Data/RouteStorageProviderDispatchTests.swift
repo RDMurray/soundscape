@@ -570,7 +570,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         let storeOnlyPOI = GenericLocation(lat: 47.6205, lon: -122.3493, name: "Store-only POI")
         storeOnlyPOI.key = key
 
-        let poi = ReverseGeocoderLookup.poi(by: key)
+        let poi = SpatialDataCacheRuntime.poi(by: key)
 
         XCTAssertNil(poi)
     }
@@ -586,7 +586,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
 
         let key = "reverse-geocoder-poi-\(UUID().uuidString)"
 
-        let poi = ReverseGeocoderLookup.poi(by: key)
+        let poi = SpatialDataCacheRuntime.poi(by: key)
 
         XCTAssertNil(poi)
     }
@@ -602,7 +602,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
 
         let key = "reverse-geocoder-road-\(UUID().uuidString)"
 
-        let road = ReverseGeocoderLookup.road(by: key)
+        let road = SpatialDataCacheRuntime.poi(by: key) as? Road
 
         XCTAssertNil(road)
     }

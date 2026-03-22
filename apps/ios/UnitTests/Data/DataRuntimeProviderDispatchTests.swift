@@ -378,7 +378,7 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         XCTAssertEqual(configureDefaultsCount, 1)
 
         XCTAssertEqual(didMissGeocodeCoordinateResultsCount, 1)
-        XCTAssertNil(ReverseGeocoderLookup.road(by: "road-key"))
+        XCTAssertNil(SpatialDataCacheRuntime.poi(by: "road-key") as? Road)
         XCTAssertEqual(roadLookupKeys, ["road-key"])
         XCTAssertEqual(SpatialDataCacheRuntime.roadCoordinates(forKey: "road-key")?.count, 2)
         XCTAssertEqual(roadCoordinateLookupKeys, ["road-key"])
@@ -386,11 +386,11 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         XCTAssertEqual(roadRoundaboutLookupKeys, ["road-key"])
         XCTAssertEqual(SpatialDataCacheRuntime.roadType(forKey: "road-key"), "road")
         XCTAssertEqual(roadTypeLookupKeys, ["road-key"])
-        XCTAssertEqual(ReverseGeocoderLookup.poi(by: "poi-key")?.localizedName, expectedPOI.localizedName)
+        XCTAssertEqual(SpatialDataCacheRuntime.poi(by: "poi-key")?.localizedName, expectedPOI.localizedName)
         XCTAssertEqual(poiLookupKeys, ["poi-key"])
-        XCTAssertEqual(ReverseGeocoderLookup.intersection(by: "intersection-key")?.key, expectedIntersection.key)
+        XCTAssertEqual(SpatialDataCacheRuntime.intersection(by: "intersection-key")?.key, expectedIntersection.key)
         XCTAssertEqual(intersectionLookupKeys, ["intersection-key"])
-        XCTAssertEqual(ReverseGeocoderLookup.roads(for: expectedIntersection).map(\.key), [expectedRoad.key])
+        XCTAssertEqual(SpatialDataCacheRuntime.roads(forIntersectionKey: expectedIntersection.key).map(\.key), [expectedRoad.key])
         XCTAssertEqual(intersectionRoadLookupKeys, ["intersection-key"])
         let destinationStore = SpatialDataDestinationEntityStore()
         XCTAssertEqual(destinationStore.destinationPOI(forReferenceID: "reference-id")?.localizedName, expectedReferenceEntity.poi.localizedName)
@@ -402,7 +402,7 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
                        ["reference-id", "reference-id", "reference-id", "reference-id", "reference-id"])
 
         let expectation = expectation(description: "estimated address completion")
-        ReverseGeocoderLookup.fetchEstimatedAddress(for: expectedAddress.location) { address in
+        SpatialDataCacheRuntime.fetchEstimatedAddress(for: expectedAddress.location) { address in
             XCTAssertEqual(address?.addressLine, expectedAddress.addressLine)
             expectation.fulfill()
         }
