@@ -10,6 +10,7 @@
 import Foundation
 import CoreLocation
 import SSDataContracts
+import SSGeo
 import SoundscapeIOSRealm
 
 enum RouteParametersHandlerError: Error {
@@ -23,7 +24,6 @@ class RouteParametersHandler {
     // MARK: Typealias
     
     typealias RouteCompletion = (Result<Route, Error>) -> Void
-    typealias WaypointCompletion = (Result<RouteWaypoint, Error>) -> Void
     
     // MARK: Enum
     
@@ -64,20 +64,58 @@ class RouteParametersHandler {
             return
         }
         
-        parameters.waypoints.forEach { [weak self] in
+        parameters.waypoints.forEach { [weak self] waypointParameters in
             guard let `self` = self else {
                 return
             }
             
             current.group.enter()
-            
-            self.makeRouteWaypoint(from: $0) { result in
+
+            let finish: (Result<RouteWaypoint, Error>) -> Void = { result in
                 switch result {
                 case .success(let value): current.success.append(value)
                 case .failure(let error): current.failure = error
                 }
-                
+
                 current.group.leave()
+            }
+
+            if let marker = waypointParameters.marker {
+                marker.fetchMarker { result in
+                    switch result {
+                    case .success(let detail):
+                        let coordinate = SSGeoCoordinate(latitude: detail.location.coordinate.latitude,
+                                                         longitude: detail.location.coordinate.longitude)
+                        let waypoint = RouteWaypoint(index: waypointParameters.index,
+                                                    markerId: waypointParameters.markerId,
+                                                    importedReferenceEntity: ReferenceEntity(id: waypointParameters.markerId,
+                                                                                            entityKey: detail.entity?.key,
+                                                                                            lastUpdatedDate: detail.lastUpdatedDate,
+                                                                                            lastSelectedDate: nil,
+                                                                                            isNew: detail.isNew,
+                                                                                            isTemp: true,
+                                                                                            coordinate: coordinate,
+                                                                                            nickname: detail.nickname,
+                                                                                            estimatedAddress: detail.estimatedAddress,
+                                                                                            annotation: detail.annotation))
+                        finish(.success(waypoint))
+                    case .failure(let error):
+                        finish(.failure(error))
+                    }
+                }
+                return
+            }
+
+            Task { @MainActor in
+                guard await DataContractRegistry.spatialData.referenceEntity(byID: waypointParameters.markerId) != nil else {
+                    finish(.failure(ImportMarkerError.failedToFetchMarker))
+                    return
+                }
+
+                let waypoint = RouteWaypoint(index: waypointParameters.index,
+                                             markerId: waypointParameters.markerId,
+                                             importedReferenceEntity: nil)
+                finish(.success(waypoint))
             }
         }
         
@@ -123,38 +161,6 @@ class RouteParametersHandler {
                 self.current = nil
             }
         })
-    }
-    
-    /**
-     * Initializes a waypoint from marker data that is being imported from a URL resource (e.g.,
-     * sharing activity) and has not been added to the Realm database.
-     *
-     * Fetches marker data for route waypoints
-     */
-    private func makeRouteWaypoint(from parameters: RouteWaypointParameters, completion: @escaping WaypointCompletion) {
-        if let marker = parameters.marker {
-            marker.fetchMarker { result in
-                switch result {
-                case .success(let detail):
-                    let value = RouteWaypoint(index: parameters.index, markerId: parameters.markerId, importedLocationDetail: detail)
-                    completion(.success(value))
-                case .failure(let error):
-                    completion(.failure(error))
-                }
-            }
-        } else {
-            Task { @MainActor in
-                guard await DataContractRegistry.spatialData.referenceEntity(byID: parameters.markerId) != nil else {
-                    completion(.failure(ImportMarkerError.failedToFetchMarker))
-                    return
-                }
-
-                let value = RouteWaypoint(index: parameters.index,
-                                          markerId: parameters.markerId,
-                                          importedReferenceEntity: nil)
-                completion(.success(value))
-            }
-        }
     }
     
 }

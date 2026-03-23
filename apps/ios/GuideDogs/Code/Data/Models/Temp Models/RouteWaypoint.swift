@@ -22,38 +22,6 @@ import SoundscapeIOSRealm
 typealias RouteWaypoint = SSDataDomain.RouteWaypoint
 
 @MainActor
-extension RouteWaypoint {
-    /**
-     * Initializes a waypoint from a marker that is being imported from a URL resource (e.g.,
-     * sharing activity) and has not been added to the Realm database.
-     *
-     * Initializer should only be called after fetching the associated marker data via `RouteParametersHandler`!
-     *
-     * - Parameters:
-     *     - index: Index of the waypoint
-     *     - markerId: ID for imported marker
-     *     - importedLocationDetail: Data for marker that is being imported
-     */
-    init(index: Int, markerId: String, importedLocationDetail: LocationDetail) {
-        let coordinate = SSGeoCoordinate(latitude: importedLocationDetail.location.coordinate.latitude,
-                                         longitude: importedLocationDetail.location.coordinate.longitude)
-        self.init(index: index,
-                  markerId: markerId,
-                  importedReferenceEntity: ReferenceEntity(id: markerId,
-                               entityKey: importedLocationDetail.entity?.key,
-                               lastUpdatedDate: importedLocationDetail.lastUpdatedDate,
-                               lastSelectedDate: nil,
-                               isNew: importedLocationDetail.isNew,
-                               isTemp: true,
-                               coordinate: coordinate,
-                               nickname: importedLocationDetail.nickname,
-                               estimatedAddress: importedLocationDetail.estimatedAddress,
-                               annotation: importedLocationDetail.annotation))
-    }
-
-}
-
-@MainActor
 extension Array where Element == RouteWaypoint {
     func locationDetails(using spatialRead: any SoundscapeIOSRealm.SpatialReadContract) async -> [LocationDetail] {
         var details: [LocationDetail] = []

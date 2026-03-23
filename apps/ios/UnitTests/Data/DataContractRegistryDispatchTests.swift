@@ -668,7 +668,19 @@ final class DataContractRegistryDispatchTests: XCTestCase {
                                                                  longitude: fallbackCoordinate.longitude),
                                             imported: imported,
                                             telemetryContext: nil)
-        let waypoint = RouteWaypoint(index: 0, markerId: markerID, importedLocationDetail: importedDetail)
+        let waypoint = RouteWaypoint(index: 0,
+                                     markerId: markerID,
+                                     importedReferenceEntity: ReferenceEntity(id: markerID,
+                                                                              entityKey: importedDetail.entity?.key,
+                                                                              lastUpdatedDate: importedDetail.lastUpdatedDate,
+                                                                              lastSelectedDate: nil,
+                                                                              isNew: importedDetail.isNew,
+                                                                              isTemp: true,
+                                                                              coordinate: SSGeoCoordinate(latitude: importedDetail.location.coordinate.latitude,
+                                                                                                         longitude: importedDetail.location.coordinate.longitude),
+                                                                              nickname: importedDetail.nickname,
+                                                                              estimatedAddress: importedDetail.estimatedAddress,
+                                                                              annotation: importedDetail.annotation))
         let routeID = "contract-read-route-\(UUID().uuidString)"
         var route = Route()
         route.id = routeID

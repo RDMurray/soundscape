@@ -33,12 +33,11 @@ This file is the canonical instruction source for coding agents in this reposito
 - Current replaceability focus: Realm may remain in the iOS app target for now, but non-infrastructure code should reach storage only through `DataContractRegistry` contracts and shared value types.
 - `SpatialDataCache` usage is confined to Realm infrastructure and the retired sync-store seam (`SpatialDataStoreRegistry`, `DefaultSpatialDataStore`, `SpatialDataStore`) must not be reintroduced.
 - Marker cloud write/update paths are value-shaped (`MarkerParameters` updates, marker-ID deletes) rather than entity-shaped compatibility helpers.
-- `apps/ios/Package.swift` is now the real local `SoundscapeIOS` package; it currently exposes `SoundscapeIOSData` for iOS bridge/shim types and the first physical `SoundscapeIOSRealm` backend target/product for the audited Realm slice.
-- The `Soundscape` app target and `UnitTests` now consume `SoundscapeIOSRealm`; keep `SpatialDataContext.swift`, `Samplable.swift`, and `DataContractRegistry+RealmDefaults.swift` app-owned while shrinking the remaining package-support logic in `RealmContractSupport.swift` and `RealmPOISupport.swift` instead of moving the whole runtime into the package.
-- The first backend target/package candidate is currently defined as `19` backend-ready Realm files, with `SpatialDataContext.swift`, `DataContractRegistry+RealmDefaults.swift`, and `Samplable.swift` kept runtime-owned in `apps/ios`.
-- The audited Realm backend candidate is structurally clean of app-owned route/detail conversion seams, but the first SwiftPM extraction attempt still exposed additional support-slice/package-compatibility work before the backend package product can be cut cleanly.
-- The remaining iOS-only geometry/search support files needed by that candidate now live under `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm/Support`, with backend-side locale/logging/network access routed through `RealmBackendSupportRuntime`.
-- The former `RealmPackage*` layer now uses stable helper file names throughout (`Array+Extensions.swift`, `MKCoordinateRegion+Extensions.swift`, `RealmContractSupport.swift`, `RealmContracts.swift`, `RealmPOISupport.swift`, and `SpatialDataEntityDebugRuntime.swift`); keep shrinking the logic/public surface without reintroducing temporary filename-only compatibility shims.
+- `apps/ios/Package.swift` is the real local `SoundscapeIOS` package. It exposes `SoundscapeIOSData` for iOS bridge/shim types and `SoundscapeIOSRealm` for the audited Realm backend slice; the app target and `UnitTests` consume both products explicitly.
+- The current backend candidate boundary is enforced as `19` backend-ready Realm files, `3` runtime-owned files (`SpatialDataContext.swift`, `DataContractRegistry+RealmDefaults.swift`, `Samplable.swift`), and `6` package-support helpers. Use `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh` as the source of truth for that split.
+- The remaining near-term work is support-surface cleanup, not another broad extraction wave. Prioritize narrowing package-support/public helper surface in files such as `RealmContractSupport.swift`, `RealmPOISupport.swift`, and app-owned `Intersection` / road convenience wrappers before attempting any further package moves.
+- The remaining iOS-only geometry/search support files needed by the backend candidate live under `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm/Support`, with backend-side locale/logging/network access routed through `RealmBackendSupportRuntime`.
+- Deep candidate inventories and historical rationale live in `docs/plans/artifacts/2026-03-11-realm-readiness-audit.md` and `docs/plans/artifacts/2026-03-11-realm-backend-candidate.md`; keep this file focused on current rules and execution defaults.
 - Boundary rule: keep `apps/common` platform-agnostic. Do not import Apple UI/platform frameworks in `apps/common/Sources`.
 - Boundary enforcement script: `bash apps/common/Scripts/check_forbidden_imports.sh`.
 - Backend candidate enforcement script: `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh` (also verifies the `Soundscape` app target keeps explicit `SoundscapeIOSData` / `SoundscapeIOSRealm` package-product dependencies and framework links, that package-owned Realm files do not drift back into the app target's direct source build phase, and that app-owned `SoundscapeIOSRealm` fallback shims stay limited to the audited compatibility-file list).
@@ -59,9 +58,25 @@ This file is the canonical instruction source for coding agents in this reposito
 - Each active plan must include: summary, scope, current status, progress updates, and next steps.
 - After each implementation in plan scope, update the plan document in the same change with current progress and immediate next steps.
 - Keep active plans current-state and decision-oriented; do not let them turn into append-only journals when the git history or plan artifacts already hold that detail.
+- Put deep history and file-by-file readiness detail in `docs/plans/artifacts/**` rather than expanding this file or the active plan into a changelog.
 - When a plan gets noisy or contradictory, rewrite it around the current trajectory instead of stacking another historical layer on top.
 - After each plan step is complete and validation tests/scripts are successful, stage and commit the scoped changes before starting the next plan step.
 - When modularization lands a new module, update both `docs/plans/modularization_plan.md` and this file's modularization status section (concisely).
+
+## Execution Cadence
+- Prefer meaningful scoped batches over one-helper-at-a-time churn. A good modularization step should usually remove or tighten an entire small boundary slice, not just a single trivial helper.
+- Batch closely related edits when they share the same validation surface, for example:
+  - several app-side alias/forwarding shells in the same area
+  - a complete package-support visibility cleanup across one Realm support file
+  - a full road/intersection convenience move from package-owned code back to app-owned wrappers
+- Do not split work into micro-steps solely to create extra plan updates or repeated green runs.
+- Keep the batch cohesive and reviewable: avoid mixing unrelated UI, services, and modularization changes just to make a step look larger.
+- Progress updates in active plans should describe the completed scoped slice, not enumerate every tiny helper deletion inside that slice.
+- Validation should scale to change scope:
+  - for docs-only changes, do not run code validation just to be ceremonial
+  - for focused modularization batches, prefer the targeted package/seam checks first
+  - run the full local validation baseline when the change crosses broader runtime/build boundaries or when targeted checks reveal risk
+- When multiple small cleanups obviously belong to the same boundary story, finish the whole slice first, then validate and document once.
 
 ## Build, Test, and Lint Commands
 Use commands aligned with `.github/workflows/ios-tests.yml`, but for local runs always use a simulator that is already installed on the current machine.

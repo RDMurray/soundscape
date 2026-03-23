@@ -832,9 +832,20 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         let waypointLocation = CLLocation(latitude: 47.6205, longitude: -122.3493)
         let imported = ImportedLocationDetail(nickname: "Waypoint", annotation: "Test waypoint")
         let waypointDetail = LocationDetail(location: waypointLocation, imported: imported, telemetryContext: nil)
+        let waypointCoordinate = SSGeoCoordinate(latitude: waypointDetail.location.coordinate.latitude,
+                                                 longitude: waypointDetail.location.coordinate.longitude)
         let waypoint = RouteWaypoint(index: 0,
                                      markerId: "initial-marker-id",
-                                     importedLocationDetail: waypointDetail)
+                                     importedReferenceEntity: ReferenceEntity(id: "initial-marker-id",
+                                                                              entityKey: waypointDetail.entity?.key,
+                                                                              lastUpdatedDate: waypointDetail.lastUpdatedDate,
+                                                                              lastSelectedDate: nil,
+                                                                              isNew: waypointDetail.isNew,
+                                                                              isTemp: true,
+                                                                              coordinate: waypointCoordinate,
+                                                                              nickname: waypointDetail.nickname,
+                                                                              estimatedAddress: waypointDetail.estimatedAddress,
+                                                                              annotation: waypointDetail.annotation))
         let route = Route(name: "RouteAddInjectedStore-\(UUID().uuidString)",
                           routeDescription: nil,
                           waypoints: [waypoint],
@@ -1500,9 +1511,21 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         let waypointLocation = CLLocation(latitude: 47.6205, longitude: -122.3493)
         let imported = ImportedLocationDetail(nickname: "Waypoint", annotation: "Test waypoint")
         let waypointDetail = LocationDetail(location: waypointLocation, imported: imported, telemetryContext: nil)
+        let waypointCoordinate = SSGeoCoordinate(latitude: waypointDetail.location.coordinate.latitude,
+                                                 longitude: waypointDetail.location.coordinate.longitude)
+        let markerID = "route-storage-marker-\(UUID().uuidString)"
         let waypoint = RouteWaypoint(index: 0,
-                                     markerId: "route-storage-marker-\(UUID().uuidString)",
-                                     importedLocationDetail: waypointDetail)
+                                     markerId: markerID,
+                                     importedReferenceEntity: ReferenceEntity(id: markerID,
+                                                                              entityKey: waypointDetail.entity?.key,
+                                                                              lastUpdatedDate: waypointDetail.lastUpdatedDate,
+                                                                              lastSelectedDate: nil,
+                                                                              isNew: waypointDetail.isNew,
+                                                                              isTemp: true,
+                                                                              coordinate: waypointCoordinate,
+                                                                              nickname: waypointDetail.nickname,
+                                                                              estimatedAddress: waypointDetail.estimatedAddress,
+                                                                              annotation: waypointDetail.annotation))
         let route = Route(name: name,
                           routeDescription: nil,
                           waypoints: [waypoint],
