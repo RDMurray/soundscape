@@ -33,6 +33,32 @@ private struct GenericLocationStub: Equatable {
 
 private struct NearbyLocationStub {}
 
+private struct SerializablePointOfInterestStub: POI, EntityParameterRepresentablePOI {
+    let key: String
+    let name: String
+    let localizedName: String
+    let superCategory: String
+    let addressLine: String?
+    let centroidCoordinate: SSGeoCoordinate
+    let entityParametersForSerialization: EntityParameters?
+
+    func contains(location: SSGeoCoordinate) -> Bool {
+        centroidCoordinate == location
+    }
+
+    func closestLocation(from location: SSGeoLocation, useEntranceIfAvailable: Bool) -> SSGeoLocation {
+        SSGeoLocation(coordinate: centroidCoordinate)
+    }
+
+    func distanceToClosestLocation(from location: SSGeoLocation, useEntranceIfAvailable: Bool) -> Double {
+        0
+    }
+
+    func bearingToClosestLocation(from location: SSGeoLocation, useEntranceIfAvailable: Bool) -> Double {
+        0
+    }
+}
+
 private func acceptsRouteParametersReadContract<Contract: SpatialRouteParametersReadContract>(_ contract: Contract) {}
 private func acceptsSpatialReadContract<Contract: SpatialReadContract>(_ contract: Contract) {}
 private func acceptsReferenceMarkerReadContract<Contract: SpatialReferenceMarkerReadContract>(_ contract: Contract) {}
@@ -168,6 +194,34 @@ struct SSDataContractsTests {
         #expect(region.center.longitude == -122.3493)
         #expect(region.latitudeDelta == 0.01)
         #expect(region.longitudeDelta == 0.02)
+    }
+
+    @MainActor
+    @Test
+    func markerParametersSerializationIncludesEntityPayloadWhenPOIProvidesIt() {
+        let updatedDate = Date(timeIntervalSince1970: 1_700_000_000)
+        let entity = SerializablePointOfInterestStub(
+            key: "poi-1",
+            name: "Cafe",
+            localizedName: "Localized Cafe",
+            superCategory: "food",
+            addressLine: "123 Main St",
+            centroidCoordinate: SSGeoCoordinate(latitude: 47.6205, longitude: -122.3493),
+            entityParametersForSerialization: EntityParameters(source: .osm, lookupInformation: "poi-1")
+        )
+
+        let parameters = MarkerParameters(entity: entity,
+                                          markerId: "marker-1",
+                                          estimatedAddress: "Near Main St",
+                                          nickname: "Favorite",
+                                          annotation: "Front door",
+                                          lastUpdatedDate: updatedDate)
+
+        #expect(parameters?.id == "marker-1")
+        #expect(parameters?.location.name == "Localized Cafe")
+        #expect(parameters?.location.address == "123 Main St")
+        #expect(parameters?.location.entity?.lookupInformation == "poi-1")
+        #expect(parameters?.lastUpdatedDate == updatedDate)
     }
 
     @Test

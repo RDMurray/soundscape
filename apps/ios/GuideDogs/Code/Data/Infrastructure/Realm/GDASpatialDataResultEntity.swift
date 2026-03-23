@@ -266,7 +266,7 @@ public final class GDASpatialDataResultEntity: Object {
 }
 
 extension GDASpatialDataResultEntity: EntityParameterRepresentablePOI {
-    var entityParametersForSerialization: EntityParameters? {
+    public var entityParametersForSerialization: EntityParameters? {
         EntityParameters(source: .osm, lookupInformation: key)
     }
 }
