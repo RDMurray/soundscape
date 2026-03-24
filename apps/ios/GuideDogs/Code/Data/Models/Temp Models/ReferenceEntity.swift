@@ -55,18 +55,6 @@ enum SpatialDataAppRuntime {
         SpatialDataCacheRuntime.markersNear(coordinate, range: range)
     }
 
-    static func pointOfInterestEntities(in tile: TileData) -> [GDASpatialDataResultEntity] {
-        SpatialDataCacheRuntime.pointOfInterestEntities(in: tile)
-    }
-
-    static func roadEntities(in tile: TileData) -> [Road] {
-        SpatialDataCacheRuntime.roadEntities(in: tile)
-    }
-
-    static func intersectionEntities(in tile: TileData) -> [Intersection] {
-        SpatialDataCacheRuntime.intersectionEntities(in: tile)
-    }
-
     static func fetchEstimatedAddress(
         for location: CLLocation,
         completion: @escaping (SSDataContracts.EstimatedAddressReadData?) -> Void

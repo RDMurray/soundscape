@@ -77,15 +77,15 @@ public final class TileData: Object {
         return VectorTile(quadKey: quadkey)
     }
 
-    var pointOfInterestEntities: [GDASpatialDataResultEntity] {
+    public var pointOfInterestEntities: [GDASpatialDataResultEntity] {
         Array(pois)
     }
 
-    var roadEntities: [GDASpatialDataResultEntity] {
+    public var roadEntities: [GDASpatialDataResultEntity] {
         Array(roads)
     }
 
-    var intersectionEntities: [Intersection] {
+    public var intersectionEntities: [Intersection] {
         Array(intersections)
     }
 

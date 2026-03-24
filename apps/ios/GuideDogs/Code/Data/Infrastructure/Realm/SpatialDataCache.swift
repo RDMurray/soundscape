@@ -343,18 +343,6 @@ public enum SpatialDataCacheRuntime {
         genericLocationsNearby(location, range: range)
     }
 
-    public static func pointOfInterestEntities(in tile: TileData) -> [GDASpatialDataResultEntity] {
-        Array(tile.pois)
-    }
-
-    public static func roadEntities(in tile: TileData) -> [GDASpatialDataResultEntity] {
-        Array(tile.roads)
-    }
-
-    public static func intersectionEntities(in tile: TileData) -> [Intersection] {
-        Array(tile.intersections)
-    }
-
     nonisolated public static func cachedTileETag(for tile: VectorTile) throws -> String {
         try autoreleasepool {
             let cache = try RealmHelper.getCacheRealm()
