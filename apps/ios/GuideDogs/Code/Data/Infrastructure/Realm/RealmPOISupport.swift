@@ -41,6 +41,12 @@ extension Address: SelectablePOI {
     }
 }
 
+public extension POI {
+    var addressCacheRecord: SSDataContracts.AddressCacheRecord? {
+        (self as? Address)?.addressCacheRecord
+    }
+}
+
 @MainActor
 extension GDASpatialDataResultEntity: SelectablePOI {
     public var centroidCoordinate: SSGeoCoordinate {

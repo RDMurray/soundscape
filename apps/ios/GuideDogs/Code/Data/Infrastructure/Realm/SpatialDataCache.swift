@@ -34,9 +34,7 @@ public enum SpatialDataCacheRuntime {
         var intersectionsForRoadKey: @MainActor (String) -> [Intersection]
         var intersectionByKey: @MainActor (String?) -> Intersection?
         var fetchEstimatedAddress: @MainActor (CLLocation, @escaping (SSDataContracts.EstimatedAddressReadData?) -> Void) -> Void
-        var referenceEntityPOIByID: @MainActor (String) -> POI?
         var referenceEntityByID: @MainActor (String) -> ReferenceEntity?
-        var referenceEntityCachedAddressRecordByID: @MainActor (String) -> SSDataContracts.AddressCacheRecord?
         var tileFetchStatus: @MainActor (VectorTile) throws -> TileFetchStatus
         var replaceTile: @MainActor (VectorTile, TileData) throws -> Void
         var extendTileExpiration: @MainActor (VectorTile) throws -> Void
@@ -105,14 +103,8 @@ public enum SpatialDataCacheRuntime {
                         completion(address?.estimatedAddressReadData)
                     }
                 },
-                referenceEntityPOIByID: { id in
-                    RealmReferenceEntity.entity(byID: id)?.getPOI()
-                },
                 referenceEntityByID: { id in
                     RealmReferenceEntity.entity(byID: id)?.domainEntity
-                },
-                referenceEntityCachedAddressRecordByID: { id in
-                    (RealmReferenceEntity.entity(byID: id)?.getPOI() as? Address)?.addressCacheRecord
                 },
                 tileFetchStatus: { tile in
                     try autoreleasepool {
@@ -281,16 +273,8 @@ public enum SpatialDataCacheRuntime {
         integration.fetchEstimatedAddress(location, completion)
     }
 
-    public static func referenceEntityPOI(byID id: String) -> POI? {
-        integration.referenceEntityPOIByID(id)
-    }
-
     public static func referenceEntity(byID id: String) -> ReferenceEntity? {
         integration.referenceEntityByID(id)
-    }
-
-    public static func referenceEntityCachedAddressRecord(byID id: String) -> SSDataContracts.AddressCacheRecord? {
-        integration.referenceEntityCachedAddressRecordByID(id)
     }
 
     public static func tileFetchStatus(for tile: VectorTile) throws -> TileFetchStatus {

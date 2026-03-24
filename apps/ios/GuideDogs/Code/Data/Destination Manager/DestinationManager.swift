@@ -73,7 +73,7 @@ struct SpatialDataDestinationEntityStore: DestinationEntityStore {
     }
 
     func destinationPOI(forReferenceID id: String) -> POI? {
-        SpatialDataCacheRuntime.referenceEntityPOI(byID: id)
+        referenceEntity(forReferenceID: id)?.getPOI()
     }
 
     func destinationEntityKey(forReferenceID id: String) -> String? {
