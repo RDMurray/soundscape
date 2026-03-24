@@ -259,13 +259,17 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
                                                                                          longitude: -122.33),
                                                         entity: nil)
         let expectedRoad = GDASpatialDataResultEntity(id: "runtime-road", parameters: expectedRoadParameters)
-        let expectedReferenceEntity = (
-            poi: expectedPOI,
-            entityKey: "entity-key",
-            isTemporary: true,
-            nickname: "nickname",
-            estimatedAddress: "estimated-address"
-        )
+        let expectedReferenceEntity = ReferenceEntity(id: "reference-id",
+                                                      entityKey: "entity-key",
+                                                      lastUpdatedDate: nil,
+                                                      lastSelectedDate: nil,
+                                                      isNew: false,
+                                                      isTemp: true,
+                                                      coordinate: SSGeoCoordinate(latitude: 47.61,
+                                                                                  longitude: -122.33),
+                                                      nickname: "nickname",
+                                                      estimatedAddress: "estimated-address",
+                                                      annotation: nil)
         let expectedAddress = GeocodedAddress(name: "Runtime Address",
                                               location: CLLocation(latitude: 47.62, longitude: -122.34),
                                               addressLine: "Runtime Address",
@@ -336,23 +340,11 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
                 },
                 referenceEntityPOIByID: { id in
                     referenceEntityLookupIDs.append(id)
-                    return id == "reference-id" ? expectedReferenceEntity.poi : nil
+                    return id == "reference-id" ? expectedPOI : nil
                 },
-                referenceEntityKeyByID: { id in
+                referenceEntityByID: { id in
                     referenceEntityLookupIDs.append(id)
-                    return id == "reference-id" ? expectedReferenceEntity.entityKey : nil
-                },
-                referenceEntityIsTemporaryByID: { id in
-                    referenceEntityLookupIDs.append(id)
-                    return id == "reference-id" ? expectedReferenceEntity.isTemporary : false
-                },
-                referenceEntityNicknameByID: { id in
-                    referenceEntityLookupIDs.append(id)
-                    return id == "reference-id" ? expectedReferenceEntity.nickname : nil
-                },
-                referenceEntityEstimatedAddressByID: { id in
-                    referenceEntityLookupIDs.append(id)
-                    return id == "reference-id" ? expectedReferenceEntity.estimatedAddress : nil
+                    return id == "reference-id" ? expectedReferenceEntity : nil
                 },
                 referenceEntityCachedAddressRecordByID: { id in
                     referenceEntityLookupIDs.append(id)
@@ -393,9 +385,9 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         XCTAssertEqual(SpatialDataCacheRuntime.roads(forIntersectionKey: expectedIntersection.key).map(\.key), [expectedRoad.key])
         XCTAssertEqual(intersectionRoadLookupKeys, ["intersection-key"])
         let destinationStore = SpatialDataDestinationEntityStore()
-        XCTAssertEqual(destinationStore.destinationPOI(forReferenceID: "reference-id")?.localizedName, expectedReferenceEntity.poi.localizedName)
+        XCTAssertEqual(destinationStore.destinationPOI(forReferenceID: "reference-id")?.localizedName, expectedPOI.localizedName)
         XCTAssertEqual(destinationStore.destinationEntityKey(forReferenceID: "reference-id"), expectedReferenceEntity.entityKey)
-        XCTAssertEqual(destinationStore.destinationIsTemporary(forReferenceID: "reference-id"), expectedReferenceEntity.isTemporary)
+        XCTAssertEqual(destinationStore.destinationIsTemporary(forReferenceID: "reference-id"), expectedReferenceEntity.isTemp)
         XCTAssertEqual(destinationStore.destinationNickname(forReferenceID: "reference-id"), expectedReferenceEntity.nickname)
         XCTAssertEqual(destinationStore.destinationEstimatedAddress(forReferenceID: "reference-id"), expectedReferenceEntity.estimatedAddress)
         XCTAssertEqual(referenceEntityLookupIDs,

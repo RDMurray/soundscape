@@ -68,24 +68,28 @@ protocol DestinationEntityStore {
 
 @MainActor
 struct SpatialDataDestinationEntityStore: DestinationEntityStore {
+    private func referenceEntity(forReferenceID id: String) -> ReferenceEntity? {
+        SpatialDataCacheRuntime.referenceEntity(byID: id)
+    }
+
     func destinationPOI(forReferenceID id: String) -> POI? {
         SpatialDataCacheRuntime.referenceEntityPOI(byID: id)
     }
 
     func destinationEntityKey(forReferenceID id: String) -> String? {
-        SpatialDataCacheRuntime.referenceEntityKey(byID: id)
+        referenceEntity(forReferenceID: id)?.entityKey
     }
 
     func destinationIsTemporary(forReferenceID id: String) -> Bool {
-        SpatialDataCacheRuntime.referenceEntityIsTemporary(byID: id)
+        referenceEntity(forReferenceID: id)?.isTemp ?? false
     }
 
     func destinationNickname(forReferenceID id: String) -> String? {
-        SpatialDataCacheRuntime.referenceEntityNickname(byID: id)
+        referenceEntity(forReferenceID: id)?.nickname
     }
 
     func destinationEstimatedAddress(forReferenceID id: String) -> String? {
-        SpatialDataCacheRuntime.referenceEntityEstimatedAddress(byID: id)
+        referenceEntity(forReferenceID: id)?.estimatedAddress
     }
 
     func markReferenceEntitySelected(forReferenceID id: String) async throws {

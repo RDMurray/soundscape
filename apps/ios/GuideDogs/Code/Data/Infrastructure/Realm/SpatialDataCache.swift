@@ -35,10 +35,7 @@ public enum SpatialDataCacheRuntime {
         var intersectionByKey: @MainActor (String?) -> Intersection?
         var fetchEstimatedAddress: @MainActor (CLLocation, @escaping (SSDataContracts.EstimatedAddressReadData?) -> Void) -> Void
         var referenceEntityPOIByID: @MainActor (String) -> POI?
-        var referenceEntityKeyByID: @MainActor (String) -> String?
-        var referenceEntityIsTemporaryByID: @MainActor (String) -> Bool
-        var referenceEntityNicknameByID: @MainActor (String) -> String?
-        var referenceEntityEstimatedAddressByID: @MainActor (String) -> String?
+        var referenceEntityByID: @MainActor (String) -> ReferenceEntity?
         var referenceEntityCachedAddressRecordByID: @MainActor (String) -> SSDataContracts.AddressCacheRecord?
         var tileFetchStatus: @MainActor (VectorTile) throws -> TileFetchStatus
         var replaceTile: @MainActor (VectorTile, TileData) throws -> Void
@@ -111,17 +108,8 @@ public enum SpatialDataCacheRuntime {
                 referenceEntityPOIByID: { id in
                     RealmReferenceEntity.entity(byID: id)?.getPOI()
                 },
-                referenceEntityKeyByID: { id in
-                    RealmReferenceEntity.entity(byID: id)?.entityKey
-                },
-                referenceEntityIsTemporaryByID: { id in
-                    RealmReferenceEntity.entity(byID: id)?.isTemp ?? false
-                },
-                referenceEntityNicknameByID: { id in
-                    RealmReferenceEntity.entity(byID: id)?.nickname
-                },
-                referenceEntityEstimatedAddressByID: { id in
-                    RealmReferenceEntity.entity(byID: id)?.estimatedAddress
+                referenceEntityByID: { id in
+                    RealmReferenceEntity.entity(byID: id)?.domainEntity
                 },
                 referenceEntityCachedAddressRecordByID: { id in
                     (RealmReferenceEntity.entity(byID: id)?.getPOI() as? Address)?.addressCacheRecord
@@ -297,20 +285,8 @@ public enum SpatialDataCacheRuntime {
         integration.referenceEntityPOIByID(id)
     }
 
-    public static func referenceEntityKey(byID id: String) -> String? {
-        integration.referenceEntityKeyByID(id)
-    }
-
-    public static func referenceEntityIsTemporary(byID id: String) -> Bool {
-        integration.referenceEntityIsTemporaryByID(id)
-    }
-
-    public static func referenceEntityNickname(byID id: String) -> String? {
-        integration.referenceEntityNicknameByID(id)
-    }
-
-    public static func referenceEntityEstimatedAddress(byID id: String) -> String? {
-        integration.referenceEntityEstimatedAddressByID(id)
+    public static func referenceEntity(byID id: String) -> ReferenceEntity? {
+        integration.referenceEntityByID(id)
     }
 
     public static func referenceEntityCachedAddressRecord(byID id: String) -> SSDataContracts.AddressCacheRecord? {
