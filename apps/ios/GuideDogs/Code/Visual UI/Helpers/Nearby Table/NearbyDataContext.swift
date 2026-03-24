@@ -3,6 +3,7 @@
 //  Soundscape
 //
 //  Copyright (c) Microsoft Corporation.
+//  Copyright (c) Soundscape Community Contributers.
 //  Licensed under the MIT License.
 //
 
@@ -10,7 +11,6 @@ import Foundation
 import CoreLocation
 import Combine
 import SoundscapeIOSData
-import SoundscapeIOSRealm
 
 @MainActor
 class NearbyDataContext {

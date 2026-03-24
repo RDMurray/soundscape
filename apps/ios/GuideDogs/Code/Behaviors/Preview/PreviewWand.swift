@@ -7,8 +7,6 @@
 //  Licensed under the MIT License.
 //
 
-import SoundscapeIOSRealm
-
 struct WandTarget {
     let orientable: Orientable
     let focussable: Bool

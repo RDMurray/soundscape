@@ -11,7 +11,6 @@ import UIKit
 import CocoaLumberjackSwift
 import SSDataContracts
 import SoundscapeIOSData
-import SoundscapeIOSRealm
 
 class StatusTableViewController: BaseTableViewController {
 

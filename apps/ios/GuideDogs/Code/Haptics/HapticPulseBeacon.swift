@@ -9,7 +9,6 @@
 
 import CoreLocation
 import Combine
-import SoundscapeIOSRealm
 
 class HapticPulseBeacon: HapticBeacon {
     /// Haptic engine for rendering haptics for the physical UI at decision points

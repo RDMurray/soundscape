@@ -3,11 +3,11 @@
 //  Soundscape
 //
 //  Copyright (c) Microsoft Corporation.
+//  Copyright (c) Soundscape Community Contributers.
 //  Licensed under the MIT License.
 //
 
 import Foundation
-import SoundscapeIOSRealm
 
 /// Represents an edge in the rooted graph that Location Previews operate over
 protocol AdjacentDataView {
