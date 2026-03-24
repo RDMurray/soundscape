@@ -41,10 +41,6 @@ extension ReferenceEntity {
         return SpatialDataCache.searchByKey(key: entityKey)
     }
 
-    var cachedAddressRecord: SSDataContracts.AddressCacheRecord? {
-        (poi as? Address)?.addressCacheRecord
-    }
-
     var name: String {
         nickname ?? givenLocalizedName
     }
@@ -1185,13 +1181,6 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
         for id in corruptIDs {
             try await RealmReferenceEntity.remove(id: id, using: spatialRead)
         }
-    }
-}
-
-@MainActor
-extension RealmReferenceEntity {
-    var cachedAddressRecord: SSDataContracts.AddressCacheRecord? {
-        (_poi as? Address)?.addressCacheRecord
     }
 }
 

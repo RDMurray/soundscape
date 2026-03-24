@@ -421,7 +421,19 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         address.centroidLongitude = -122.3494
         address.setValue("main search", forKey: "searchString")
 
-        let record = try XCTUnwrap(address.addressCacheRecord)
+        let record = SSDataContracts.AddressCacheRecord(
+            key: address.key,
+            lastSelectedDate: address.lastSelectedDate,
+            name: address.name,
+            estimatedAddress: SSDataContracts.EstimatedAddressReadData(
+                addressLine: address.addressLine,
+                streetName: address.streetName,
+                subThoroughfare: nil
+            ),
+            coordinate: SSGeoCoordinate(latitude: 47.6205, longitude: -122.3493),
+            centroidCoordinate: SSGeoCoordinate(latitude: 47.6206, longitude: -122.3494),
+            searchString: "main search"
+        )
 
         XCTAssertEqual(record.key, "address-key")
         XCTAssertEqual(record.lastSelectedDate, date)

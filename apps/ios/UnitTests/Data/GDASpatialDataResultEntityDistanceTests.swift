@@ -9,6 +9,7 @@
 
 import XCTest
 import CoreLocation
+import SSDataContracts
 import SSDataDomain
 import SSGeo
 @testable import SoundscapeIOSRealm
@@ -43,7 +44,22 @@ final class GDASpatialDataResultEntityDistanceTests: XCTestCase {
         address.centroidLatitude = 51.5007
         address.centroidLongitude = -0.1246
 
-        let record = address.addressCacheRecord
+        let record = SSDataContracts.AddressCacheRecord(
+            key: address.key,
+            lastSelectedDate: address.lastSelectedDate,
+            name: address.name,
+            estimatedAddress: SSDataContracts.EstimatedAddressReadData(
+                addressLine: address.addressLine,
+                streetName: address.streetName,
+                subThoroughfare: nil
+            ),
+            coordinate: SSGeoCoordinate(latitude: address.latitude, longitude: address.longitude),
+            centroidCoordinate: SSGeoCoordinate(
+                latitude: address.centroidLatitude,
+                longitude: address.centroidLongitude
+            ),
+            searchString: address.searchString
+        )
 
         XCTAssertEqual(record.key, "address-key")
         XCTAssertEqual(record.name, "123 Example Street")

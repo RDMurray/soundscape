@@ -10,7 +10,6 @@
 import Foundation
 import CoreLocation
 import RealmSwift
-import SSDataContracts
 import SSGeo
 
 class Address: Object {
@@ -42,21 +41,6 @@ class Address: Object {
         centroidLongitude = geocodedAddress.location.coordinate.longitude
         self.searchString = searchString
     }
-
-    var addressCacheRecord: SSDataContracts.AddressCacheRecord {
-        SSDataContracts.AddressCacheRecord(
-            key: key,
-            lastSelectedDate: lastSelectedDate,
-            name: name,
-            estimatedAddress: SSDataContracts.EstimatedAddressReadData(addressLine: addressLine,
-                                                       streetName: streetName,
-                                                       subThoroughfare: nil),
-            coordinate: SSGeoCoordinate(latitude: latitude, longitude: longitude),
-            centroidCoordinate: SSGeoCoordinate(latitude: centroidLatitude, longitude: centroidLongitude),
-            searchString: searchString
-        )
-    }
-    
     // MARK: Realm
     
     /// Indicates which property represents the primary key of this object

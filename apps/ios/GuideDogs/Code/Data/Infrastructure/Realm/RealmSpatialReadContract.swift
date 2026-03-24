@@ -142,9 +142,26 @@ struct RealmSpatialReadContract: SpatialReadContract {
         var records: [SSDataContracts.AddressCacheRecord] = []
 
         for reference in SpatialDataCache.referenceEntities() {
-            guard let record = reference.cachedAddressRecord else {
+            guard let address = reference.getPOI() as? Address else {
                 continue
             }
+
+            let record = SSDataContracts.AddressCacheRecord(
+                key: address.key,
+                lastSelectedDate: address.lastSelectedDate,
+                name: address.name,
+                estimatedAddress: SSDataContracts.EstimatedAddressReadData(
+                    addressLine: address.addressLine,
+                    streetName: address.streetName,
+                    subThoroughfare: nil
+                ),
+                coordinate: SSGeoCoordinate(latitude: address.latitude, longitude: address.longitude),
+                centroidCoordinate: SSGeoCoordinate(
+                    latitude: address.centroidLatitude,
+                    longitude: address.centroidLongitude
+                ),
+                searchString: address.searchString
+            )
 
             if records.contains(where: { $0.key == record.key }) == false {
                 records.append(record)
