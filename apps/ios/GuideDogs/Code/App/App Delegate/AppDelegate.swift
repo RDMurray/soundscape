@@ -9,7 +9,6 @@
 
 import UIKit
 import CocoaLumberjackSwift
-import SoundscapeIOSRealm
 
 // Uncomment for Siri use:
 // import Intents.NSUserActivity_IntentsAdditions
@@ -35,8 +34,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     // MARK: UIApplicationDelegate
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
-        RealmBackend.prepareForLaunch(trackMigrationFailure: { realmName in
-                GDATelemetry.track("data_migration_failed", with: ["realm_name": realmName])
+        RealmAppBootstrap.prepareForLaunch(trackMigrationFailure: { realmName in
+            GDATelemetry.track("data_migration_failed", with: ["realm_name": realmName])
         })
         
         if FirstUseExperience.didComplete(.oobe) {
