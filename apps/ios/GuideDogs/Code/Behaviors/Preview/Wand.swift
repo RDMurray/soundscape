@@ -9,7 +9,6 @@
 
 import CoreLocation
 import SoundscapeIOSData
-import SoundscapeIOSRealm
 
 protocol Orientable {
     var bearing: CLLocationDirection { get }

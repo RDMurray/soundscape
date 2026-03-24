@@ -10,7 +10,6 @@
 import Foundation
 import CoreLocation
 import SSGeo
-import SoundscapeIOSRealm
 
 class RouteGuidanceReadyEvent: StateChangedEvent { }
 
