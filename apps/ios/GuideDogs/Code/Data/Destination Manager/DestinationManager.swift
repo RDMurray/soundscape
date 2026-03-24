@@ -11,7 +11,6 @@ import Foundation
 import AVFoundation
 import CoreLocation
 import SoundscapeIOSData
-import SoundscapeIOSRealm
 
 extension Notification.Name {
     static let destinationChanged = Notification.Name("GDADestinationChanged")
@@ -69,7 +68,7 @@ protocol DestinationEntityStore {
 @MainActor
 struct SpatialDataDestinationEntityStore: DestinationEntityStore {
     private func referenceEntity(forReferenceID id: String) -> ReferenceEntity? {
-        SpatialDataCacheRuntime.referenceEntity(byID: id)
+        SpatialDataAppRuntime.referenceEntity(byID: id)
     }
 
     func destinationPOI(forReferenceID id: String) -> POI? {

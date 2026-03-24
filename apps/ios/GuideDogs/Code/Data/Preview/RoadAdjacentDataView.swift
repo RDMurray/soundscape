@@ -15,7 +15,6 @@ import SSDataDomain
 import SSGeo
 import SSLanguage
 import SoundscapeIOSData
-import SoundscapeIOSRealm
 
 @MainActor
 private extension Intersection {
@@ -347,8 +346,8 @@ extension RoadAdjacentDataView {
                 continue
             }
             
-            let markersAtCoordinate = SpatialDataCacheRuntime.markersNear(coordinate,
-                                                                          range: CalloutRangeContext.streetPreview.searchDistance)
+            let markersAtCoordinate = SpatialDataAppRuntime.markersNear(coordinate,
+                                                                        range: CalloutRangeContext.streetPreview.searchDistance)
             
             for marker in markersAtCoordinate {
                 guard !markers.contains(where: { $0.id == marker.id }) else {

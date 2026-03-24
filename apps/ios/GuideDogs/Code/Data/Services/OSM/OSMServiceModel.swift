@@ -9,7 +9,6 @@
 
 import Foundation
 import SoundscapeIOSData
-import SoundscapeIOSRealm
 
 enum HTTPStatusCode: Int {
     case unknown = 0
@@ -36,7 +35,7 @@ class OSMServiceModel: OSMServiceModelProtocol {
         
         // Set the etag header
         do {
-            request.setValue(try SpatialDataCacheRuntime.cachedTileETag(for: tile), forHTTPHeaderField: HTTPHeader.ifNoneMatch.rawValue)
+            request.setValue(try SpatialDataAppRuntime.cachedTileETag(for: tile), forHTTPHeaderField: HTTPHeader.ifNoneMatch.rawValue)
         } catch {
             callback(.unknown, nil, NSError(domain: ServiceModel.errorRealm, code: 0, userInfo: nil))
             return

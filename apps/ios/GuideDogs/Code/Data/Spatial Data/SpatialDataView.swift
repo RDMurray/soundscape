@@ -10,7 +10,6 @@
 import CoreLocation
 import SSDataDomain
 import SoundscapeIOSData
-import SoundscapeIOSRealm
 
 @MainActor
 class SpatialDataView: SpatialDataViewProtocol {
@@ -69,7 +68,7 @@ class SpatialDataView: SpatialDataViewProtocol {
         
         // Gather all of the POIs (excluding entrances since they are special)
         for tile in tiles {
-            for poi in SpatialDataCacheRuntime.pointOfInterestEntities(in: tile) {
+            for poi in SpatialDataAppRuntime.pointOfInterestEntities(in: tile) {
                 guard poi.superCategory != SuperCategory.entrances.rawValue, !ids.contains(poi.key) else {
                     continue
                 }
@@ -109,7 +108,7 @@ class SpatialDataView: SpatialDataViewProtocol {
         var intersections: [Intersection] = []
         
         for tile in tiles {
-            for intersection in SpatialDataCacheRuntime.intersectionEntities(in: tile) {
+            for intersection in SpatialDataAppRuntime.intersectionEntities(in: tile) {
                 guard !ids.contains(intersection.key) else {
                     continue
                 }
@@ -127,7 +126,7 @@ class SpatialDataView: SpatialDataViewProtocol {
         var roads: [Road] = []
         
         for tile in tiles {
-            for road in SpatialDataCacheRuntime.roadEntities(in: tile) {
+            for road in SpatialDataAppRuntime.roadEntities(in: tile) {
                 guard !ids.contains(road.key) else {
                     continue
                 }

@@ -12,9 +12,6 @@ import SSDataDomain
 import SSGeo
 import SSLanguage
 import SoundscapeIOSData
-#if canImport(SoundscapeIOSRealm)
-import SoundscapeIOSRealm
-#endif
 
 extension SecondaryRoadsContext {
     /// A list of localized road names openscape considers secondary, depending on the context.
@@ -34,7 +31,7 @@ struct RoadDirection {
     @MainActor
     init(_ road: Road, _ bearing: CLLocationDirection, _ direction: Direction) {
         roadKey = road.key
-        roadType = SpatialDataCacheRuntime.roadType(forKey: road.key) ?? "road"
+        roadType = SpatialDataAppRuntime.roadType(forKey: road.key) ?? "road"
         roadName = road.name
         localizedRoadName = road.localizedName
         self.bearing = bearing
@@ -67,7 +64,7 @@ extension RoadDirection {
 @MainActor
 extension Road {
     var roundabout: Bool {
-        SpatialDataCacheRuntime.roadIsRoundabout(forKey: key)
+        SpatialDataAppRuntime.roadIsRoundabout(forKey: key)
     }
 
     func bearing(maxRoadDistance: CLLocationDistance = SSGeoPath.maxDistanceForBearingCalculation,
@@ -81,15 +78,15 @@ extension Road {
     }
 
     private var roadType: String {
-        SpatialDataCacheRuntime.roadType(forKey: key) ?? "road"
+        SpatialDataAppRuntime.roadType(forKey: key) ?? "road"
     }
 
     var intersections: [Intersection] {
-        SpatialDataCacheRuntime.intersections(forRoadKey: key)
+        SpatialDataAppRuntime.intersections(forRoadKey: key)
     }
 
     var coordinates: [CLLocationCoordinate2D]? {
-        SpatialDataCacheRuntime.roadCoordinates(forKey: key)
+        SpatialDataAppRuntime.roadCoordinates(forKey: key)
     }
 
     func intersection(atCoordinate coordinate: CLLocationCoordinate2D) -> Intersection? {
@@ -113,7 +110,7 @@ extension Road {
 @MainActor
 extension Intersection {
     var roads: [Road] {
-        SpatialDataCacheRuntime.roads(forIntersectionKey: key)
+        SpatialDataAppRuntime.roads(forIntersectionKey: key)
     }
 
     public var location: CLLocation {

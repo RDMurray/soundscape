@@ -12,7 +12,6 @@ import CoreLocation
 import SSDataContracts
 import SSGeo
 import SoundscapeIOSData
-import SoundscapeIOSRealm
 
 extension Notification.Name {
     static let estimatedAddressDidComplete = Notification.Name("EstimatedAddressDidComplete")
@@ -64,15 +63,15 @@ struct GenericGeocoderResult: ReverseGeocoderResult {
     // MARK: Computed Properties
     
     var road: Road? {
-        SpatialDataCacheRuntime.poi(by: roadKey) as? Road
+        SpatialDataAppRuntime.poi(by: roadKey) as? Road
     }
     
     var closestRoad: Road? {
-        SpatialDataCacheRuntime.poi(by: closestRoadKey) as? Road
+        SpatialDataAppRuntime.poi(by: closestRoadKey) as? Road
     }
     
     var poi: POI? {
-        SpatialDataCacheRuntime.poi(by: poiKey)
+        SpatialDataAppRuntime.poi(by: poiKey)
     }
     
     // MARK: Methods
@@ -174,7 +173,7 @@ struct InsideGeocoderResult: ReverseGeocoderResult {
     // MARK: Computed Properties
     
     var poi: POI? {
-        SpatialDataCacheRuntime.poi(by: poiKey)
+        SpatialDataAppRuntime.poi(by: poiKey)
     }
     
     // MARK: Methods
@@ -249,15 +248,15 @@ class AlongsideGeocoderResult: ReverseGeocoderResult {
     // MARK: Computed Properties
     
     var road: Road? {
-        SpatialDataCacheRuntime.poi(by: roadKey) as? Road
+        SpatialDataAppRuntime.poi(by: roadKey) as? Road
     }
     
     var closestRoad: Road? {
-        SpatialDataCacheRuntime.poi(by: closestRoadKey) as? Road
+        SpatialDataAppRuntime.poi(by: closestRoadKey) as? Road
     }
     
     var intersection: Intersection? {
-        SpatialDataCacheRuntime.intersection(by: intersectionKey)
+        SpatialDataAppRuntime.intersection(by: intersectionKey)
     }
     
     // MARK: Methods
@@ -281,7 +280,7 @@ class AlongsideGeocoderResult: ReverseGeocoderResult {
             guard let self = self else {
                 return
             }
-            SpatialDataCacheRuntime.fetchEstimatedAddress(for: self.location) { [weak self] address in
+            SpatialDataAppRuntime.fetchEstimatedAddress(for: self.location) { [weak self] address in
                 guard let self = self else {
                     return
                 }

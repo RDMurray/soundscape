@@ -14,7 +14,70 @@ import SoundscapeIOSRealm
 
 typealias GDASpatialDataResultEntity = SoundscapeIOSRealm.GDASpatialDataResultEntity
 typealias Intersection = SoundscapeIOSRealm.Intersection
+typealias TileData = SoundscapeIOSRealm.TileData
 typealias ReferenceEntity = SSDataDomain.ReferenceEntity
+
+@MainActor
+enum SpatialDataAppRuntime {
+    static func poi(by key: String?) -> POI? {
+        SpatialDataCacheRuntime.poi(by: key)
+    }
+
+    static func intersection(by key: String?) -> Intersection? {
+        SpatialDataCacheRuntime.intersection(by: key)
+    }
+
+    static func referenceEntity(byID id: String) -> ReferenceEntity? {
+        SpatialDataCacheRuntime.referenceEntity(byID: id)
+    }
+
+    static func roadType(forKey key: String) -> String? {
+        SpatialDataCacheRuntime.roadType(forKey: key)
+    }
+
+    static func roadIsRoundabout(forKey key: String) -> Bool {
+        SpatialDataCacheRuntime.roadIsRoundabout(forKey: key)
+    }
+
+    static func intersections(forRoadKey key: String) -> [Intersection] {
+        SpatialDataCacheRuntime.intersections(forRoadKey: key)
+    }
+
+    static func roadCoordinates(forKey key: String) -> [CLLocationCoordinate2D]? {
+        SpatialDataCacheRuntime.roadCoordinates(forKey: key)
+    }
+
+    static func roads(forIntersectionKey key: String) -> [Road] {
+        SpatialDataCacheRuntime.roads(forIntersectionKey: key)
+    }
+
+    static func markersNear(_ coordinate: CLLocationCoordinate2D, range: CLLocationDistance) -> [ReferenceEntity] {
+        SpatialDataCacheRuntime.markersNear(coordinate, range: range)
+    }
+
+    static func pointOfInterestEntities(in tile: TileData) -> [GDASpatialDataResultEntity] {
+        SpatialDataCacheRuntime.pointOfInterestEntities(in: tile)
+    }
+
+    static func roadEntities(in tile: TileData) -> [Road] {
+        SpatialDataCacheRuntime.roadEntities(in: tile)
+    }
+
+    static func intersectionEntities(in tile: TileData) -> [Intersection] {
+        SpatialDataCacheRuntime.intersectionEntities(in: tile)
+    }
+
+    static func fetchEstimatedAddress(
+        for location: CLLocation,
+        completion: @escaping (SSDataContracts.EstimatedAddressReadData?) -> Void
+    ) {
+        SpatialDataCacheRuntime.fetchEstimatedAddress(for: location, completion: completion)
+    }
+
+    nonisolated static func cachedTileETag(for tile: VectorTile) throws -> String {
+        try SpatialDataCacheRuntime.cachedTileETag(for: tile)
+    }
+}
 
 @MainActor
 extension ReferenceEntity {
@@ -23,7 +86,7 @@ extension ReferenceEntity {
             return nil
         }
 
-        return SpatialDataCacheRuntime.poi(by: entityKey)
+        return SpatialDataAppRuntime.poi(by: entityKey)
     }
 
     var cachedAddressRecord: SSDataContracts.AddressCacheRecord? {
