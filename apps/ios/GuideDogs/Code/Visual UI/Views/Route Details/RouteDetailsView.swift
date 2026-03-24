@@ -10,7 +10,6 @@
 import SwiftUI
 import CoreLocation
 import SSGeo
-import SoundscapeIOSRealm
 
 struct RouteActionView: View {
     @ScaledMetric(relativeTo: .body) private var actionBtnSize: CGFloat = 20.0

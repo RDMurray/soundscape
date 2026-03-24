@@ -11,7 +11,6 @@ import Foundation
 import CoreLocation
 import SSDataContracts
 import SSGeo
-import SoundscapeIOSRealm
 
 enum RouteParametersHandlerError: Error {
     case tasksInProgress

@@ -12,7 +12,6 @@ import SwiftUI
 import CoreLocation
 import enum SSDataContracts.RouteDataError
 import SSGeo
-import SoundscapeIOSRealm
 
 @MainActor
 struct RouteEditView: View {
