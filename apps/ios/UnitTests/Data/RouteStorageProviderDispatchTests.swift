@@ -10,6 +10,7 @@
 import XCTest
 import CoreLocation
 import MapKit
+import struct SSDataContracts.AddressCacheRecord
 import struct SSDataContracts.EstimatedAddressReadData
 import struct SSDataContracts.CoordinateParameters
 import struct SSDataContracts.EntityParameters
@@ -102,6 +103,8 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         }
 
         func referenceEntities() async -> [ReferenceEntity] { [] }
+
+        func cachedAddressRecords() async -> [SSDataContracts.AddressCacheRecord] { [] }
 
         func recentlySelectedPOIs() async -> [POI] { [] }
 

@@ -286,6 +286,10 @@ private final class PreviewSpatialContractStore: SoundscapeIOSData.SpatialReadCo
         referenceByID.values.sorted { $0.id < $1.id }
     }
 
+    func cachedAddressRecords() async -> [SSDataContracts.AddressCacheRecord] {
+        []
+    }
+
     func recentlySelectedPOIs() async -> [POI] {
         []
     }

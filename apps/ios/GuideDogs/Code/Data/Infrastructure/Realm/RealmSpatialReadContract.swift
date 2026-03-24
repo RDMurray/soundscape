@@ -138,6 +138,22 @@ struct RealmSpatialReadContract: SpatialReadContract {
         SpatialDataCache.referenceEntities().map(\.domainEntity)
     }
 
+    func cachedAddressRecords() async -> [SSDataContracts.AddressCacheRecord] {
+        var records: [SSDataContracts.AddressCacheRecord] = []
+
+        for reference in SpatialDataCache.referenceEntities() {
+            guard let record = reference.cachedAddressRecord else {
+                continue
+            }
+
+            if records.contains(where: { $0.key == record.key }) == false {
+                records.append(record)
+            }
+        }
+
+        return records
+    }
+
     func recentlySelectedPOIs() async -> [POI] {
         SpatialDataCache.recentlySelectedObjects()
     }

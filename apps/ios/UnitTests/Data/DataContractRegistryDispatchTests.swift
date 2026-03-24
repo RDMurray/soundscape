@@ -181,6 +181,10 @@ final class DataContractRegistryDispatchTests: XCTestCase {
             []
         }
 
+        func cachedAddressRecords() async -> [SSDataContracts.AddressCacheRecord] {
+            []
+        }
+
         func recentlySelectedPOIs() async -> [POI] {
             []
         }
@@ -892,6 +896,10 @@ private final class InMemorySpatialContractStore: SpatialReadContract, SpatialWr
 
     func referenceEntities() async -> [ReferenceEntity] {
         referenceByID.values.sorted(by: { $0.id < $1.id })
+    }
+
+    func cachedAddressRecords() async -> [SSDataContracts.AddressCacheRecord] {
+        addressCacheRecords
     }
 
     func recentlySelectedPOIs() async -> [POI] {

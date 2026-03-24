@@ -128,6 +128,10 @@ final class CloudSyncContractBridgeTests: XCTestCase {
             []
         }
 
+        func cachedAddressRecords() async -> [SSDataContracts.AddressCacheRecord] {
+            []
+        }
+
         func recentlySelectedPOIs() async -> [POI] {
             []
         }

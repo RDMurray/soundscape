@@ -1188,6 +1188,13 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
     }
 }
 
+@MainActor
+extension RealmReferenceEntity {
+    var cachedAddressRecord: SSDataContracts.AddressCacheRecord? {
+        (_poi as? Address)?.addressCacheRecord
+    }
+}
+
 extension RealmReferenceEntity {
     @MainActor
     var domainEntity: ReferenceEntity {

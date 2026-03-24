@@ -77,10 +77,6 @@ extension ReferenceEntity {
         return SpatialDataAppRuntime.poi(by: entityKey)
     }
 
-    var cachedAddressRecord: SSDataContracts.AddressCacheRecord? {
-        poi?.addressCacheRecord
-    }
-
     var name: String {
         nickname ?? getPOI().localizedName
     }

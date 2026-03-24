@@ -45,6 +45,7 @@ public protocol SpatialReferenceReadContract {
     func referenceEntity(byEntityKey key: String) async -> ReferenceEntity?
     func referenceEntity(byCoordinate coordinate: SSGeoCoordinate) async -> ReferenceEntity?
     func referenceEntities() async -> [ReferenceEntity]
+    func cachedAddressRecords() async -> [AddressCacheRecord]
     func estimatedAddress(near location: SSGeoLocation) async -> EstimatedAddressReadData?
     func referenceEntities(near coordinate: SSGeoCoordinate, rangeMeters: Double) async -> [ReferenceEntity]
 }

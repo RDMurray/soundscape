@@ -42,10 +42,6 @@ extension Address: SelectablePOI {
 }
 
 public extension POI {
-    var addressCacheRecord: SSDataContracts.AddressCacheRecord? {
-        (self as? Address)?.addressCacheRecord
-    }
-
     var isAddress: Bool {
         self is Address
     }
