@@ -12,7 +12,6 @@ import CoreLocation
 import CocoaLumberjackSwift
 import SwiftUI
 import SoundscapeIOSData
-import SoundscapeIOSRealm
 
 @MainActor
 struct LocationDetail {
