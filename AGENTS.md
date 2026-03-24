@@ -28,31 +28,24 @@ This file is the canonical instruction source for coding agents in this reposito
 
 ## Data Modularization Status
 - `SSDataStructures`, `SSGeo`, `SSLanguage`, `SSDataDomain`, and `SSDataContracts` are extracted into `apps/common`.
-- `DataContractRegistry.spatialData` is the only app-facing storage ingress; keep read/write/maintenance capability protocols as implementation details rather than separate registry entry points.
-- Realm implementation remains infrastructure-local under `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm`.
-- Current replaceability focus: Realm may remain in the iOS app target for now, but non-infrastructure code should reach storage only through `DataContractRegistry` contracts and shared value types.
+- The active migration target is the GRDB-backed shared-storage plan in `docs/plans/modularization_plan.md`, not the previous “Realm behind `DataContractRegistry.spatialData`” end state.
+- Current production code still uses `DataContractRegistry.spatialData` and the Realm backend under `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm`, but treat that as transitional architecture.
+- Current UI state is already app-owned rather than Realm-observed. Marker/route/detail flows should continue to use app-owned stores/loaders as the default UI observation boundary during migration.
+- Current replaceability focus: do not add new non-infrastructure production dependencies on Realm object models, `SpatialDataCacheRuntime`, or app-owned Realm alias shims while the GRDB migration is underway.
 - `SpatialDataCache` usage is confined to Realm infrastructure and the retired sync-store seam (`SpatialDataStoreRegistry`, `DefaultSpatialDataStore`, `SpatialDataStore`) must not be reintroduced.
 - Marker cloud write/update paths are value-shaped (`MarkerParameters` updates, marker-ID deletes) rather than entity-shaped compatibility helpers.
 - Shared POI-to-`MarkerParameters` payload assembly lives in `apps/common/Sources/SSDataContracts/MarkerParameters+POISerialization.swift`; keep only runtime-backed marker lookup wrappers and `ReferenceEntity` convenience shims in `apps/ios`.
 - `apps/ios/Package.swift` is the real local `SoundscapeIOS` package. It exposes `SoundscapeIOSData` for iOS bridge/shim types and `SoundscapeIOSRealm` for the audited Realm backend slice; the app target and `UnitTests` consume both products explicitly.
 - The specialized iOS storage contract family (`SpatialReadContract`, `SpatialWriteContract`, `SpatialMaintenanceWriteContract`, `SpatialDataContract`) now lives in `apps/ios/Sources/SoundscapeIOSData`; keep `SoundscapeIOSRealm` focused on backend implementations of those contracts rather than owning the app-facing protocol definitions.
 - The contract-backed `MarkerParameters(markerId:using:)` and `RouteParameters(route:context:using:)` helper surface now lives in `apps/ios/Sources/SoundscapeIOSData`; keep backend-only `ReferenceEntity`-to-parameter shims local to the Realm backend instead of reintroducing another generic Realm support file.
-- The app-facing Realm model surface should prefer public reads with backend/test-only mutation. Raw setter access on backend-owned models such as `GDASpatialDataResultEntity` and `Intersection` should stay package-internal unless a real non-test caller still needs to write through that property.
-- App-owned files should import `SoundscapeIOSRealm` only when they directly use backend/runtime-hook symbols; remove stale package imports once a file depends only on app-owned code, behavior/runtime seams, `SoundscapeIOSData`, or shared modules.
-- Apply the same rule to route presentation/import code: if a route UI/helper path only uses app-owned/shared `Route` helpers and `DataContractRegistry` contracts, it should not keep a historical `SoundscapeIOSRealm` import.
-- Apply the same rule to location-detail and POI-table helpers: if a file only uses shared `ReferenceEntity` / `POI` aliases plus app-owned loaders/runtime seams, it should not keep a historical `SoundscapeIOSRealm` import.
-- Apply the same rule to marker-only exploration flows: if a behavior path only uses app-owned data views and shared `ReferenceEntity` aliases, it should not keep a historical `SoundscapeIOSRealm` import.
-- If a behavior file needs a backend-specific POI cast only for small marker/generic-POI semantics, move that cast into the app-owned POI/reference helper layer instead of keeping the behavior file directly coupled to `SoundscapeIOSRealm`.
-- If app-owned files only need backend model names such as `Intersection` or `GDASpatialDataResultEntity`, prefer the central app-owned alias hub in `Data/Models/Temp Models/ReferenceEntity.swift` over repeating direct `SoundscapeIOSRealm` imports across behavior, preview, or geocoder files.
-- Apply the same rule to app-owned `SpatialDataCacheRuntime` reads: if a non-infrastructure file only needs cache/runtime lookup hooks such as POI/intersection resolution, tile entity reads, marker-near queries, or cached ETag reads, prefer the central app-owned shim in `Data/Models/Temp Models/ReferenceEntity.swift` instead of importing `SoundscapeIOSRealm` directly in each caller.
-- Apply the same rule to `SpatialDataContext`: route app-owned tile/cache fetch-status and tracked-tile calls through the central app-owned runtime shim rather than importing `SoundscapeIOSRealm` directly in that file.
-- Apply the same rule to app startup/install wiring: keep the app-owned Realm bootstrap wrappers plus `RealmBackend.RuntimeIntegration.appContext(...)` adapter centralized in `Data/Infrastructure/Realm/DataContractRegistry+RealmDefaults.swift`, so `AppDelegate` and `AppContext` do not import `SoundscapeIOSRealm` just to prepare or install the backend.
+- Remaining app-facing Realm model aliases and central runtime shims are migration debt, not preferred patterns. Remove them instead of extending them whenever a GRDB-compatible replacement is available.
+- App-owned files should import `SoundscapeIOSRealm` only when they still directly use unavoidable backend/runtime-hook symbols during the transition. Remove stale imports aggressively.
 - The current backend candidate boundary is enforced as `19` backend-ready Realm files, `3` runtime-owned files (`SpatialDataContext.swift`, `DataContractRegistry+RealmDefaults.swift`, `Samplable.swift`), and `5` package-support helpers. Use `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh` as the source of truth for that split.
-- Tile-entity list access for app-owned view assembly now hangs off public `TileData` read-only accessors (`pointOfInterestEntities`, `roadEntities`, `intersectionEntities`) instead of `SpatialDataCacheRuntime`; keep tile/view aggregation on the `TileData` model surface rather than re-expanding the runtime helper API.
+- Tile-entity list access still hangs off public `TileData` read-only accessors during the transition, but `TileData` itself is not a long-term app-facing target surface.
 - When app-owned formatting or marker/detail logic only needs address semantics from a `POI`, prefer the narrow public `POI.isAddress` semantic over exporting or depending on package-side address snapshot helpers.
 - When app-owned cache-reset or backup flows need cached-address payloads, prefer a contract-backed storage read such as `DataContractRegistry.spatialData.cachedAddressRecords()` instead of rebuilding those records from `ReferenceEntity` helper state in UI code.
 - Keep cached-address snapshot assembly infrastructure-local inside `RealmSpatialReadContract.cachedAddressRecords()`; do not add reusable Realm-model helper properties just to project the same backup/reset payload shape elsewhere.
-- The remaining near-term work is support-surface cleanup, not another broad extraction wave. Prioritize narrowing package-support/public helper surface in files such as `RealmPOISupport.swift`, `SpatialDataCache.swift`, and app-owned `Intersection` / road convenience wrappers before attempting any further package moves.
+- The remaining near-term work is the GRDB migration described in `docs/plans/modularization_plan.md`: consolidate shared storage APIs, remove app-facing backend types, and replace the Realm-backed ingress rather than further polishing the old boundary.
 - The remaining iOS-only geometry/search support files needed by the backend candidate live under `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm/Support`, with backend-side locale/logging/network access routed through `RealmBackendSupportRuntime`.
 - Deep candidate inventories and historical rationale live in `docs/plans/artifacts/2026-03-11-realm-readiness-audit.md` and `docs/plans/artifacts/2026-03-11-realm-backend-candidate.md`; keep this file focused on current rules and execution defaults.
 - Boundary rule: keep `apps/common` platform-agnostic. Do not import Apple UI/platform frameworks in `apps/common/Sources`.
@@ -69,9 +62,8 @@ This file is the canonical instruction source for coding agents in this reposito
 
 ## Plan Documents
 - Active plans live in `docs/plans/`.
-- Modularization progress is tracked in `docs/plans/modularization_plan.md`.
+- Data modularization and GRDB migration architecture, status, execution order, validation expectations, and end-state rules all live in `docs/plans/modularization_plan.md`.
 - `SSLanguage` extraction status and maintenance guidance live in `docs/plans/language_modularization_plan.md`.
-- Stable target/boundary rules live in `docs/plans/data_modularization_north_star.md`.
 - Each active plan must include: summary, scope, current status, progress updates, and next steps.
 - After each implementation in plan scope, update the plan document in the same change with current progress and immediate next steps.
 - Keep active plans current-state and decision-oriented; do not let them turn into append-only journals when the git history or plan artifacts already hold that detail.
@@ -236,16 +228,16 @@ Historical planning docs are valuable context, but commands and tooling details 
 - Add abstractions/patterns only when they clearly improve code organization, readability, and local reasoning boundaries. Do not add patterns from irrelevant contexts (for example distributed-systems patterns) when they are not required for this modularization work.
 
 ## Data Modularization Checkpoints
-- Data read/write contract compatibility surfaces are removed from production; prefer the unified async `DataContractRegistry.spatialData` entry point, with split accessors used only for temporary compatibility coverage.
-- Canonical route write APIs are domain-shaped: `SpatialWriteContract.addRoute(_ route: Route)` and `SpatialWriteContract.updateRoute(_ route: Route)`.
-- First-waypoint coordinate hydration stays infrastructure-local behind route-focused Realm helpers.
-- Destination temporary-marker mutation is persistence-local (`RealmReferenceEntity.setTemporary(id:temporary:)`).
-- Data-infrastructure runtime facades (for example `RouteRuntime`) should stay within data infrastructure; behavior-layer callers should use behavior/UI runtime or delegate seams instead.
-- Neutral app-layer wrappers such as spatial search/bootstrap/migration entry points should remain declaration-only outside infrastructure, with Realm-backed implementations owned from `Data/Infrastructure/Realm/**`.
-- Route persistence errors exposed outside infrastructure should stay boundary-neutral (`RouteDataError`), not Realm-branded.
-- Packaging direction: keep `apps/common` portable (`SSGeo`, `SSLanguage`, `SSDataDomain`, `SSDataContracts`), keep `DataContractRegistry` as the single composition root in `apps/ios`, use the local `SoundscapeIOS` package only for iOS-specific bridge/support modules, and do not use it as a dumping ground for runtime-neutral code that belongs in `apps/common`.
-- Realm replaceability target: keep Realm in `apps/ios` until the caller surface is clean, but treat any new direct dependency on Realm object models or cache/search helpers outside infrastructure as a boundary regression.
-- `DataContractRegistry` should store installed defaults, but concrete Realm adapter construction belongs in infrastructure-owned installer code (`configureWithRealmDefaults()`), not in the registry file itself.
+- Treat `docs/plans/modularization_plan.md` as the execution source of truth for migration phases and end-state rules.
+- New shared/public storage APIs should be domain/value/service oriented rather than exposing Realm objects, GRDB records, rows, or query builders as the caller surface.
+- Canonical route/reference models remain domain-shaped (`Route`, `RouteWaypoint`, `ReferenceEntity`) rather than backend-derived types.
+- Shared storage implementations may use GRDB when that aligns with the migration plan, but feature/business logic, serialization, and import/export flows should not become GRDB-shaped.
+- App-owned stores/loaders remain the default UI observation boundary; views should not bind directly to backend rows/records as the default pattern.
+- First-waypoint coordinate hydration, temporary destination mutation, and other persistence-specific mutation details should stay storage-local behind the new shared storage services.
+- Route persistence errors exposed outside storage should stay boundary-neutral (`RouteDataError`), not backend-branded.
+- Packaging direction: keep `apps/common` portable (`SSGeo`, `SSLanguage`, `SSDataDomain`, `SSDataContracts`), allow shared GRDB-backed storage where it truly belongs, and keep iOS-only bridge/support code in the local `SoundscapeIOS` package.
+- Realm remains transitional infrastructure until replaced; any new direct dependency on Realm object models or cache/search helpers outside infrastructure is a boundary regression.
+- Keep concrete backend construction out of general registry/composition helpers unless the migration plan explicitly calls for it.
 - Shared route/marker/location parameter models, `UniversalLinkParameters`, and universal-link path/version/component parsing types now live in `apps/common/Sources/SSDataContracts`; keep only runtime managers/handlers and other app-specific behavior in `apps/ios`.
 - The portable `MarkerParameters.init(entity:markerId:estimatedAddress:nickname:annotation:lastUpdatedDate:)` helper and `EntityParameterRepresentablePOI` support protocol live in `apps/common/Sources/SSDataContracts`; do not duplicate that payload-assembly logic back into app or Realm package-support files.
 - Imported `LocationParameters` entity materialization now goes through `DataContractRegistry.spatialData.materializePointOfInterest(from:)`; do not reintroduce direct serialization-layer calls to `GDASpatialDataResultEntity.addOrUpdateSpatialCacheEntity(...)`.
@@ -262,14 +254,11 @@ Historical planning docs are valuable context, but commands and tooling details 
 - `POI`, `GenericLocation`, `SuperCategory`, portable POI equality/matching, type/filter/sort/queue/query helpers, and generic `[POI]` array helper logic now live in `apps/common/Sources/SSDataDomain`; keep only Realm keys, CoreLocation conveniences/bridges, quadrant-specific wrappers, and glyph/audio presentation mapping in `apps/ios`.
 - `SoundscapeIOSData` is the package-owned home for the remaining iOS-only `POI`/`Road`/`GenericLocation`/`VectorTile`/`Locatable`/`Localizable` bridge shims; keep app-owned files such as `SuperCategory.swift` focused on presentation-only extensions like glyph mapping.
 - `SoundscapeIOSData` also owns the iOS-specialized async storage contract family; do not move those protocol definitions back into `SoundscapeIOSRealm` or app target files.
-- `SoundscapeIOSRealm` is the first physical package target for the audited Realm backend slice; during the extraction phase it intentionally stays in Swift 5 language mode so strict-concurrency issues surface as warnings while package-visibility and boundary work continues.
-- Because `UnitTests` now consume `SoundscapeIOSRealm`, prefer `@testable import SoundscapeIOSRealm` for backend-internal/runtime-hook coverage instead of making additional Realm backend internals permanently public just for tests.
-- Keep `GDASpatialDataResultEntity.key` / `name` / `superCategory` / `addressLine` and `Intersection.key` writable only inside `SoundscapeIOSRealm` or `@testable` coverage unless an app-facing write path is intentionally being added; app/runtime callers should treat those members as read-only surface.
-- Treat stale app-side `import SoundscapeIOSRealm` lines as modularization debt: if an app-owned file no longer references package symbols, remove the import rather than preserving historical coupling noise.
-- Apply the same rule to behavior-layer files: if a behavior/generator/wand path only needs app-owned behavior types and `SoundscapeIOSData`, it should not keep a historical `SoundscapeIOSRealm` import.
-- When app-owned code needs persisted marker metadata by reference ID, prefer the canonical `SpatialDataCacheRuntime.referenceEntity(byID:) -> ReferenceEntity` read and derive POI/address behavior through `entityKey` plus generic `poi(by:)` lookup inside app-owned wrappers rather than reintroducing field-by-field runtime lookup methods or bespoke snapshot bags.
-- Default spatial search/geocoder bootstrap now belongs to `RealmBackend.install(...)`; keep `SpatialDataCacheRuntime.configureDefaults()` as an internal/testable seam rather than a direct app-launch API.
-- Realm default installation now rebuilds its default write adapters from the currently active `spatialRead` contract, so registry-level read overrides keep flowing through the Realm-backed write/maintenance paths without backend-owned `DataContractRegistry` reach-backs.
+- `SoundscapeIOSRealm` is still the current package target for the transitional Realm backend slice; treat it as replaceable infrastructure rather than the long-term caller surface.
+- Use `@testable import SoundscapeIOSRealm` for backend-internal coverage while Realm remains in the tree instead of widening backend internals permanently.
+- Treat stale app-side `import SoundscapeIOSRealm` lines as migration debt: if an app-owned file no longer references package symbols, remove the import.
+- Do not add new app-owned convenience APIs that depend on the central Realm alias/runtime hub when a domain/projection/service replacement is feasible.
+- Default spatial search/geocoder bootstrap and similar backend setup hooks should stay backend-owned while Realm remains in place; do not widen app launch coupling to backend internals.
 - `Quadrant`, `CompassDirection`, the shared heading-to-quadrant bucketing logic, the portable path/centroid helpers, and the shared Web-Mercator projection/closest-edge/polygon-containment math now live in `apps/common/Sources/SSGeo`; keep `GeometryUtils` and `VectorTile` as wrappers only where app- or contract-specific compatibility is still required.
 - Shared distance/direction/intersection/street-address/cardinal-movement/location-summary localization helper keys are owned by `SSLanguage`; do not duplicate those key families back into `apps/ios/GuideDogs/Assets/Localization/**`.
 - `SSLanguage` call sites in `apps/ios` now import the module directly for portable types; keep iOS wrappers only where app-locale defaults, `AppContext`, or Apple-framework bridging are still required.

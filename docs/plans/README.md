@@ -20,6 +20,7 @@ Each active plan document should include:
 - Mark completed items clearly and add the next actionable items.
 - Keep entries concise and decision-oriented.
 - Rewrite plans when the trajectory changes; do not stack contradictory historical notes.
+- When one plan becomes the single source of truth for an initiative, retire duplicate “north star” guidance instead of keeping two active architectural targets.
 - Keep only the recent, high-signal progress needed to understand the current frontier. Put deep history in plan artifacts or rely on git history.
 
 ## Naming
