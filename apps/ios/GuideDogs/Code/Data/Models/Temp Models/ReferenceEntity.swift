@@ -105,7 +105,7 @@ extension ReferenceEntity {
 
         if name != localizedName
             && !address.localizedCaseInsensitiveContains(localizedName)
-            && cachedAddressRecord == nil {
+            && !(poi?.isAddress ?? false) {
             return "\(localizedName)\n\(address)"
         }
 
