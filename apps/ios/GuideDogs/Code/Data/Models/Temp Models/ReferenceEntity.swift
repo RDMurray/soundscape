@@ -87,3 +87,18 @@ extension ReferenceEntity {
         poi ?? GenericLocation(ref: self)
     }
 }
+
+@MainActor
+extension POI {
+    var isGenericOSMPOI: Bool {
+        (self as? GDASpatialDataResultEntity)?.isGenericPOI ?? false
+    }
+
+    var keyForTracking: String {
+        if isGenericOSMPOI {
+            return localizedName
+        }
+
+        return key
+    }
+}
