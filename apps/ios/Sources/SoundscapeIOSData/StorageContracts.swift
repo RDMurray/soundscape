@@ -1,11 +1,6 @@
 // Copyright (c) Soundscape Community Contributers.
 
-import CoreLocation
-import Foundation
 import SSDataContracts
-import SSDataDomain
-import SSGeo
-import SoundscapeIOSData
 
 @MainActor
 public protocol SpatialReadContract: SSDataContracts.SpatialReadContract,
@@ -42,8 +37,3 @@ public protocol SpatialDataContract: SSDataContracts.SpatialDataContract,
                                      SpatialReadContract,
                                      SpatialWriteContract,
                                      SpatialMaintenanceWriteContract {}
-
-enum SortStyle: String {
-    case alphanumeric
-    case distance
-}

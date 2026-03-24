@@ -49,8 +49,8 @@ readonly -a PACKAGE_SUPPORT_FILES=(
   "Array+Extensions.swift"
   "MKCoordinateRegion+Extensions.swift"
   "RealmContractSupport.swift"
-  "RealmContracts.swift"
   "RealmPOISupport.swift"
+  "SortStyle.swift"
   "SpatialDataEntityDebugRuntime.swift"
 )
 

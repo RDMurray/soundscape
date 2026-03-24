@@ -11,7 +11,6 @@ import Foundation
 import CoreLocation
 import SSDataContracts
 import SoundscapeIOSData
-import SoundscapeIOSRealm
 
 enum ImportMarkerError: Error {
     case invalidParameter
@@ -37,7 +36,7 @@ extension SSDataContracts.MarkerParameters {
     }
 
     @MainActor
-    init?(markerId: String, using spatialRead: any SoundscapeIOSRealm.SpatialReadContract) async {
+    init?(markerId: String, using spatialRead: any SoundscapeIOSData.SpatialReadContract) async {
         guard let marker = await spatialRead.referenceEntity(byID: markerId) else {
             return nil
         }
@@ -59,7 +58,7 @@ extension SSDataContracts.MarkerParameters {
     }
 
     @MainActor
-    init?(entity: POI, using spatialRead: any SoundscapeIOSRealm.SpatialReadContract) async {
+    init?(entity: POI, using spatialRead: any SoundscapeIOSData.SpatialReadContract) async {
         let matchedMarker: ReferenceEntity?
         if let location = entity as? GenericLocation {
             matchedMarker = await spatialRead.referenceEntity(byGenericLocation: location)

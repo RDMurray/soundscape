@@ -10,13 +10,12 @@ import CoreLocation
 import SSDataContracts
 import SSDataDomain
 import SoundscapeIOSData
-import SoundscapeIOSRealm
 
 typealias Route = SSDataDomain.Route
 
 @MainActor
 extension Route {
-    static func createReversedRoute(from route: Route, using spatialData: any SoundscapeIOSRealm.SpatialDataContract) async throws -> Route? {
+    static func createReversedRoute(from route: Route, using spatialData: any SoundscapeIOSData.SpatialDataContract) async throws -> Route? {
         if let reversedId = route.reversedRouteId,
            let existing = await spatialData.route(byKey: reversedId) {
             return existing
@@ -74,7 +73,7 @@ extension Route {
     }
 
     @MainActor
-    static func firstWaypointCoordinate(for waypoints: [RouteWaypointParameters], using spatialRead: any SoundscapeIOSRealm.SpatialReadContract) async -> CLLocationCoordinate2D? {
+    static func firstWaypointCoordinate(for waypoints: [RouteWaypointParameters], using spatialRead: any SoundscapeIOSData.SpatialReadContract) async -> CLLocationCoordinate2D? {
         guard let first = waypoints.min(by: { $0.index < $1.index }) else {
             return nil
         }
@@ -92,7 +91,7 @@ extension Route {
                                       longitude: marker.longitude)
     }
 
-    static func asyncObjectKeys(sortedBy: SortStyle, using spatialRead: any SoundscapeIOSRealm.SpatialReadContract) async -> [String] {
+    static func asyncObjectKeys(sortedBy: SortStyle, using spatialRead: any SoundscapeIOSData.SpatialReadContract) async -> [String] {
         let routes = await spatialRead.routes()
 
         guard sortedBy == .distance else {

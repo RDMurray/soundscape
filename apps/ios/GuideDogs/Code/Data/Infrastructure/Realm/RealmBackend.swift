@@ -10,6 +10,7 @@ import Foundation
 import CoreLocation
 import SSDataContracts
 import SSDataDomain
+import SoundscapeIOSData
 
 @MainActor
 public enum RealmBackend {
@@ -139,19 +140,19 @@ public enum RealmBackend {
         RealmMigrationTools.migrateIfNeeded()
     }
 
-    public static func makeDefaultSpatialRead() -> any SpatialReadContract {
+    public static func makeDefaultSpatialRead() -> any SoundscapeIOSData.SpatialReadContract {
         RealmSpatialReadContract()
     }
 
     public static func makeDefaultSpatialWrite(
-        spatialRead: any SpatialReadContract
-    ) -> any SpatialWriteContract {
+        spatialRead: any SoundscapeIOSData.SpatialReadContract
+    ) -> any SoundscapeIOSData.SpatialWriteContract {
         RealmSpatialWriteContract(spatialRead: spatialRead)
     }
 
     public static func makeDefaultSpatialMaintenanceWrite(
-        spatialRead: any SpatialReadContract
-    ) -> any SpatialMaintenanceWriteContract {
+        spatialRead: any SoundscapeIOSData.SpatialReadContract
+    ) -> any SoundscapeIOSData.SpatialMaintenanceWriteContract {
         RealmSpatialMaintenanceWriteContract(spatialRead: spatialRead)
     }
 

@@ -113,9 +113,9 @@ private enum SpatialPreviewFixture {
 }
 
 @MainActor
-private final class PreviewSpatialContractStore: SoundscapeIOSRealm.SpatialReadContract,
-                                                 SoundscapeIOSRealm.SpatialWriteContract,
-                                                 SoundscapeIOSRealm.SpatialMaintenanceWriteContract {
+private final class PreviewSpatialContractStore: SoundscapeIOSData.SpatialReadContract,
+                                                 SoundscapeIOSData.SpatialWriteContract,
+                                                 SoundscapeIOSData.SpatialMaintenanceWriteContract {
     private var routesByID: [String: Route]
     private var referenceByID: [String: ReferenceEntity]
 

@@ -13,6 +13,7 @@ import CoreLocation
 import SSDataContracts
 import SSDataDomain
 import SSGeo
+import SoundscapeIOSData
 
 extension Route {
     var realmObject: RealmRoute {

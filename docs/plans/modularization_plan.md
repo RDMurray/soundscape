@@ -26,14 +26,14 @@ Out of scope:
 - Logging every tiny helper deletion in the active plan instead of the git history
 
 ## Current Status
-Current assessment as of 2026-03-23:
+Current assessment as of 2026-03-24:
 - Assessment: on track.
 - `SSDataStructures`, `SSGeo`, `SSLanguage`, `SSDataDomain`, and `SSDataContracts` are extracted into `apps/common`.
 - `SSLanguage` is in maintenance mode; it is no longer an active extraction frontier.
 - `DataContractRegistry.spatialData` is the only app-facing storage entry point, and the old split registry direction is retired.
 - `SoundscapeIOSData` and `SoundscapeIOSRealm` are real local package products consumed by the app/test targets.
 - Realm replaceability is materially better than before: the enforced backend candidate boundary is `19` backend-ready files, `3` runtime-owned files, and `6` package-support helpers, verified by `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`.
-- The remaining modularization work is support-surface cleanup, not broad architectural surgery. The current hotspot is the reduced set of package-support and app-owned convenience surfaces around `RealmContracts.swift`, `RealmPOISupport.swift`, `Intersection.swift`, and the remaining route/reference lookup helpers that still sit adjacent to the Realm backend boundary.
+- The remaining modularization work is support-surface cleanup, not broad architectural surgery. The current hotspot is the reduced set of package-support and app-owned convenience surfaces around `RealmPOISupport.swift`, `Intersection.swift`, and the remaining route/reference lookup helpers that still sit adjacent to the Realm backend boundary.
 - The active plan is now focused on boundary value. Tiny local helper removals only matter when they reduce package exposure, app-owned wrapper sprawl, or cross-boundary coupling.
 
 Plan trajectory:
@@ -71,6 +71,7 @@ Latest modularization-focused review evidence:
 - 2026-03-23: `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`
 
 ## Progress Updates
+- 2026-03-24: Moved the specialized iOS storage contract family (`SpatialReadContract`, `SpatialWriteContract`, `SpatialMaintenanceWriteContract`, `SpatialDataContract`) out of the Realm package-support layer and into `apps/ios/Sources/SoundscapeIOSData/StorageContracts.swift`. `SoundscapeIOSRealm` now depends on those bridge-layer contracts instead of exporting them itself, `RealmContracts.swift` is gone, and the backend-side helper slice keeps only the small internal `SortStyle.swift` shim plus the existing route/POI support files. Validation passed with `swift build --package-path apps/ios --target SoundscapeIOSRealm`, `swift test --package-path apps/ios -q`, `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`, and `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`.
 - 2026-03-24: Moved the shared iOS-only `Route.firstWaypointLocation` and `Route.init(name:description:waypoints:firstWaypointCoordinate:)` bridge helpers out of `SoundscapeIOSRealm` support code and into `apps/ios/Sources/SoundscapeIOSData/Route.swift`. This removed duplicate copies from both `RealmContractSupport.swift` and the app-side temp-route wrapper while keeping the Realm package focused on storage-specific helpers instead of generic route/CoreLocation bridging. Validation passed with `swift build --package-path apps/ios --target SoundscapeIOSRealm`, `swift test --package-path apps/ios -q`, `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`, and `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`.
 - 2026-03-23: Moved the portable POI-to-`MarkerParameters` payload assembly into `apps/common/Sources/SSDataContracts/MarkerParameters+POISerialization.swift`, deleting the duplicated `EntityParameterRepresentablePOI` / `MarkerParameters.init(entity:...)` support from both app serialization and Realm package-support code. The iOS app and Realm backend now keep only the runtime-backed `ReferenceEntity` / contract lookup wrappers that actually depend on local storage behavior. Validation passed with `swift test --package-path apps/common -q`, `swift build --package-path apps/ios --target SoundscapeIOSRealm`, `swift test --package-path apps/ios -q`, `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`, and `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`.
 - 2026-03-23: Removed redundant route-import temp-model scaffolding by deleting the dead `RouteWaypoint.init(index:markerId:importedLocationDetail:)` convenience and inlining the single-use `RouteParametersHandler.makeRouteWaypoint(...)` flow into `makeRoute(from:)`. The import path now owns its small async waypoint assembly directly instead of bouncing through extra helpers. Validation passed with `swift test --package-path apps/ios -q`, `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`, and `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`.
@@ -81,7 +82,7 @@ Latest modularization-focused review evidence:
 - 2026-03-10 to 2026-03-16: Landed the major portable-core extraction wave into `apps/common` and removed the deprecated split `DataContractRegistry` direction, establishing the current shared-core plus single-ingress foundation.
 
 ## Next Steps
-1. Audit the remaining public/package-facing declarations in `RealmContracts.swift`, `RealmPOISupport.swift`, and `Intersection.swift`, and narrow anything that is still public only for legacy convenience or test reachability.
+1. Audit the remaining public/package-facing declarations in `RealmPOISupport.swift` and `Intersection.swift`, and narrow anything that is still public only for legacy convenience or test reachability.
 2. Keep app-owned convenience APIs for roads, intersections, previews, and route/reference presentation logic on the iOS side unless they become genuinely portable.
 3. Move newly portable helper/value logic into `apps/common` only when it is clearly platform-neutral and reduces coupling rather than creating another compatibility layer.
 4. After each modularization change, update this plan and `AGENTS.md` in the same change and re-run the modularization-focused checks above.
