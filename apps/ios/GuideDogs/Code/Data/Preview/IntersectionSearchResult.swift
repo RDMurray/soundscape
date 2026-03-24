@@ -11,7 +11,6 @@ import Foundation
 import CoreLocation
 import CoreGPX
 import SoundscapeIOSData
-import SoundscapeIOSRealm
 
 enum PreviewIntersectionStyle: CustomStringConvertible {
     case standard

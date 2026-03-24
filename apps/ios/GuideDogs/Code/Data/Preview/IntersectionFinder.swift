@@ -11,7 +11,6 @@ import Foundation
 import CoreLocation
 import SSDataDomain
 import SoundscapeIOSData
-import SoundscapeIOSRealm
 
 private enum PreviewRoadDirectionAtIntersection {
     case leading

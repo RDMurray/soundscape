@@ -8,7 +8,6 @@
 //
 
 import SoundscapeIOSData
-import SoundscapeIOSRealm
 
 protocol SpatialDataViewProtocol {
     var pois: [POI] { get }

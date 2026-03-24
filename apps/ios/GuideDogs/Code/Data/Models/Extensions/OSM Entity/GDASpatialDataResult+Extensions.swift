@@ -7,6 +7,4 @@
 //  Licensed under the MIT License.
 //
 
-import SoundscapeIOSRealm
-
 extension GDASpatialDataResultEntity: Path { }

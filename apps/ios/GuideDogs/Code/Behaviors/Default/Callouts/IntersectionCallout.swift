@@ -11,7 +11,6 @@ import CoreLocation
 import CocoaLumberjackSwift
 import SSGeo
 import SoundscapeIOSData
-import SoundscapeIOSRealm
 
 struct IntersectionCallout: CalloutProtocol {
     

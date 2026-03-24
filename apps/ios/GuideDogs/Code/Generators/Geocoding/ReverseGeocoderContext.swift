@@ -13,7 +13,6 @@ import SSDataContracts
 import struct SSDataDomain.Sort
 import SSGeo
 import SoundscapeIOSData
-import SoundscapeIOSRealm
 
 protocol ReverseGeocoder: AnyObject {
     func reverseGeocode(_ location: CLLocation) -> ReverseGeocoderResult?

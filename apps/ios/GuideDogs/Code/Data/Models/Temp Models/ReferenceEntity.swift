@@ -12,6 +12,8 @@ import SSGeo
 import SoundscapeIOSData
 import SoundscapeIOSRealm
 
+typealias GDASpatialDataResultEntity = SoundscapeIOSRealm.GDASpatialDataResultEntity
+typealias Intersection = SoundscapeIOSRealm.Intersection
 typealias ReferenceEntity = SSDataDomain.ReferenceEntity
 
 @MainActor
