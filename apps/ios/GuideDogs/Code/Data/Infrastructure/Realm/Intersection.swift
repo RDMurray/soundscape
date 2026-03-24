@@ -144,7 +144,7 @@ public final class Intersection: Object {
     // MARK: Realm properties
     
     /// Synthesized primary key for this intersection
-    @objc public dynamic var key: String = ""
+    @objc public internal(set) dynamic var key: String = ""
     
     /// Array of the road POIs that meet at this intersection
     let roadIds = List<IntersectionRoadId>()

@@ -33,10 +33,10 @@ public final class GDASpatialDataResultEntity: Object {
     
     // MARK: - Realm properties
     
-    @objc dynamic public var key: String = UUID().uuidString
+    @objc dynamic public internal(set) var key: String = UUID().uuidString
     @objc dynamic public var lastSelectedDate: Date?
     /// The default entity name
-    @objc dynamic public var name: String = ""
+    @objc dynamic public internal(set) var name: String = ""
     /// Array of localized entity names. e.g. `["en": "Louvre Museum", "fr": "Musée du Louvre"]`
     let names = List<LocalizedString>()
     /// For some OSM entities (i.e. "Road", "Walking Path" and "Bus stop")
@@ -48,10 +48,10 @@ public final class GDASpatialDataResultEntity: Object {
     /// that are numbered officially as part of a retail brand or network respectively.
     /// - note: https://wiki.openstreetmap.org/wiki/Key:ref
     @objc dynamic var ref: String = ""
-    @objc dynamic public var superCategory: String = SuperCategory.undefined.rawValue
+    @objc dynamic public internal(set) var superCategory: String = SuperCategory.undefined.rawValue
     @objc dynamic var amenity: String!
     @objc dynamic var phone: String?
-    @objc dynamic public var addressLine: String?
+    @objc dynamic public internal(set) var addressLine: String?
     @objc dynamic var streetName: String?
     @objc dynamic var roundabout: Bool = false
     @objc dynamic var coordinatesJson: String?
