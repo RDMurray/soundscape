@@ -210,6 +210,10 @@ public enum RealmBackend {
             )
         )
 
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
+            SpatialDataCacheRuntime.configureDefaults()
+        }
+
         ReferenceEntityRuntime.configure(
             with: .init(
                 updateReferenceInCloud: { markerParameters in

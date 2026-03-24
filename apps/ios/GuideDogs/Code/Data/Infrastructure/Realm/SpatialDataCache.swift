@@ -175,7 +175,7 @@ public enum SpatialDataCacheRuntime {
         integration.didMissGeocodeCoordinateResults()
     }
 
-    public static func configureDefaults() {
+    static func configureDefaults() {
         integration.configureDefaults()
     }
 

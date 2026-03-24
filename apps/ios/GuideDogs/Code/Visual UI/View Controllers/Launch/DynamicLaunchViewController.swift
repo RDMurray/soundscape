@@ -36,11 +36,6 @@ class DynamicLaunchViewController: UIViewController {
             UserDefaults.standard.removePersistentDomain(forName: bundleIdentifier)
         }
         
-        // If we aren't in the test environment, register search providers for SpatialDataSearch
-        if !testEnvironment {
-            SpatialDataCacheRuntime.configureDefaults()
-        }
-        
     }
     
     /// Notifies the view controller that its view was added to a view hierarchy.
