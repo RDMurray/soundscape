@@ -36,23 +36,6 @@ extension SSDataContracts.MarkerParameters {
     }
 
     @MainActor
-    init?(markerId: String, using spatialRead: any SoundscapeIOSData.SpatialReadContract) async {
-        guard let marker = await spatialRead.referenceEntity(byID: markerId) else {
-            return nil
-        }
-
-        let locationMarker = await spatialRead.referenceEntity(byCoordinate: marker.coordinate)
-        let resolvedMarker = locationMarker ?? marker
-
-        self.init(entity: resolvedMarker.getPOI(),
-                  markerId: markerId,
-                  estimatedAddress: resolvedMarker.estimatedAddress,
-                  nickname: resolvedMarker.nickname,
-                  annotation: resolvedMarker.annotation,
-                  lastUpdatedDate: resolvedMarker.lastUpdatedDate)
-    }
-
-    @MainActor
     init?(entity: POI) async {
         await self.init(entity: entity, using: DataContractRegistry.spatialData)
     }

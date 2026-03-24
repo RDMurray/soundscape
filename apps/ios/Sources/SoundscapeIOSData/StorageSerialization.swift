@@ -1,41 +1,21 @@
 // Copyright (c) Soundscape Community Contributers.
 
-import Foundation
 import SSDataContracts
 import SSDataDomain
-import SSGeo
-import SoundscapeIOSData
 
-@MainActor
-extension MarkerParameters {
-    init?(marker: ReferenceEntity) {
-        self.init(entity: marker.getPOI(),
-                  markerId: marker.id,
-                  estimatedAddress: marker.estimatedAddress,
-                  nickname: marker.nickname,
-                  annotation: marker.annotation,
-                  lastUpdatedDate: marker.lastUpdatedDate)
-    }
-
+public extension MarkerParameters {
+    @MainActor
     init?(markerId: String, using spatialRead: any SpatialReadContract) async {
-        guard let marker = await spatialRead.referenceEntity(byID: markerId) else {
+        guard let parameters = await spatialRead.markerParameters(byID: markerId) else {
             return nil
         }
 
-        let locationMarker = await spatialRead.referenceEntity(byCoordinate: marker.coordinate)
-        let resolvedMarker = locationMarker ?? marker
-
-        self.init(entity: resolvedMarker.getPOI(),
-                  markerId: markerId,
-                  estimatedAddress: resolvedMarker.estimatedAddress,
-                  nickname: resolvedMarker.nickname,
-                  annotation: resolvedMarker.annotation,
-                  lastUpdatedDate: resolvedMarker.lastUpdatedDate)
+        self = parameters
     }
 }
 
-@MainActor
-extension RouteParameters {
+public extension RouteParameters {
+    @MainActor
     init?(route: Route, context: Context, using spatialRead: any SpatialReadContract) async {
         let id = route.id
         let name = route.name
@@ -44,7 +24,7 @@ extension RouteParameters {
         waypoints.reserveCapacity(route.waypoints.count)
 
         for waypoint in route.waypoints {
-            let marker = await MarkerParameters(markerId: waypoint.markerId, using: spatialRead)
+            let marker = await spatialRead.markerParameters(byID: waypoint.markerId)
             waypoints.append(RouteWaypointParameters(index: waypoint.index, markerId: waypoint.markerId, marker: marker))
         }
 

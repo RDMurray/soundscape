@@ -39,12 +39,11 @@ The first physical `SoundscapeIOSRealm` package target now also uses a small pac
 
 - `Array+Extensions.swift`
 - `MKCoordinateRegion+Extensions.swift`
-- `RealmContractSupport.swift`
 - `RealmPOISupport.swift`
 - `SortStyle.swift`
 - `SpatialDataEntityDebugRuntime.swift`
 
-These files are package-support helpers, not part of the audited `19` backend-ready file count and not part of the `3` runtime-owned exclusions. The specialized iOS storage contract family now lives in `apps/ios/Sources/SoundscapeIOSData/StorageContracts.swift`, so the Realm helper layer no longer owns that package-facing protocol surface; it now keeps only backend-local route/POI helpers plus the small internal `SortStyle.swift` shim that the standalone package build still expects from the monolithic app target. Roundabout synthesis now lives app-owned in `apps/ios/GuideDogs/Code/Data/Models/Helpers/Roundabout.swift` instead of the package-support slice.
+These files are package-support helpers, not part of the audited `19` backend-ready file count and not part of the `3` runtime-owned exclusions. The specialized iOS storage contract family plus the contract-backed route/marker parameter helper surface now live in `apps/ios/Sources/SoundscapeIOSData`, so the Realm helper layer no longer owns that package-facing protocol surface; it now keeps only backend-local POI helpers plus the small internal `SortStyle.swift` shim that the standalone package build still expects from the monolithic app target. Roundabout synthesis now lives app-owned in `apps/ios/GuideDogs/Code/Data/Models/Helpers/Roundabout.swift` instead of the package-support slice.
 
 ## Candidate Files
 `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm/**`
@@ -105,7 +104,7 @@ bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh
 This checker verifies:
 - every Swift file under `Data/Infrastructure/Realm` is classified as either backend-ready or runtime-owned
 - package-support helper files are explicitly classified and accounted for separately
-- the file counts still match the audited boundary (`19` backend-ready, `3` runtime-owned, `6` package-support)
+- the file counts still match the audited boundary (`19` backend-ready, `3` runtime-owned, `5` package-support)
 - the required backend-owned runtime-hook declarations still exist in `RealmBackendHooks.swift`
 - only `RealmBackend.swift`, `Route+Realm.swift`, and `RealmReferenceEntity.swift` consume the runtime-hook declarations
 - backend-ready files do not reach unrelated runtime globals such as `SpatialDataContextRuntime`, `DataRuntimeProviderRegistry`, `UIRuntimeProviderRegistry`, or `AppContext`
@@ -121,7 +120,7 @@ The first post-cutover surface cleanup is also in place:
 - `RealmBackend.AddedReferenceEntityType` is the public app-facing bridge for marker-add telemetry callback typing.
 - `RealmBackend.RuntimeIntegration` and `RealmBackendSupportRuntime.Integration` now expose public initializers without exporting their stored callback closures as mutable public API.
 - The former `RealmPackage*` layer now uses stable file names throughout (`RealmPOISupport.swift`, `SortStyle.swift`, `Array+Extensions.swift`, `MKCoordinateRegion+Extensions.swift`, and `SpatialDataEntityDebugRuntime.swift`), so follow-on cleanup can focus on surface area instead of temporary bridge naming.
-- The specialized iOS storage contract family now lives in `SoundscapeIOSData` instead of the Realm helper slice, with backend-only route/marker helper extensions still split into `RealmContractSupport.swift`.
+- The specialized iOS storage contract family and the contract-backed route/marker parameter helper surface now live in `SoundscapeIOSData` instead of the Realm helper slice, and the former `RealmContractSupport.swift` package-support file is gone.
 - The first declaration-level helper trim is also in place: `GDASpatialDataResultEntity.searchString` and `Address.updateDistanceAndBearing(with:)` are package-internal now, confirming those convenience members were not needed by app/test consumers outside the package.
 - The next declaration-level trim is also in place: `Address.location`, `Address.geoCoordinate`, `Address.coordinates`, and `Address.entrances` are package-internal now, confirming the package can keep those address-only conveniences backend-local while the app/test cutover remains green.
 - Roundabout synthesis and the `Intersection.roundabout` convenience now live app-owned again, confirming the package no longer needs to export that helper surface just to support callouts and preview flows.

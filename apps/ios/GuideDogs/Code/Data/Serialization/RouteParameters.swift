@@ -10,35 +10,12 @@
 import Foundation
 import SSDataContracts
 import SSDataDomain
+import SoundscapeIOSData
 
 extension SSDataContracts.RouteParameters {
     @MainActor
     init?(route: SSDataDomain.Route, context: Context) async {
-        let id = route.id
-        let name = route.name
-        let routeDescription = route.routeDescription
-        var waypoints: [RouteWaypointParameters] = []
-        waypoints.reserveCapacity(route.waypoints.count)
-
-        for waypoint in route.waypoints {
-            waypoints.append(await RouteWaypointParameters(waypoint: waypoint))
-        }
-
-        let createdDate = context == .backup ? route.createdDate : nil
-        let lastUpdatedDate = context == .backup ? route.lastUpdatedDate : nil
-        let lastSelectedDate = context == .backup ? route.lastSelectedDate : nil
-
-        guard context == .backup || waypoints.contains(where: { $0.marker == nil }) == false else {
-            return nil
-        }
-
-        self.init(id: id,
-                  name: name,
-                  routeDescription: routeDescription,
-                  waypoints: waypoints,
-                  createdDate: createdDate,
-                  lastUpdatedDate: lastUpdatedDate,
-                  lastSelectedDate: lastSelectedDate)
+        await self.init(route: route, context: context, using: DataContractRegistry.spatialData)
     }
 
     @MainActor

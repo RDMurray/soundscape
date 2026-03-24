@@ -473,7 +473,6 @@
 		62791781248EBCA4001D72F3 /* IntersectionDecisionPoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62791780248EBCA4001D72F3 /* IntersectionDecisionPoint.swift */; };
 		628855462656F98B00EFFB91 /* Route+Realm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 628855452656F98B00EFFB91 /* Route+Realm.swift */; };
 		6288559526584B2100EFFB91 /* RouteParameters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6288555C265721A300EFFB91 /* RouteParameters.swift */; };
-		6288559926584B2400EFFB91 /* RouteWaypointParameters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 628855672657221300EFFB91 /* RouteWaypointParameters.swift */; };
 		629821B0251049AC00775CC2 /* NearbyData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 629821AF251049AC00775CC2 /* NearbyData.swift */; };
 		629821B2251049CF00775CC2 /* NearbyDataContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = 629821B1251049CF00775CC2 /* NearbyDataContext.swift */; };
 		629A08BF24F5C9D4008204A9 /* UIBarButtonItem+Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 629A08BE24F5C9D4008204A9 /* UIBarButtonItem+Extensions.swift */; };
@@ -1217,7 +1216,6 @@
 		62791780248EBCA4001D72F3 /* IntersectionDecisionPoint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = IntersectionDecisionPoint.swift; path = Code/Data/Preview/IntersectionDecisionPoint.swift; sourceTree = "<group>"; };
 		628855452656F98B00EFFB91 /* Route+Realm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Route+Realm.swift"; path = "Code/Data/Infrastructure/Realm/Route+Realm.swift"; sourceTree = "<group>"; };
 		6288555C265721A300EFFB91 /* RouteParameters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RouteParameters.swift; path = Code/Data/Serialization/RouteParameters.swift; sourceTree = "<group>"; };
-		628855672657221300EFFB91 /* RouteWaypointParameters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RouteWaypointParameters.swift; path = Code/Data/Serialization/Routes/RouteWaypointParameters.swift; sourceTree = "<group>"; };
 		A1C0D1122F0C000100000001 /* DataContractRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideDogs/Code/Data/Contracts/Storage/DataContractRegistry.swift; sourceTree = SOURCE_ROOT; };
 		A1C0D1132F0C000100000001 /* RealmSpatialReadContract.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideDogs/Code/Data/Infrastructure/Realm/RealmSpatialReadContract.swift; sourceTree = SOURCE_ROOT; };
 		A1C0D1142F0C000100000001 /* RealmSpatialWriteContract.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideDogs/Code/Data/Infrastructure/Realm/RealmSpatialWriteContract.swift; sourceTree = SOURCE_ROOT; };
@@ -3125,7 +3123,6 @@
 			children = (
 				6249501527068B5F008D842B /* RouteParametersHandler.swift */,
 				6288555C265721A300EFFB91 /* RouteParameters.swift */,
-				628855672657221300EFFB91 /* RouteWaypointParameters.swift */,
 				622FAB4526DEF82A00B92816 /* Extensions */,
 			);
 			name = Routes;
@@ -4766,7 +4763,6 @@
 				B91D3F6427AB5546004159A8 /* UserAction.swift in Sources */,
 				B92EA05E27AC80E900127A9A /* SiriShortcutsTableViewController.swift in Sources */,
 				2880BBF41F227D4500E25DC3 /* MotionPermissionViewController.swift in Sources */,
-				6288559926584B2400EFFB91 /* RouteWaypointParameters.swift in Sources */,
 				28F3AC2023D7640D00C705AF /* BaseAudioPlayer.swift in Sources */,
 				28CC60A0254B63AB00A2ED18 /* EQParameters.swift in Sources */,
 				C3D6BAE51F7329BE009EEDE6 /* OSMServiceModelProtocol.swift in Sources */,

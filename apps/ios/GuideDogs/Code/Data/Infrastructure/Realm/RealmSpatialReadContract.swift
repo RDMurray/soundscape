@@ -97,7 +97,9 @@ struct RealmSpatialReadContract: SpatialReadContract {
             return nil
         }
 
-        return MarkerParameters(marker: marker.domainEntity)
+        let resolvedMarker = SpatialDataCache.referenceEntityByLocation(marker.domainEntity.coordinate.clCoordinate)?.domainEntity
+            ?? marker.domainEntity
+        return MarkerParameters(marker: resolvedMarker, markerID: id)
     }
 
     func markerParameters(byCoordinate coordinate: SSGeoCoordinate) async -> MarkerParameters? {
@@ -169,5 +171,17 @@ struct RealmSpatialReadContract: SpatialReadContract {
 
     func genericLocations(near location: SSGeoLocation, rangeMeters: Double?) async -> [POI] {
         SpatialDataCache.genericLocationsNear(location.clLocation, range: rangeMeters)
+    }
+}
+
+@MainActor
+private extension MarkerParameters {
+    init?(marker: ReferenceEntity, markerID: String? = nil) {
+        self.init(entity: marker.getPOI(),
+                  markerId: markerID ?? marker.id,
+                  estimatedAddress: marker.estimatedAddress,
+                  nickname: marker.nickname,
+                  annotation: marker.annotation,
+                  lastUpdatedDate: marker.lastUpdatedDate)
     }
 }
