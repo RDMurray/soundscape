@@ -1,6 +1,5 @@
 // Copyright (c) Soundscape Community Contributers.
 
-import CoreLocation
 import Foundation
 import SSDataContracts
 import SSDataDomain
@@ -64,32 +63,5 @@ extension RouteParameters {
                   createdDate: createdDate,
                   lastUpdatedDate: lastUpdatedDate,
                   lastSelectedDate: lastSelectedDate)
-    }
-}
-
-@MainActor
-extension Route {
-    var firstWaypointLocation: CLLocation? {
-        guard let latitude = firstWaypointLatitude, let longitude = firstWaypointLongitude else {
-            return nil
-        }
-
-        let coordinate = CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
-        guard coordinate.isValidLocationCoordinate else {
-            return nil
-        }
-
-        return CLLocation(coordinate)
-    }
-
-    init(name: String, description: String?, waypoints: [RouteWaypoint], firstWaypointCoordinate: CLLocationCoordinate2D?) {
-        self.init(name: name,
-                  routeDescription: description,
-                  waypoints: waypoints)
-
-        if let resolvedFirstWaypointCoordinate = firstWaypointCoordinate ?? Self.firstWaypointCoordinate(for: waypoints) {
-            firstWaypointLatitude = resolvedFirstWaypointCoordinate.latitude
-            firstWaypointLongitude = resolvedFirstWaypointCoordinate.longitude
-        }
     }
 }

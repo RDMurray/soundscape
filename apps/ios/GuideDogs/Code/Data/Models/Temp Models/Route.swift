@@ -73,20 +73,6 @@ extension Route {
         return await spatialData.route(byKey: reversed.id) ?? reversed
     }
 
-    var firstWaypointLocation: CLLocation? {
-        guard let latitude = firstWaypointLatitude, let longitude = firstWaypointLongitude else {
-            return nil
-        }
-
-        let coordinate = CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
-
-        guard coordinate.isValidLocationCoordinate else {
-            return nil
-        }
-
-        return CLLocation(coordinate)
-    }
-
     @MainActor
     static func firstWaypointCoordinate(for waypoints: [RouteWaypointParameters], using spatialRead: any SoundscapeIOSRealm.SpatialReadContract) async -> CLLocationCoordinate2D? {
         guard let first = waypoints.min(by: { $0.index < $1.index }) else {
@@ -139,19 +125,6 @@ extension Route {
         return routeDistances
             .sorted { $0.distance < $1.distance }
             .map(\.id)
-    }
-
-    init(name: String, description: String?, waypoints: [RouteWaypoint], firstWaypointCoordinate: CLLocationCoordinate2D?) {
-        self.init(name: name,
-                  routeDescription: description,
-                  waypoints: waypoints)
-
-        let resolvedFirstWaypointCoordinate = firstWaypointCoordinate
-            ?? waypoints.ordered.first?.importedReferenceEntity?.coordinate.clCoordinate
-        if let resolvedFirstWaypointCoordinate {
-            firstWaypointLatitude = resolvedFirstWaypointCoordinate.latitude
-            firstWaypointLongitude = resolvedFirstWaypointCoordinate.longitude
-        }
     }
 
     init(from parameters: RouteParameters, firstWaypointCoordinate: CLLocationCoordinate2D?) {
