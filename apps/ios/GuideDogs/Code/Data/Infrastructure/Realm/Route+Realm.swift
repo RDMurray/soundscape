@@ -82,22 +82,6 @@ extension Route {
         return firstWaypointCoordinate(for: route.waypoints)
     }
 
-    private static func resolvedReversedRouteName(for reversedRoute: Route) -> (name: String, existingRoute: Route?) {
-        var finalName = reversedRoute.name
-        var index = 2
-
-        while let existing = Route.routeWithName(finalName) {
-            if isWaypointsEqual(existing, reversedRoute) {
-                return (name: finalName, existingRoute: existing)
-            }
-
-            finalName = "\(reversedRoute.name) (\(index))"
-            index += 1
-        }
-
-        return (name: finalName, existingRoute: nil)
-    }
-
     private static func addReferenceEntity(for waypoint: RouteWaypoint,
                                            telemetryContext: String?,
                                            notify: Bool,
@@ -174,18 +158,11 @@ extension Route {
     // MARK: Query All Routes
     
     static func object(forPrimaryKey key: String) -> Route? {
-        if let store = directUserDataStore(),
-           let route = try? store.route(byID: key) {
-            return route
+        guard let store = directUserDataStore() else {
+            return nil
         }
 
-        return autoreleasepool {
-            guard let database = try? RealmHelper.getDatabaseRealm() else {
-                return nil
-            }
-            
-            return database.object(ofType: RealmRoute.self, forPrimaryKey: key)?.domainModel
-        }
+        return try? store.route(byID: key)
     }
 
     private static func routeIDs(from routes: [Route],
@@ -223,19 +200,12 @@ extension Route {
     }
     
     static func objectKeys(sortedBy: SortStyle) -> [String] {
-        if let store = directUserDataStore(),
-           let routes = try? store.routes() {
-            return routeIDs(from: routes, sortedBy: sortedBy, using: store)
+        guard let store = directUserDataStore(),
+              let routes = try? store.routes() else {
+            return []
         }
 
-        return autoreleasepool {
-            guard let database = try? RealmHelper.getDatabaseRealm() else {
-                return []
-            }
-
-            let routes = database.objects(RealmRoute.self).map(\.domainModel)
-            return routeIDs(from: Array(routes), sortedBy: sortedBy)
-        }
+        return routeIDs(from: routes, sortedBy: sortedBy, using: store)
     }
     
     /// Async version of objectKeys for background sorting/filtering without blocking main actor
@@ -276,24 +246,6 @@ extension Route {
         return routeDistances
             .sorted { $0.distance < $1.distance }
             .map(\.id)
-    }
-    
-    /// Finds a route by name in the Realm database
-    static func routeWithName(_ name: String) -> Route? {
-        if let store = directUserDataStore(),
-           let route = try? store.route(named: name) {
-            return route
-        }
-
-        return autoreleasepool {
-            guard let database = try? RealmHelper.getDatabaseRealm() else {
-                return nil
-            }
-            
-            return database.objects(RealmRoute.self)
-                .filter("name == %@", name)
-                .first?.domainModel
-        }
     }
     
     // MARK: Add or Delete Routes

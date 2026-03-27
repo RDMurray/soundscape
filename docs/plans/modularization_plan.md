@@ -197,6 +197,7 @@ The migration is complete when all of the following are true:
 - 2026-03-27: Removed the remaining production-facing `SpatialDataContract` convenience entrypoints from route/graph helpers, leaving the aggregate contract increasingly confined to bootstrap/test compatibility while app/runtime code stays on explicit read/write/service seams.
 - 2026-03-27: Removed the remaining `SpatialDataCache` route fallback returns from `RealmSpatialReadContract`, so contract-backed route reads now depend on the prepared GRDB user-data store instead of silently reviving Realm route state on error.
 - 2026-03-27: Removed the remaining synchronous route-maintenance `SpatialDataCache` fallback from `Route+Realm`, so legacy route deletion and first-waypoint refresh helpers now require the GRDB user-data store instead of reviving Realm route lists on failure.
+- 2026-03-27: Removed the leftover Realm-backed sync route query fallbacks and dead reverse-route naming helper from `Route+Realm`, leaving those compatibility helpers on direct GRDB route reads only.
 
 ## Next Steps
 1. Replace the current cache mirror and Realm cache/query fallback path with direct GRDB cache/query tables in the same database now that estimated-address and cached-address utility flows no longer depend on `SpatialDataCache` fallback or the shared storage-contract bridge.
