@@ -984,6 +984,19 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
         }
     }
 
+    func persistPointOfInterestSelectionDate(
+        _ date: Date = Date(),
+        forKey key: String,
+        fallbackTileDataLookup: () -> [TileData] = GRDBSpatialCacheLegacyFallback.allTileData
+    ) throws -> POI? {
+        if (try mirroredPointOfInterest(byKey: key)) == nil {
+            _ = resolvedPointOfInterest(byKey: key, fallbackTileDataLookup: fallbackTileDataLookup)
+        }
+
+        try storePointOfInterestSelectionDate(date, forKey: key)
+        return resolvedPointOfInterest(byKey: key, fallbackTileDataLookup: fallbackTileDataLookup)
+    }
+
     func hasSeededLegacyFallbackTileData() throws -> Bool {
         try metadataFlag(forKey: "legacyFallbackTileDataSeeded")
     }

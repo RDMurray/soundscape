@@ -252,7 +252,8 @@ public struct GRDBReferenceStorageService: ReferenceStorageService {
         try store.persistReference(updatedReference)
 
         if !locationChanged, let entityKey = updatedReference.entityKey {
-            _ = try SpatialDataCache.persistPointOfInterestSelectionDate(forKey: entityKey, to: now)
+            _ = try GRDBSpatialCacheMaintenanceService().persistPointOfInterestSelectionDate(now,
+                                                                                             forKey: entityKey)
         }
 
         let markerParameters = await markerParameters(for: updatedReference)
@@ -302,7 +303,8 @@ public struct GRDBReferenceStorageService: ReferenceStorageService {
         }
 
         if let entityKey = reference.entityKey {
-            _ = try SpatialDataCache.persistPointOfInterestSelectionDate(forKey: entityKey, to: date)
+            _ = try GRDBSpatialCacheMaintenanceService().persistPointOfInterestSelectionDate(date,
+                                                                                             forKey: entityKey)
         }
 
         ReferenceEntityRuntime.didPersistReferenceEntitySelection(id: id)

@@ -388,7 +388,8 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
         }
         
         if let entityKey {
-            _ = try SpatialDataCache.persistPointOfInterestSelectionDate(forKey: entityKey, to: date)
+            _ = try GRDBSpatialCacheMaintenanceService().persistPointOfInterestSelectionDate(date,
+                                                                                             forKey: entityKey)
         }
         
         ReferenceEntityRuntime.didPersistReferenceEntitySelection(id: id)
@@ -789,7 +790,8 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
                                                   to date: Date,
                                                   using spatialRead: any SpatialReadContract) async throws -> POI? {
         _ = spatialRead
-        return try SpatialDataCache.persistPointOfInterestSelectionDate(forKey: entityKey, to: date)
+        return try GRDBSpatialCacheMaintenanceService().persistPointOfInterestSelectionDate(date,
+                                                                                            forKey: entityKey)
     }
 
     private static func markerParametersForCloudUpdate(entity: RealmReferenceEntity,
@@ -1001,7 +1003,8 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
         reference.lastUpdatedDate = Date()
 
         if let lastSelectedDate = reference.lastSelectedDate {
-            _ = try SpatialDataCache.persistPointOfInterestSelectionDate(forKey: entityKey, to: lastSelectedDate)
+            _ = try GRDBSpatialCacheMaintenanceService().persistPointOfInterestSelectionDate(lastSelectedDate,
+                                                                                             forKey: entityKey)
         }
 
         try database.write {

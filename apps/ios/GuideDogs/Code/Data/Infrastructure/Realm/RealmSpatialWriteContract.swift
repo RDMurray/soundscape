@@ -131,7 +131,7 @@ struct RealmSpatialWriteContract: SpatialWriteContract {
     }
 
     func markPointOfInterestSelected(entityKey: String) async throws {
-        _ = try SpatialDataCache.persistPointOfInterestSelectionDate(forKey: entityKey)
+        _ = try GRDBSpatialCacheMaintenanceService().persistPointOfInterestSelectionDate(forKey: entityKey)
     }
 
     func removeReferenceEntity(id: String) async throws {

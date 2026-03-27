@@ -769,17 +769,14 @@ class SpatialDataCache: NSObject {
         using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService(),
         fallbackTileDataLookup: () -> [TileData] = SpatialDataCacheRealmFallback.allTileData
     ) throws -> POI? {
-        if (try? mirror.mirroredPointOfInterest(byKey: key)) == nil {
-            backfillAllFallbackTileDataToMirrorIfNeeded(using: mirror, fallbackTileDataLookup: fallbackTileDataLookup)
-        }
-
         do {
-            try mirror.storePointOfInterestSelectionDate(date, forKey: key)
+            return try mirror.persistPointOfInterestSelectionDate(date,
+                                                                  forKey: key,
+                                                                  fallbackTileDataLookup: fallbackTileDataLookup)
         } catch {
             RealmBackendSupportRuntime.logAppError("Unable to mirror POI selection metadata into GRDB: \(error)")
+            return resolvedPointOfInterest(byKey: key, using: mirror)
         }
-
-        return resolvedPointOfInterest(byKey: key, using: mirror)
     }
 
     static func resolvedCachedAddresses(
