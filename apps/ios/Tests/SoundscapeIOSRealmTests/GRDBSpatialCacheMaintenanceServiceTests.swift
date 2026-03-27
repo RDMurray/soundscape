@@ -288,7 +288,7 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
 
     @Test
     @MainActor
-    func backfillsFallbackTileMetadataIntoMirrorOnceForRepeatedTileMetadataLookups() throws {
+    func doesNotBackfillFallbackTileMetadataIntoMirror() throws {
         let service = GRDBSpatialCacheMaintenanceService(databaseURL: makeDatabaseURL(), fallback: nil)
         let tile = VectorTile(tileX: 34, tileY: 35, zoom: 16)
         let tileData = TileData.make(
@@ -316,14 +316,14 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
             }
         )
 
-        #expect(status == .current)
-        #expect(etag == "etag-fallback-metadata")
-        #expect(fallbackTileDataLookupCalls == 1)
+        #expect(status == .missing)
+        #expect(etag.isEmpty)
+        #expect(fallbackTileDataLookupCalls == 0)
     }
 
     @Test
     @MainActor
-    func backfillsFallbackTileBodiesIntoMirrorOnceForRepeatedTileDataLookups() throws {
+    func doesNotBackfillFallbackTileBodiesIntoMirror() throws {
         let service = GRDBSpatialCacheMaintenanceService(databaseURL: makeDatabaseURL(), fallback: nil)
         let tile = VectorTile(tileX: 36, tileY: 37, zoom: 16)
         let tileData = TileData.make(
@@ -351,9 +351,9 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
             }
         )
 
-        #expect(resolvedTileData.map(\.tile.quadKey) == [tile.quadKey])
-        #expect(repeatedTileData.map(\.tile.quadKey) == [tile.quadKey])
-        #expect(fallbackTileDataLookupCalls == 1)
+        #expect(resolvedTileData.isEmpty)
+        #expect(repeatedTileData.isEmpty)
+        #expect(fallbackTileDataLookupCalls == 0)
     }
 
     @Test

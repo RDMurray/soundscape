@@ -743,22 +743,9 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
             return []
         }
 
-        let initiallyMirroredTileDataByQuadKey = (try? mirroredTileDataByQuadKey(for: tiles)) ?? [:]
-        let missingTiles = tiles.filter { initiallyMirroredTileDataByQuadKey[$0.quadKey] == nil }
-        let fallbackTileData = missingTiles.isEmpty
-            ? []
-            : backfillAllFallbackTileDataToMirrorIfNeeded(fallbackTileDataLookup: fallbackTileDataLookup)
-        let backfilledTileDataByQuadKey = (try? self.mirroredTileDataByQuadKey(for: missingTiles)) ?? [:]
-        let missingQuadKeys = Set(missingTiles.map(\.quadKey))
-        let fallbackTileDataByQuadKey = Dictionary(uniqueKeysWithValues: fallbackTileData
-            .filter { missingQuadKeys.contains($0.tile.quadKey) }
-            .map { ($0.tile.quadKey, $0) })
-
-        return tiles.compactMap { tile in
-            initiallyMirroredTileDataByQuadKey[tile.quadKey]
-                ?? backfilledTileDataByQuadKey[tile.quadKey]
-                ?? fallbackTileDataByQuadKey[tile.quadKey]
-        }
+        _ = fallbackTileDataLookup
+        let mirroredTileDataByQuadKey = (try? mirroredTileDataByQuadKey(for: tiles)) ?? [:]
+        return tiles.compactMap { mirroredTileDataByQuadKey[$0.quadKey] }
     }
 
     func resolvedTileSnapshots(

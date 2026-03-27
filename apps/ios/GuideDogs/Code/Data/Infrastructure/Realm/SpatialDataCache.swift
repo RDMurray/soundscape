@@ -1156,22 +1156,8 @@ class SpatialDataCache: NSObject {
         using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService(),
         fallbackTileDataLookup: () -> [TileData] = SpatialDataCacheRealmFallback.allTileData
     ) throws -> TileFetchStatus {
-        if let fetchStatus = try mirror.mirroredTileFetchStatus(for: tile) {
-            return fetchStatus
-        }
-
-        let fallbackTileData = backfillAllFallbackTileDataToMirrorIfNeeded(using: mirror,
-                                                                           fallbackTileDataLookup: fallbackTileDataLookup)
-
-        if let mirroredFetchStatus = try mirror.mirroredTileFetchStatus(for: tile) {
-            return mirroredFetchStatus
-        }
-
-        guard let fallbackTile = fallbackTileData.first(where: { $0.tile.quadKey == tile.quadKey }) else {
-            return .missing
-        }
-
-        return fallbackTile.isExpired() ? .stale : .current
+        _ = fallbackTileDataLookup
+        return try mirror.mirroredTileFetchStatus(for: tile) ?? .missing
     }
 
     static func refreshCachedTile(_ tile: VectorTile) throws {
@@ -1227,25 +1213,9 @@ class SpatialDataCache: NSObject {
             return []
         }
 
+        _ = fallbackTileDataLookup
         let mirroredTileDataByQuadKey = (try? mirror.mirroredTileDataByQuadKey(for: tiles)) ?? [:]
-        let missingTiles = tiles.filter { mirroredTileDataByQuadKey[$0.quadKey] == nil }
-        let fallbackTileData = missingTiles.isEmpty
-            ? []
-            : backfillAllFallbackTileDataToMirrorIfNeeded(using: mirror,
-                                                          fallbackTileDataLookup: fallbackTileDataLookup)
-        let backfilledTileDataByQuadKey = (try? mirror.mirroredTileDataByQuadKey(for: missingTiles)) ?? [:]
-        let missingQuadKeys = Set(missingTiles.map(\.quadKey))
-        let fallbackTileDataByQuadKey = Dictionary(uniqueKeysWithValues: fallbackTileData
-            .filter { missingQuadKeys.contains($0.tile.quadKey) }
-            .map { tileData in
-            (tileData.tile.quadKey, tileData)
-        })
-
-        return tiles.compactMap { tile in
-            mirroredTileDataByQuadKey[tile.quadKey]
-                ?? backfilledTileDataByQuadKey[tile.quadKey]
-                ?? fallbackTileDataByQuadKey[tile.quadKey]
-        }
+        return tiles.compactMap { mirroredTileDataByQuadKey[$0.quadKey] }
     }
 
     static func resolvedTileSnapshots(
@@ -1303,18 +1273,8 @@ class SpatialDataCache: NSObject {
         using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService(),
         fallbackTileDataLookup: () -> [TileData] = SpatialDataCacheRealmFallback.allTileData
     ) throws -> String {
-        if let etag = try mirror.mirroredCachedTileETag(for: tile) {
-            return etag
-        }
-
-        let fallbackTileData = backfillAllFallbackTileDataToMirrorIfNeeded(using: mirror,
-                                                                           fallbackTileDataLookup: fallbackTileDataLookup)
-
-        if let mirroredETag = try mirror.mirroredCachedTileETag(for: tile) {
-            return mirroredETag
-        }
-
-        return fallbackTileData.first(where: { $0.tile.quadKey == tile.quadKey })?.etag ?? ""
+        _ = fallbackTileDataLookup
+        return try mirror.mirroredCachedTileETag(for: tile) ?? ""
     }
 
     @discardableResult
