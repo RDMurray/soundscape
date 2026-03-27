@@ -699,6 +699,28 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         XCTAssertEqual((poi as? GenericLocation)?.key, markerID)
     }
 
+    func testSpatialDataCacheSearchByKeyDoesNotFallBackToRealmOnlyGenericLocation() throws {
+        SpatialDataCache.removeAllProviders()
+        SpatialDataCache.register(provider: GenericLocationSearchProvider())
+        defer {
+            SpatialDataCache.removeAllProviders()
+            SpatialDataCache.register(provider: OSMPOISearchProvider())
+            SpatialDataCache.register(provider: AddressSearchProvider())
+            SpatialDataCache.register(provider: GenericLocationSearchProvider())
+        }
+
+        let markerID = "realm-only-search-\(UUID().uuidString)"
+        let coordinate = makeUniqueCoordinate(baseLatitude: 47.6115, baseLongitude: -122.3183)
+        _ = try createRealmOnlyMarker(id: markerID, coordinate: coordinate)
+        defer {
+            try? removePersistedMarker(id: markerID)
+        }
+
+        let poi = SpatialDataCache.searchByKey(key: markerID)
+
+        XCTAssertNil(poi)
+    }
+
     func testReverseGeocoderLookupPOIWithNoProvidersReturnsNil() {
         SpatialDataCache.removeAllProviders()
         defer {

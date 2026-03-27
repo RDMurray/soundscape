@@ -476,23 +476,15 @@ extension GenericLocationSearchProvider {
             return GenericLocation(ref: reference)
         }
 
-        return SpatialDataCache.referenceEntityByKey(key)?.getPOI()
+        return nil
     }
 
     func objects(predicate: NSPredicate) -> [POI] {
-        if predicate.predicateFormat.contains("lastSelectedDate"),
-           let recentGenericLocations = SpatialDataCacheDirectUserStore.recentlySelectedGenericLocations() {
-            return recentGenericLocations
+        if predicate.predicateFormat.contains("lastSelectedDate") {
+            return SpatialDataCacheDirectUserStore.recentlySelectedGenericLocations() ?? []
         }
 
-        return SpatialDataCache
-            .referenceEntities(
-                with: NSCompoundPredicate(andPredicateWithSubpredicates: [
-                    NSPredicate(format: "entityKey == nil AND isTemp == false"),
-                    predicate,
-                ])
-            )
-            .map { $0.getPOI() }
+        return []
     }
 }
 
