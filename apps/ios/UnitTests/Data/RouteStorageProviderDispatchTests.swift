@@ -629,6 +629,28 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         XCTAssertNil(poi)
     }
 
+    func testSpatialDataCacheSearchByKeyFindsDirectStoreGenericLocationWithoutRealmFallback() throws {
+        SpatialDataCache.removeAllProviders()
+        SpatialDataCache.register(provider: GenericLocationSearchProvider())
+        defer {
+            SpatialDataCache.removeAllProviders()
+            SpatialDataCache.register(provider: OSMPOISearchProvider())
+            SpatialDataCache.register(provider: AddressSearchProvider())
+            SpatialDataCache.register(provider: GenericLocationSearchProvider())
+        }
+
+        let markerID = "direct-store-search-\(UUID().uuidString)"
+        let coordinate = makeUniqueCoordinate(baseLatitude: 47.6105, baseLongitude: -122.3193)
+        try persistDirectStoreReference(id: markerID, coordinate: coordinate, nickname: "Direct Search")
+        defer {
+            try? removeDirectStoreReference(id: markerID)
+        }
+
+        let poi = SpatialDataCache.searchByKey(key: markerID)
+
+        XCTAssertEqual((poi as? GenericLocation)?.key, markerID)
+    }
+
     func testReverseGeocoderLookupPOIWithNoProvidersReturnsNil() {
         SpatialDataCache.removeAllProviders()
         defer {
@@ -936,6 +958,33 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
 
         XCTAssertEqual(id, existingMarkerID)
         XCTAssertEqual(spatialRead.referenceEntityByGenericLocationCalls, [key])
+    }
+
+    func testReferenceEntityAddTemporaryLocationSynchronouslyUsesDirectStoreLookup() throws {
+        let location = GenericLocation(lat: 47.6305, lon: -122.3393, name: "Sync Lookup")
+        let existingMarkerID = "sync-location-marker-\(UUID().uuidString)"
+        _ = try createPersistedMarker(id: existingMarkerID, coordinate: location.location.coordinate)
+
+        let marker = try XCTUnwrap(try directStoreReference(id: existingMarkerID))
+        let store = try GRDBUserDataStore()
+        try store.persistReference(
+            ReferenceEntity(
+                id: marker.id,
+                entityKey: nil,
+                lastUpdatedDate: marker.lastUpdatedDate,
+                lastSelectedDate: marker.lastSelectedDate,
+                isNew: marker.isNew,
+                isTemp: marker.isTemp,
+                coordinate: marker.coordinate,
+                nickname: marker.nickname,
+                estimatedAddress: marker.estimatedAddress,
+                annotation: marker.annotation
+            )
+        )
+
+        let id = try RealmReferenceEntity.addTemporary(location: location, estimatedAddress: nil)
+
+        XCTAssertEqual(id, existingMarkerID)
     }
 
     func testLocationParametersFetchEntityUsesSpatialReadContractPOILookup() {

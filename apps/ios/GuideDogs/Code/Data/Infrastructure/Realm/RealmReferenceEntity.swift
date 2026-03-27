@@ -879,7 +879,12 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
         // match, then we can also update the marker to set `isTemp` to false. This covers the only edge case where
         // we allow permanent markers to become temporary: when a marker is deleted and there is currently a beacon
         // set on the location of that marker.
-        if let existingMarker = RealmReferenceQueryService().referenceEntity(byGenericLocation: location) {
+        let existingMarker = directUserDataStore()
+            .flatMap { try? $0.referenceEntity(byGenericLocation: location) }
+            .flatMap { entity(byID: $0.id) }
+            ?? SpatialDataCache.referenceEntityByGenericLocation(location)
+
+        if let existingMarker {
             let tempStatusMatches = existingMarker.isTemp == temporary
             let propertiesMatch = existingMarker.nickname == nickname &&
                                   existingMarker.estimatedAddress == estimatedAddress &&

@@ -47,7 +47,6 @@ public enum SpatialDataCacheRuntime {
             }
         ) -> Self {
             let mirror = GRDBSpatialCacheMaintenanceService()
-            let references = RealmReferenceQueryService()
             return Self(
                 didMissGeocodeCoordinateResults: {
                     didMissGeocodeCoordinateResults()
@@ -98,7 +97,11 @@ public enum SpatialDataCacheRuntime {
                     }
                 },
                 referenceEntityByID: { id in
-                    references.referenceEntity(byID: id)?.domainEntity
+                    if let reference = SpatialDataCacheDirectUserStore.referenceEntity(byID: id) {
+                        return reference
+                    }
+
+                    return SpatialDataCache.referenceEntityByKey(id)?.domainEntity
                 },
                 tileFetchStatus: { tile in
                     switch try mirror.tileFetchStatus(for: tile) {
@@ -295,20 +298,15 @@ public enum SpatialDataCacheRuntime {
     }
 
     static func referenceEntities(near coordinate: CLLocationCoordinate2D, range: CLLocationDistance) -> [ReferenceEntity] {
-        let fallbackReferences = RealmReferenceQueryService().markersNear(coordinate, range: range)
-        guard let store = SpatialDataCacheDirectUserStore.load() else {
-            return fallbackReferences
+        if let storeReferences = SpatialDataCacheDirectUserStore.referenceEntities(
+            near: coordinate,
+            range: range
+        ) {
+            let fallbackReferences = SpatialDataCache.referenceEntitiesNear(coordinate, range: range).map(\.domainEntity)
+            return SpatialDataCacheDirectUserStore.mergedReferences(preferred: storeReferences, fallback: fallbackReferences)
         }
 
-        guard let storeReferences = try? store.referenceEntities(
-            near: coordinate.ssGeoCoordinate,
-            rangeMeters: range,
-            isTemp: false
-        ) else {
-            return fallbackReferences
-        }
-
-        return SpatialDataCacheDirectUserStore.mergedReferences(preferred: storeReferences, fallback: fallbackReferences)
+        return SpatialDataCache.referenceEntitiesNear(coordinate, range: range).map(\.domainEntity)
     }
 
     public static func markersNear(_ coordinate: CLLocationCoordinate2D, range: CLLocationDistance) -> [ReferenceEntity] {
@@ -316,19 +314,18 @@ public enum SpatialDataCacheRuntime {
     }
 
     static func genericLocationsNearby(_ location: CLLocation, range: CLLocationDistance?) -> [POI] {
-        let fallbackLocations = RealmReferenceQueryService().genericLocations(near: location, range: range)
-        guard let store = SpatialDataCacheDirectUserStore.load() else {
-            return fallbackLocations
+        if let storeLocations = SpatialDataCacheDirectUserStore.genericLocations(near: location, range: range) {
+            let fallbackLocations = SpatialDataCache
+                .referenceEntitiesNear(location.coordinate, range: range ?? SpatialDataDefaults.cacheDistance)
+                .filter { !$0.isTemp && $0.entityKey == nil }
+                .map { $0.getPOI() }
+            return SpatialDataCacheDirectUserStore.mergedPOIs(preferred: storeLocations, fallback: fallbackLocations)
         }
 
-        guard let storeLocations = try? store.genericLocations(
-            near: location.ssGeoLocation,
-            rangeMeters: range
-        ) else {
-            return fallbackLocations
-        }
-
-        return SpatialDataCacheDirectUserStore.mergedPOIs(preferred: storeLocations, fallback: fallbackLocations)
+        return SpatialDataCache
+            .referenceEntitiesNear(location.coordinate, range: range ?? SpatialDataDefaults.cacheDistance)
+            .filter { !$0.isTemp && $0.entityKey == nil }
+            .map { $0.getPOI() }
     }
 
     static func tiles(forDestinations: Bool, forReferences: Bool, at zoomLevel: UInt, destinationCoordinate: CLLocationCoordinate2D? = nil) -> Set<VectorTile> {
@@ -496,17 +493,21 @@ extension SpatialDataCache {
 @MainActor
 extension GenericLocationSearchProvider {
     func search(byKey key: String) -> POI? {
-        if let store = SpatialDataCacheDirectUserStore.load(),
-           let reference = try? store.referenceEntity(byID: key),
+        if let reference = SpatialDataCacheDirectUserStore.referenceEntity(byID: key),
            reference.entityKey == nil {
             return GenericLocation(ref: reference)
         }
 
-        return RealmReferenceQueryService().referenceEntity(byID: key)?.getPOI()
+        return SpatialDataCache.referenceEntityByKey(key)?.getPOI()
     }
 
     func objects(predicate: NSPredicate) -> [POI] {
-        RealmReferenceQueryService()
+        if predicate.predicateFormat.contains("lastSelectedDate"),
+           let recentGenericLocations = SpatialDataCacheDirectUserStore.recentlySelectedGenericLocations() {
+            return recentGenericLocations
+        }
+
+        return SpatialDataCache
             .referenceEntities(
                 with: NSCompoundPredicate(andPredicateWithSubpredicates: [
                     NSPredicate(format: "entityKey == nil AND isTemp == false"),
@@ -517,10 +518,61 @@ extension GenericLocationSearchProvider {
     }
 }
 
+@MainActor
 private enum SpatialDataCacheDirectUserStore {
-    @MainActor
     static func load() -> GRDBUserDataStore? {
         try? GRDBUserDataStore()
+    }
+
+    static func referenceEntity(byID id: String) -> ReferenceEntity? {
+        guard let store = load() else {
+            return nil
+        }
+
+        return try? store.referenceEntity(byID: id)
+    }
+
+    static func referenceEntities(near coordinate: CLLocationCoordinate2D, range: CLLocationDistance) -> [ReferenceEntity]? {
+        guard let store = load() else {
+            return nil
+        }
+
+        return try? store.referenceEntities(
+            near: coordinate.ssGeoCoordinate,
+            rangeMeters: range,
+            isTemp: false
+        )
+    }
+
+    static func genericLocations(near location: CLLocation, range: CLLocationDistance?) -> [POI]? {
+        guard let store = load() else {
+            return nil
+        }
+
+        return try? store.genericLocations(
+            near: location.ssGeoLocation,
+            rangeMeters: range
+        )
+    }
+
+    static func referenceEntity(byGenericLocation location: GenericLocation) -> ReferenceEntity? {
+        guard let store = load() else {
+            return nil
+        }
+
+        return try? store.referenceEntity(byGenericLocation: location)
+    }
+
+    static func recentlySelectedGenericLocations() -> [POI]? {
+        guard let store = load(),
+              let references = try? store.referenceEntities() else {
+            return nil
+        }
+
+        return references
+            .filter { !$0.isTemp && $0.entityKey == nil && $0.lastSelectedDate != nil }
+            .sorted { ($0.lastSelectedDate ?? .distantPast) > ($1.lastSelectedDate ?? .distantPast) }
+            .map(GenericLocation.init(ref:))
     }
 
     static func mergedReferences(preferred: [ReferenceEntity], fallback: [ReferenceEntity]) -> [ReferenceEntity] {
