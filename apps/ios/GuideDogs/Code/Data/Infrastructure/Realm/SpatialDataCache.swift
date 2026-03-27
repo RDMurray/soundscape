@@ -390,23 +390,6 @@ public enum RealmSpatialGraphResolver {
     }
 }
 
-extension GDASpatialDataResultEntity {
-    @MainActor
-    static func addOrUpdateSpatialCacheEntity(id: String, parameters: LocationParameters) throws -> GDASpatialDataResultEntity {
-        let entity = GDASpatialDataResultEntity(id: id, parameters: parameters)
-
-        try autoreleasepool {
-            let cache = try RealmHelper.getCacheRealm()
-
-            try cache.write {
-                cache.add(entity, update: .modified)
-            }
-        }
-
-        return entity
-    }
-}
-
 public struct RealmSpatialCacheMaintenanceService: SpatialCacheMaintenanceService {
     public init() {}
 

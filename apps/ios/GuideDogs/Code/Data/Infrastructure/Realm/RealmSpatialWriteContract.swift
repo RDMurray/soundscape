@@ -13,22 +13,19 @@ import SSGeo
 import SoundscapeIOSData
 
 @MainActor
-enum RealmPointOfInterestMaterializer {
+enum PointOfInterestMaterializer {
     static func materialize(
         from location: LocationParameters,
-        using spatialRead: any SpatialReadContract
+        resolvePointOfInterestByKey: (String) async -> POI?
     ) async throws -> POI {
         if let entity = location.entity {
             switch entity.source {
             case .osm:
-                if let existingPOI = await spatialRead.poi(byKey: entity.lookupInformation) {
+                if let existingPOI = await resolvePointOfInterestByKey(entity.lookupInformation) {
                     return existingPOI
                 }
 
-                return try GDASpatialDataResultEntity.addOrUpdateSpatialCacheEntity(
-                    id: entity.lookupInformation,
-                    parameters: location
-                )
+                return GDASpatialDataResultEntity(id: entity.lookupInformation, parameters: location)
             }
         }
 
@@ -165,7 +162,12 @@ struct RealmSpatialMaintenanceWriteContract: SpatialMaintenanceWriteContract {
     }
 
     func materializePointOfInterest(from location: LocationParameters) async throws -> POI {
-        try await RealmPointOfInterestMaterializer.materialize(from: location, using: spatialRead)
+        try await PointOfInterestMaterializer.materialize(
+            from: location,
+            resolvePointOfInterestByKey: { key in
+                await spatialRead.poi(byKey: key)
+            }
+        )
     }
 
     func removeTemporaryReferenceEntities() async throws {

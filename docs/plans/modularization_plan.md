@@ -67,7 +67,7 @@ This bucket should grow only in the direction of direct GRDB services. Do not ad
 - `apps/ios/GuideDogs/Code/Data/Models/Temp Models/ReferenceEntity.swift`
 - backend-shaped convenience/casting helpers still tied to Realm infrastructure
 - `TileData` compatibility entrypoints still used inside backend cache code
-- `DataContractRegistry.spatialData` still carries the remaining estimated-address / POI materialization ingress that has not moved onto direct GRDB services yet
+- `DataContractRegistry.spatialData` still carries the remaining estimated-address ingress plus compatibility materialization dispatch that has not been deleted yet, even though POI materialization no longer needs a Realm cache write-through
 
 This bucket is removal work, not growth work. The mirror should not be expanded as part of the direct-cutover plan, and nothing in it should become a long-lived substitute for the importer-only Realm end state.
 
@@ -184,10 +184,11 @@ The migration is complete when all of the following are true:
 - 2026-03-27: Moved POI-selection metadata writes behind `GRDBSpatialCacheMaintenanceService.persistPointOfInterestSelectionDate(...)`, leaving the old `SpatialDataCache` entrypoint as compatibility glue instead of the production write path.
 - 2026-03-27: Replaced the production realm-default `PointOfInterestStorageService` with a direct `GRDBPointOfInterestStorageService`, added backend coverage for mirror-backed POI lookup/recents/materialization, and refreshed the backend-candidate inventory/docs/checker to the current `24`-file backend set.
 - 2026-03-27: Replaced the production realm-default `SpatialGraphReadService` with a direct `GRDBSpatialGraphReadService`, keeping nearby-marker/generic-location reads on the direct user-data store and tile/road/intersection reads on the GRDB cache service instead of routing default app graph reads through `RealmSpatialReadContract`.
+- 2026-03-27: Removed the Realm cache write-through from POI materialization by returning transient `GDASpatialDataResultEntity` values when a direct/mirrored lookup misses, so production and contract-backed materialization no longer seed fallback cache state just to deserialize `LocationParameters`.
 
 ## Next Steps
-1. Replace the current cache mirror and Realm cache/query fallback path with direct GRDB cache/query tables in the same database, then move the remaining estimated-address and POI materialization flows onto that store without `RealmSpatialReadContract` or `SpatialDataCache` fallback.
-2. Remove the remaining contract-backed estimated-address / POI materialization ingress once the direct GRDB cache/query slice can satisfy those reads without `DataContractRegistry.spatialData`.
+1. Replace the current cache mirror and Realm cache/query fallback path with direct GRDB cache/query tables in the same database, then move the remaining estimated-address flow onto that store without `RealmSpatialReadContract` or `SpatialDataCache` fallback.
+2. Remove the remaining contract-backed estimated-address ingress and compatibility materialization dispatch once the direct GRDB cache/query slice can satisfy those reads without `DataContractRegistry.spatialData`.
 3. Delete the remaining Realm graph/query helpers, the contract bridge, cache-mirror helpers, `SpatialDataCache`-based compatibility paths, and the app-facing backend alias seams after the direct GRDB services fully cover production flows.
 
 ## Assumptions

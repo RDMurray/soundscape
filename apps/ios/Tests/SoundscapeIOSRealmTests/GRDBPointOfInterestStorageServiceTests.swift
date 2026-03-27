@@ -67,6 +67,27 @@ struct GRDBPointOfInterestStorageServiceTests {
 
         #expect(pointOfInterest.key == "ft2")
     }
+
+    @Test
+    @MainActor
+    func materializesMissingOSMPointOfInterestWithoutWritingRealmCacheFallback() async throws {
+        let cacheService = GRDBSpatialCacheMaintenanceService(databaseURL: makePointOfInterestDatabaseURL(), fallback: nil)
+        let service = GRDBPointOfInterestStorageService(cacheService: cacheService)
+        let location = LocationParameters(
+            name: "Imported Cafe",
+            address: "Seattle",
+            coordinate: CoordinateParameters(latitude: 47.6206, longitude: -122.3491),
+            entity: EntityParameters(source: .osm, lookupInformation: "missing-ft2")
+        )
+
+        let pointOfInterest = try await service.materializePointOfInterest(from: location)
+        let cachedLookup = await service.pointOfInterest(byKey: "missing-ft2")
+
+        #expect(pointOfInterest.key == "missing-ft2")
+        #expect(pointOfInterest.localizedName == "Imported Cafe")
+        #expect(pointOfInterest.addressLine == "Seattle")
+        #expect(cachedLookup == nil)
+    }
 }
 
 private func makePointOfInterestDatabaseURL() -> URL {

@@ -117,22 +117,11 @@ public struct GRDBPointOfInterestStorageService: PointOfInterestStorageService {
     }
 
     public func materializePointOfInterest(from location: LocationParameters) async throws -> POI {
-        if let entity = location.entity {
-            switch entity.source {
-            case .osm:
-                if let existingPOI = cacheService.resolvedPointOfInterest(byKey: entity.lookupInformation) {
-                    return existingPOI
-                }
-
-                return try GDASpatialDataResultEntity.addOrUpdateSpatialCacheEntity(
-                    id: entity.lookupInformation,
-                    parameters: location
-                )
+        try await PointOfInterestMaterializer.materialize(
+            from: location,
+            resolvePointOfInterestByKey: { key in
+                cacheService.resolvedPointOfInterest(byKey: key)
             }
-        }
-
-        return GenericLocation(lat: location.coordinate.latitude,
-                               lon: location.coordinate.longitude,
-                               name: location.name)
+        )
     }
 }
