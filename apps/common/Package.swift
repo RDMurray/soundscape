@@ -6,6 +6,10 @@ import PackageDescription
 let package = Package(
     name: "SoundscapeCommon",
     defaultLocalization: "en-US",
+    platforms: [
+        .iOS(.v15),
+        .macOS(.v13),
+    ],
     products: [
         .library(
             name: "SSDataStructures",

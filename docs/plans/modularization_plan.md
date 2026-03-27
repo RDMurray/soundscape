@@ -150,6 +150,7 @@ The cleanup plan is complete when all of the following are true:
 - 2026-03-27: Reframed this document from a migration-execution plan into a post-cutover cleanup plan with explicit medium-sized slices and commit cadence.
 - 2026-03-27: Completed Slice 1 by moving cache/fallback construction out of `StorageServiceRegistry`, removing the app-wide `ReferenceEntity` / `Intersection` aliases in favor of explicit shared-type imports/extensions, tightening `check_realm_backend_candidate.sh` to police app-owned `SoundscapeIOSRealm` imports, and updating the related unit-test support wiring for the new registry installation surface.
 - 2026-03-27: Validated the completed Slice 1 checkpoint with `bash apps/common/Scripts/check_forbidden_imports.sh`, `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`, and `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`.
+- 2026-03-27: Raised the local Swift package minimum iOS deployment target to iOS 15 in `apps/common/Package.swift` and `apps/ios/Package.swift` so Xcode package builds do not fail on newer concurrency availability checks while the tool-only analyzer package remains macOS-only.
 
 ## Next Steps
 1. Commit the completed Slice 1 checkpoint before starting any backend-compat cleanup.
