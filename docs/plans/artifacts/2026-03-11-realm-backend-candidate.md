@@ -61,7 +61,7 @@ Backend-ready files:
 - `RealmReferenceEntity.swift`
 - `RealmRoute.swift`
 - `RealmRouteWaypoint.swift`
-- `RealmSpatialReadContract.swift`
+- `GRDBSpatialReadContract.swift`
 - `RealmSpatialWriteContract.swift`
 - `RealmString.swift`
 - `Route+Realm.swift`

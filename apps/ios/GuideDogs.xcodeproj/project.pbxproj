@@ -40,7 +40,7 @@
 		A1C0D6022F14000100000001 /* SoundscapeIOSRealm in Frameworks */ = {isa = PBXBuildFile; productRef = A1C0D6002F14000100000001 /* SoundscapeIOSRealm */; };
 		A1C0D1222F0C000100000001 /* DataContractRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0D1122F0C000100000001 /* DataContractRegistry.swift */; };
 		A1C0D7032F15000100000001 /* StorageServiceRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0D7022F15000100000001 /* StorageServiceRegistry.swift */; };
-		A1C0D1232F0C000100000001 /* RealmSpatialReadContract.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0D1132F0C000100000001 /* RealmSpatialReadContract.swift */; };
+		A1C0D1232F0C000100000001 /* GRDBSpatialReadContract.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0D1132F0C000100000001 /* GRDBSpatialReadContract.swift */; };
 		A1C0D1242F0C000100000001 /* RealmSpatialWriteContract.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0D1142F0C000100000001 /* RealmSpatialWriteContract.swift */; };
 		A1C0D5312F13000100000001 /* RealmBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0D5302F13000100000001 /* RealmBackend.swift */; };
 		A1C0D19B2F0F000100000001 /* DataContractRegistry+RealmDefaults.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0D19A2F0F000100000001 /* DataContractRegistry+RealmDefaults.swift */; };
@@ -1217,7 +1217,7 @@
 		6288555C265721A300EFFB91 /* RouteParameters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RouteParameters.swift; path = Code/Data/Serialization/RouteParameters.swift; sourceTree = "<group>"; };
 		A1C0D1122F0C000100000001 /* DataContractRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideDogs/Code/Data/Contracts/Storage/DataContractRegistry.swift; sourceTree = SOURCE_ROOT; };
 		A1C0D7022F15000100000001 /* StorageServiceRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideDogs/Code/Data/Services/Storage/StorageServiceRegistry.swift; sourceTree = SOURCE_ROOT; };
-		A1C0D1132F0C000100000001 /* RealmSpatialReadContract.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideDogs/Code/Data/Infrastructure/Realm/RealmSpatialReadContract.swift; sourceTree = SOURCE_ROOT; };
+		A1C0D1132F0C000100000001 /* GRDBSpatialReadContract.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideDogs/Code/Data/Infrastructure/Realm/GRDBSpatialReadContract.swift; sourceTree = SOURCE_ROOT; };
 		A1C0D1142F0C000100000001 /* RealmSpatialWriteContract.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideDogs/Code/Data/Infrastructure/Realm/RealmSpatialWriteContract.swift; sourceTree = SOURCE_ROOT; };
 		A1C0D5302F13000100000001 /* RealmBackend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideDogs/Code/Data/Infrastructure/Realm/RealmBackend.swift; sourceTree = SOURCE_ROOT; };
 		A1C0D19A2F0F000100000001 /* DataContractRegistry+RealmDefaults.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GuideDogs/Code/Data/Infrastructure/Realm/DataContractRegistry+RealmDefaults.swift"; sourceTree = SOURCE_ROOT; };
