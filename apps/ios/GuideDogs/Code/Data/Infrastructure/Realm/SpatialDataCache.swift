@@ -9,7 +9,6 @@
 
 import Foundation
 import CoreLocation
-import RealmSwift
 import SSDataContracts
 import SSDataDomain
 import SSGeo
@@ -675,84 +674,7 @@ class SpatialDataCache: NSObject {
     ) -> [Road] {
         (try? mirror.mirroredRoads(forIntersectionKey: key)) ?? []
     }
-    
-    // MARK: Routes
 
-    private static func realmRouteByKey(_ key: String) -> RealmRoute? {
-        return autoreleasepool {
-            guard let database = try? RealmHelper.getDatabaseRealm() else {
-                return nil
-            }
-            
-            return database.object(ofType: RealmRoute.self, forPrimaryKey: key)
-        }
-    }
-
-    static func routeByKey(_ key: String) -> Route? {
-        realmRouteByKey(key)?.domainModel
-    }
-
-    private static func realmRoutes(withPredicate predicate: NSPredicate? = nil) -> [RealmRoute] {
-        return autoreleasepool {
-            guard let database = try? RealmHelper.getDatabaseRealm() else {
-                return []
-            }
-            
-            let results: Results<RealmRoute>
-            
-            if let predicate = predicate {
-                results = database.objects(RealmRoute.self).filter(predicate)
-            } else {
-                results = database.objects(RealmRoute.self)
-            }
-            
-            return Array(results)
-        }
-    }
-
-    static func routes(withPredicate predicate: NSPredicate? = nil) -> [Route] {
-        realmRoutes(withPredicate: predicate).map(\.domainModel)
-    }
-    
-    /// Loops through all Routes with `isNew == true` and sets `isNew` to false
-    static func clearNewRoutes() throws {
-        let newRoutes = realmRoutes(withPredicate: NSPredicate(format: "isNew == true"))
-
-        try autoreleasepool {
-            guard let database = try? RealmHelper.getDatabaseRealm() else {
-                return
-            }
-            
-            try database.write {
-                for route in newRoutes {
-                    route.isNew = false
-                }
-            }
-        }
-    }
-    
-    static func routesNear(_ coordinate: CLLocationCoordinate2D, range: CLLocationDistance) -> [Route] {
-        let predicate = Predicates.distance(coordinate, span: range * 2, latKey: "firstWaypointLatitude", lonKey: "firstWaypointLongitude")
-        return routes(withPredicate: predicate)
-    }
-    
-    static func routesContaining(markerId: String) -> [Route] {
-        let predicate = NSPredicate(format: "SUBQUERY(waypoints, $waypoint, $waypoint.markerId == %@).@count > 0", markerId)
-        return routes(withPredicate: predicate)
-    }
-    
-    // MARK: Intersection Entities
-    
-    static func intersectionEntities(with predicate: NSPredicate) -> [Intersection] {
-        return autoreleasepool {
-            guard let database = try? RealmHelper.getCacheRealm() else {
-                return []
-            }
-            
-            return Array(database.objects(Intersection.self).filter(predicate))
-        }
-    }
-    
     static func intersectionByKey(_ key: String) -> Intersection? {
         resolvedIntersectionEntity(byKey: key)
     }
@@ -829,6 +751,13 @@ class SpatialDataCache: NSObject {
               forReferences: true,
               at: zoomLevel,
               destinationCoordinate: destinationCoordinate)
+    }
+
+    static func resolvedTileFetchStatus(
+        for tile: VectorTile,
+        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService()
+    ) throws -> TileFetchStatus {
+        try mirror.mirroredTileFetchStatus(for: tile) ?? .missing
     }
 
     static func resolvedTileData(

@@ -214,6 +214,7 @@ The migration is complete when all of the following are true:
 - 2026-03-27: Removed the last live `SpatialDataCache` reference-query fallback by switching runtime `referenceEntity(byID:)` and tracked-tile reference enumeration to the direct GRDB user-data store, and deleted the now-unreferenced Realm reference-query helper block from `SpatialDataCache`.
 - 2026-03-27: Removed the implicit production Realm cache-maintenance fallback by making `GRDBSpatialCacheMaintenanceService` default to GRDB-only behavior and repointing `SpatialDataCacheRuntime` default tile write/refresh/expire operations at that GRDB cache service instead of direct Realm cache mutations.
 - 2026-03-27: Deleted the now-unreferenced `RealmSpatialCacheMaintenanceService` adapter plus the `SpatialDataCache` Realm cache-maintenance helpers that only existed to feed it, leaving cache maintenance on the GRDB service path and shrinking another Realm-only compatibility island.
+- 2026-03-27: Removed another dead `SpatialDataCache` Realm-only helper cluster by deleting unused Realm-backed route/intersection query helpers and the file’s direct `RealmSwift` import while keeping the remaining mirror-backed tile metadata helpers needed by backend tests.
 
 ## Next Steps
 1. Replace the current cache mirror and Realm cache/query fallback path with direct GRDB cache/query tables in the same database now that estimated-address and cached-address utility flows no longer depend on `SpatialDataCache` fallback or the shared storage-contract bridge.
