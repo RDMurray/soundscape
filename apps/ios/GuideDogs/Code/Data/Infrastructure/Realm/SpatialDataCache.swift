@@ -100,11 +100,7 @@ public enum SpatialDataCacheRuntime {
                     }
                 },
                 referenceEntityByID: { id in
-                    if let reference = SpatialDataCacheDirectUserStore.referenceEntity(byID: id) {
-                        return reference
-                    }
-
-                    return SpatialDataCache.referenceEntityByKey(id)?.domainEntity
+                    SpatialDataCacheDirectUserStore.referenceEntity(byID: id)
                 },
                 tileFetchStatus: { tile in
                     switch try mirror.tileFetchStatus(for: tile) {
@@ -502,6 +498,14 @@ private enum SpatialDataCacheDirectUserStore {
         return try? store.referenceEntity(byID: id)
     }
 
+    static func referenceEntities() -> [ReferenceEntity]? {
+        guard let store = load() else {
+            return nil
+        }
+
+        return try? store.referenceEntities()
+    }
+
     static func referenceEntities(near coordinate: CLLocationCoordinate2D, range: CLLocationDistance) -> [ReferenceEntity]? {
         guard let store = load() else {
             return nil
@@ -824,107 +828,6 @@ class SpatialDataCache: NSObject {
         return routes(withPredicate: predicate)
     }
     
-    // MARK: Reference Entities
-    
-    static func containsReferenceEntity(withKey key: String) -> Bool {
-        return referenceEntityByKey(key) != nil
-    }
-    
-    static func referenceEntities(with predicate: NSPredicate) -> [RealmReferenceEntity] {
-        return autoreleasepool {
-            guard let database = try? RealmHelper.getDatabaseRealm() else {
-                return []
-            }
-            
-            return Array(database.objects(RealmReferenceEntity.self).filter(predicate))
-        }
-    }
-    
-    ///
-    /// Returns reference entity objects where `object.isTemp == isTemp`
-    ///
-    /// Parameter: isTemp true if the returned objects should be marked as temporary and  false if the returned objects should not be marked as temporary
-    ///
-    static func referenceEntities(isTemp: Bool = false) -> [RealmReferenceEntity] {
-        return referenceEntities(with: Predicates.isTemporary(isTemp))
-    }
-    
-    static func referenceEntityByKey(_ key: String) -> RealmReferenceEntity? {
-        return autoreleasepool {
-            guard let database = try? RealmHelper.getDatabaseRealm() else {
-                return nil
-            }
-            
-            return database.object(ofType: RealmReferenceEntity.self, forPrimaryKey: key)
-        }
-    }
-    
-    static func referenceEntityByEntityKey(_ key: String) -> RealmReferenceEntity? {
-        return referenceEntities(with: NSPredicate(format: "entityKey = %@", key)).first ?? referenceEntityByKey(key)
-    }
-    
-    ///
-    /// Returns reference entity objects near the given coordinate and with the expected `isTemp` value (if expected value is provided)
-    ///
-    /// Parameters:
-    /// - coordinate returns objects near the given coordiante
-    /// - isTemp `nil` if objects should not be filtered by `isTemp`,  true if the returned objects should be marked as temporary and  false if the returned objects should not be marked as temporary
-    ///
-    static func referenceEntityByLocation(_ coordinate: CLLocationCoordinate2D, isTemp: Bool? = false) -> RealmReferenceEntity? {
-        return referenceEntitiesNear(coordinate, range: 1.0, isTemp: isTemp).first
-    }
-    
-    ///
-    /// Returns reference entity objects near the given location and with the expected `isTemp` value (if expected value is provided)
-    ///
-    /// Parameters:
-    /// - location returns objects near the given location
-    /// - isTemp `nil` if objects should not be filtered by `isTemp`,  true if the returned objects should be marked as temporary and  false if the returned objects should not be marked as temporary
-    ///
-    static func referenceEntityByGenericLocation(_ location: GenericLocation, isTemp: Bool? = false) -> RealmReferenceEntity? {
-        return referenceEntityByLocation(location.location.coordinate, isTemp: isTemp)
-    }
-    
-    ///
-    /// Returns reference entity objects near the given coordinate and with the expected `isTemp` value (if expected value is provided)
-    ///
-    /// Parameters:
-    /// - coordinate returns objects near the given coordiante
-    /// - range search distance in meters
-    /// - isTemp `nil` if objects should not be filtered by `isTemp`,  true if the returned objects should be marked as temporary and  false if the returned objects should not be marked as temporary
-    ///
-    static func referenceEntitiesNear(_ coordinate: CLLocationCoordinate2D, range: CLLocationDistance, isTemp: Bool? = false) -> [RealmReferenceEntity] {
-        var predicate: NSPredicate
-        
-        if let isTemp = isTemp {
-            predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
-                Predicates.distance(coordinate, span: range * 2, latKey: "latitude", lonKey: "longitude"),
-                Predicates.isTemporary(isTemp)
-            ])
-        } else {
-            predicate = Predicates.distance(coordinate, span: range * 2, latKey: "latitude", lonKey: "longitude")
-        }
-        
-        return referenceEntities(with: predicate)
-    }
-    
-    /// Loops through all ReferenceEntities with `isNew == true` and sets `isNew` to false
-    static func clearNewReferenceEntities() throws {
-        let newReferenceEntities = referenceEntities(with: NSPredicate(format: "isNew == true"))
-
-        try autoreleasepool {
-            guard let database = try? RealmHelper.getDatabaseRealm() else {
-                return
-            }
-            
-            try database.write {
-                for entity in newReferenceEntities {
-                    entity.isNew = false
-                }
-            }
-        }
-    }
-    
     // MARK: Intersection Entities
     
     static func intersectionEntities(with predicate: NSPredicate) -> [Intersection] {
@@ -996,8 +899,14 @@ class SpatialDataCache: NSObject {
     }
     
     static func tilesForReferenceEntities(at zoomLevel: UInt) -> Set<VectorTile> {
-        let referenceEntities = SpatialDataCache.referenceEntities()
-        let tiles = referenceEntities.map { VectorTile(latitude: $0.latitude, longitude: $0.longitude, zoom: zoomLevel) }
+        let referenceEntities = SpatialDataCacheDirectUserStore.referenceEntities() ?? []
+        let tiles = referenceEntities.map {
+            VectorTile(
+                latitude: $0.coordinate.latitude,
+                longitude: $0.coordinate.longitude,
+                zoom: zoomLevel
+            )
+        }
         return Set(tiles)
     }
 

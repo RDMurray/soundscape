@@ -210,6 +210,7 @@ The migration is complete when all of the following are true:
 - 2026-03-27: Pruned the remaining dead `fallbackTileDataLookup` compatibility parameters from the mirror-backed tile/road/intersection helpers and their backend tests, so the cache surface no longer advertises a Realm-tile fallback path that no production code can use.
 - 2026-03-27: Removed the remaining Realm merge fallback from `SpatialDataCacheRuntime` nearby-marker and generic-location compatibility reads, so those runtime helpers now reflect the direct GRDB user-data store only instead of reviving Realm-only references when both stores disagree.
 - 2026-03-27: Removed the remaining Realm-only generic-location search fallback from `GenericLocationSearchProvider`, so `SpatialDataCache.searchByKey(...)` and provider-backed generic-location recents no longer project Realm reference rows when the direct GRDB user-data store misses.
+- 2026-03-27: Removed the last live `SpatialDataCache` reference-query fallback by switching runtime `referenceEntity(byID:)` and tracked-tile reference enumeration to the direct GRDB user-data store, and deleted the now-unreferenced Realm reference-query helper block from `SpatialDataCache`.
 
 ## Next Steps
 1. Replace the current cache mirror and Realm cache/query fallback path with direct GRDB cache/query tables in the same database now that estimated-address and cached-address utility flows no longer depend on `SpatialDataCache` fallback or the shared storage-contract bridge.
