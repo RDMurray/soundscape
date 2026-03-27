@@ -15,11 +15,16 @@ import SSGeo
 @MainActor
 public struct GRDBRouteStorageService: RouteStorageService {
     private let store: GRDBUserDataStore
-    private let spatialRead: any SpatialReadContract
+    private let resolvePointOfInterestByKey: @MainActor (String) async -> POI?
 
-    public init(store: GRDBUserDataStore, spatialRead: any SoundscapeIOSData.SpatialReadContract) {
+    public init(
+        store: GRDBUserDataStore,
+        resolvePointOfInterestByKey: (@MainActor (String) async -> POI?)? = nil
+    ) {
         self.store = store
-        self.spatialRead = spatialRead
+        self.resolvePointOfInterestByKey = resolvePointOfInterestByKey ?? { key in
+            await GRDBPointOfInterestStorageService().pointOfInterest(byKey: key)
+        }
     }
 
     public func routes() async -> [Route] {
@@ -92,7 +97,10 @@ public struct GRDBRouteStorageService: RouteStorageService {
         var waypoints: [RouteWaypointParameters] = []
         waypoints.reserveCapacity(route.waypoints.count)
 
-        let referenceService = GRDBReferenceStorageService(store: store, spatialRead: spatialRead)
+        let referenceService = GRDBReferenceStorageService(
+            store: store,
+            resolvePointOfInterestByKey: resolvePointOfInterestByKey
+        )
         for waypoint in route.waypoints {
             let marker = await referenceService.markerParameters(byID: waypoint.markerId)
             waypoints.append(RouteWaypointParameters(index: waypoint.index, markerId: waypoint.markerId, marker: marker))
@@ -136,11 +144,7 @@ public struct GRDBRouteStorageService: RouteStorageService {
             return CLLocationCoordinate2D(latitude: coordinate.latitude, longitude: coordinate.longitude)
         }
 
-        if let reference = try? store.referenceEntity(byID: first.markerId) {
-            return reference.coordinate.clCoordinate
-        }
-
-        guard let marker = await spatialRead.referenceEntity(byID: first.markerId) else {
+        guard let marker = try? store.referenceEntity(byID: first.markerId) else {
             return nil
         }
 
@@ -325,7 +329,10 @@ public struct GRDBRouteStorageService: RouteStorageService {
         var persistedRoute = route
 
         if ensureWaypointReferences {
-            let referenceService = GRDBReferenceStorageService(store: store, spatialRead: spatialRead)
+            let referenceService = GRDBReferenceStorageService(
+                store: store,
+                resolvePointOfInterestByKey: resolvePointOfInterestByKey
+            )
             for index in persistedRoute.waypoints.indices {
                 guard let markerID = try await persistedWaypointMarkerID(
                     for: persistedRoute.waypoints[index],
@@ -408,24 +415,20 @@ public struct GRDBRouteStorageService: RouteStorageService {
             return importedReferenceEntity.coordinate.clCoordinate
         }
 
-        guard let reference = await spatialRead.referenceEntity(byID: first.markerId) else {
-            return nil
-        }
-
-        return reference.coordinate.clCoordinate
+        return nil
     }
 
     private func distanceToClosestLocation(forMarkerID markerID: String, from location: SSGeoLocation) async -> Double? {
         if let reference = try? store.referenceEntity(byID: markerID) {
             if let entityKey = reference.entityKey,
-               let poi = await spatialRead.poi(byKey: entityKey) {
+               let poi = await resolvePointOfInterestByKey(entityKey) {
                 return poi.distanceToClosestLocation(from: location, useEntranceIfAvailable: true)
             }
 
             return SSGeoMath.distanceMeters(from: location.coordinate, to: reference.coordinate)
         }
 
-        return await spatialRead.distanceToClosestLocation(forMarkerID: markerID, from: location)
+        return nil
     }
 
     private func unlinkReversedRouteIfNeeded(existing: Route?, updated: Route) async throws -> Route {

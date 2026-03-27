@@ -13,76 +13,61 @@ import SSGeo
 import SoundscapeIOSData
 
 @MainActor
-struct RealmSpatialReadContract: SpatialReadContract {
-    private let mirror = GRDBSpatialCacheMaintenanceService()
-    private let userDataStore: GRDBUserDataStore
+struct GRDBSpatialReadContract: SpatialReadContract {
+    private let routeStorage: GRDBRouteStorageService
+    private let referenceStorage: GRDBReferenceStorageService
+    private let pointOfInterestStorage: GRDBPointOfInterestStorageService
+    private let spatialGraphRead: GRDBSpatialGraphReadService
+    private let cacheService: GRDBSpatialCacheMaintenanceService
 
     init(userDataStore: GRDBUserDataStore) {
-        self.userDataStore = userDataStore
+        let cacheService = GRDBSpatialCacheMaintenanceService()
+        let resolvePointOfInterestByKey: @MainActor (String) async -> POI? = { key in
+            cacheService.resolvedPointOfInterest(byKey: key)
+        }
+
+        self.routeStorage = GRDBRouteStorageService(
+            store: userDataStore,
+            resolvePointOfInterestByKey: resolvePointOfInterestByKey
+        )
+        self.referenceStorage = GRDBReferenceStorageService(
+            store: userDataStore,
+            mirror: cacheService,
+            resolvePointOfInterestByKey: resolvePointOfInterestByKey
+        )
+        self.pointOfInterestStorage = GRDBPointOfInterestStorageService(cacheService: cacheService)
+        self.spatialGraphRead = GRDBSpatialGraphReadService(store: userDataStore, cacheService: cacheService)
+        self.cacheService = cacheService
     }
 
     func routes() async -> [Route] {
-        do {
-            return try userDataStore.routes()
-        } catch {
-            RealmBackendSupportRuntime.logAppError("Unable to load routes from GRDB: \(error)")
-            return []
-        }
+        await routeStorage.routes()
     }
 
     func route(byKey key: String) async -> Route? {
-        do {
-            return try userDataStore.route(byID: key)
-        } catch {
-            RealmBackendSupportRuntime.logAppError("Unable to load route \(key) from GRDB: \(error)")
-            return nil
-        }
+        await routeStorage.route(byID: key)
     }
 
     func routeMetadata(byKey key: String) async -> SSDataContracts.RouteReadMetadata? {
-        guard let route = await route(byKey: key) else {
-            return nil
-        }
-
-        return SSDataContracts.RouteReadMetadata(id: route.id, lastUpdatedDate: route.lastUpdatedDate)
+        await routeStorage.routeMetadata(byID: key)
     }
 
     func routeParameters(byKey key: String, context: RouteParameters.Context) async -> RouteParameters? {
-        guard let route = await route(byKey: key) else {
-            return nil
-        }
-
-        return await RouteParameters(route: route, context: context, using: self)
+        await routeStorage.routeParameters(byID: key, context: context)
     }
 
     func routeParametersForBackup() async -> [RouteParameters] {
-        var parameters: [RouteParameters] = []
-
-        for route in await routes() {
-            if let routeParameters = await RouteParameters(route: route, context: .backup, using: self) {
-                parameters.append(routeParameters)
-            }
-        }
-
-        return parameters
+        await routeStorage.routeParametersForBackup()
     }
 
     func routes(containingMarkerID markerID: String) async -> [Route] {
-        do {
-            return try userDataStore.routes(containingMarkerID: markerID)
-        } catch {
-            RealmBackendSupportRuntime.logAppError("Unable to load routes containing marker \(markerID) from GRDB: \(error)")
-            return []
+        await routeStorage.routes().filter { route in
+            route.waypoints.contains { $0.markerId == markerID }
         }
     }
 
     func referenceEntity(byID id: String) async -> ReferenceEntity? {
-        do {
-            return try userDataStore.referenceEntity(byID: id)
-        } catch {
-            RealmBackendSupportRuntime.logAppError("Unable to load reference entity by ID from GRDB: \(error)")
-            return nil
-        }
+        await referenceStorage.referenceEntity(byID: id)
     }
 
     func referenceCallout(byID id: String) async -> SSDataContracts.ReferenceCalloutReadData? {
@@ -143,135 +128,78 @@ struct RealmSpatialReadContract: SpatialReadContract {
     }
 
     func markerParametersForBackup() async -> [MarkerParameters] {
-        await referenceEntities().compactMap { MarkerParameters(marker: $0) }
+        await referenceStorage.markerParametersForBackup()
     }
 
     func referenceEntity(byEntityKey key: String) async -> ReferenceEntity? {
-        do {
-            return try userDataStore.referenceEntity(byEntityKey: key)
-        } catch {
-            RealmBackendSupportRuntime.logAppError("Unable to load reference entity by entity key from GRDB: \(error)")
-            return nil
-        }
+        await referenceStorage.referenceEntity(byEntityKey: key)
     }
 
     func referenceEntity(byCoordinate coordinate: SSGeoCoordinate) async -> ReferenceEntity? {
-        do {
-            return try userDataStore.referenceEntity(byCoordinate: coordinate)
-        } catch {
-            RealmBackendSupportRuntime.logAppError("Unable to load reference entity by coordinate from GRDB: \(error)")
-            return nil
-        }
+        await referenceStorage.referenceEntity(byCoordinate: coordinate)
     }
 
     func referenceEntity(byGenericLocation location: GenericLocation) async -> ReferenceEntity? {
-        do {
-            return try userDataStore.referenceEntity(byGenericLocation: location)
-        } catch {
-            RealmBackendSupportRuntime.logAppError("Unable to load reference entity by generic location from GRDB: \(error)")
-            return nil
-        }
+        await referenceStorage.referenceEntity(byGenericLocation: location)
     }
 
     func referenceEntities() async -> [ReferenceEntity] {
-        do {
-            return try userDataStore.referenceEntities()
-        } catch {
-            RealmBackendSupportRuntime.logAppError("Unable to load reference entities from GRDB: \(error)")
-            return []
-        }
+        await referenceStorage.referenceEntities()
     }
 
     func cachedAddressRecords() async -> [SSDataContracts.AddressCacheRecord] {
-        mirror.resolvedCachedAddressRecords()
+        await referenceStorage.cachedAddressRecords()
     }
 
     func recentlySelectedPOIs() async -> [POI] {
-        mirror.recentlySelectedPointsOfInterest()
+        await pointOfInterestStorage.recentlySelectedPointsOfInterest()
     }
 
     func referenceEntities(near coordinate: SSGeoCoordinate, rangeMeters: Double) async -> [ReferenceEntity] {
-        do {
-            return try userDataStore.referenceEntities(near: coordinate, rangeMeters: rangeMeters, isTemp: false)
-        } catch {
-            RealmBackendSupportRuntime.logAppError("Unable to load nearby reference entities from GRDB: \(error)")
-            return []
-        }
+        await spatialGraphRead.markersNear(coordinate.clCoordinate, range: rangeMeters)
     }
 
     func poi(byKey key: String) async -> POI? {
-        mirror.resolvedPointOfInterest(byKey: key)
+        await pointOfInterestStorage.pointOfInterest(byKey: key)
     }
 
     func road(byKey key: String) async -> Road? {
-        mirror.resolvedRoad(byKey: key)
+        await spatialGraphRead.road(byKey: key)
     }
 
     func roadType(forKey key: String) async -> String? {
-        mirror.resolvedRoadType(forKey: key)
+        await spatialGraphRead.roadType(forKey: key)
     }
 
     func roadIsRoundabout(forKey key: String) async -> Bool {
-        mirror.resolvedRoadIsRoundabout(forKey: key)
+        await spatialGraphRead.roadIsRoundabout(forKey: key)
     }
 
     func roadCoordinates(forKey key: String) async -> [SSGeoCoordinate]? {
-        mirror.resolvedRoadCoordinates(forKey: key)?.map(\.ssGeoCoordinate)
+        await spatialGraphRead.roadCoordinates(forKey: key)?.map(\.ssGeoCoordinate)
     }
 
     func intersections(forRoadKey key: String) async -> [SoundscapeIOSData.Intersection] {
-        mirror.resolvedIntersections(forRoadKey: key)
+        await spatialGraphRead.intersections(forRoadKey: key)
     }
 
     func roads(forIntersectionKey key: String) async -> [Road] {
-        mirror.resolvedRoads(forIntersectionKey: key)
+        await spatialGraphRead.roads(forIntersectionKey: key)
     }
 
     func tileSnapshots(around location: SSGeoLocation, radiusMeters: Double, zoomLevel: UInt) async -> [SpatialDataTileSnapshot] {
-        mirror.resolvedTileSnapshots(for: VectorTile.tilesForRegion(location.clLocation, radius: radiusMeters, zoom: zoomLevel))
+        await spatialGraphRead.tileSnapshots(around: location.clLocation, radius: radiusMeters, zoomLevel: zoomLevel)
     }
 
     func tiles(forDestinations: Bool, forReferences: Bool, at zoomLevel: UInt, destination: ReferenceEntity?) async -> Set<VectorTile> {
-        do {
-            var tiles: Set<VectorTile> = []
-
-            if forReferences {
-                let references = try userDataStore.referenceEntities()
-                tiles.formUnion(
-                    references.map {
-                        VectorTile(
-                            latitude: $0.coordinate.latitude,
-                            longitude: $0.coordinate.longitude,
-                            zoom: zoomLevel
-                        )
-                    }
-                )
-            }
-
-            if forDestinations, let destination {
-                tiles.insert(
-                    VectorTile(
-                        latitude: destination.coordinate.latitude,
-                        longitude: destination.coordinate.longitude,
-                        zoom: zoomLevel
-                    )
-                )
-            }
-
-            return tiles
-        } catch {
-            RealmBackendSupportRuntime.logAppError("Unable to load tracked tiles from GRDB: \(error)")
-            return []
-        }
+        cacheService.trackedTiles(
+            at: zoomLevel,
+            destinationCoordinate: forDestinations ? destination?.coordinate.clCoordinate : nil
+        )
     }
 
     func genericLocations(near location: SSGeoLocation, rangeMeters: Double?) async -> [POI] {
-        do {
-            return try userDataStore.genericLocations(near: location, rangeMeters: rangeMeters)
-        } catch {
-            RealmBackendSupportRuntime.logAppError("Unable to load generic locations from GRDB: \(error)")
-            return []
-        }
+        await spatialGraphRead.genericLocations(near: location.clLocation, range: rangeMeters)
     }
 }
 

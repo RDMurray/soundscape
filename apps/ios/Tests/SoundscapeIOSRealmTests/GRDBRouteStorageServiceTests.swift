@@ -16,7 +16,7 @@ struct GRDBRouteStorageServiceTests {
     func addsRoutesAndReadsParametersFromDirectStore() async throws {
         installNoOpRuntimeIntegrations()
         let store = try makeUserDataStore()
-        let service = GRDBRouteStorageService(store: store, spatialRead: StubSpatialRead())
+        let service = GRDBRouteStorageService(store: store)
         let waypointReference = ReferenceEntity(
             id: "imported-marker",
             entityKey: nil,
@@ -90,7 +90,7 @@ struct GRDBRouteStorageServiceTests {
         try store.persistRoute(makeRoute(id: "route-far", name: "Far", markerID: "marker-far"))
         try store.persistRoute(makeRoute(id: "route-near", name: "Near", markerID: "marker-near"))
 
-        let ids = await GRDBRouteStorageService(store: store, spatialRead: StubSpatialRead()).routeIDs(
+        let ids = await GRDBRouteStorageService(store: store).routeIDs(
             sortedBy: .distance,
             userLocation: SSGeoLocation(coordinate: SSGeoCoordinate(latitude: 47.6205, longitude: -122.3493))
         )
@@ -159,43 +159,4 @@ private func makeUserDataStore() throws -> GRDBUserDataStore {
             .appendingPathExtension("sqlite"),
         realmUserDataLoader: { ([], []) }
     )
-}
-
-@MainActor
-private final class StubSpatialRead: SoundscapeIOSData.SpatialReadContract {
-    var poiByKey: [String: POI] = [:]
-
-    func routes() async -> [Route] { [] }
-    func route(byKey key: String) async -> Route? { nil }
-    func routeMetadata(byKey key: String) async -> RouteReadMetadata? { nil }
-    func routes(containingMarkerID markerID: String) async -> [Route] { [] }
-    func routeParameters(byKey key: String, context: RouteParameters.Context) async -> RouteParameters? { nil }
-    func routeParametersForBackup() async -> [RouteParameters] { [] }
-    func referenceEntity(byID id: String) async -> ReferenceEntity? { nil }
-    func referenceCallout(byID id: String) async -> ReferenceCalloutReadData? { nil }
-    func distanceToClosestLocation(forMarkerID id: String, from location: SSGeoLocation) async -> Double? { nil }
-    func referenceMetadata(byID id: String) async -> ReferenceReadMetadata? { nil }
-    func referenceMetadata(byEntityKey key: String) async -> ReferenceReadMetadata? { nil }
-    func referenceEntity(byEntityKey key: String) async -> ReferenceEntity? { nil }
-    func referenceEntity(byCoordinate coordinate: SSGeoCoordinate) async -> ReferenceEntity? { nil }
-    func referenceEntities() async -> [ReferenceEntity] { [] }
-    func cachedAddressRecords() async -> [AddressCacheRecord] { [] }
-    func estimatedAddress(near location: SSGeoLocation) async -> EstimatedAddressReadData? { nil }
-    func referenceEntities(near coordinate: SSGeoCoordinate, rangeMeters: Double) async -> [ReferenceEntity] { [] }
-    func markerParameters(byID id: String) async -> MarkerParameters? { nil }
-    func markerParameters(byCoordinate coordinate: SSGeoCoordinate) async -> MarkerParameters? { nil }
-    func markerParameters(byEntityKey key: String) async -> MarkerParameters? { nil }
-    func markerParametersForBackup() async -> [MarkerParameters] { [] }
-    func referenceEntity(byGenericLocation location: GenericLocation) async -> ReferenceEntity? { nil }
-    func recentlySelectedPOIs() async -> [POI] { [] }
-    func poi(byKey key: String) async -> POI? { poiByKey[key] }
-    func road(byKey key: String) async -> Road? { nil }
-    func roadType(forKey key: String) async -> String? { nil }
-    func roadIsRoundabout(forKey key: String) async -> Bool { false }
-    func roadCoordinates(forKey key: String) async -> [SSGeoCoordinate]? { nil }
-    func intersections(forRoadKey key: String) async -> [SoundscapeIOSData.Intersection] { [] }
-    func roads(forIntersectionKey key: String) async -> [Road] { [] }
-    func tileSnapshots(around location: SSGeoLocation, radiusMeters: Double, zoomLevel: UInt) async -> [SpatialDataTileSnapshot] { [] }
-    func tiles(forDestinations: Bool, forReferences: Bool, at zoomLevel: UInt, destination: ReferenceEntity?) async -> Set<VectorTile> { [] }
-    func genericLocations(near location: SSGeoLocation, rangeMeters: Double?) async -> [POI] { [] }
 }

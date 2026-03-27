@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import SSDataDomain
 import SoundscapeIOSData
 import SoundscapeIOSRealm
 
@@ -39,9 +40,6 @@ extension DataContractRegistry {
             }
         )
         StorageServiceRegistry.configureWithRealmDefaults(
-            spatialRead: spatialRead,
-            spatialWrite: spatialWrite,
-            spatialMaintenanceWrite: spatialMaintenanceWrite,
             userDataStore: userDataStore
         )
     }
@@ -50,28 +48,39 @@ extension DataContractRegistry {
 @MainActor
 extension StorageServiceRegistry {
     static func configureWithRealmDefaults(
-        spatialRead: any SpatialReadContract,
-        spatialWrite: any SpatialWriteContract,
-        spatialMaintenanceWrite: any SpatialMaintenanceWriteContract,
         userDataStore: GRDBUserDataStore
     ) {
         let cacheService = GRDBSpatialCacheMaintenanceService()
+        let pointOfInterestService = GRDBPointOfInterestStorageService(cacheService: cacheService)
+        let resolvePointOfInterestByKey: @MainActor (String) async -> POI? = { key in
+            await pointOfInterestService.pointOfInterest(byKey: key)
+        }
 
         installDefaults(
             spatialGraphReadFactory: {
                 GRDBSpatialGraphReadService(store: userDataStore, cacheService: cacheService)
             },
             routeStorageFactory: {
-                GRDBRouteStorageService(store: userDataStore, spatialRead: spatialRead)
+                GRDBRouteStorageService(
+                    store: userDataStore,
+                    resolvePointOfInterestByKey: resolvePointOfInterestByKey
+                )
             },
             referenceStorageFactory: {
-                GRDBReferenceStorageService(store: userDataStore, spatialRead: spatialRead)
+                GRDBReferenceStorageService(
+                    store: userDataStore,
+                    mirror: cacheService,
+                    resolvePointOfInterestByKey: resolvePointOfInterestByKey
+                )
             },
             pointOfInterestStorageFactory: {
-                GRDBPointOfInterestStorageService(cacheService: cacheService)
+                pointOfInterestService
             },
             reversedRouteFactory: { route in
-                try await GRDBRouteStorageService(store: userDataStore, spatialRead: spatialRead)
+                try await GRDBRouteStorageService(
+                    store: userDataStore,
+                    resolvePointOfInterestByKey: resolvePointOfInterestByKey
+                )
                     .createReversedRoute(from: route)
             }
         )

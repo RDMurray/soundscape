@@ -8,12 +8,12 @@ import Testing
 
 @testable import SoundscapeIOSRealm
 
-struct RealmSpatialReadContractTests {
+struct GRDBSpatialReadContractTests {
     @Test
     @MainActor
     func readsReferenceEntitiesFromDirectUserStoreWhenAvailable() async throws {
         let store = try makeSpatialReadStore()
-        let contract = RealmSpatialReadContract(userDataStore: store)
+        let contract = GRDBSpatialReadContract(userDataStore: store)
         let reference = ReferenceEntity(
             id: "marker-1",
             entityKey: "poi-1",
@@ -45,7 +45,7 @@ struct RealmSpatialReadContractTests {
     @MainActor
     func readsNearbyReferencesAndGenericLocationsFromDirectUserStoreWhenAvailable() async throws {
         let store = try makeSpatialReadStore()
-        let contract = RealmSpatialReadContract(userDataStore: store)
+        let contract = GRDBSpatialReadContract(userDataStore: store)
         let coordinate = SSGeoCoordinate(latitude: 47.6205, longitude: -122.3493)
         let reference = ReferenceEntity(
             id: "marker-2",
@@ -75,7 +75,7 @@ struct RealmSpatialReadContractTests {
     @MainActor
     func readsRoutesFromDirectUserStoreWhenAvailable() async throws {
         let store = try makeSpatialReadStore()
-        let contract = RealmSpatialReadContract(userDataStore: store)
+        let contract = GRDBSpatialReadContract(userDataStore: store)
         let route = Route(
             id: "route-1",
             name: "Morning Route",
@@ -108,7 +108,7 @@ struct RealmSpatialReadContractTests {
     @MainActor
     func doesNotFallbackToRealmReferenceQueriesWhenDirectUserStoreIsPrepared() async throws {
         let store = try makeSpatialReadStore()
-        let contract = RealmSpatialReadContract(userDataStore: store)
+        let contract = GRDBSpatialReadContract(userDataStore: store)
         let database = try RealmHelper.getDatabaseRealm()
         let coordinate = CLLocationCoordinate2D(latitude: 47.6205, longitude: -122.3493)
         let realmReference = RealmReferenceEntity(
@@ -146,7 +146,7 @@ struct RealmSpatialReadContractTests {
     @MainActor
     func doesNotFallbackToRealmRouteReadsWhenDirectUserStoreIsPrepared() async throws {
         let store = try makeSpatialReadStore()
-        let contract = RealmSpatialReadContract(userDataStore: store)
+        let contract = GRDBSpatialReadContract(userDataStore: store)
         let database = try RealmHelper.getDatabaseRealm()
         let legacyRoute = RealmRoute(
             route: Route(

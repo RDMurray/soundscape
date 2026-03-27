@@ -15,16 +15,18 @@ import SoundscapeIOSData
 public struct GRDBReferenceStorageService: ReferenceStorageService {
     private let store: GRDBUserDataStore
     private let mirror: GRDBSpatialCacheMaintenanceService
-    private let spatialRead: any SpatialReadContract
+    private let resolvePointOfInterestByKey: @MainActor (String) async -> POI?
 
     public init(
         store: GRDBUserDataStore,
         mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService(),
-        spatialRead: any SoundscapeIOSData.SpatialReadContract
+        resolvePointOfInterestByKey: (@MainActor (String) async -> POI?)? = nil
     ) {
         self.store = store
         self.mirror = mirror
-        self.spatialRead = spatialRead
+        self.resolvePointOfInterestByKey = resolvePointOfInterestByKey ?? { key in
+            await GRDBPointOfInterestStorageService(cacheService: mirror).pointOfInterest(byKey: key)
+        }
     }
 
     public func referenceEntities() async -> [ReferenceEntity] {
@@ -223,7 +225,7 @@ public struct GRDBReferenceStorageService: ReferenceStorageService {
         if locationChanged,
            nickname == nil,
            let entityKey = existing.entityKey,
-           let poi = await spatialRead.poi(byKey: entityKey) {
+           let poi = await resolvePointOfInterestByKey(entityKey) {
             resolvedNickname = poi.localizedName
         } else {
             resolvedNickname = nickname
@@ -265,7 +267,10 @@ public struct GRDBReferenceStorageService: ReferenceStorageService {
         )
 
         if locationChanged {
-            try await GRDBRouteStorageService(store: store, spatialRead: spatialRead)
+            try await GRDBRouteStorageService(
+                store: store,
+                resolvePointOfInterestByKey: resolvePointOfInterestByKey
+            )
                 .updateWaypointInAllRoutes(markerId: updatedReference.id)
         }
     }
@@ -292,7 +297,10 @@ public struct GRDBReferenceStorageService: ReferenceStorageService {
         )
 
         try store.persistReference(reference)
-        try await GRDBRouteStorageService(store: store, spatialRead: spatialRead)
+        try await GRDBRouteStorageService(
+            store: store,
+            resolvePointOfInterestByKey: resolvePointOfInterestByKey
+        )
             .updateWaypointInAllRoutes(markerId: reference.id)
     }
 
@@ -331,7 +339,10 @@ public struct GRDBReferenceStorageService: ReferenceStorageService {
             return
         }
 
-        try await GRDBRouteStorageService(store: store, spatialRead: spatialRead)
+        try await GRDBRouteStorageService(
+            store: store,
+            resolvePointOfInterestByKey: resolvePointOfInterestByKey
+        )
             .removeWaypointFromAllRoutes(markerId: id)
 
         ReferenceEntityRuntime.willDeletePersistedReferenceEntity(id: reference.id)
@@ -363,7 +374,7 @@ public struct GRDBReferenceStorageService: ReferenceStorageService {
 
         for candidate in candidates {
             if let entityKey = candidate.entityKey,
-               await spatialRead.poi(byKey: entityKey) != nil {
+               await resolvePointOfInterestByKey(entityKey) != nil {
                 continue
             }
 
@@ -395,7 +406,7 @@ public struct GRDBReferenceStorageService: ReferenceStorageService {
             return existing.id
         }
 
-        guard let entity = await spatialRead.poi(byKey: entityKey) else {
+        guard let entity = await resolvePointOfInterestByKey(entityKey) else {
             throw ReferenceEntityError.entityDoesNotExist
         }
 
@@ -490,7 +501,7 @@ public struct GRDBReferenceStorageService: ReferenceStorageService {
         if let resolvedPOI {
             poi = resolvedPOI
         } else if let entityKey = reference.entityKey,
-                  let resolvedPOI = await spatialRead.poi(byKey: entityKey) {
+                  let resolvedPOI = await resolvePointOfInterestByKey(entityKey) {
             poi = resolvedPOI
         } else {
             poi = GenericLocation(ref: reference)
