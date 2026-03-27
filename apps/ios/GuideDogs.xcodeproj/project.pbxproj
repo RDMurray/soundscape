@@ -83,8 +83,6 @@
 		283ED6CB2200BAF8005A4949 /* CardStateViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 283ED6CA2200BAF8005A4949 /* CardStateViewController.swift */; };
 		283F160B202233A0009C2FFA /* POICalloutProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 283F160A2022339F009C2FFA /* POICalloutProtocol.swift */; };
 		283F160D2022368D009C2FFA /* SpatialDataViewProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 283F160C2022368D009C2FFA /* SpatialDataViewProtocol.swift */; };
-		283F1611202269C8009C2FFA /* POISearchProviderProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 283F1610202269C8009C2FFA /* POISearchProviderProtocol.swift */; };
-		283F161420226C15009C2FFA /* OSMPOISearchProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 283F161320226C15009C2FFA /* OSMPOISearchProvider.swift */; };
 		2840B63D200E881E00B9A573 /* SpatialDataProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2840B63C200E881E00B9A573 /* SpatialDataProtocol.swift */; };
 		2840B63F200E9D4400B9A573 /* DestinationManagerProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2840B63E200E9D4400B9A573 /* DestinationManagerProtocol.swift */; };
 		2840B64C201007BB00B9A573 /* CalloutProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2840B64B201007BB00B9A573 /* CalloutProtocol.swift */; };
@@ -108,7 +106,6 @@
 		284D7950255B2F3200E8C72E /* EnvironmentSettingsProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 284D794F255B2F3200E8C72E /* EnvironmentSettingsProvider.swift */; };
 		284D798D255DE69500E8C72E /* TTSConfigHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 284D798C255DE69500E8C72E /* TTSConfigHelper.swift */; };
 		284EED93237DCC7900EE8331 /* Flight.swift in Sources */ = {isa = PBXBuildFile; fileRef = 284EED92237DCC7900EE8331 /* Flight.swift */; };
-		285302562032350F00E1E208 /* AddressSearchProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 285302552032350F00E1E208 /* AddressSearchProvider.swift */; };
 		2855F5021F9157DE00947C7D /* FadeableAudioPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2855F5011F9157DE00947C7D /* FadeableAudioPlayer.swift */; };
 		285C8B812304868F00E466DF /* ARHeadsetGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 285C8B802304868E00E466DF /* ARHeadsetGenerator.swift */; };
 		285C8B83230496D900E466DF /* GlyphCallout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 285C8B82230496D900E466DF /* GlyphCallout.swift */; };
@@ -285,7 +282,6 @@
 		28CD232D275ABFD2006C9901 /* sense_safety.wav in Resources */ = {isa = PBXBuildFile; fileRef = 28CD232A275ABFD2006C9901 /* sense_safety.wav */; };
 		28CDCC9527D963C60099A2EB /* BeaconCalloutGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28CDCC9427D963C60099A2EB /* BeaconCalloutGenerator.swift */; };
 		28CDCC9727D9979D0099A2EB /* AutoCalloutSettingsProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28CDCC9627D9979D0099A2EB /* AutoCalloutSettingsProvider.swift */; };
-		28D07BFA20B7103700F314C5 /* GenericLocationSearchProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28D07BF920B7103600F314C5 /* GenericLocationSearchProvider.swift */; };
 		28D2C25B22177628001A5512 /* DismissableViewControllerDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28D2C25A22177627001A5512 /* DismissableViewControllerDelegate.swift */; };
 		28D6E37D1E956EBE00DD6646 /* categories.json in Resources */ = {isa = PBXBuildFile; fileRef = 28D6E37C1E956EBE00DD6646 /* categories.json */; };
 		28D75737241C0CC2002F0E7A /* Thread+Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28D75736241C0CC2002F0E7A /* Thread+Extensions.swift */; };
@@ -686,7 +682,6 @@
 		C3A5848F22BAFAE80014C55E /* Device.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3A5848E22BAFAE80014C55E /* Device.swift */; };
 		C3A5849722BC286F0014C55E /* OfflineContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3A5849522BC286F0014C55E /* OfflineContext.swift */; };
 		C3A5849822BC286F0014C55E /* OfflineState.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3A5849622BC286F0014C55E /* OfflineState.swift */; };
-		C3B33115200EFE5700CD20F9 /* SpatialDataCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3B33114200EFE5700CD20F9 /* SpatialDataCache.swift */; };
 		C3B33117200FC2CC00CD20F9 /* Road.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3B33116200FC2CC00CD20F9 /* Road.swift */; };
 		C3B3311C20100E3900CD20F9 /* GeocodedAddress.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3B3311B20100E3900CD20F9 /* GeocodedAddress.swift */; };
 		C3B3312220112C7800CD20F9 /* Path.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3B3312120112C7800CD20F9 /* Path.swift */; };
@@ -818,8 +813,6 @@
 		283ED6CA2200BAF8005A4949 /* CardStateViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CardStateViewController.swift; path = "Code/Visual UI/Controls/Current Behavior Card/CardStateViewController.swift"; sourceTree = "<group>"; };
 		283F160A2022339F009C2FFA /* POICalloutProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = POICalloutProtocol.swift; path = Code/Generators/Callouts/Protocols/POICalloutProtocol.swift; sourceTree = "<group>"; };
 		283F160C2022368D009C2FFA /* SpatialDataViewProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SpatialDataViewProtocol.swift; path = "Code/Data/Spatial Data/Protocols/SpatialDataViewProtocol.swift"; sourceTree = "<group>"; };
-		283F1610202269C8009C2FFA /* POISearchProviderProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = POISearchProviderProtocol.swift; path = "Code/Data/Infrastructure/Realm/Support/POISearchProviderProtocol.swift"; sourceTree = "<group>"; };
-		283F161320226C15009C2FFA /* OSMPOISearchProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = OSMPOISearchProvider.swift; path = "Code/Data/Infrastructure/Realm/Support/OSMPOISearchProvider.swift"; sourceTree = "<group>"; };
 		2840B63C200E881E00B9A573 /* SpatialDataProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SpatialDataProtocol.swift; path = "Code/Data/Spatial Data/Protocols/SpatialDataProtocol.swift"; sourceTree = "<group>"; };
 		2840B63E200E9D4400B9A573 /* DestinationManagerProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = DestinationManagerProtocol.swift; path = "Code/Data/Destination Manager/Protocols/DestinationManagerProtocol.swift"; sourceTree = "<group>"; };
 		2840B64B201007BB00B9A573 /* CalloutProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CalloutProtocol.swift; path = Code/Generators/Callouts/Protocols/CalloutProtocol.swift; sourceTree = "<group>"; };
@@ -843,7 +836,6 @@
 		284D794F255B2F3200E8C72E /* EnvironmentSettingsProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = EnvironmentSettingsProvider.swift; path = Code/App/Settings/EnvironmentSettingsProvider.swift; sourceTree = "<group>"; };
 		284D798C255DE69500E8C72E /* TTSConfigHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TTSConfigHelper.swift; path = "Code/Audio/Text To Speech/TTSConfigHelper.swift"; sourceTree = "<group>"; };
 		284EED92237DCC7900EE8331 /* Flight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Flight.swift; path = "Code/App/Feature Flags/Experiment Flighting/Flight.swift"; sourceTree = "<group>"; };
-		285302552032350F00E1E208 /* AddressSearchProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AddressSearchProvider.swift; path = "Code/Data/Infrastructure/Realm/Support/AddressSearchProvider.swift"; sourceTree = "<group>"; };
 		2855F5011F9157DE00947C7D /* FadeableAudioPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = FadeableAudioPlayer.swift; path = Code/Audio/FadeableAudioPlayer.swift; sourceTree = "<group>"; };
 		285C8B802304868E00E466DF /* ARHeadsetGenerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ARHeadsetGenerator.swift; sourceTree = "<group>"; };
 		285C8B82230496D900E466DF /* GlyphCallout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlyphCallout.swift; sourceTree = "<group>"; };
@@ -1016,7 +1008,6 @@
 		28CD232A275ABFD2006C9901 /* sense_safety.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; name = sense_safety.wav; path = Assets/Sounds/sense_safety.wav; sourceTree = "<group>"; };
 		28CDCC9427D963C60099A2EB /* BeaconCalloutGenerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BeaconCalloutGenerator.swift; sourceTree = "<group>"; };
 		28CDCC9627D9979D0099A2EB /* AutoCalloutSettingsProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AutoCalloutSettingsProvider.swift; path = Code/App/Settings/AutoCalloutSettingsProvider.swift; sourceTree = "<group>"; };
-		28D07BF920B7103600F314C5 /* GenericLocationSearchProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GenericLocationSearchProvider.swift; path = "Code/Data/Infrastructure/Realm/Support/GenericLocationSearchProvider.swift"; sourceTree = "<group>"; };
 		28D2C25A22177627001A5512 /* DismissableViewControllerDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DismissableViewControllerDelegate.swift; sourceTree = "<group>"; };
 		28D6E37C1E956EBE00DD6646 /* categories.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; name = categories.json; path = "Assets/Default Super Categories/categories.json"; sourceTree = "<group>"; };
 		28D75736241C0CC2002F0E7A /* Thread+Extensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Thread+Extensions.swift"; path = "Code/App/Framework Extensions/Base Type Extensions/Thread+Extensions.swift"; sourceTree = "<group>"; };
@@ -1452,7 +1443,6 @@
 		C3A5848E22BAFAE80014C55E /* Device.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Device.swift; path = Code/Devices/Protocols/Device.swift; sourceTree = "<group>"; };
 		C3A5849522BC286F0014C55E /* OfflineContext.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = OfflineContext.swift; path = GuideDogs/Code/Offline/OfflineContext.swift; sourceTree = SOURCE_ROOT; };
 		C3A5849622BC286F0014C55E /* OfflineState.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = OfflineState.swift; path = GuideDogs/Code/Offline/OfflineState.swift; sourceTree = SOURCE_ROOT; };
-		C3B33114200EFE5700CD20F9 /* SpatialDataCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SpatialDataCache.swift; path = Code/Data/Infrastructure/Realm/SpatialDataCache.swift; sourceTree = "<group>"; };
 		C3B33116200FC2CC00CD20F9 /* Road.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Road.swift; path = "Code/Data/Infrastructure/Realm/Support/Road.swift"; sourceTree = "<group>"; };
 		C3B3311B20100E3900CD20F9 /* GeocodedAddress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GeocodedAddress.swift; path = "Code/Data/Infrastructure/Realm/Support/GeocodedAddress.swift"; sourceTree = "<group>"; };
 		C3B3312120112C7800CD20F9 /* Path.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Path.swift; path = Code/Data/Models/Protocols/Path.swift; sourceTree = "<group>"; };
@@ -1779,9 +1769,6 @@
 		283F161220226BCD009C2FFA /* Search Providers */ = {
 			isa = PBXGroup;
 			children = (
-				283F161320226C15009C2FFA /* OSMPOISearchProvider.swift */,
-				285302552032350F00E1E208 /* AddressSearchProvider.swift */,
-				28D07BF920B7103600F314C5 /* GenericLocationSearchProvider.swift */,
 			);
 			name = "Search Providers";
 			sourceTree = "<group>";
@@ -1791,7 +1778,6 @@
 			children = (
 				2840B63C200E881E00B9A573 /* SpatialDataProtocol.swift */,
 				283F160C2022368D009C2FFA /* SpatialDataViewProtocol.swift */,
-				283F1610202269C8009C2FFA /* POISearchProviderProtocol.swift */,
 			);
 			name = Protocols;
 			sourceTree = "<group>";
@@ -1897,7 +1883,6 @@
 				283F161220226BCD009C2FFA /* Search Providers */,
 				28306C9E1FB3D1E600EB3F6B /* SpatialDataView.swift */,
 				28396AB81F10457300D81442 /* SpatialDataContext.swift */,
-				C3B33114200EFE5700CD20F9 /* SpatialDataCache.swift */,
 				A1C0D5202F12000100000001 /* RealmBackendHooks.swift */,
 				A1C0D5222F12000100000001 /* SpatialDataDefaults.swift */,
 				B954678924EB2B02006866EF /* SecondaryRoadsContext.swift */,

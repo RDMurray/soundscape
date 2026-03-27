@@ -33,7 +33,7 @@ Out of scope:
 ## Current Status
 Current assessment as of 2026-03-27:
 - The migration is still on track, and the direct-cutover strategy is holding: the app-facing boundary remains `StorageServiceRegistry` plus the package-owned `SoundscapeIOSData` service protocols.
-- Slice 1 is complete. The remaining production work is now intentionally batched into two medium slices: delete the runtime cache shell, then finish importer-only Realm containment.
+- Slice 2 is complete. The remaining production work is now intentionally batched into one final medium slice: finish importer-only Realm containment.
 - A single GRDB durable-data store now exists in backend infrastructure, bootstrap imports Realm routes plus reference entities into it exactly once, and the production route/reference defaults now require that direct GRDB store.
 - Production app launch now installs direct GRDB-backed `StorageServiceRegistry` defaults without first installing `DataContractRegistry`, and preview samples now bootstrap the same service-oriented surface instead of the contract-backed default installer.
 - The shipped contract bridge is now gone from production code: `DataContractRegistry`, `CompositeSpatialDataContract`, `GRDBSpatialReadContract`, and the Realm-backed write adapters now live under `apps/ios/UnitTests/Support`, the app target no longer owns them, and the `SoundscapeIOSRealm` package no longer ships them.
@@ -45,10 +45,11 @@ Current assessment as of 2026-03-27:
 - Cached-address backup/read utility flows now hang off `StorageServiceRegistry.references` rather than the shared storage-contract family.
 - The graph/cache fallback surface is narrowing as well: tracked-tile, road, intersection, and tile-snapshot reads now prefer direct GRDB user-data or mirrored GRDB cache payloads instead of backfilling those graph reads from legacy Realm `TileData`.
 - Tile metadata/body compatibility is shrinking too: cache status, ETag, and raw tile-body reads now report only mirrored GRDB state instead of silently seeding from legacy Realm cache tiles.
-- Production cache maintenance defaults now go straight to the GRDB cache tables as well: `GRDBSpatialCacheMaintenanceService` no longer opts into the Realm cache wrapper by default, `SpatialDataCacheRuntime` default tile write/refresh/expire behavior now routes through that GRDB cache service instead of mutating Realm cache tiles behind the scenes, and the now-dead `RealmSpatialCacheMaintenanceService` wrapper has been deleted.
+- Production cache maintenance defaults now go straight to the GRDB cache tables as well: `GRDBSpatialCacheMaintenanceService` no longer opts into the Realm cache wrapper by default, and the now-dead `RealmSpatialCacheMaintenanceService` wrapper has been deleted.
 - The old centralized sync graph compatibility bridge is gone, and there are no remaining app-owned direct `StorageServiceRegistry.spatialGraph` call sites. App-owned reads should continue to prefer `StorageServiceRegistry.spatialGraphRead` and app-owned cached snapshot assembly.
 - The current cache-side GRDB mirror remains transitional and should be treated as frozen migration debt, not the destination architecture. New GRDB work should go into direct cache/query services in the single GRDB store rather than adding more Realm fallback or backfill behavior.
-- The remaining migration debt is now concentrated in two production areas: the transitional cache mirror/runtime shell around `SpatialDataCache` / `SpatialDataCacheRuntime`, and the remaining app-facing/backend-shaped alias and convenience seams.
+- The runtime cache shell is now gone from production and unit tests: `SpatialDataCacheRuntime`, `SpatialDataCache`, the provider/geocoder registration layer, and `RealmSpatialGraphResolver` have been deleted after rerouting the last sync fallback helpers to snapshot-first plus direct `GRDBSpatialCacheMaintenanceService` lookups.
+- The remaining migration debt is now concentrated in two production areas: the transitional GRDB cache mirror/value-transport layer and the remaining app-facing/backend-shaped alias and convenience seams.
 - The current checkpoint is green on `bash apps/ios/Scripts/ci/check_data_contract_boundaries.sh`, `swift test --package-path apps/ios -q`, `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`, and `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`.
 
 ## Transition Inventory
@@ -64,7 +65,6 @@ This bucket should grow only in the direction of direct GRDB services. Do not ad
 
 ### 2. Transitional cache mirror and backend-shaped compatibility seams
 - `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm/GRDBSpatialCacheMaintenanceService.swift`
-- `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm/SpatialDataCache.swift`
 - `apps/ios/GuideDogs/Code/Data/Models/Temp Models/ReferenceEntity.swift`
 - backend-shaped convenience/casting helpers still tied to Realm infrastructure
 - `TileData` compatibility entrypoints still used inside backend cache code
@@ -215,11 +215,11 @@ The migration is complete when all of the following are true:
 - 2026-03-27: Started slice 1 by removing `DataContractRegistry` installation from production app bootstrap and switching preview sample bootstrap to direct `StorageServiceRegistry` service defaults; the remaining contract bridge is now compatibility/test scaffolding rather than part of the default app startup path.
 - 2026-03-27: Removed the app-owned `StorageServiceRegistry.installContractBackedDefaults(...)` shim and moved the remaining contract-backed service setup into the affected unit tests, shrinking another test-only compatibility helper out of production code.
 - 2026-03-27: Completed slice 1 by moving `DataContractRegistry`, `CompositeSpatialDataContract`, `GRDBSpatialReadContract`, and the Realm-backed write adapters into `apps/ios/UnitTests/Support`, deleting their app/package target ownership, splitting `PointOfInterestMaterializer` into backend production code, and refreshing the boundary checks plus backend inventory to the current `24`-file package-owned Realm set.
+- 2026-03-27: Completed slice 2 by deleting `SpatialDataCacheRuntime`, `SpatialDataCache`, the search-provider/geocoder registration layer, and `RealmSpatialGraphResolver`, rewiring `StorageServiceRegistry` sync graph fallbacks straight to loaded snapshots plus `GRDBSpatialCacheMaintenanceService`, and refreshing tests/docs/checkers to the current `23`-file package-owned Realm set.
 
 ## Next Steps
-1. Start slice 2 by deleting the runtime cache shell (`SpatialDataCacheRuntime`, `SpatialDataCache`, search-provider/geocoder registration, and `RealmSpatialGraphResolver`) after routing the remaining sync graph/cache lookups straight through loaded snapshots plus GRDB-backed cache services.
-2. Replace the GRDB cache service’s remaining Realm-object transport with plain value snapshots instead of `TileData` / Realm-object reification.
-3. Trim the remaining production Realm footprint down to the one-time user-data importer path only, then remove that importer when rollout safety allows it.
+1. Replace the GRDB cache service’s remaining Realm-object transport with plain value snapshots instead of `TileData` / Realm-object reification.
+2. Trim the remaining production Realm footprint down to the one-time user-data importer path only, then remove that importer when rollout safety allows it.
 
 ## Assumptions
 - The migration base is the current `modular` branch, not `main`.

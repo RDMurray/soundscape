@@ -135,9 +135,6 @@ extension RealmBackend.RuntimeIntegration {
                                                 userInfo: [Route.Keys.id: id])
                 GDATelemetry.track("routes.removed")
             },
-            didMissGeocodeCoordinateResults: {
-                GDATelemetry.track("geocode.coordinates.error.no_results")
-            },
             support: .init(
                 currentLocale: {
                     LocalizationContext.currentAppLocale

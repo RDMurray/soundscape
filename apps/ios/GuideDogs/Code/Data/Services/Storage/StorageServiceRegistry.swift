@@ -21,6 +21,8 @@ private struct StorageServiceDefaults {
 
 @MainActor
 enum StorageServiceRegistry {
+    private static let cacheGraphResolver = GRDBSpatialCacheMaintenanceService()
+
     private static var loadedSpatialContext: SpatialDataContext? {
         UIRuntimeProviderRegistry.providers.uiSpatialDataContext() as? SpatialDataContext
     }
@@ -72,17 +74,17 @@ enum StorageServiceRegistry {
             return nil
         }
 
-        return loadedSpatialContext?.loadedPointOfInterest(byKey: key) ?? RealmSpatialGraphResolver.pointOfInterest(byKey: key)
+        return loadedSpatialContext?.loadedPointOfInterest(byKey: key) ?? cacheGraphResolver.resolvedPointOfInterest(byKey: key)
     }
 
     static func resolvedIntersections(forRoadKey key: String) -> [Intersection] {
         let loadedIntersections = loadedSpatialContext?.loadedIntersections(forRoadKey: key) ?? []
-        return loadedIntersections.isEmpty ? RealmSpatialGraphResolver.intersections(forRoadKey: key) : loadedIntersections
+        return loadedIntersections.isEmpty ? cacheGraphResolver.resolvedIntersections(forRoadKey: key) : loadedIntersections
     }
 
     static func resolvedRoads(forIntersectionKey key: String) -> [Road] {
         let loadedRoads = loadedSpatialContext?.loadedRoads(forIntersectionKey: key) ?? []
-        return loadedRoads.isEmpty ? RealmSpatialGraphResolver.roads(forIntersectionKey: key) : loadedRoads
+        return loadedRoads.isEmpty ? cacheGraphResolver.resolvedRoads(forIntersectionKey: key) : loadedRoads
     }
 
     static func createReversedRoute(from route: Route) async throws -> Route? {

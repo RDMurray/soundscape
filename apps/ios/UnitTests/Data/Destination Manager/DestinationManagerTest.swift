@@ -26,20 +26,6 @@ final class DestinationManagerTest: XCTestCase {
     /// The ends of the bridge at the center of RPI, crossing 15th Street, Troy, NY
     let rpi_bridge_east = CLLocation(latitude: 42.7292999, longitude: -73.6774054)
     let rpi_bridge_west = CLLocation(latitude: 42.7293598, longitude: -73.6778063)
-    
-    class TestSearchProvider: POISearchProviderProtocol {
-        var providerName: String = "testsearchprovider123"
-        
-        func search(byKey: String) -> POI? {
-            return nil
-        }
-        
-        func objects(predicate: NSPredicate) -> [POI] {
-            return []
-        }
-    }
-    
-    let search_provider = TestSearchProvider()
 
     @MainActor
     final class MockDestinationEntityStore: DestinationEntityStore {
@@ -102,16 +88,6 @@ final class DestinationManagerTest: XCTestCase {
         func removeAllTemporaryReferenceEntities() async throws {
             try removeAllTemporaryReferenceEntitiesHandler?()
         }
-    }
-    
-    override func setUp() {
-        // We have to provide our own POI search provider (turns locations into POIs)
-        SpatialDataCache.register(provider: search_provider)
-    }
-
-    override func tearDownWithError() throws {
-        // Clean up our POI search provider
-        SpatialDataCache.removeAllProviders()
     }
     
     func test_empty_init() throws {

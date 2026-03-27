@@ -8,45 +8,34 @@ readonly IOS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 readonly DATA_DIR="${IOS_DIR}/GuideDogs/Code/Data"
 readonly CODE_DIR="${IOS_DIR}/GuideDogs/Code"
 readonly UNIT_TESTS_DIR="${IOS_DIR}/UnitTests"
-readonly PATTERN='SpatialDataCache\.'
+readonly REMOVED_CACHE_SHELL_PATTERN='\b(SpatialDataCacheRuntime|SpatialDataCache|RealmSpatialGraphResolver)\b'
 readonly REALM_HELPER_PATTERN='\bRealmHelper\b'
 readonly REALM_SWIFT_IMPORT_PATTERN='^import RealmSwift$'
 readonly RETIRED_SYNC_STORE_PATTERN='\b(SpatialDataStoreRegistry|DefaultSpatialDataStore|SpatialDataStore)\b'
 
-spatial_data_cache_output="$(
+removed_cache_shell_output="$(
   rg --line-number --no-heading \
     --glob '*.swift' \
-    --regexp "${PATTERN}" \
     "${CODE_DIR}" \
-    | cut -d: -f1 \
-    | sort -u \
+    "${UNIT_TESTS_DIR}" \
+    --regexp "${REMOVED_CACHE_SHELL_PATTERN}" \
     || true
 )"
 
-declare -a disallowed_spatial_data_cache_callers=()
-
+declare -a removed_cache_shell_callers=()
 while IFS= read -r caller; do
   [[ -z "${caller}" ]] && continue
+  removed_cache_shell_callers+=("${caller#${IOS_DIR}/}")
+done <<< "${removed_cache_shell_output}"
 
-  relative_caller="${caller#${IOS_DIR}/}"
-
-  if [[ "${relative_caller}" == GuideDogs/Code/Data/Infrastructure/Realm/* ]]; then
-    continue
-  fi
-
-  disallowed_spatial_data_cache_callers+=("${relative_caller}")
-done <<< "${spatial_data_cache_output}"
-
-if [[ ${#disallowed_spatial_data_cache_callers[@]} -gt 0 ]]; then
-  echo "SpatialDataCache usage found outside the Realm infrastructure boundary." >&2
-  echo "Disallowed callers:" >&2
-  printf "  %s\n" "${disallowed_spatial_data_cache_callers[@]}" >&2
-  echo "Allowed path prefix:" >&2
-  echo "  GuideDogs/Code/Data/Infrastructure/Realm/" >&2
+if [[ ${#removed_cache_shell_callers[@]} -gt 0 ]]; then
+  echo "Removed runtime cache shell symbols remain in app or unit-test Swift sources." >&2
+  echo "Disallowed matches:" >&2
+  printf "  %s\n" "${removed_cache_shell_callers[@]}" >&2
   exit 1
 fi
 
-echo "SpatialDataCache usage is confined to Data/Infrastructure/Realm."
+echo "Removed runtime cache shell symbols remain absent from GuideDogs/Code and UnitTests."
 
 realm_helper_output="$(
   rg --line-number --no-heading \

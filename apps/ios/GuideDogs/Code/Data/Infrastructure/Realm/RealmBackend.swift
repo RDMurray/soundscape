@@ -68,7 +68,6 @@ public enum RealmBackend {
         let didAddRoute: (String) -> Void
         let didUpdateRoute: (String) -> Void
         let didDeleteRoute: (String) -> Void
-        let didMissGeocodeCoordinateResults: () -> Void
         let support: RuntimeSupport
 
         let updateReferenceInCloud: (MarkerParameters) -> Void
@@ -93,7 +92,6 @@ public enum RealmBackend {
                     didAddRoute: @escaping (String) -> Void,
                     didUpdateRoute: @escaping (String) -> Void,
                     didDeleteRoute: @escaping (String) -> Void,
-                    didMissGeocodeCoordinateResults: @escaping () -> Void,
                     support: RuntimeSupport,
                     updateReferenceInCloud: @escaping (MarkerParameters) -> Void,
                     removeReferenceFromCloud: @escaping (String) -> Void,
@@ -116,7 +114,6 @@ public enum RealmBackend {
             self.didAddRoute = didAddRoute
             self.didUpdateRoute = didUpdateRoute
             self.didDeleteRoute = didDeleteRoute
-            self.didMissGeocodeCoordinateResults = didMissGeocodeCoordinateResults
             self.support = support
             self.updateReferenceInCloud = updateReferenceInCloud
             self.removeReferenceFromCloud = removeReferenceFromCloud
@@ -185,18 +182,6 @@ public enum RealmBackend {
         )
 
         RealmBackendSupportRuntime.configure(with: integration.support.backendIntegration)
-
-        SpatialDataCacheRuntime.configure(
-            with: .backendDefaults(
-                didMissGeocodeCoordinateResults: {
-                    integration.didMissGeocodeCoordinateResults()
-                }
-            )
-        )
-
-        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
-            SpatialDataCacheRuntime.configureDefaults()
-        }
 
         ReferenceEntityRuntime.configure(
             with: .init(

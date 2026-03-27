@@ -108,7 +108,7 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
 
     @Test
     @MainActor
-    func readsSpatialDataCacheResolvedLookupsFromMirrorWithoutRealmCacheObjects() throws {
+    func readsResolvedLookupsFromMirrorWithoutRealmCacheObjects() throws {
         let service = GRDBSpatialCacheMaintenanceService(databaseURL: makeDatabaseURL(), fallback: nil)
         let tile = VectorTile(tileX: 6, tileY: 7, zoom: 16)
 
@@ -119,18 +119,18 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
             superCategories: [.places: ["amenity", "cafe"]]
         )
 
-        let pointOfInterest = try #require(SpatialDataCache.resolvedPointOfInterest(byKey: "ft2", using: service))
-        let road = try #require(SpatialDataCache.resolvedRoad(byKey: "ft1", using: service))
-        let intersections = SpatialDataCache.resolvedIntersections(forRoadKey: "ft1", using: service)
+        let pointOfInterest = try #require(service.resolvedPointOfInterest(byKey: "ft2"))
+        let road = try #require(service.resolvedRoad(byKey: "ft1"))
+        let intersections = service.resolvedIntersections(forRoadKey: "ft1")
         let intersection = try #require(intersections.first)
-        let mirroredIntersection = try #require(SpatialDataCache.resolvedIntersection(byKey: intersection.key, using: service))
-        let roads = SpatialDataCache.resolvedRoads(forIntersectionKey: intersection.key, using: service)
-        let coordinates = try #require(SpatialDataCache.resolvedRoadCoordinates(forKey: "ft1", using: service))
+        let mirroredIntersection = try #require(service.resolvedIntersection(byKey: intersection.key))
+        let roads = service.resolvedRoads(forIntersectionKey: intersection.key)
+        let coordinates = try #require(service.resolvedRoadCoordinates(forKey: "ft1"))
 
         #expect(pointOfInterest.key == "ft2")
         #expect(road.key == "ft1")
-        #expect(SpatialDataCache.resolvedRoadType(forKey: "ft1", using: service) == "road")
-        #expect(SpatialDataCache.resolvedRoadIsRoundabout(forKey: "ft1", using: service) == false)
+        #expect(service.resolvedRoadType(forKey: "ft1") == "road")
+        #expect(service.resolvedRoadIsRoundabout(forKey: "ft1") == false)
         #expect(intersection.roadKeys == ["ft1"])
         #expect(mirroredIntersection.key == intersection.key)
         #expect(roads.map(\.key) == ["ft1"])
@@ -139,7 +139,7 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
 
     @Test
     @MainActor
-    func readsSpatialDataCacheResolvedTileSnapshotsFromMirrorWithoutRealmTileData() throws {
+    func readsResolvedTileSnapshotsFromMirrorWithoutRealmTileData() throws {
         let service = GRDBSpatialCacheMaintenanceService(databaseURL: makeDatabaseURL(), fallback: nil)
         let tile = VectorTile(tileX: 8, tileY: 9, zoom: 16)
 
@@ -150,7 +150,7 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
             superCategories: [.places: ["amenity", "cafe"]]
         )
 
-        let snapshots = SpatialDataCache.resolvedTileSnapshots(for: [tile], using: service)
+        let snapshots = service.resolvedTileSnapshots(for: [tile])
         let snapshot = try #require(snapshots.first)
 
         #expect(snapshot.tile.quadKey == tile.quadKey)
@@ -161,7 +161,7 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
 
     @Test
     @MainActor
-    func readsSpatialDataCacheResolvedTileDataFromMirrorWithoutRealmTileData() throws {
+    func readsResolvedTileDataFromMirrorWithoutRealmTileData() throws {
         let service = GRDBSpatialCacheMaintenanceService(databaseURL: makeDatabaseURL(), fallback: nil)
         let tile = VectorTile(tileX: 12, tileY: 13, zoom: 16)
 
@@ -172,7 +172,7 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
             superCategories: [.places: ["amenity", "cafe"]]
         )
 
-        let tileData = SpatialDataCache.resolvedTileData(for: [tile], using: service)
+        let tileData = service.resolvedTileData(for: [tile])
         let resolvedTileData = try #require(tileData.first)
 
         #expect(resolvedTileData.tile.quadKey == tile.quadKey)
@@ -183,7 +183,7 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
 
     @Test
     @MainActor
-    func readsSpatialDataCacheResolvedCachedEntityPredicateLookupsFromMirrorWithoutRealmCacheObjects() throws {
+    func readsResolvedCachedEntityPredicateLookupsFromMirrorWithoutRealmCacheObjects() throws {
         let service = GRDBSpatialCacheMaintenanceService(databaseURL: makeDatabaseURL(), fallback: nil)
         let tile = VectorTile(tileX: 10, tileY: 11, zoom: 16)
 
@@ -194,13 +194,11 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
             superCategories: [.places: ["amenity", "cafe"]]
         )
 
-        let pointOfInterestEntities = SpatialDataCache.resolvedCachedPointOfInterestEntities(
-            matching: NSPredicate(format: "key == %@", "ft2"),
-            using: service
+        let pointOfInterestEntities = service.resolvedCachedPointOfInterestEntities(
+            matching: NSPredicate(format: "key == %@", "ft2")
         )
-        let roadEntities = SpatialDataCache.resolvedCachedPointOfInterestEntities(
-            matching: NSPredicate(format: "key == %@", "ft1"),
-            using: service
+        let roadEntities = service.resolvedCachedPointOfInterestEntities(
+            matching: NSPredicate(format: "key == %@", "ft1")
         )
 
         #expect(pointOfInterestEntities.map(\.key) == ["ft2"])
@@ -219,8 +217,8 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
             superCategories: [.places: ["amenity", "cafe"]]
         )
 
-        let pointOfInterest = SpatialDataCache.resolvedPointOfInterest(byKey: "ft2", using: service)
-        let repeatedPointOfInterest = SpatialDataCache.resolvedPointOfInterest(byKey: "ft2", using: service)
+        let pointOfInterest = service.resolvedPointOfInterest(byKey: "ft2")
+        let repeatedPointOfInterest = service.resolvedPointOfInterest(byKey: "ft2")
 
         #expect(pointOfInterest == nil)
         #expect(repeatedPointOfInterest == nil)
@@ -240,14 +238,8 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
         )
         let predicate = NSPredicate(format: "key == %@", "ft2")
 
-        let pointOfInterestEntities = SpatialDataCache.resolvedCachedPointOfInterestEntities(
-            matching: predicate,
-            using: service
-        )
-        let repeatedPointOfInterestEntities = SpatialDataCache.resolvedCachedPointOfInterestEntities(
-            matching: predicate,
-            using: service
-        )
+        let pointOfInterestEntities = service.resolvedCachedPointOfInterestEntities(matching: predicate)
+        let repeatedPointOfInterestEntities = service.resolvedCachedPointOfInterestEntities(matching: predicate)
         let mirroredEntities = try service.mirroredEntities(matching: predicate)
 
         #expect(pointOfInterestEntities.isEmpty)
@@ -267,14 +259,8 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
             superCategories: [.places: ["amenity", "cafe"]]
         )
 
-        let status = try SpatialDataCache.resolvedTileFetchStatus(
-            for: tile,
-            using: service
-        )
-        let etag = try SpatialDataCache.resolvedCachedTileETag(
-            for: tile,
-            using: service
-        )
+        let status = try service.tileFetchStatus(for: tile)
+        let etag = try service.cachedTileETag(for: tile)
 
         #expect(status == .missing)
         #expect(etag.isEmpty)
@@ -292,14 +278,8 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
             superCategories: [.places: ["amenity", "cafe"]]
         )
 
-        let resolvedTileData = SpatialDataCache.resolvedTileData(
-            for: [tile],
-            using: service
-        )
-        let repeatedTileData = SpatialDataCache.resolvedTileData(
-            for: [tile],
-            using: service
-        )
+        let resolvedTileData = service.resolvedTileData(for: [tile])
+        let repeatedTileData = service.resolvedTileData(for: [tile])
 
         #expect(resolvedTileData.isEmpty)
         #expect(repeatedTileData.isEmpty)
@@ -307,7 +287,7 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
 
     @Test
     @MainActor
-    func readsSpatialDataCacheResolvedIntersectionEntitiesFromMirrorWithoutRealmIntersectionObjects() throws {
+    func readsResolvedIntersectionEntitiesFromMirrorWithoutRealmIntersectionObjects() throws {
         let service = GRDBSpatialCacheMaintenanceService(databaseURL: makeDatabaseURL(), fallback: nil)
         let tile = VectorTile(tileX: 14, tileY: 15, zoom: 16)
 
@@ -318,11 +298,9 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
             superCategories: [.places: ["amenity", "cafe"]]
         )
 
-        let intersections = SpatialDataCache.resolvedIntersectionEntities(forRoadKey: "ft1", using: service)
+        let intersections = try service.mirroredIntersectionEntities(forRoadKey: "ft1")
         let intersection = try #require(intersections.first)
-        let resolvedIntersection = try #require(
-            SpatialDataCache.resolvedIntersectionEntity(byKey: intersection.key, using: service)
-        )
+        let resolvedIntersection = try #require(try service.mirroredIntersectionEntity(byKey: intersection.key))
 
         #expect(intersection.roadKeys == ["ft1"])
         #expect(resolvedIntersection.key == intersection.key)
@@ -330,7 +308,7 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
 
     @Test
     @MainActor
-    func readsSpatialDataCacheResolvedTileMetadataFromMirrorWithoutRealmTileRows() throws {
+    func readsResolvedTileMetadataFromMirrorWithoutRealmTileRows() throws {
         let service = GRDBSpatialCacheMaintenanceService(databaseURL: makeDatabaseURL(), fallback: nil)
         let tile = VectorTile(tileX: 16, tileY: 17, zoom: 16)
 
@@ -341,8 +319,8 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
             superCategories: [.places: ["amenity", "cafe"]]
         )
 
-        #expect(try SpatialDataCache.resolvedTileFetchStatus(for: tile, using: service) == .current)
-        #expect(try SpatialDataCache.resolvedCachedTileETag(for: tile, using: service) == "etag-metadata")
+        #expect(try service.tileFetchStatus(for: tile) == .current)
+        #expect(try service.cachedTileETag(for: tile) == "etag-metadata")
     }
 
     @Test
@@ -385,16 +363,15 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
 
     @Test
     @MainActor
-    func readsSpatialDataCacheResolvedAddressesFromMirrorWithoutRealmAddressObjects() throws {
+    func readsResolvedAddressesFromMirrorWithoutRealmAddressObjects() throws {
         let service = GRDBSpatialCacheMaintenanceService(databaseURL: makeDatabaseURL(), fallback: nil)
         let record = sampleCachedAddressRecord()
 
         try service.storeCachedAddresses([record])
 
-        let address = try #require(SpatialDataCache.resolvedAddress(byKey: record.key, using: service))
-        let predicateMatches = SpatialDataCache.resolvedCachedAddresses(
-            matching: NSPredicate(format: "searchString CONTAINS[cd] %@", "Broad"),
-            using: service
+        let address = try #require(service.resolvedAddress(byKey: record.key))
+        let predicateMatches = service.resolvedCachedAddresses(
+            matching: NSPredicate(format: "searchString CONTAINS[cd] %@", "Broad")
         )
 
         #expect(address.key == record.key)
@@ -404,13 +381,13 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
 
     @Test
     @MainActor
-    func readsSpatialDataCacheResolvedCachedAddressRecordsFromMirrorWithoutRealmAddressObjects() throws {
+    func readsResolvedCachedAddressRecordsFromMirrorWithoutRealmAddressObjects() throws {
         let service = GRDBSpatialCacheMaintenanceService(databaseURL: makeDatabaseURL(), fallback: nil)
         let record = sampleCachedAddressRecord()
 
         try service.storeCachedAddresses([record])
 
-        let records = SpatialDataCache.resolvedCachedAddressRecords(using: service)
+        let records = service.resolvedCachedAddressRecords()
 
         #expect(records.map(\.key) == [record.key])
         #expect(records.first?.estimatedAddress?.addressLine == record.estimatedAddress?.addressLine)
@@ -431,13 +408,12 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
         )
 
         let selectedPOI = try #require(
-            SpatialDataCache.persistPointOfInterestSelectionDate(forKey: "ft2", to: selectedDate, using: service)
+            service.persistPointOfInterestSelectionDate(selectedDate, forKey: "ft2")
                 as? GDASpatialDataResultEntity
         )
         let mirroredPOI = try #require(try service.mirroredPointOfInterest(byKey: "ft2") as? GDASpatialDataResultEntity)
-        let recentEntities = SpatialDataCache.resolvedCachedPointOfInterestEntities(
-            matching: NSPredicate(format: "lastSelectedDate != NULL"),
-            using: service
+        let recentEntities = service.resolvedCachedPointOfInterestEntities(
+            matching: NSPredicate(format: "lastSelectedDate != NULL")
         )
 
         #expect(selectedPOI.lastSelectedDate == selectedDate)
@@ -460,19 +436,16 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
         let firstSelectedDate = Date(timeIntervalSince1970: 1_710_000_200)
         let secondSelectedDate = Date(timeIntervalSince1970: 1_710_000_300)
 
-        let firstSelectedPOI = try SpatialDataCache.persistPointOfInterestSelectionDate(
-            forKey: "ft2",
-            to: firstSelectedDate,
-            using: service
+        let firstSelectedPOI = try service.persistPointOfInterestSelectionDate(
+            firstSelectedDate,
+            forKey: "ft2"
         )
-        let repeatedSelectedPOI = try SpatialDataCache.persistPointOfInterestSelectionDate(
-            forKey: "ft2",
-            to: secondSelectedDate,
-            using: service
+        let repeatedSelectedPOI = try service.persistPointOfInterestSelectionDate(
+            secondSelectedDate,
+            forKey: "ft2"
         )
-        let recentEntities = SpatialDataCache.resolvedCachedPointOfInterestEntities(
-            matching: NSPredicate(format: "lastSelectedDate != NULL"),
-            using: service
+        let recentEntities = service.resolvedCachedPointOfInterestEntities(
+            matching: NSPredicate(format: "lastSelectedDate != NULL")
         )
 
         #expect(firstSelectedPOI == nil)

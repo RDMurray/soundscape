@@ -498,7 +498,7 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
         }
     }
 
-    func mirroredTileFetchStatus(for tile: VectorTile) throws -> SpatialDataCache.TileFetchStatus? {
+    func mirroredTileFetchStatus(for tile: VectorTile) throws -> SpatialCacheTileFetchStatus? {
         guard let metadata = try cachedTileMetadata(for: tile) else {
             return nil
         }
@@ -605,7 +605,7 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
         return intersection.roadKeys.compactMap { roadsByKey[$0] }
     }
 
-    func resolvedPointOfInterest(byKey key: String) -> POI? {
+    public func resolvedPointOfInterest(byKey key: String) -> POI? {
         (try? mirroredPointOfInterest(byKey: key)).flatMap { $0 }
     }
 
@@ -650,11 +650,11 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
         return (try? mirroredIntersection(byKey: key)).flatMap { $0 }
     }
 
-    func resolvedIntersections(forRoadKey roadKey: String) -> [SoundscapeIOSData.Intersection] {
+    public func resolvedIntersections(forRoadKey roadKey: String) -> [SoundscapeIOSData.Intersection] {
         return (try? mirroredIntersections(forRoadKey: roadKey)) ?? []
     }
 
-    func resolvedRoads(forIntersectionKey key: String) -> [Road] {
+    public func resolvedRoads(forIntersectionKey key: String) -> [Road] {
         return (try? mirroredRoads(forIntersectionKey: key)) ?? []
     }
 

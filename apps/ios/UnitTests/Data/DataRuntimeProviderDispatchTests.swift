@@ -176,7 +176,6 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
     override func tearDown() {
         SpatialDataEntityDebugRuntime.resetForTesting()
         RouteRuntime.resetForTesting()
-        SpatialDataCacheRuntime.resetForTesting()
         RealmBackendSupportRuntime.resetForTesting()
         ReferenceEntityRuntime.resetForTesting()
         RealmMigrationRuntime.resetForTesting()
@@ -234,176 +233,6 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         XCTAssertEqual(provider.routeUpdatedIDs, [route.id])
         XCTAssertEqual(provider.routeDeletedIDs, [route.id])
         XCTAssertEqual(provider.routeDeactivateCount, 1)
-    }
-
-    func testSpatialDataCacheRuntimeDispatchesToConfiguredIntegration() {
-        var didMissGeocodeCoordinateResultsCount = 0
-        var configureDefaultsCount = 0
-        var roadLookupKeys: [String?] = []
-        var intersectionRoadLookupKeys: [String] = []
-        var roadCoordinateLookupKeys: [String] = []
-        var roadRoundaboutLookupKeys: [String] = []
-        var roadTypeLookupKeys: [String] = []
-        var poiLookupKeys: [String?] = []
-        var intersectionLookupKeys: [String?] = []
-        var referenceEntityLookupIDs: [String] = []
-        var tileFetchStatusByQuadKey: [String: SpatialDataCacheRuntime.TileFetchStatus] = [:]
-        var replacedTiles: [(VectorTile, TileData)] = []
-        var extendedTileExpirations: [VectorTile] = []
-        var expiredAllTilesCount = 0
-        let expectedPOI = GenericLocation(lat: 47.61, lon: -122.33, name: "Runtime POI")
-        let expectedIntersection = SoundscapeIOSData.Intersection.synthesized(
-            key: "intersection-key",
-            coordinate: CLLocationCoordinate2D(latitude: 47.61, longitude: -122.33),
-            roadIDs: []
-        )
-        let expectedRoadParameters = LocationParameters(name: "Runtime Road",
-                                                        address: nil,
-                                                        coordinate: CoordinateParameters(latitude: 47.61,
-                                                                                         longitude: -122.33),
-                                                        entity: nil)
-        let expectedRoad = GDASpatialDataResultEntity(id: "runtime-road", parameters: expectedRoadParameters)
-        let expectedReferenceEntity = ReferenceEntity(id: "reference-id",
-                                                      entityKey: "entity-key",
-                                                      lastUpdatedDate: nil,
-                                                      lastSelectedDate: nil,
-                                                      isNew: false,
-                                                      isTemp: true,
-                                                      coordinate: SSGeoCoordinate(latitude: 47.61,
-                                                                                  longitude: -122.33),
-                                                      nickname: "nickname",
-                                                      estimatedAddress: "estimated-address",
-                                                      annotation: nil)
-        let expectedAddress = GeocodedAddress(name: "Runtime Address",
-                                              location: CLLocation(latitude: 47.62, longitude: -122.34),
-                                              addressLine: "Runtime Address",
-                                              streetName: "Runtime Street",
-                                              subThoroughfare: nil)
-
-        SpatialDataCacheRuntime.configure(
-            with: .init(
-                didMissGeocodeCoordinateResults: {
-                    didMissGeocodeCoordinateResultsCount += 1
-                },
-                configureDefaults: {
-                    configureDefaultsCount += 1
-                },
-                roadByKey: { key in
-                    roadLookupKeys.append(key)
-                    return nil
-                },
-                roadsForIntersectionKey: { key in
-                    intersectionRoadLookupKeys.append(key)
-                    return key == "intersection-key" ? [expectedRoad] : []
-                },
-                roadCoordinatesForKey: { key in
-                    roadCoordinateLookupKeys.append(key)
-                    guard key == "road-key" else {
-                        return nil
-                    }
-
-                    return [
-                        CLLocationCoordinate2D(latitude: 47.61, longitude: -122.33),
-                        CLLocationCoordinate2D(latitude: 47.62, longitude: -122.34),
-                    ]
-                },
-                roadIsRoundaboutForKey: { key in
-                    roadRoundaboutLookupKeys.append(key)
-                    return key == "roundabout-road-key"
-                },
-                roadTypeForKey: { key in
-                    roadTypeLookupKeys.append(key)
-                    switch key {
-                    case "road-key":
-                        return "road"
-                    case "other-road-key":
-                        return "service_road"
-                    default:
-                        return nil
-                    }
-                },
-                poiByKey: { key in
-                    poiLookupKeys.append(key)
-                    return key == "poi-key" ? expectedPOI : nil
-                },
-                intersectionsForRoadKey: { key in
-                    roadLookupKeys.append(key)
-                    return key == "road-key" ? [expectedIntersection] : []
-                },
-                intersectionByKey: { key in
-                    intersectionLookupKeys.append(key)
-                    return key == "intersection-key" ? expectedIntersection : nil
-                },
-                fetchEstimatedAddress: { location, completion in
-                    if location.coordinate.latitude == expectedAddress.location.coordinate.latitude,
-                       location.coordinate.longitude == expectedAddress.location.coordinate.longitude {
-                        completion(expectedAddress.estimatedAddressReadData)
-                    } else {
-                        completion(nil)
-                    }
-                },
-                referenceEntityByID: { id in
-                    referenceEntityLookupIDs.append(id)
-                    return id == "reference-id" ? expectedReferenceEntity : nil
-                },
-                tileFetchStatus: { tile in
-                    tileFetchStatusByQuadKey[tile.quadKey] ?? .missing
-                },
-                replaceTile: { tile, data in
-                    replacedTiles.append((tile, data))
-                },
-                extendTileExpiration: { tile in
-                    extendedTileExpirations.append(tile)
-                },
-                expireAllTiles: {
-                    expiredAllTilesCount += 1
-                }
-            )
-        )
-
-        SpatialDataCacheRuntime.configureDefaults()
-        SpatialDataCacheRuntime.didMissGeocodeCoordinateResults()
-        XCTAssertEqual(configureDefaultsCount, 1)
-
-        XCTAssertEqual(didMissGeocodeCoordinateResultsCount, 1)
-        XCTAssertNil(SpatialDataCacheRuntime.poi(by: "road-key") as? Road)
-        XCTAssertEqual(roadLookupKeys, ["road-key"])
-        XCTAssertEqual(SpatialDataCacheRuntime.roadCoordinates(forKey: "road-key")?.count, 2)
-        XCTAssertEqual(roadCoordinateLookupKeys, ["road-key"])
-        XCTAssertFalse(SpatialDataCacheRuntime.roadIsRoundabout(forKey: "road-key"))
-        XCTAssertEqual(roadRoundaboutLookupKeys, ["road-key"])
-        XCTAssertEqual(SpatialDataCacheRuntime.roadType(forKey: "road-key"), "road")
-        XCTAssertEqual(roadTypeLookupKeys, ["road-key"])
-        XCTAssertEqual(SpatialDataCacheRuntime.poi(by: "poi-key")?.localizedName, expectedPOI.localizedName)
-        XCTAssertEqual(poiLookupKeys, ["poi-key"])
-        XCTAssertEqual(SpatialDataCacheRuntime.intersection(by: "intersection-key")?.key, expectedIntersection.key)
-        XCTAssertEqual(intersectionLookupKeys, ["intersection-key"])
-        XCTAssertEqual(SpatialDataCacheRuntime.roads(forIntersectionKey: expectedIntersection.key).map(\.key), [expectedRoad.key])
-        XCTAssertEqual(intersectionRoadLookupKeys, ["intersection-key"])
-        XCTAssertEqual(SpatialDataCacheRuntime.referenceEntity(byID: "reference-id")?.id, expectedReferenceEntity.id)
-        XCTAssertEqual(referenceEntityLookupIDs, ["reference-id"])
-
-        let expectation = expectation(description: "estimated address completion")
-        SpatialDataCacheRuntime.fetchEstimatedAddress(for: expectedAddress.location) { address in
-            XCTAssertEqual(address?.addressLine, expectedAddress.addressLine)
-            expectation.fulfill()
-        }
-        wait(for: [expectation], timeout: 1.0)
-
-        let expectedTile = VectorTile(tileX: 1, tileY: 2, zoom: 3)
-        tileFetchStatusByQuadKey[expectedTile.quadKey] = .current
-        let replacementTileData = TileData()
-
-        XCTAssertEqual(try XCTUnwrap(try? SpatialDataCacheRuntime.tileFetchStatus(for: expectedTile)), .current)
-        XCTAssertNoThrow(try SpatialDataCacheRuntime.replaceTile(expectedTile, with: replacementTileData))
-        XCTAssertNoThrow(try SpatialDataCacheRuntime.refreshCachedTile(expectedTile))
-        XCTAssertNoThrow(try SpatialDataCacheRuntime.expireCachedTiles())
-
-        XCTAssertEqual(replacedTiles.count, 1)
-        XCTAssertEqual(replacedTiles.first?.0.quadKey, expectedTile.quadKey)
-        XCTAssertTrue(replacedTiles.first?.1 === replacementTileData)
-        XCTAssertEqual(extendedTileExpirations.map(\.quadKey), [expectedTile.quadKey])
-        XCTAssertEqual(expiredAllTilesCount, 1)
     }
 
     func testPOIAddressCacheRecordProjectionPreservesRealmBackedFields() throws {
@@ -656,7 +485,6 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         var storedRoutes: [Route] = []
         var updatedRoutes: [Route] = []
         var removedRoutes: [Route] = []
-        var geocodeMisses = 0
         var updatedMarkerParameters: [MarkerParameters] = []
         var removedCloudMarkerIDs: [String] = []
         var addedReferenceIDs: [String] = []
@@ -679,9 +507,6 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
                 didAddRoute: { id in routeAddedIDs.append(id) },
                 didUpdateRoute: { id in routeUpdatedIDs.append(id) },
                 didDeleteRoute: { id in routeDeletedIDs.append(id) },
-                didMissGeocodeCoordinateResults: {
-                    geocodeMisses += 1
-                },
                 support: .init(
                     currentLocale: { Locale(identifier: "en_US") },
                     localizedString: { key, arguments in
@@ -739,7 +564,6 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         RouteRuntime.didPersistUpdatedRoute(route)
         RouteRuntime.willDeletePersistedRoute(route)
         RouteRuntime.didDeletePersistedRoute(id: route.id)
-        SpatialDataCacheRuntime.didMissGeocodeCoordinateResults()
 
         let markerParameters = await MarkerParameters(markerId: "marker-id")
         ReferenceEntityRuntime.didPersistAddedReferenceEntity(id: "marker-id",
@@ -763,7 +587,6 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         XCTAssertEqual(routeAddedIDs, ["route-id"])
         XCTAssertEqual(routeUpdatedIDs, ["route-id"])
         XCTAssertEqual(routeDeletedIDs, ["route-id"])
-        XCTAssertEqual(geocodeMisses, 1)
         XCTAssertEqual(updatedMarkerParameters.map(\.id), ["marker-id", "marker-id"])
         XCTAssertEqual(addedReferenceIDs, ["marker-id"])
         XCTAssertEqual(updatedReferenceIDs, ["marker-id"])
