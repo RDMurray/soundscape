@@ -862,6 +862,52 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         XCTAssertEqual(runtimeProviders.referenceUpdateMarkerParametersCalls, 1)
     }
 
+    func testDefaultSpatialWriteAddReferenceEntityAlsoPersistsDirectUserStore() async throws {
+        let coordinate = makeUniqueCoordinate(baseLatitude: 40.8105, baseLongitude: -115.1793)
+        let location = GenericLocation(lat: coordinate.latitude,
+                                       lon: coordinate.longitude,
+                                       name: "Direct Store Location")
+
+        let markerID = try await DataContractRegistry.spatialData.addReferenceEntity(location: location,
+                                                                                      nickname: "Direct Store Marker",
+                                                                                      estimatedAddress: "Direct Address",
+                                                                                      annotation: nil)
+        addTeardownBlock {
+            try await DataContractRegistry.spatialData.removeReferenceEntity(id: markerID)
+        }
+
+        let mirroredReference = try XCTUnwrap(try directStoreReference(id: markerID))
+        XCTAssertEqual(mirroredReference.id, markerID)
+        XCTAssertEqual(mirroredReference.nickname, "Direct Store Marker")
+        XCTAssertEqual(mirroredReference.estimatedAddress, "Direct Address")
+    }
+
+    func testDefaultSpatialWriteUpdateReferenceEntityAlsoPersistsDirectUserStore() async throws {
+        let coordinate = makeUniqueCoordinate(baseLatitude: 40.9105, baseLongitude: -115.0793)
+        let location = GenericLocation(lat: coordinate.latitude,
+                                       lon: coordinate.longitude,
+                                       name: "Update Store Location")
+
+        let markerID = try await DataContractRegistry.spatialData.addReferenceEntity(location: location,
+                                                                                      nickname: "Before Update",
+                                                                                      estimatedAddress: "Before Address",
+                                                                                      annotation: nil)
+        addTeardownBlock {
+            try await DataContractRegistry.spatialData.removeReferenceEntity(id: markerID)
+        }
+
+        try await DataContractRegistry.spatialData.updateReferenceEntity(id: markerID,
+                                                                         location: nil,
+                                                                         nickname: "After Update",
+                                                                         estimatedAddress: "After Address",
+                                                                         annotation: "After Annotation")
+
+        let mirroredReference = try XCTUnwrap(try directStoreReference(id: markerID))
+        XCTAssertEqual(mirroredReference.nickname, "After Update")
+        XCTAssertEqual(mirroredReference.estimatedAddress, "After Address")
+        XCTAssertEqual(mirroredReference.annotation, "After Annotation")
+    }
+
     func testReferenceEntityAddLocationUsesSpatialReadContractGenericLocationLookup() async throws {
         let location = GenericLocation(lat: 47.6205, lon: -122.3493, name: "Lookup")
         let existingMarkerID = "existing-location-marker-\(UUID().uuidString)"
@@ -972,6 +1018,68 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         XCTAssertEqual(spatialRead.referenceEntityByGenericLocationCalls, [locationKey])
         XCTAssertTrue(spatialRead.referenceEntityByIDCalls.contains(existingMarkerID))
         XCTAssertEqual(persistedRoute?.waypoints.ordered.first?.markerId, existingMarkerID)
+    }
+
+    func testDefaultSpatialWriteAddRouteAlsoPersistsDirectUserStore() async throws {
+        let markerCoordinate = makeUniqueCoordinate(baseLatitude: 47.5205, baseLongitude: -122.2493)
+        let markerLocation = GenericLocation(lat: markerCoordinate.latitude,
+                                             lon: markerCoordinate.longitude,
+                                             name: "Route Marker")
+        let markerID = try await DataContractRegistry.spatialData.addReferenceEntity(location: markerLocation,
+                                                                                      nickname: "Route Marker",
+                                                                                      estimatedAddress: "Route Address",
+                                                                                      annotation: nil)
+        addTeardownBlock {
+            try await DataContractRegistry.spatialData.removeReferenceEntity(id: markerID)
+        }
+
+        var waypoint = RouteWaypoint()
+        waypoint.index = 0
+        waypoint.markerId = markerID
+
+        var route = Route()
+        route.id = "direct-store-route-\(UUID().uuidString)"
+        route.name = "Direct Store Route"
+        route.waypoints = [waypoint]
+
+        try await DataContractRegistry.spatialData.addRoute(route)
+        addTeardownBlock {
+            try await DataContractRegistry.spatialData.deleteRoute(id: route.id)
+        }
+
+        let mirroredRoute = try XCTUnwrap(try directStoreRoute(id: route.id))
+        XCTAssertEqual(mirroredRoute.id, route.id)
+        XCTAssertEqual(mirroredRoute.waypoints.ordered.first?.markerId, markerID)
+        XCTAssertEqual(mirroredRoute.firstWaypointLatitude ?? 0, markerCoordinate.latitude, accuracy: 0.000_001)
+        XCTAssertEqual(mirroredRoute.firstWaypointLongitude ?? 0, markerCoordinate.longitude, accuracy: 0.000_001)
+    }
+
+    func testDefaultSpatialWriteDeleteRouteAndReferenceAlsoRemovesDirectUserStoreEntries() async throws {
+        let markerCoordinate = makeUniqueCoordinate(baseLatitude: 47.4205, baseLongitude: -122.1493)
+        let markerLocation = GenericLocation(lat: markerCoordinate.latitude,
+                                             lon: markerCoordinate.longitude,
+                                             name: "Delete Store Marker")
+        let markerID = try await DataContractRegistry.spatialData.addReferenceEntity(location: markerLocation,
+                                                                                      nickname: "Delete Marker",
+                                                                                      estimatedAddress: "Delete Address",
+                                                                                      annotation: nil)
+
+        var waypoint = RouteWaypoint()
+        waypoint.index = 0
+        waypoint.markerId = markerID
+
+        var route = Route()
+        route.id = "direct-store-delete-route-\(UUID().uuidString)"
+        route.name = "Direct Store Delete Route"
+        route.waypoints = [waypoint]
+
+        try await DataContractRegistry.spatialData.addRoute(route)
+
+        try await DataContractRegistry.spatialData.deleteRoute(id: route.id)
+        try await DataContractRegistry.spatialData.removeReferenceEntity(id: markerID)
+
+        XCTAssertNil(try directStoreRoute(id: route.id))
+        XCTAssertNil(try directStoreReference(id: markerID))
     }
 
     func testRouteAddAsyncUpdatesExistingMarkerByAsyncReadContractWhenInjectedStoreLookupIsEmpty() async throws {
@@ -1675,6 +1783,22 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
             database.add(marker, update: .modified)
         }
 
+        let store = try GRDBUserDataStore()
+        try store.persistReference(
+            ReferenceEntity(
+                id: id,
+                entityKey: nil,
+                lastUpdatedDate: marker.lastUpdatedDate,
+                lastSelectedDate: marker.lastSelectedDate,
+                isNew: marker.isNew,
+                isTemp: marker.isTemp,
+                coordinate: makeSSGeoCoordinate(coordinate),
+                nickname: marker.nickname,
+                estimatedAddress: marker.estimatedAddress,
+                annotation: marker.annotation
+            )
+        )
+
         return marker
     }
 
@@ -1687,6 +1811,8 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         try database.write {
             database.delete(marker)
         }
+
+        try? removeDirectStoreReference(id: id)
     }
 
     private func persistDirectStoreReference(id: String,
@@ -1712,6 +1838,16 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
     private func removeDirectStoreReference(id: String) throws {
         let store = try GRDBUserDataStore()
         _ = try store.deleteReference(id: id)
+    }
+
+    private func directStoreReference(id: String) throws -> ReferenceEntity? {
+        let store = try GRDBUserDataStore()
+        return try store.referenceEntity(byID: id)
+    }
+
+    private func directStoreRoute(id: String) throws -> Route? {
+        let store = try GRDBUserDataStore()
+        return try store.route(byID: id)
     }
 
     private func makeUniqueCoordinate(baseLatitude: Double, baseLongitude: Double) -> CLLocationCoordinate2D {

@@ -16,6 +16,41 @@ import SoundscapeIOSData
 
 @MainActor
 extension Route {
+    private static func directUserDataStore() -> GRDBUserDataStore? {
+        do {
+            return try GRDBUserDataStore()
+        } catch {
+            RealmBackendSupportRuntime.logAppError("Unable to open GRDB user-data store for transitional route sync: \(error)")
+            return nil
+        }
+    }
+
+    private static func syncRoutesToDirectUserStore(routeIDs: [String], deletedRouteIDs: [String] = []) {
+        guard let store = directUserDataStore() else {
+            return
+        }
+
+        for routeID in Set(routeIDs) {
+            guard let route = Route.object(forPrimaryKey: routeID) else {
+                continue
+            }
+
+            do {
+                try store.persistRoute(route)
+            } catch {
+                RealmBackendSupportRuntime.logAppError("Unable to mirror route \(routeID) into GRDB: \(error)")
+            }
+        }
+
+        for routeID in Set(deletedRouteIDs) {
+            do {
+                _ = try store.deleteRoute(id: routeID)
+            } catch {
+                RealmBackendSupportRuntime.logAppError("Unable to remove deleted route \(routeID) from GRDB: \(error)")
+            }
+        }
+    }
+
     private static func resolvedFirstWaypointCoordinate(for route: Route, preferredCoordinate: CLLocationCoordinate2D?) -> CLLocationCoordinate2D? {
         if let preferredCoordinate {
             return preferredCoordinate
@@ -112,6 +147,7 @@ extension Route {
                 }
 
                 RouteRuntime.didPersistAddedRoute(route)
+                syncRoutesToDirectUserStore(routeIDs: [route.id])
             }
         }
     }
@@ -232,6 +268,8 @@ extension Route {
             try database.write {
                 database.add(persistedRoute, update: .modified)
             }
+
+            syncRoutesToDirectUserStore(routeIDs: [persistedRoute.id])
         }
     }
     
@@ -270,15 +308,17 @@ extension Route {
             guard let route = database.object(ofType: RealmRoute.self, forPrimaryKey: id) else {
                 throw RouteDataError.doesNotExist
             }
-            
+            var affectedRouteIDs: [String] = []
+
             // Unlink reversed route if it exists
             if let reversedId = route.reversedRouteId,
                let reversedRoute = database.object(ofType: RealmRoute.self, forPrimaryKey: reversedId) {
                 try database.write {
                     route.unlinkReversedRoute(reversedRoute)
                 }
+                affectedRouteIDs.append(reversedRoute.id)
             }
-            
+
             RouteRuntime.willDeletePersistedRoute(route.domainModel)
 
             try database.write {
@@ -286,6 +326,7 @@ extension Route {
             }
 
             RouteRuntime.didDeletePersistedRoute(id: id)
+            syncRoutesToDirectUserStore(routeIDs: affectedRouteIDs, deletedRouteIDs: [id])
         }
     }
     
@@ -308,6 +349,8 @@ extension Route {
                 route.isNew = false
             }
         }
+
+        syncRoutesToDirectUserStore(routeIDs: Array(newRoutes.map(\.id)))
     }
     
     // MARK: Update Routes
@@ -329,8 +372,9 @@ extension Route {
             try database.write {
                 route.lastSelectedDate = lastSelectedDate
             }
-            
+
             onRouteDidUpdate(route)
+            syncRoutesToDirectUserStore(routeIDs: [route.id])
         }
     }
     
@@ -354,6 +398,7 @@ extension Route {
             let persistedFirstWaypointCoordinate = firstWaypointCoordinate
                 ?? self.firstWaypointCoordinate(for: waypoints)
             var resolvedReversedRouteId = route.reversedRouteId
+            var affectedRouteIDs: [String] = [route.id]
             
             try database.write {
                 // Unlink reversed route if waypoints have changed
@@ -362,6 +407,7 @@ extension Route {
                    !isWaypointsEqual(route.domainModel, reversedRoute.domainModel) {
                     route.unlinkReversedRoute(reversedRoute)
                     resolvedReversedRouteId = nil
+                    affectedRouteIDs.append(reversedRoute.id)
                 } else if let reversedRouteId {
                     resolvedReversedRouteId = reversedRouteId
                 }
@@ -375,6 +421,7 @@ extension Route {
             }
             
             onRouteDidUpdate(route)
+            syncRoutesToDirectUserStore(routeIDs: affectedRouteIDs)
         }
     }
 

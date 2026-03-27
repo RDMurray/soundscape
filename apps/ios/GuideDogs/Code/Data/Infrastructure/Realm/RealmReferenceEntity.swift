@@ -392,6 +392,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
         }
         
         ReferenceEntityRuntime.didPersistReferenceEntitySelection(id: id)
+        Self.syncToDirectUserStore(referenceIDs: [id])
     }
     
     func setTemporary(_ flag: Bool) throws {
@@ -404,9 +405,45 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
         }
         
         ReferenceEntityRuntime.didPersistReferenceEntityTemporaryState(id: id)
+        Self.syncToDirectUserStore(referenceIDs: [id])
     }
     
     // MARK: Static Methods
+
+    private static func directUserDataStore() -> GRDBUserDataStore? {
+        do {
+            return try GRDBUserDataStore()
+        } catch {
+            RealmBackendSupportRuntime.logAppError("Unable to open GRDB user-data store for transitional reference sync: \(error)")
+            return nil
+        }
+    }
+
+    private static func syncToDirectUserStore(referenceIDs: [String] = [], deletedReferenceIDs: [String] = []) {
+        guard let store = directUserDataStore() else {
+            return
+        }
+
+        for referenceID in Set(referenceIDs) {
+            guard let reference = entity(byID: referenceID)?.domainEntity else {
+                continue
+            }
+
+            do {
+                try store.persistReference(reference)
+            } catch {
+                RealmBackendSupportRuntime.logAppError("Unable to mirror reference entity \(referenceID) into GRDB: \(error)")
+            }
+        }
+
+        for referenceID in Set(deletedReferenceIDs) {
+            do {
+                _ = try store.deleteReference(id: referenceID)
+            } catch {
+                RealmBackendSupportRuntime.logAppError("Unable to remove deleted reference entity \(referenceID) from GRDB: \(error)")
+            }
+        }
+    }
 
     static func entity(byID id: String) -> RealmReferenceEntity? {
         guard let database = try? RealmHelper.getDatabaseRealm() else {
@@ -439,6 +476,8 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
             try database.write {
                 database.add(referenceEntity, update: .modified)
             }
+
+            syncToDirectUserStore(referenceIDs: [referenceEntity.id])
         }
 
         try await Route.updateWaypointInAllRoutes(markerId: markerID, using: spatialRead)
@@ -665,6 +704,8 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
                                                                        context: context,
                                                                        markerParameters: markerParameters)
             }
+
+            syncToDirectUserStore(referenceIDs: [entity.id])
             
             if locChanged, updateRoutesSynchronously {
                 // Update all routes whose first waypoint is the given entity
@@ -736,6 +777,8 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
                                                                 includesAnnotation: entity.annotation?.isEmpty == false,
                                                                 context: context,
                                                                 markerParameters: markerParameters)
+
+        syncToDirectUserStore(referenceIDs: [entity.id])
 
         if locChanged {
             try await Route.updateWaypointInAllRoutes(markerId: entity.id, using: spatialRead)
@@ -960,6 +1003,8 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
             database.add(reference, update: .modified)
         }
 
+        syncToDirectUserStore(referenceIDs: [reference.id])
+
         if dispatchRuntimeSynchronously {
             let markerParameters = !temporary && updateCloudSynchronously
             ? markerParametersForCloudStore(marker: reference, entity: entity)
@@ -1036,6 +1081,8 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
                 database.add(reference, update: .modified)
             }
 
+            syncToDirectUserStore(referenceIDs: [reference.id])
+
             let markerParameters = !temporary
             ? markerParametersForCloudStore(marker: reference, entity: location)
             : nil
@@ -1077,6 +1124,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
             database.delete(entity)
         }
 
+        syncToDirectUserStore(deletedReferenceIDs: [id])
         ReferenceEntityRuntime.didDeletePersistedReferenceEntity(id: id)
     }
 
@@ -1099,6 +1147,8 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
 
             ReferenceEntityRuntime.didDeletePersistedReferenceEntity(id: id)
         }
+
+        syncToDirectUserStore(deletedReferenceIDs: Array(ids))
     }
 
     static func removeAllTemporary() throws {
@@ -1112,6 +1162,8 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
         try database.write {
             database.delete(temporaryEntities)
         }
+
+        syncToDirectUserStore(deletedReferenceIDs: Array(temporaryEntities.map(\.id)))
     }
 
     static func setTemporary(id: String, temporary: Bool) throws {
@@ -1137,6 +1189,8 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
                 entity.isNew = false
             }
         }
+
+        syncToDirectUserStore(referenceIDs: Array(newEntities.map(\.id)))
     }
 
     static func cleanCorruptEntities(using spatialRead: any SpatialReadContract) async throws {
