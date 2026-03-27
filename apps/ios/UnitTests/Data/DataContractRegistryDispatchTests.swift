@@ -33,7 +33,9 @@ private func makeSSGeoCoordinate(_ coordinate: CLLocationCoordinate2D) -> SSGeoC
 private func configureSpatialData(
     spatialRead: SpatialReadContract,
     spatialWrite: SpatialWriteContract? = nil,
-    spatialMaintenanceWrite: SpatialMaintenanceWriteContract? = nil
+    spatialMaintenanceWrite: SpatialMaintenanceWriteContract? = nil,
+    cachedAddressRecords: (() async -> [AddressCacheRecord])? = nil,
+    restoreCachedAddresses: (([AddressCacheRecord]) async throws -> Void)? = nil
 ) {
     let resolvedWrite = spatialWrite ?? RealmBackend.makeDefaultSpatialWrite(spatialRead: spatialRead)
     let resolvedMaintenanceWrite = spatialMaintenanceWrite ?? RealmBackend.makeDefaultSpatialMaintenanceWrite(spatialRead: spatialRead)
@@ -48,7 +50,9 @@ private func configureSpatialData(
     StorageServiceRegistry.installContractBackedDefaults(
         spatialRead: spatialRead,
         spatialWrite: resolvedWrite,
-        spatialMaintenanceWrite: resolvedMaintenanceWrite
+        spatialMaintenanceWrite: resolvedMaintenanceWrite,
+        cachedAddressRecords: cachedAddressRecords ?? { [] },
+        restoreCachedAddresses: restoreCachedAddresses ?? { _ in }
     )
 }
 
@@ -842,8 +846,11 @@ final class DataContractRegistryDispatchTests: XCTestCase {
         route.id = "route-async-1"
 
         configureSpatialData(spatialRead: readMock,
-                                       spatialWrite: writeMock,
-                                       spatialMaintenanceWrite: maintenanceMock)
+                             spatialWrite: writeMock,
+                             spatialMaintenanceWrite: maintenanceMock,
+                             restoreCachedAddresses: { addresses in
+                                 try await maintenanceMock.restoreCachedAddresses(addresses)
+                             })
 
         try await DataContractRegistry.spatialData.addRoute(route)
         try await DataContractRegistry.spatialData.importRouteFromCloud(route)
@@ -903,7 +910,7 @@ final class DataContractRegistryDispatchTests: XCTestCase {
                                                coordinate: SSGeoCoordinate(latitude: 47.63, longitude: -122.36),
                                                centroidCoordinate: SSGeoCoordinate(latitude: 47.63, longitude: -122.36),
                                                searchString: nil)
-        try await DataContractRegistry.spatialData.restoreCachedAddresses([firstAddress, secondAddress])
+        try await StorageServiceRegistry.references.restoreCachedAddresses([firstAddress, secondAddress])
         try await DataContractRegistry.spatialData.cleanCorruptReferenceEntities()
         try await DataContractRegistry.spatialData.removeReferenceEntity(id: markerFromEntity)
 
@@ -1828,8 +1835,8 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
     func testRouteRoundTripWithoutRealmPersistence() async throws {
         let store = InMemorySpatialContractStore()
         configureSpatialData(spatialRead: store,
-                                       spatialWrite: store,
-                                       spatialMaintenanceWrite: store)
+                             spatialWrite: store,
+                             spatialMaintenanceWrite: store)
 
         var route = Route()
         route.id = "route-in-memory-1"
@@ -2056,8 +2063,11 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
     func testRouteContainsMarkerAndAddressRestoreWithoutRealmPersistence() async throws {
         let store = InMemorySpatialContractStore()
         configureSpatialData(spatialRead: store,
-                                       spatialWrite: store,
-                                       spatialMaintenanceWrite: store)
+                             spatialWrite: store,
+                             spatialMaintenanceWrite: store,
+                             restoreCachedAddresses: { addresses in
+                                 try await store.restoreCachedAddresses(addresses)
+                             })
 
         let markerID = try await DataContractRegistry.spatialData.addReferenceEntity(entityKey: "entity-marker-1",
                                                                                        nickname: "Marker",
@@ -2094,7 +2104,7 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
                                                coordinate: SSGeoCoordinate(latitude: 47.63, longitude: -122.36),
                                                centroidCoordinate: SSGeoCoordinate(latitude: 47.63, longitude: -122.36),
                                                searchString: nil)
-        try await DataContractRegistry.spatialData.restoreCachedAddresses([firstAddress, secondAddress])
+        try await StorageServiceRegistry.references.restoreCachedAddresses([firstAddress, secondAddress])
         XCTAssertEqual(store.restoredAddressCount, 2)
     }
 

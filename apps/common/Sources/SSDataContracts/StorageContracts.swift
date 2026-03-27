@@ -45,7 +45,6 @@ public protocol SpatialReferenceReadContract {
     func referenceEntity(byEntityKey key: String) async -> ReferenceEntity?
     func referenceEntity(byCoordinate coordinate: SSGeoCoordinate) async -> ReferenceEntity?
     func referenceEntities() async -> [ReferenceEntity]
-    func cachedAddressRecords() async -> [AddressCacheRecord]
     func referenceEntities(near coordinate: SSGeoCoordinate, rangeMeters: Double) async -> [ReferenceEntity]
 }
 
@@ -142,10 +141,4 @@ public protocol SpatialRouteMaintenanceWriteContract {
 
 @MainActor
 public protocol SpatialMaintenanceWriteContract: SpatialRouteMaintenanceWriteContract,
-                                                 SpatialAddressMaintenanceWriteContract,
                                                  SpatialReferenceMaintenanceWriteContract {}
-
-@MainActor
-public protocol SpatialAddressMaintenanceWriteContract {
-    func restoreCachedAddresses(_ addresses: [AddressCacheRecord]) async throws
-}

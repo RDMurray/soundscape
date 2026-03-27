@@ -375,21 +375,21 @@ public struct ContractBackedReferenceStorageService: ReferenceStorageService {
     private let spatialRead: any SpatialReadContract
     private let spatialWrite: any SpatialWriteContract
     private let spatialMaintenanceWrite: any SpatialMaintenanceWriteContract
+    private let cachedAddressRecordsResolver: () async -> [AddressCacheRecord]
+    private let restoreCachedAddressesWriter: ([AddressCacheRecord]) async throws -> Void
 
     public init(
         spatialRead: any SpatialReadContract,
         spatialWrite: any SpatialWriteContract,
-        spatialMaintenanceWrite: any SpatialMaintenanceWriteContract
+        spatialMaintenanceWrite: any SpatialMaintenanceWriteContract,
+        cachedAddressRecords: @escaping () async -> [AddressCacheRecord],
+        restoreCachedAddresses: @escaping ([AddressCacheRecord]) async throws -> Void
     ) {
         self.spatialRead = spatialRead
         self.spatialWrite = spatialWrite
         self.spatialMaintenanceWrite = spatialMaintenanceWrite
-    }
-
-    public init(spatialData: any SpatialDataContract) {
-        self.init(spatialRead: spatialData,
-                  spatialWrite: spatialData,
-                  spatialMaintenanceWrite: spatialData)
+        self.cachedAddressRecordsResolver = cachedAddressRecords
+        self.restoreCachedAddressesWriter = restoreCachedAddresses
     }
 
     public func referenceEntities() async -> [ReferenceEntity] {
@@ -433,7 +433,7 @@ public struct ContractBackedReferenceStorageService: ReferenceStorageService {
     }
 
     public func cachedAddressRecords() async -> [AddressCacheRecord] {
-        await spatialRead.cachedAddressRecords()
+        await cachedAddressRecordsResolver()
     }
 
     public func referenceMetadataExists(id: String) async -> Bool {
@@ -517,7 +517,7 @@ public struct ContractBackedReferenceStorageService: ReferenceStorageService {
     }
 
     public func restoreCachedAddresses(_ addresses: [AddressCacheRecord]) async throws {
-        try await spatialMaintenanceWrite.restoreCachedAddresses(addresses)
+        try await restoreCachedAddressesWriter(addresses)
     }
 
     public func cleanCorruptReferenceEntities() async throws {

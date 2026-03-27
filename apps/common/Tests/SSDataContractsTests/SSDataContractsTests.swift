@@ -80,7 +80,6 @@ private final class StorageContractMock: SpatialRouteReadContract,
                                          SpatialReferenceWriteContract,
                                          SpatialRouteMaintenanceWriteContract,
                                          SpatialReferenceMaintenanceWriteContract,
-                                         SpatialAddressMaintenanceWriteContract,
                                          SpatialReadContract,
                                          SpatialWriteContract,
                                          SpatialMaintenanceWriteContract,
@@ -100,7 +99,6 @@ private final class StorageContractMock: SpatialRouteReadContract,
     func referenceEntity(byEntityKey key: String) async -> ReferenceEntity? { nil }
     func referenceEntity(byCoordinate coordinate: SSGeoCoordinate) async -> ReferenceEntity? { nil }
     func referenceEntities() async -> [ReferenceEntity] { [] }
-    func cachedAddressRecords() async -> [AddressCacheRecord] { [] }
     func referenceEntities(near coordinate: SSGeoCoordinate, rangeMeters: Double) async -> [ReferenceEntity] { [] }
 
     func markerParameters(byID id: String) async -> MarkerParametersStub? { nil }
@@ -136,8 +134,6 @@ private final class StorageContractMock: SpatialRouteReadContract,
     func removeAllReferenceEntities() async throws {}
     func clearNewReferenceEntitiesAndRoutes() async throws {}
     func cleanCorruptReferenceEntities() async throws {}
-
-    func restoreCachedAddresses(_ addresses: [AddressCacheRecord]) async throws {}
 }
 
 struct SSDataContractsTests {
@@ -287,7 +283,6 @@ struct SSDataContractsTests {
         let referenceRead: any SpatialReferenceReadContract = mock
         let routeWrite: any SpatialRouteWriteContract = mock
         let routeMaintenance: any SpatialRouteMaintenanceWriteContract = mock
-        let addressMaintenance: any SpatialAddressMaintenanceWriteContract = mock
 
         let routes = await routeRead.routes()
         let routeParameters = await mock.routeParameters(byKey: "route-1",
@@ -347,7 +342,6 @@ struct SSDataContractsTests {
         try await mock.removeAllReferenceEntities()
         try await mock.clearNewReferenceEntitiesAndRoutes()
         try await mock.cleanCorruptReferenceEntities()
-        try await addressMaintenance.restoreCachedAddresses([])
 
         #expect(createdMarkerFromEntity == "marker-1")
         #expect(createdMarkerFromLocation == "marker-2")

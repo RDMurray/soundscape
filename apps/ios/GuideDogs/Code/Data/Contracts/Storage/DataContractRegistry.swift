@@ -46,7 +46,6 @@ struct CompositeSpatialDataContract: SoundscapeIOSData.SpatialDataContract {
     func referenceEntity(byEntityKey key: String) async -> ReferenceEntity? { await spatialRead.referenceEntity(byEntityKey: key) }
     func referenceEntity(byCoordinate coordinate: SSGeoCoordinate) async -> ReferenceEntity? { await spatialRead.referenceEntity(byCoordinate: coordinate) }
     func referenceEntities() async -> [ReferenceEntity] { await spatialRead.referenceEntities() }
-    func cachedAddressRecords() async -> [SSDataContracts.AddressCacheRecord] { await spatialRead.cachedAddressRecords() }
     func referenceEntities(near coordinate: SSGeoCoordinate, rangeMeters: Double) async -> [ReferenceEntity] { await spatialRead.referenceEntities(near: coordinate, rangeMeters: rangeMeters) }
     func markerParameters(byID id: String) async -> MarkerParameters? { await spatialRead.markerParameters(byID: id) }
     func markerParameters(byCoordinate coordinate: SSGeoCoordinate) async -> MarkerParameters? { await spatialRead.markerParameters(byCoordinate: coordinate) }
@@ -102,7 +101,6 @@ struct CompositeSpatialDataContract: SoundscapeIOSData.SpatialDataContract {
     func cleanCorruptReferenceEntities() async throws { try await spatialMaintenanceWrite.cleanCorruptReferenceEntities() }
     func importRouteFromCloud(_ route: Route) async throws { try await spatialMaintenanceWrite.importRouteFromCloud(route) }
     func removeAllRoutes() async throws { try await spatialMaintenanceWrite.removeAllRoutes() }
-    func restoreCachedAddresses(_ addresses: [SSDataContracts.AddressCacheRecord]) async throws { try await spatialMaintenanceWrite.restoreCachedAddresses(addresses) }
 }
 
 @MainActor

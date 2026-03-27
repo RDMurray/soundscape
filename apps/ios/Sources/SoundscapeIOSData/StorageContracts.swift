@@ -42,7 +42,6 @@ where GenericLocationValue == GenericLocation {}
 @MainActor
 public protocol SpatialMaintenanceWriteContract: SSDataContracts.SpatialMaintenanceWriteContract,
                                                  SSDataContracts.SpatialRouteMaintenanceWriteContract,
-                                                 SSDataContracts.SpatialAddressMaintenanceWriteContract,
                                                  SSDataContracts.SpatialReferenceMaintenanceWriteContract
 where MarkerParametersValue == MarkerParameters,
       PointOfInterestValue == POI {}

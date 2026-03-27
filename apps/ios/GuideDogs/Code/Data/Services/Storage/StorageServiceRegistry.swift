@@ -6,6 +6,7 @@
 //
 
 import CoreLocation
+import struct SSDataContracts.AddressCacheRecord
 import SoundscapeIOSData
 import SoundscapeIOSRealm
 
@@ -45,7 +46,9 @@ enum StorageServiceRegistry {
     static func installContractBackedDefaults(
         spatialRead: any SpatialReadContract,
         spatialWrite: any SpatialWriteContract,
-        spatialMaintenanceWrite: any SpatialMaintenanceWriteContract
+        spatialMaintenanceWrite: any SpatialMaintenanceWriteContract,
+        cachedAddressRecords: @escaping () async -> [AddressCacheRecord] = { [] },
+        restoreCachedAddresses: @escaping ([AddressCacheRecord]) async throws -> Void = { _ in }
     ) {
         installDefaults(
             spatialGraphReadFactory: {
@@ -62,7 +65,9 @@ enum StorageServiceRegistry {
                 ContractBackedReferenceStorageService(
                     spatialRead: spatialRead,
                     spatialWrite: spatialWrite,
-                    spatialMaintenanceWrite: spatialMaintenanceWrite
+                    spatialMaintenanceWrite: spatialMaintenanceWrite,
+                    cachedAddressRecords: cachedAddressRecords,
+                    restoreCachedAddresses: restoreCachedAddresses
                 )
             },
             pointOfInterestStorageFactory: {

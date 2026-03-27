@@ -152,7 +152,13 @@ struct StorageServicesTests {
         let service = ContractBackedReferenceStorageService(
             spatialRead: spatialData,
             spatialWrite: spatialData,
-            spatialMaintenanceWrite: spatialData
+            spatialMaintenanceWrite: spatialData,
+            cachedAddressRecords: {
+                await spatialData.cachedAddressRecords()
+            },
+            restoreCachedAddresses: { addresses in
+                try await spatialData.restoreCachedAddresses(addresses)
+            }
         )
         let marker = MarkerParameters(id: "marker-1",
                                       nickname: "Saved Place",
@@ -211,7 +217,13 @@ struct StorageServicesTests {
         let service = ContractBackedReferenceStorageService(
             spatialRead: spatialData,
             spatialWrite: spatialData,
-            spatialMaintenanceWrite: spatialData
+            spatialMaintenanceWrite: spatialData,
+            cachedAddressRecords: {
+                await spatialData.cachedAddressRecords()
+            },
+            restoreCachedAddresses: { addresses in
+                try await spatialData.restoreCachedAddresses(addresses)
+            }
         )
 
         spatialData.referenceMetadataByID["reference-1"] = metadata
