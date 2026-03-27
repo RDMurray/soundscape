@@ -141,7 +141,7 @@ public enum RealmBackend {
     }
 
     public static func makeDefaultSpatialRead(
-        userDataStore: GRDBUserDataStore? = nil
+        userDataStore: GRDBUserDataStore
     ) -> any SoundscapeIOSData.SpatialReadContract {
         RealmSpatialReadContract(userDataStore: userDataStore)
     }

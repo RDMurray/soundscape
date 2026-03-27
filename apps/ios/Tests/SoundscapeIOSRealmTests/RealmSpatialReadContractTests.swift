@@ -1,5 +1,6 @@
 // Copyright (c) Soundscape Community Contributers.
 
+import CoreLocation
 import Foundation
 import SSDataDomain
 import SSGeo
@@ -68,6 +69,44 @@ struct RealmSpatialReadContractTests {
 
         #expect(nearby.map { $0.id }.contains(reference.id))
         #expect(genericLocations.map { $0.key }.contains(reference.id))
+    }
+
+    @Test
+    @MainActor
+    func doesNotFallbackToRealmReferenceQueriesWhenDirectUserStoreIsPrepared() async throws {
+        let store = try makeSpatialReadStore()
+        let contract = RealmSpatialReadContract(userDataStore: store)
+        let database = try RealmHelper.getDatabaseRealm()
+        let coordinate = CLLocationCoordinate2D(latitude: 47.6205, longitude: -122.3493)
+        let realmReference = RealmReferenceEntity(
+            location: GenericLocation(lat: coordinate.latitude, lon: coordinate.longitude, name: "Legacy Marker"),
+            name: "Legacy Marker",
+            estimatedAddress: "Seattle",
+            temp: false
+        )
+
+        try database.write {
+            database.delete(database.objects(RealmReferenceEntity.self))
+            database.add(realmReference, update: .modified)
+        }
+
+        let byID = await contract.referenceEntity(byID: realmReference.id)
+        let nearby = await contract.referenceEntities(
+            near: SSGeoCoordinate(latitude: coordinate.latitude, longitude: coordinate.longitude),
+            rangeMeters: 50
+        )
+        let genericLocations = await contract.genericLocations(
+            near: SSGeoLocation(coordinate: SSGeoCoordinate(latitude: coordinate.latitude, longitude: coordinate.longitude)),
+            rangeMeters: 50
+        )
+
+        #expect(byID == nil)
+        #expect(nearby.isEmpty)
+        #expect(genericLocations.isEmpty)
+
+        try database.write {
+            database.delete(database.objects(RealmReferenceEntity.self))
+        }
     }
 }
 

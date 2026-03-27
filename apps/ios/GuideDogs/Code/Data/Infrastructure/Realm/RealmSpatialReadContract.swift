@@ -15,10 +15,9 @@ import SoundscapeIOSData
 @MainActor
 struct RealmSpatialReadContract: SpatialReadContract {
     private let mirror = GRDBSpatialCacheMaintenanceService()
-    private let userDataStore: GRDBUserDataStore?
-    private let references = RealmReferenceQueryService()
+    private let userDataStore: GRDBUserDataStore
 
-    init(userDataStore: GRDBUserDataStore? = nil) {
+    init(userDataStore: GRDBUserDataStore) {
         self.userDataStore = userDataStore
     }
 
@@ -63,12 +62,12 @@ struct RealmSpatialReadContract: SpatialReadContract {
     }
 
     func referenceEntity(byID id: String) async -> ReferenceEntity? {
-        if let userDataStore,
-           let reference = try? userDataStore.referenceEntity(byID: id) {
-            return reference
+        do {
+            return try userDataStore.referenceEntity(byID: id)
+        } catch {
+            RealmBackendSupportRuntime.logAppError("Unable to load reference entity by ID from GRDB: \(error)")
+            return nil
         }
-
-        return references.referenceEntity(byID: id)?.domainEntity
     }
 
     func referenceCallout(byID id: String) async -> SSDataContracts.ReferenceCalloutReadData? {
@@ -133,40 +132,39 @@ struct RealmSpatialReadContract: SpatialReadContract {
     }
 
     func referenceEntity(byEntityKey key: String) async -> ReferenceEntity? {
-        if let userDataStore,
-           let reference = try? userDataStore.referenceEntity(byEntityKey: key) {
-            return reference
+        do {
+            return try userDataStore.referenceEntity(byEntityKey: key)
+        } catch {
+            RealmBackendSupportRuntime.logAppError("Unable to load reference entity by entity key from GRDB: \(error)")
+            return nil
         }
-
-        return references.referenceEntity(byEntityKey: key)?.domainEntity
     }
 
     func referenceEntity(byCoordinate coordinate: SSGeoCoordinate) async -> ReferenceEntity? {
-        if let userDataStore,
-           let reference = try? userDataStore.referenceEntity(byCoordinate: coordinate) {
-            return reference
+        do {
+            return try userDataStore.referenceEntity(byCoordinate: coordinate)
+        } catch {
+            RealmBackendSupportRuntime.logAppError("Unable to load reference entity by coordinate from GRDB: \(error)")
+            return nil
         }
-
-        return references.referenceEntity(byLocation: coordinate.clCoordinate)?.domainEntity
     }
 
     func referenceEntity(byGenericLocation location: GenericLocation) async -> ReferenceEntity? {
-        if let userDataStore,
-           let reference = try? userDataStore.referenceEntity(byGenericLocation: location) {
-            return reference
+        do {
+            return try userDataStore.referenceEntity(byGenericLocation: location)
+        } catch {
+            RealmBackendSupportRuntime.logAppError("Unable to load reference entity by generic location from GRDB: \(error)")
+            return nil
         }
-
-        return references.referenceEntity(byGenericLocation: location)?.domainEntity
     }
 
     func referenceEntities() async -> [ReferenceEntity] {
-        let fallbackReferences = references.referenceEntities().map(\.domainEntity)
-        guard let userDataStore,
-              let storeReferences = try? userDataStore.referenceEntities() else {
-            return fallbackReferences
+        do {
+            return try userDataStore.referenceEntities()
+        } catch {
+            RealmBackendSupportRuntime.logAppError("Unable to load reference entities from GRDB: \(error)")
+            return []
         }
-
-        return mergedReferences(preferred: storeReferences, fallback: fallbackReferences)
     }
 
     func cachedAddressRecords() async -> [SSDataContracts.AddressCacheRecord] {
@@ -190,13 +188,12 @@ struct RealmSpatialReadContract: SpatialReadContract {
     }
 
     func referenceEntities(near coordinate: SSGeoCoordinate, rangeMeters: Double) async -> [ReferenceEntity] {
-        let fallbackReferences = references.referenceEntities(near: coordinate.clCoordinate, range: rangeMeters).map(\.domainEntity)
-        guard let userDataStore,
-              let storeReferences = try? userDataStore.referenceEntities(near: coordinate, rangeMeters: rangeMeters, isTemp: false) else {
-            return fallbackReferences
+        do {
+            return try userDataStore.referenceEntities(near: coordinate, rangeMeters: rangeMeters, isTemp: false)
+        } catch {
+            RealmBackendSupportRuntime.logAppError("Unable to load nearby reference entities from GRDB: \(error)")
+            return []
         }
-
-        return mergedReferences(preferred: storeReferences, fallback: fallbackReferences)
     }
 
     func poi(byKey key: String) async -> POI? {
@@ -239,13 +236,12 @@ struct RealmSpatialReadContract: SpatialReadContract {
     }
 
     func genericLocations(near location: SSGeoLocation, rangeMeters: Double?) async -> [POI] {
-        let fallbackLocations = references.genericLocations(near: location.clLocation, range: rangeMeters)
-        guard let userDataStore,
-              let storeLocations = try? userDataStore.genericLocations(near: location, rangeMeters: rangeMeters) else {
-            return fallbackLocations
+        do {
+            return try userDataStore.genericLocations(near: location, rangeMeters: rangeMeters)
+        } catch {
+            RealmBackendSupportRuntime.logAppError("Unable to load generic locations from GRDB: \(error)")
+            return []
         }
-
-        return mergedPOIs(preferred: storeLocations, fallback: fallbackLocations)
     }
 }
 
@@ -259,34 +255,4 @@ private extension MarkerParameters {
                   annotation: marker.annotation,
                   lastUpdatedDate: marker.lastUpdatedDate)
     }
-}
-
-private func mergedReferences(preferred: [ReferenceEntity], fallback: [ReferenceEntity]) -> [ReferenceEntity] {
-    var referencesByID: [String: ReferenceEntity] = [:]
-    referencesByID.reserveCapacity(preferred.count + fallback.count)
-
-    for reference in fallback {
-        referencesByID[reference.id] = reference
-    }
-
-    for reference in preferred {
-        referencesByID[reference.id] = reference
-    }
-
-    return Array(referencesByID.values)
-}
-
-private func mergedPOIs(preferred: [POI], fallback: [POI]) -> [POI] {
-    var pointsOfInterestByKey: [String: POI] = [:]
-    pointsOfInterestByKey.reserveCapacity(preferred.count + fallback.count)
-
-    for pointOfInterest in fallback {
-        pointsOfInterestByKey[pointOfInterest.key] = pointOfInterest
-    }
-
-    for pointOfInterest in preferred {
-        pointsOfInterestByKey[pointOfInterest.key] = pointOfInterest
-    }
-
-    return Array(pointsOfInterestByKey.values)
 }
