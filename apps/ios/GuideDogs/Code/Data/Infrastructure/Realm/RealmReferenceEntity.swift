@@ -38,7 +38,7 @@ extension ReferenceEntity {
             return nil
         }
 
-        return SpatialDataCache.searchByKey(key: entityKey)
+        return GRDBSpatialCacheMaintenanceService().resolvedPointOfInterest(byKey: entityKey)
     }
 
     var name: String {
@@ -146,7 +146,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
             return nil
         }
 
-        return SpatialDataCache.searchByKey(key: key)
+        return GRDBSpatialCacheMaintenanceService().resolvedPointOfInterest(byKey: key)
     }()
     
     // MARK: Computed Properties
@@ -537,7 +537,9 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
                                          temporary: Bool = false,
                                          context: String? = nil,
                                          notify: Bool = true) throws -> String {
-        if let existingMarker = SpatialDataCache.referenceEntityByEntityKey(entityKey) {
+        if let existingMarker = directUserDataStore()
+            .flatMap({ try? $0.referenceEntity(byEntityKey: entityKey) })
+            .flatMap({ entity(byID: $0.id) }) {
             // Update and return the existing marker
             try update(entity: existingMarker,
                        nickname: nickname,
@@ -959,7 +961,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
                                                            context: String?,
                                                            notify: Bool) throws -> String {
         try autoreleasepool {
-            guard let entity = SpatialDataCache.searchByKey(key: entityKey) else {
+            guard let entity = GRDBSpatialCacheMaintenanceService().resolvedPointOfInterest(byKey: entityKey) else {
                 // Return if entity does not exist (or doesn't exist in Realm)
                 throw ReferenceEntityError.entityDoesNotExist
             }

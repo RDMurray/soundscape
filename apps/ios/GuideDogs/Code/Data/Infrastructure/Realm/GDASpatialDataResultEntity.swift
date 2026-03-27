@@ -124,7 +124,7 @@ public final class GDASpatialDataResultEntity: Object {
         
         var entranceObjects: [POI] = []
         for entranceID in entranceIDs {
-            if let entrance = SpatialDataCache.searchByKey(key: entranceID) {
+            if let entrance = GRDBSpatialCacheMaintenanceService().resolvedPointOfInterest(byKey: entranceID) {
                 entranceObjects.append(entrance)
             }
         }
