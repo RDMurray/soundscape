@@ -305,11 +305,10 @@ public enum SpatialDataCacheRuntime {
             near: coordinate,
             range: range
         ) {
-            let fallbackReferences = SpatialDataCache.referenceEntitiesNear(coordinate, range: range).map(\.domainEntity)
-            return SpatialDataCacheDirectUserStore.mergedReferences(preferred: storeReferences, fallback: fallbackReferences)
+            return storeReferences
         }
 
-        return SpatialDataCache.referenceEntitiesNear(coordinate, range: range).map(\.domainEntity)
+        return []
     }
 
     public static func markersNear(_ coordinate: CLLocationCoordinate2D, range: CLLocationDistance) -> [ReferenceEntity] {
@@ -318,17 +317,10 @@ public enum SpatialDataCacheRuntime {
 
     static func genericLocationsNearby(_ location: CLLocation, range: CLLocationDistance?) -> [POI] {
         if let storeLocations = SpatialDataCacheDirectUserStore.genericLocations(near: location, range: range) {
-            let fallbackLocations = SpatialDataCache
-                .referenceEntitiesNear(location.coordinate, range: range ?? SpatialDataDefaults.cacheDistance)
-                .filter { !$0.isTemp && $0.entityKey == nil }
-                .map { $0.getPOI() }
-            return SpatialDataCacheDirectUserStore.mergedPOIs(preferred: storeLocations, fallback: fallbackLocations)
+            return storeLocations
         }
 
-        return SpatialDataCache
-            .referenceEntitiesNear(location.coordinate, range: range ?? SpatialDataDefaults.cacheDistance)
-            .filter { !$0.isTemp && $0.entityKey == nil }
-            .map { $0.getPOI() }
+        return []
     }
 
     static func tiles(forDestinations: Bool, forReferences: Bool, at zoomLevel: UInt, destinationCoordinate: CLLocationCoordinate2D? = nil) -> Set<VectorTile> {
@@ -561,35 +553,6 @@ private enum SpatialDataCacheDirectUserStore {
             .map(GenericLocation.init(ref:))
     }
 
-    static func mergedReferences(preferred: [ReferenceEntity], fallback: [ReferenceEntity]) -> [ReferenceEntity] {
-        var referencesByID: [String: ReferenceEntity] = [:]
-        referencesByID.reserveCapacity(preferred.count + fallback.count)
-
-        for reference in fallback {
-            referencesByID[reference.id] = reference
-        }
-
-        for reference in preferred {
-            referencesByID[reference.id] = reference
-        }
-
-        return Array(referencesByID.values)
-    }
-
-    static func mergedPOIs(preferred: [POI], fallback: [POI]) -> [POI] {
-        var pointsOfInterestByKey: [String: POI] = [:]
-        pointsOfInterestByKey.reserveCapacity(preferred.count + fallback.count)
-
-        for pointOfInterest in fallback {
-            pointsOfInterestByKey[pointOfInterest.key] = pointOfInterest
-        }
-
-        for pointOfInterest in preferred {
-            pointsOfInterestByKey[pointOfInterest.key] = pointOfInterest
-        }
-
-        return Array(pointsOfInterestByKey.values)
-    }
 }
 
 @MainActor

@@ -731,13 +731,13 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         XCTAssertNil(road)
     }
 
-    func testSpatialDataCacheMarkersNearMergesDirectUserStoreAndRealmFallback() throws {
+    func testSpatialDataCacheMarkersNearUsesDirectUserStoreWithoutRealmFallback() throws {
         let realmMarkerID = "cache-realm-marker-\(UUID().uuidString)"
         let directStoreMarkerID = "cache-grdb-marker-\(UUID().uuidString)"
         let realmCoordinate = makeUniqueCoordinate(baseLatitude: 47.6205, baseLongitude: -122.3493)
         let directStoreCoordinate = CLLocationCoordinate2D(latitude: realmCoordinate.latitude + 0.0001,
                                                            longitude: realmCoordinate.longitude + 0.0001)
-        _ = try createPersistedMarker(id: realmMarkerID, coordinate: realmCoordinate)
+        _ = try createRealmOnlyMarker(id: realmMarkerID, coordinate: realmCoordinate)
         try persistDirectStoreReference(
             id: directStoreMarkerID,
             coordinate: directStoreCoordinate,
@@ -750,17 +750,17 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
 
         let markers = SpatialDataCacheRuntime.markersNear(realmCoordinate, range: 50)
 
-        XCTAssertTrue(markers.contains(where: { $0.id == realmMarkerID }))
         XCTAssertTrue(markers.contains(where: { $0.id == directStoreMarkerID }))
+        XCTAssertFalse(markers.contains(where: { $0.id == realmMarkerID }))
     }
 
-    func testSpatialDataCacheGenericLocationsMergesDirectUserStoreAndRealmFallback() throws {
+    func testSpatialDataCacheGenericLocationsUseDirectUserStoreWithoutRealmFallback() throws {
         let realmMarkerID = "cache-realm-location-\(UUID().uuidString)"
         let directStoreMarkerID = "cache-grdb-location-\(UUID().uuidString)"
         let realmCoordinate = makeUniqueCoordinate(baseLatitude: 47.7205, baseLongitude: -122.4493)
         let directStoreCoordinate = CLLocationCoordinate2D(latitude: realmCoordinate.latitude + 0.0001,
                                                            longitude: realmCoordinate.longitude + 0.0001)
-        _ = try createPersistedMarker(id: realmMarkerID, coordinate: realmCoordinate)
+        _ = try createRealmOnlyMarker(id: realmMarkerID, coordinate: realmCoordinate)
         try persistDirectStoreReference(
             id: directStoreMarkerID,
             coordinate: directStoreCoordinate,
@@ -776,8 +776,8 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
             range: 50
         )
 
-        XCTAssertTrue(locations.contains(where: { $0.key == realmMarkerID }))
         XCTAssertTrue(locations.contains(where: { $0.key == directStoreMarkerID }))
+        XCTAssertFalse(locations.contains(where: { $0.key == realmMarkerID }))
     }
 
     func testReferenceEntityGetPOIUsesPersistenceSearchWithoutInjectedStoreFallback() {
@@ -1887,6 +1887,20 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                 annotation: marker.annotation
             )
         )
+
+        return marker
+    }
+
+    private func createRealmOnlyMarker(id: String, coordinate: CLLocationCoordinate2D) throws -> RealmReferenceEntity {
+        let marker = RealmReferenceEntity(coordinate: coordinate, entityKey: nil, name: "Marker \(id)")
+        marker.id = id
+        marker.lastUpdatedDate = Date()
+        marker.isTemp = false
+
+        let database = try RealmHelper.getDatabaseRealm()
+        try database.write {
+            database.add(marker, update: .modified)
+        }
 
         return marker
     }
