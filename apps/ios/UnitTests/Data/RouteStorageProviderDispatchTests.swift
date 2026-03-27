@@ -188,8 +188,8 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         spatialWrite: (any SpatialWriteContract)? = nil,
         spatialMaintenanceWrite: (any SpatialMaintenanceWriteContract)? = nil
     ) {
-        let resolvedWrite = spatialWrite ?? RealmBackend.makeDefaultSpatialWrite(spatialRead: spatialRead)
-        let resolvedMaintenanceWrite = spatialMaintenanceWrite ?? RealmBackend.makeDefaultSpatialMaintenanceWrite(spatialRead: spatialRead)
+        let resolvedWrite = spatialWrite ?? RealmSpatialWriteContract(spatialRead: spatialRead)
+        let resolvedMaintenanceWrite = spatialMaintenanceWrite ?? RealmSpatialMaintenanceWriteContract(spatialRead: spatialRead)
 
         DataContractRegistry.configure(
             spatialData: CompositeSpatialDataContract(
@@ -198,10 +198,50 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                 spatialMaintenanceWrite: resolvedMaintenanceWrite
             )
         )
-        StorageServiceRegistry.installContractBackedDefaults(
-            spatialRead: spatialRead,
-            spatialWrite: resolvedWrite,
-            spatialMaintenanceWrite: resolvedMaintenanceWrite
+        StorageServiceRegistry.installDefaults(
+            spatialGraphReadFactory: {
+                ContractBackedSpatialGraphReadService(spatialRead: spatialRead)
+            },
+            routeStorageFactory: {
+                ContractBackedRouteStorageService(
+                    spatialRead: spatialRead,
+                    spatialWrite: resolvedWrite,
+                    spatialMaintenanceWrite: resolvedMaintenanceWrite
+                )
+            },
+            referenceStorageFactory: {
+                ContractBackedReferenceStorageService(
+                    spatialRead: spatialRead,
+                    spatialWrite: resolvedWrite,
+                    spatialMaintenanceWrite: resolvedMaintenanceWrite,
+                    cachedAddressRecords: { [] },
+                    restoreCachedAddresses: { _ in }
+                )
+            },
+            pointOfInterestStorageFactory: {
+                ContractBackedPointOfInterestStorageService(
+                    spatialRead: spatialRead,
+                    spatialWrite: resolvedWrite,
+                    estimatedAddressResolver: { location in
+                        await GRDBEstimatedAddressService().estimatedAddress(near: location)
+                    },
+                    materializePointOfInterest: { location in
+                        try await PointOfInterestMaterializer.materialize(
+                            from: location,
+                            resolvePointOfInterestByKey: { key in
+                                await spatialRead.poi(byKey: key)
+                            }
+                        )
+                    }
+                )
+            },
+            reversedRouteFactory: { route in
+                try await Route.createReversedRoute(
+                    from: route,
+                    using: spatialRead,
+                    spatialWrite: resolvedWrite
+                )
+            }
         )
     }
 

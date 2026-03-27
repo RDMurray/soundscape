@@ -29,6 +29,7 @@ readonly -a BACKEND_READY_FILES=(
   "Intersection.swift"
   "IntersectionRoadId.swift"
   "OsmTag.swift"
+  "PointOfInterestMaterializer.swift"
   "RealmBackend.swift"
   "RealmBackendHooks.swift"
   "RealmHelper.swift"
@@ -36,8 +37,6 @@ readonly -a BACKEND_READY_FILES=(
   "RealmReferenceEntity.swift"
   "RealmRoute.swift"
   "RealmRouteWaypoint.swift"
-  "GRDBSpatialReadContract.swift"
-  "RealmSpatialWriteContract.swift"
   "RealmString.swift"
   "Route+Realm.swift"
   "SpatialDataDefaults.swift"
@@ -208,7 +207,7 @@ main() {
     exit 1
   fi
 
-  [[ "${#BACKEND_READY_FILES[@]}" -eq 25 ]] || fail "expected 25 backend-ready files, found ${#BACKEND_READY_FILES[@]}"
+  [[ "${#BACKEND_READY_FILES[@]}" -eq 24 ]] || fail "expected 24 backend-ready files, found ${#BACKEND_READY_FILES[@]}"
   [[ "${#RUNTIME_OWNED_FILES[@]}" -eq 3 ]] || fail "expected 3 runtime-owned files, found ${#RUNTIME_OWNED_FILES[@]}"
   [[ "${#PACKAGE_SUPPORT_FILES[@]}" -eq 5 ]] || fail "expected 5 package-support files, found ${#PACKAGE_SUPPORT_FILES[@]}"
 

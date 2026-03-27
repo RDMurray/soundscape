@@ -114,7 +114,11 @@ private enum SpatialPreviewFixture {
 @MainActor
 private final class PreviewSpatialContractStore: SoundscapeIOSData.SpatialReadContract,
                                                  SoundscapeIOSData.SpatialWriteContract,
-                                                 SoundscapeIOSData.SpatialMaintenanceWriteContract {
+                                                 SoundscapeIOSData.SpatialMaintenanceWriteContract,
+                                                 RouteStorageService,
+                                                 ReferenceStorageService,
+                                                 PointOfInterestStorageService,
+                                                 SpatialGraphReadService {
     private var routesByID: [String: Route]
     private var referenceByID: [String: ReferenceEntity]
 
@@ -661,15 +665,209 @@ enum RealmPreviewSamples {
 extension RealmPreviewSamples {
     static func bootstrap() {
         let store = PreviewSpatialContractStore()
-        DataContractRegistry.installDefaults(
-            spatialRead: store,
-            spatialWriteFactory: { _ in store },
-            spatialMaintenanceWriteFactory: { _ in store }
+        StorageServiceRegistry.installDefaults(
+            spatialGraphReadFactory: { store },
+            routeStorageFactory: { store },
+            referenceStorageFactory: { store },
+            pointOfInterestStorageFactory: { store },
+            reversedRouteFactory: { route in
+                try await store.createReversedRoute(from: route)
+            }
         )
-        StorageServiceRegistry.installContractBackedDefaults(
-            spatialRead: store,
-            spatialWrite: store,
-            spatialMaintenanceWrite: store
+    }
+}
+
+@MainActor
+private extension PreviewSpatialContractStore {
+    func createReversedRoute(from route: Route) async throws -> Route? {
+        if let reversedID = route.reversedRouteId,
+           let existing = routesByID[reversedID] {
+            return existing
+        }
+
+        guard !route.waypoints.isEmpty else {
+            return nil
+        }
+
+        let reversedWaypoints = route.waypoints.ordered.reversed().enumerated().map { index, waypoint -> RouteWaypoint in
+            var reversedWaypoint = waypoint
+            reversedWaypoint.index = index
+            return reversedWaypoint
+        }
+        let firstWaypointCoordinate = await firstWaypointCoordinate(for: reversedWaypoints.map {
+            RouteWaypointParameters(index: $0.index, markerId: $0.markerId, marker: nil)
+        })
+        let reversedName = GDLocalizedString("routes.reverse_name_format", route.name)
+        var reversed = Route(name: reversedName,
+                             description: route.routeDescription,
+                             waypoints: reversedWaypoints,
+                             firstWaypointCoordinate: firstWaypointCoordinate)
+
+        var finalName = reversedName
+        var index = 2
+        while let existing = routesByID.values.first(where: { $0.name == finalName }) {
+            if existing.waypoints.ordered.map(\.markerId) == reversed.waypoints.ordered.map(\.markerId) {
+                return existing
+            }
+
+            finalName = "\(reversedName) (\(index))"
+            index += 1
+        }
+
+        reversed.name = finalName
+        routesByID[reversed.id] = reversed
+
+        var original = route
+        original.reversedRouteId = reversed.id
+        reversed.reversedRouteId = original.id
+        routesByID[original.id] = original
+        routesByID[reversed.id] = reversed
+
+        return reversed
+    }
+}
+
+@MainActor
+extension PreviewSpatialContractStore {
+    func routeIDs(sortedBy sortOrder: StorageListSortOrder, userLocation: SSGeoLocation?) async -> [String] {
+        let routes = await routes()
+
+        guard sortOrder == .distance else {
+            return routes.map(\.id)
+        }
+
+        let referenceLocation = userLocation ?? SSGeoLocation(coordinate: SSGeoCoordinate(latitude: 0.0, longitude: 0.0))
+        let routeDistances = await withTaskGroup(of: (id: String, distance: Double).self) { group in
+            for route in routes {
+                group.addTask { [self] in
+                    guard let start = route.waypoints.ordered.first else {
+                        return (route.id, Double.greatestFiniteMagnitude)
+                    }
+
+                    let distance = await distanceToClosestLocation(forMarkerID: start.markerId, from: referenceLocation)
+                        ?? Double.greatestFiniteMagnitude
+                    return (route.id, distance)
+                }
+            }
+
+            var collected: [(id: String, distance: Double)] = []
+            for await result in group {
+                collected.append(result)
+            }
+            return collected
+        }
+
+        return routeDistances.sorted { $0.distance < $1.distance }.map(\.id)
+    }
+
+    func route(byID id: String) async -> Route? {
+        await route(byKey: id)
+    }
+
+    func routeMetadata(byID id: String) async -> RouteReadMetadata? {
+        await routeMetadata(byKey: id)
+    }
+
+    func routeParameters(byID id: String, context: RouteParameters.Context) async -> RouteParameters? {
+        await routeParameters(byKey: id, context: context)
+    }
+
+    func routeParameters(for route: Route, context: RouteParameters.Context) async -> RouteParameters? {
+        await routeParameters(byKey: route.id, context: context)
+    }
+
+    func firstWaypointCoordinate(for waypoints: [RouteWaypointParameters]) async -> CLLocationCoordinate2D? {
+        guard let first = waypoints.min(by: { $0.index < $1.index }) else {
+            return nil
+        }
+
+        if let coordinate = first.marker?.location.coordinate {
+            return CLLocationCoordinate2D(latitude: coordinate.latitude, longitude: coordinate.longitude)
+        }
+
+        return referenceByID[first.markerId]?.coordinate.clCoordinate
+    }
+
+    func containsRoute(id: String) async -> Bool {
+        routesByID[id] != nil
+    }
+
+    func addRoute(_ request: RoutePersistenceRequest) async throws {
+        try await addRoute(makeRoute(from: request))
+    }
+
+    func updateRoute(id: String, with request: RoutePersistenceRequest) async throws {
+        try await updateRoute(makeRoute(from: request, id: id))
+    }
+
+    func importRoute(_ route: Route, with request: RoutePersistenceRequest) async throws {
+        var updatedRoute = route
+        updatedRoute.name = request.name
+        updatedRoute.routeDescription = request.routeDescription
+        updatedRoute.waypoints = request.waypoints
+        updatedRoute.firstWaypointLatitude = request.firstWaypointCoordinate?.latitude
+        updatedRoute.firstWaypointLongitude = request.firstWaypointCoordinate?.longitude
+        routesByID[route.id] = updatedRoute
+    }
+
+    func referenceMetadataExists(id: String) async -> Bool {
+        await referenceMetadata(byID: id) != nil
+    }
+
+    func routeNames(containingMarkerID markerID: String) async -> [String] {
+        await routes(containingMarkerID: markerID).map(\.name)
+    }
+
+    func markerParameters(for entity: POI) async -> MarkerParameters? {
+        if let location = entity as? GenericLocation {
+            return await markerParameters(byCoordinate: location.geoCoordinate)
+        }
+
+        return await markerParameters(byEntityKey: entity.key)
+    }
+
+    func pointOfInterest(byKey key: String) async -> POI? {
+        await poi(byKey: key)
+    }
+
+    func recentlySelectedPointsOfInterest() async -> [POI] {
+        await recentlySelectedPOIs()
+    }
+
+    func pointOfInterest(byKey key: String?) async -> POI? {
+        guard let key else {
+            return nil
+        }
+
+        return await poi(byKey: key)
+    }
+
+    func roadCoordinates(forKey key: String) async -> [CLLocationCoordinate2D]? {
+        syncRoadCoordinates(forKey: key)
+    }
+
+    func markersNear(_ coordinate: CLLocationCoordinate2D, range: CLLocationDistance) async -> [ReferenceEntity] {
+        syncMarkersNear(coordinate, range: range)
+    }
+
+    func tileSnapshots(around location: CLLocation, radius: CLLocationDistance, zoomLevel: UInt) async -> [SpatialDataTileSnapshot] {
+        syncTileSnapshots(around: location, radius: radius, zoomLevel: zoomLevel)
+    }
+
+    func genericLocations(near location: CLLocation, range: CLLocationDistance?) async -> [POI] {
+        syncGenericLocations(near: location, range: range)
+    }
+
+    private func makeRoute(from request: RoutePersistenceRequest, id: String? = nil) -> Route {
+        var route = Route(
+            name: request.name,
+            description: request.routeDescription,
+            waypoints: request.waypoints,
+            firstWaypointCoordinate: request.firstWaypointCoordinate?.clCoordinate
         )
+        if let id {
+            route.id = id
+        }
+        return route
     }
 }

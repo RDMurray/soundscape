@@ -1,15 +1,16 @@
 //
 //  DataContractRegistry.swift
-//  Soundscape
+//  UnitTests
 //
 //  Copyright (c) Soundscape Community Contributers.
 //
 
-import CoreLocation
 import Foundation
 import SSDataContracts
 import SSGeo
 import SoundscapeIOSData
+@testable import SoundscapeIOSRealm
+@testable import Soundscape
 
 @MainActor
 private struct DataContractDefaults {
@@ -34,15 +35,15 @@ struct CompositeSpatialDataContract: SoundscapeIOSData.SpatialDataContract {
 
     func routes() async -> [Route] { await spatialRead.routes() }
     func route(byKey key: String) async -> Route? { await spatialRead.route(byKey: key) }
-    func routeMetadata(byKey key: String) async -> SSDataContracts.RouteReadMetadata? { await spatialRead.routeMetadata(byKey: key) }
+    func routeMetadata(byKey key: String) async -> RouteReadMetadata? { await spatialRead.routeMetadata(byKey: key) }
     func routes(containingMarkerID markerID: String) async -> [Route] { await spatialRead.routes(containingMarkerID: markerID) }
     func routeParameters(byKey key: String, context: RouteParameters.Context) async -> RouteParameters? { await spatialRead.routeParameters(byKey: key, context: context) }
     func routeParametersForBackup() async -> [RouteParameters] { await spatialRead.routeParametersForBackup() }
     func referenceEntity(byID id: String) async -> ReferenceEntity? { await spatialRead.referenceEntity(byID: id) }
-    func referenceCallout(byID id: String) async -> SSDataContracts.ReferenceCalloutReadData? { await spatialRead.referenceCallout(byID: id) }
+    func referenceCallout(byID id: String) async -> ReferenceCalloutReadData? { await spatialRead.referenceCallout(byID: id) }
     func distanceToClosestLocation(forMarkerID id: String, from location: SSGeoLocation) async -> Double? { await spatialRead.distanceToClosestLocation(forMarkerID: id, from: location) }
-    func referenceMetadata(byID id: String) async -> SSDataContracts.ReferenceReadMetadata? { await spatialRead.referenceMetadata(byID: id) }
-    func referenceMetadata(byEntityKey key: String) async -> SSDataContracts.ReferenceReadMetadata? { await spatialRead.referenceMetadata(byEntityKey: key) }
+    func referenceMetadata(byID id: String) async -> ReferenceReadMetadata? { await spatialRead.referenceMetadata(byID: id) }
+    func referenceMetadata(byEntityKey key: String) async -> ReferenceReadMetadata? { await spatialRead.referenceMetadata(byEntityKey: key) }
     func referenceEntity(byEntityKey key: String) async -> ReferenceEntity? { await spatialRead.referenceEntity(byEntityKey: key) }
     func referenceEntity(byCoordinate coordinate: SSGeoCoordinate) async -> ReferenceEntity? { await spatialRead.referenceEntity(byCoordinate: coordinate) }
     func referenceEntities() async -> [ReferenceEntity] { await spatialRead.referenceEntities() }
@@ -58,7 +59,7 @@ struct CompositeSpatialDataContract: SoundscapeIOSData.SpatialDataContract {
     func roadType(forKey key: String) async -> String? { await spatialRead.roadType(forKey: key) }
     func roadIsRoundabout(forKey key: String) async -> Bool { await spatialRead.roadIsRoundabout(forKey: key) }
     func roadCoordinates(forKey key: String) async -> [SSGeoCoordinate]? { await spatialRead.roadCoordinates(forKey: key) }
-    func intersections(forRoadKey key: String) async -> [Intersection] { await spatialRead.intersections(forRoadKey: key) }
+    func intersections(forRoadKey key: String) async -> [SoundscapeIOSData.Intersection] { await spatialRead.intersections(forRoadKey: key) }
     func roads(forIntersectionKey key: String) async -> [Road] { await spatialRead.roads(forIntersectionKey: key) }
     func tileSnapshots(around location: SSGeoLocation, radiusMeters: Double, zoomLevel: UInt) async -> [SpatialDataTileSnapshot] {
         await spatialRead.tileSnapshots(around: location, radiusMeters: radiusMeters, zoomLevel: zoomLevel)
@@ -117,10 +118,11 @@ enum DataContractRegistry {
         spatialWriteFactory: @escaping (any SoundscapeIOSData.SpatialReadContract) -> any SoundscapeIOSData.SpatialWriteContract,
         spatialMaintenanceWriteFactory: @escaping (any SoundscapeIOSData.SpatialReadContract) -> any SoundscapeIOSData.SpatialMaintenanceWriteContract
     ) {
-        let defaults = DataContractDefaults(spatialRead: spatialRead,
-                                            spatialWriteFactory: spatialWriteFactory,
-                                            spatialMaintenanceWriteFactory: spatialMaintenanceWriteFactory)
-        installedDefaults = defaults
+        installedDefaults = DataContractDefaults(
+            spatialRead: spatialRead,
+            spatialWriteFactory: spatialWriteFactory,
+            spatialMaintenanceWriteFactory: spatialMaintenanceWriteFactory
+        )
         configuredSpatialData = nil
     }
 
@@ -132,15 +134,31 @@ enum DataContractRegistry {
         configuredSpatialData = nil
     }
 
+    static func configureWithRealmDefaults() {
+        let userDataStore = requireUserDataStore()
+        let spatialRead = GRDBSpatialReadContract(userDataStore: userDataStore)
+        let spatialWrite = RealmSpatialWriteContract(spatialRead: spatialRead)
+        let spatialMaintenanceWrite = RealmSpatialMaintenanceWriteContract(spatialRead: spatialRead)
+
+        installDefaults(
+            spatialRead: spatialRead,
+            spatialWriteFactory: { _ in spatialWrite },
+            spatialMaintenanceWriteFactory: { _ in spatialMaintenanceWrite }
+        )
+        StorageServiceRegistry.configureWithRealmDefaults(userDataStore: userDataStore)
+    }
+
     private static func makeDefaultSpatialData() -> any SoundscapeIOSData.SpatialDataContract {
         let defaults = requireInstalledDefaults()
         let spatialRead = defaults.spatialRead
         let spatialWrite = defaults.spatialWriteFactory(spatialRead)
         let spatialMaintenanceWrite = defaults.spatialMaintenanceWriteFactory(spatialRead)
 
-        return CompositeSpatialDataContract(spatialRead: spatialRead,
-                                            spatialWrite: spatialWrite,
-                                            spatialMaintenanceWrite: spatialMaintenanceWrite)
+        return CompositeSpatialDataContract(
+            spatialRead: spatialRead,
+            spatialWrite: spatialWrite,
+            spatialMaintenanceWrite: spatialMaintenanceWrite
+        )
     }
 
     private static func requireInstalledDefaults() -> DataContractDefaults {
@@ -149,5 +167,16 @@ enum DataContractRegistry {
         }
 
         return installedDefaults
+    }
+}
+
+@MainActor
+private func requireUserDataStore() -> GRDBUserDataStore {
+    do {
+        let preparedUserDataStore = try GRDBUserDataStore()
+        _ = try preparedUserDataStore.importRealmUserDataIfNeeded()
+        return preparedUserDataStore
+    } catch {
+        preconditionFailure("Unable to prepare required GRDB user-data store: \(error)")
     }
 }

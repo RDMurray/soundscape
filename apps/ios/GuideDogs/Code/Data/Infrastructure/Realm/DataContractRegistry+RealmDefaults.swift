@@ -17,31 +17,9 @@ enum RealmAppBootstrap {
     }
 
     static func install(with context: AppContext) {
-        DataContractRegistry.configureWithRealmDefaults()
-        RealmBackend.install(with: .appContext(context))
-    }
-}
-
-@MainActor
-extension DataContractRegistry {
-    static func configureWithRealmDefaults() {
         let userDataStore = requireUserDataStore()
-
-        let spatialRead = RealmBackend.makeDefaultSpatialRead(userDataStore: userDataStore)
-        let spatialWrite = RealmBackend.makeDefaultSpatialWrite(spatialRead: spatialRead)
-        let spatialMaintenanceWrite = RealmBackend.makeDefaultSpatialMaintenanceWrite(spatialRead: spatialRead)
-        installDefaults(
-            spatialRead: spatialRead,
-            spatialWriteFactory: { _ in
-                spatialWrite
-            },
-            spatialMaintenanceWriteFactory: { _ in
-                spatialMaintenanceWrite
-            }
-        )
-        StorageServiceRegistry.configureWithRealmDefaults(
-            userDataStore: userDataStore
-        )
+        StorageServiceRegistry.configureWithRealmDefaults(userDataStore: userDataStore)
+        RealmBackend.install(with: .appContext(context))
     }
 }
 

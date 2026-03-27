@@ -38,10 +38,7 @@
 		A1C0D00A2F0A000100000001 /* SSLanguage in Frameworks */ = {isa = PBXBuildFile; productRef = A1C0D00B2F0A000100000001 /* SSLanguage */; };
 		A1C0D00C2F13000100000001 /* SoundscapeIOSData in Frameworks */ = {isa = PBXBuildFile; productRef = A1C0D00E2F13000100000001 /* SoundscapeIOSData */; };
 		A1C0D6022F14000100000001 /* SoundscapeIOSRealm in Frameworks */ = {isa = PBXBuildFile; productRef = A1C0D6002F14000100000001 /* SoundscapeIOSRealm */; };
-		A1C0D1222F0C000100000001 /* DataContractRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0D1122F0C000100000001 /* DataContractRegistry.swift */; };
 		A1C0D7032F15000100000001 /* StorageServiceRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0D7022F15000100000001 /* StorageServiceRegistry.swift */; };
-		A1C0D1232F0C000100000001 /* GRDBSpatialReadContract.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0D1132F0C000100000001 /* GRDBSpatialReadContract.swift */; };
-		A1C0D1242F0C000100000001 /* RealmSpatialWriteContract.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0D1142F0C000100000001 /* RealmSpatialWriteContract.swift */; };
 		A1C0D5312F13000100000001 /* RealmBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0D5302F13000100000001 /* RealmBackend.swift */; };
 		A1C0D19B2F0F000100000001 /* DataContractRegistry+RealmDefaults.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0D19A2F0F000100000001 /* DataContractRegistry+RealmDefaults.swift */; };
 		281CB8722016692F0059B8C4 /* CalloutHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 281CB8712016692F0059B8C4 /* CalloutHistory.swift */; };
@@ -1215,10 +1212,7 @@
 		62791780248EBCA4001D72F3 /* IntersectionDecisionPoint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = IntersectionDecisionPoint.swift; path = Code/Data/Preview/IntersectionDecisionPoint.swift; sourceTree = "<group>"; };
 		628855452656F98B00EFFB91 /* Route+Realm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Route+Realm.swift"; path = "Code/Data/Infrastructure/Realm/Route+Realm.swift"; sourceTree = "<group>"; };
 		6288555C265721A300EFFB91 /* RouteParameters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RouteParameters.swift; path = Code/Data/Serialization/RouteParameters.swift; sourceTree = "<group>"; };
-		A1C0D1122F0C000100000001 /* DataContractRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideDogs/Code/Data/Contracts/Storage/DataContractRegistry.swift; sourceTree = SOURCE_ROOT; };
 		A1C0D7022F15000100000001 /* StorageServiceRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideDogs/Code/Data/Services/Storage/StorageServiceRegistry.swift; sourceTree = SOURCE_ROOT; };
-		A1C0D1132F0C000100000001 /* GRDBSpatialReadContract.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideDogs/Code/Data/Infrastructure/Realm/GRDBSpatialReadContract.swift; sourceTree = SOURCE_ROOT; };
-		A1C0D1142F0C000100000001 /* RealmSpatialWriteContract.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideDogs/Code/Data/Infrastructure/Realm/RealmSpatialWriteContract.swift; sourceTree = SOURCE_ROOT; };
 		A1C0D5302F13000100000001 /* RealmBackend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideDogs/Code/Data/Infrastructure/Realm/RealmBackend.swift; sourceTree = SOURCE_ROOT; };
 		A1C0D19A2F0F000100000001 /* DataContractRegistry+RealmDefaults.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "GuideDogs/Code/Data/Infrastructure/Realm/DataContractRegistry+RealmDefaults.swift"; sourceTree = SOURCE_ROOT; };
 		629821AF251049AC00775CC2 /* NearbyData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NearbyData.swift; sourceTree = "<group>"; };
@@ -5053,7 +5047,6 @@
 				B9E63D0B26FE735600CCE4ED /* CloudKeyValueStore+Routes.swift in Sources */,
 				625F8524243BDAD10085AE05 /* UserActivityManager.swift in Sources */,
 				624DF68B27BED80C000A634C /* AuthorizationStatus.swift in Sources */,
-				A1C0D1222F0C000100000001 /* DataContractRegistry.swift in Sources */,
 				A1C0D7032F15000100000001 /* StorageServiceRegistry.swift in Sources */,
 				A1C0D19B2F0F000100000001 /* DataContractRegistry+RealmDefaults.swift in Sources */,
 				3153765521FF1DFB008445AD /* CodeableDirection.swift in Sources */,

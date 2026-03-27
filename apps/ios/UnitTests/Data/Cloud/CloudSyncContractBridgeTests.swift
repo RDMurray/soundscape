@@ -187,6 +187,58 @@ final class CloudSyncContractBridgeTests: XCTestCase {
         }
     }
 
+    private func configureStorageServices(
+        read: SpatialReadContract,
+        write: SpatialWriteContract,
+        maintenanceWrite: SpatialMaintenanceWriteContract
+    ) {
+        StorageServiceRegistry.installDefaults(
+            spatialGraphReadFactory: {
+                ContractBackedSpatialGraphReadService(spatialRead: read)
+            },
+            routeStorageFactory: {
+                ContractBackedRouteStorageService(
+                    spatialRead: read,
+                    spatialWrite: write,
+                    spatialMaintenanceWrite: maintenanceWrite
+                )
+            },
+            referenceStorageFactory: {
+                ContractBackedReferenceStorageService(
+                    spatialRead: read,
+                    spatialWrite: write,
+                    spatialMaintenanceWrite: maintenanceWrite,
+                    cachedAddressRecords: { [] },
+                    restoreCachedAddresses: { _ in }
+                )
+            },
+            pointOfInterestStorageFactory: {
+                ContractBackedPointOfInterestStorageService(
+                    spatialRead: read,
+                    spatialWrite: write,
+                    estimatedAddressResolver: { location in
+                        await GRDBEstimatedAddressService().estimatedAddress(near: location)
+                    },
+                    materializePointOfInterest: { location in
+                        try await PointOfInterestMaterializer.materialize(
+                            from: location,
+                            resolvePointOfInterestByKey: { key in
+                                await read.poi(byKey: key)
+                            }
+                        )
+                    }
+                )
+            },
+            reversedRouteFactory: { route in
+                try await Route.createReversedRoute(
+                    from: route,
+                    using: read,
+                    spatialWrite: write
+                )
+            }
+        )
+    }
+
     private final class MockSpatialWriteContract: SpatialWriteContract {
         func addRoute(_ route: Route) async throws {}
 
@@ -259,8 +311,8 @@ final class CloudSyncContractBridgeTests: XCTestCase {
         write: SpatialWriteContract? = nil,
         maintenanceWrite: SpatialMaintenanceWriteContract? = nil
     ) {
-        let resolvedWrite = write ?? RealmBackend.makeDefaultSpatialWrite(spatialRead: read)
-        let resolvedMaintenanceWrite = maintenanceWrite ?? RealmBackend.makeDefaultSpatialMaintenanceWrite(spatialRead: read)
+        let resolvedWrite = write ?? RealmSpatialWriteContract(spatialRead: read)
+        let resolvedMaintenanceWrite = maintenanceWrite ?? RealmSpatialMaintenanceWriteContract(spatialRead: read)
 
         DataContractRegistry.configure(
             spatialData: CompositeSpatialDataContract(
@@ -269,10 +321,10 @@ final class CloudSyncContractBridgeTests: XCTestCase {
                 spatialMaintenanceWrite: resolvedMaintenanceWrite
             )
         )
-        StorageServiceRegistry.installContractBackedDefaults(
-            spatialRead: read,
-            spatialWrite: resolvedWrite,
-            spatialMaintenanceWrite: resolvedMaintenanceWrite
+        configureStorageServices(
+            read: read,
+            write: resolvedWrite,
+            maintenanceWrite: resolvedMaintenanceWrite
         )
     }
 

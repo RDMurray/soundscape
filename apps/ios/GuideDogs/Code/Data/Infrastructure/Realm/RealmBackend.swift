@@ -140,24 +140,6 @@ public enum RealmBackend {
         RealmMigrationTools.migrateIfNeeded()
     }
 
-    public static func makeDefaultSpatialRead(
-        userDataStore: GRDBUserDataStore
-    ) -> any SoundscapeIOSData.SpatialReadContract {
-        GRDBSpatialReadContract(userDataStore: userDataStore)
-    }
-
-    public static func makeDefaultSpatialWrite(
-        spatialRead: any SoundscapeIOSData.SpatialReadContract
-    ) -> any SoundscapeIOSData.SpatialWriteContract {
-        RealmSpatialWriteContract(spatialRead: spatialRead)
-    }
-
-    public static func makeDefaultSpatialMaintenanceWrite(
-        spatialRead: any SoundscapeIOSData.SpatialReadContract
-    ) -> any SoundscapeIOSData.SpatialMaintenanceWriteContract {
-        RealmSpatialMaintenanceWriteContract(spatialRead: spatialRead)
-    }
-
     public static func install(with integration: RuntimeIntegration) {
         SpatialDataEntityDebugRuntime.configure(
             with: .init(

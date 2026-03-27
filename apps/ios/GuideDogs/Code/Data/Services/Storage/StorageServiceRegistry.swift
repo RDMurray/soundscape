@@ -43,60 +43,6 @@ enum StorageServiceRegistry {
         )
     }
 
-    static func installContractBackedDefaults(
-        spatialRead: any SpatialReadContract,
-        spatialWrite: any SpatialWriteContract,
-        spatialMaintenanceWrite: any SpatialMaintenanceWriteContract,
-        cachedAddressRecords: @escaping () async -> [AddressCacheRecord] = { [] },
-        restoreCachedAddresses: @escaping ([AddressCacheRecord]) async throws -> Void = { _ in }
-    ) {
-        installDefaults(
-            spatialGraphReadFactory: {
-                ContractBackedSpatialGraphReadService(spatialRead: spatialRead)
-            },
-            routeStorageFactory: {
-                ContractBackedRouteStorageService(
-                    spatialRead: spatialRead,
-                    spatialWrite: spatialWrite,
-                    spatialMaintenanceWrite: spatialMaintenanceWrite
-                )
-            },
-            referenceStorageFactory: {
-                ContractBackedReferenceStorageService(
-                    spatialRead: spatialRead,
-                    spatialWrite: spatialWrite,
-                    spatialMaintenanceWrite: spatialMaintenanceWrite,
-                    cachedAddressRecords: cachedAddressRecords,
-                    restoreCachedAddresses: restoreCachedAddresses
-                )
-            },
-            pointOfInterestStorageFactory: {
-                ContractBackedPointOfInterestStorageService(
-                    spatialRead: spatialRead,
-                    spatialWrite: spatialWrite,
-                    estimatedAddressResolver: { location in
-                        await GRDBEstimatedAddressService().estimatedAddress(near: location)
-                    },
-                    materializePointOfInterest: { location in
-                        try await PointOfInterestMaterializer.materialize(
-                            from: location,
-                            resolvePointOfInterestByKey: { key in
-                                await spatialRead.poi(byKey: key)
-                            }
-                        )
-                    }
-                )
-            },
-            reversedRouteFactory: { route in
-                try await Route.createReversedRoute(
-                    from: route,
-                    using: spatialRead,
-                    spatialWrite: spatialWrite
-                )
-            }
-        )
-    }
-
     static func resetForTesting() {
         installedDefaults = nil
     }
