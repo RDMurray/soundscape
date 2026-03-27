@@ -76,7 +76,12 @@ extension Route {
 
     @MainActor
     static func markerCoordinate(forMarkerID markerID: String) -> CLLocationCoordinate2D? {
-        SpatialDataCache.referenceEntityByKey(markerID)?.coordinate
+        do {
+            return try GRDBUserDataStore().referenceEntity(byID: markerID)?.coordinate.clCoordinate
+        } catch {
+            RealmBackendSupportRuntime.logAppError("Unable to load route marker \(markerID) from GRDB: \(error)")
+            return nil
+        }
     }
 
     @MainActor
