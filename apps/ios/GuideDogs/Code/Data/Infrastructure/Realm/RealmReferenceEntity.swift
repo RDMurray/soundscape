@@ -886,7 +886,6 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
         let existingMarker = directUserDataStore()
             .flatMap { try? $0.referenceEntity(byGenericLocation: location) }
             .flatMap { entity(byID: $0.id) }
-            ?? SpatialDataCache.referenceEntityByGenericLocation(location)
 
         if let existingMarker {
             let tempStatusMatches = existingMarker.isTemp == temporary

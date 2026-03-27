@@ -200,6 +200,7 @@ The migration is complete when all of the following are true:
 - 2026-03-27: Removed the leftover Realm-backed sync route query fallbacks and dead reverse-route naming helper from `Route+Realm`, leaving those compatibility helpers on direct GRDB route reads only.
 - 2026-03-27: Repointed the last sync route first-waypoint coordinate helper in `RealmRoute.swift` at the GRDB user-data store, removing its direct `SpatialDataCache.referenceEntityByKey(...)` lookup.
 - 2026-03-27: Repointed sync reference POI/entity-key resolution helpers in `RealmReferenceEntity` and `GDASpatialDataResultEntity` at GRDB-backed user-data/cache services, removing another cluster of direct `SpatialDataCache` lookups from marker dedupe and POI materialization paths.
+- 2026-03-27: Removed the last direct `SpatialDataCache.referenceEntityByGenericLocation(...)` fallback from the sync marker-deduplication path in `RealmReferenceEntity`, leaving that helper on direct GRDB user-data reads only.
 
 ## Next Steps
 1. Replace the current cache mirror and Realm cache/query fallback path with direct GRDB cache/query tables in the same database now that estimated-address and cached-address utility flows no longer depend on `SpatialDataCache` fallback or the shared storage-contract bridge.
