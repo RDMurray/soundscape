@@ -20,7 +20,11 @@ private enum GRDBSpatialCacheMirrorError: Error {
 
 private enum SpatialTilePayloadKind: String {
     case featureCollection
-    case tileBody
+}
+
+private enum SpatialCacheDefaults {
+    static let tileTTL: TimeInterval = 7 * 24 * 60 * 60
+    static let databaseFileName = "soundscape-spatial-cache.sqlite"
 }
 
 private struct CachedSpatialTileMetadata {
@@ -135,29 +139,6 @@ private struct SerializedIntersection: Codable {
         intersection.longitude = longitude
         roadKeys.forEach(intersection.appendRoadID)
         return intersection
-    }
-}
-
-private struct SerializedSpatialTileBody: Codable {
-    let pointsOfInterest: [SerializedSpatialEntity]
-    let roads: [SerializedSpatialEntity]
-    let paths: [SerializedSpatialEntity]
-    let intersections: [SerializedIntersection]
-
-    init(tileData: TileData) {
-        pointsOfInterest = tileData.pointOfInterestEntities.map(SerializedSpatialEntity.init(entity:))
-        roads = tileData.roadEntities.map(SerializedSpatialEntity.init(entity:))
-        paths = Array(tileData.paths).map(SerializedSpatialEntity.init(entity:))
-        intersections = tileData.intersectionEntities.map(SerializedIntersection.init(intersection:))
-    }
-
-    var parsedPayload: ParsedSpatialTilePayload {
-        ParsedSpatialTilePayload(
-            pointsOfInterest: pointsOfInterest.map { $0.reifiedEntity() },
-            roads: roads.map { $0.reifiedEntity() },
-            paths: paths.map { $0.reifiedEntity() },
-            intersections: intersections.map { $0.reifiedIntersection() }
-        )
     }
 }
 
@@ -333,7 +314,7 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
         try fallback?.refreshCachedTile(tile)
 
         do {
-            try updateGRDBTileExpiration(for: tile, expiresAt: Date(timeIntervalSinceNow: TileData.ttlLength))
+            try updateGRDBTileExpiration(for: tile, expiresAt: Date(timeIntervalSinceNow: SpatialCacheDefaults.tileTTL))
         } catch {
             RealmBackendSupportRuntime.logAppError("Unable to refresh mirrored GRDB tile \(tile.quadKey): \(error)")
         }
@@ -356,51 +337,6 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
         }
 
         return try fallback?.cachedTileETag(for: tile) ?? ""
-    }
-
-    func storeLegacyTileData(_ tileData: TileData) throws {
-        let payloadJSON = try JSONEncoder().encode(SerializedSpatialTileBody(tileData: tileData))
-        let encodedSuperCategories = try makeEncodedSuperCategories([:])
-        let tile = tileData.tile
-        let queue = try databaseQueue()
-
-        try queue.write { db in
-            try db.execute(
-                sql: """
-                INSERT INTO cached_spatial_tiles (
-                    quadKey,
-                    tileX,
-                    tileY,
-                    zoomLevel,
-                    etag,
-                    expiresAt,
-                    payloadKind,
-                    payloadJSON,
-                    superCategoriesJSON
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(quadKey) DO UPDATE SET
-                    tileX = excluded.tileX,
-                    tileY = excluded.tileY,
-                    zoomLevel = excluded.zoomLevel,
-                    etag = excluded.etag,
-                    expiresAt = excluded.expiresAt,
-                    payloadKind = excluded.payloadKind,
-                    payloadJSON = excluded.payloadJSON,
-                    superCategoriesJSON = excluded.superCategoriesJSON
-                """,
-                arguments: [
-                    tile.quadKey,
-                    tile.x,
-                    tile.y,
-                    Int(tile.zoom),
-                    tileData.etag,
-                    tileData.ttl.timeIntervalSince1970,
-                    SpatialTilePayloadKind.tileBody.rawValue,
-                    payloadJSON,
-                    encodedSuperCategories,
-                ]
-            )
-        }
     }
 
     func mirroredTileSnapshotsByQuadKey(for tiles: [VectorTile]) throws -> [String: SpatialDataTileSnapshot] {
@@ -447,54 +383,6 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
             }
 
             return snapshotsByQuadKey
-        }
-    }
-
-    func mirroredTileDataByQuadKey(for tiles: [VectorTile]) throws -> [String: TileData] {
-        guard !tiles.isEmpty else {
-            return [:]
-        }
-
-        let placeholders = Array(repeating: "?", count: tiles.count).joined(separator: ", ")
-        let quadKeys = tiles.map(\.quadKey)
-        let queue = try databaseQueue()
-
-        return try queue.read { db in
-            let selectionDatesByKey = try pointOfInterestSelectionDatesByKey(db)
-            let rows = try Row.fetchAll(
-                db,
-                sql: """
-                SELECT quadKey, etag, expiresAt, payloadKind, payloadJSON, superCategoriesJSON
-                FROM cached_spatial_tiles
-                WHERE quadKey IN (\(placeholders))
-                """,
-                arguments: StatementArguments(quadKeys)
-            )
-
-            var tileDataByQuadKey: [String: TileData] = [:]
-            tileDataByQuadKey.reserveCapacity(rows.count)
-
-            for row in rows {
-                do {
-                    let quadKey: String = row["quadKey"]
-                    let etag: String = row["etag"]
-                    let expiresAtTimestamp: Double = row["expiresAt"]
-                    let payload = try decodedPayload(from: row, selectionDatesByKey: selectionDatesByKey)
-                    let tileData = TileData()
-                    tileData.quadkey = quadKey
-                    tileData.etag = etag
-                    tileData.ttl = Date(timeIntervalSince1970: expiresAtTimestamp)
-                    tileData.pois.append(objectsIn: payload.pointsOfInterest)
-                    tileData.roads.append(objectsIn: payload.roads)
-                    tileData.paths.append(objectsIn: payload.paths)
-                    tileData.intersections.append(objectsIn: payload.intersections)
-                    tileDataByQuadKey[quadKey] = tileData
-                } catch {
-                    RealmBackendSupportRuntime.logAppError("Unable to decode mirrored GRDB tile data: \(error)")
-                }
-            }
-
-            return tileDataByQuadKey
         }
     }
 
@@ -668,15 +556,6 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
 
     func resolvedCachedAddressRecords() -> [AddressCacheRecord] {
         (try? mirroredCachedAddressRecords()) ?? []
-    }
-
-    func resolvedTileData(for tiles: [VectorTile]) -> [TileData] {
-        guard !tiles.isEmpty else {
-            return []
-        }
-
-        let mirroredTileDataByQuadKey = (try? mirroredTileDataByQuadKey(for: tiles)) ?? [:]
-        return tiles.compactMap { mirroredTileDataByQuadKey[$0.quadKey] }
     }
 
     func resolvedTileSnapshots(for tiles: [VectorTile]) -> [SpatialDataTileSnapshot] {
@@ -886,21 +765,10 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
 }
 
 private extension GRDBSpatialCacheMaintenanceService {
-    static func snapshot(from tileData: TileData) -> SpatialDataTileSnapshot {
-        SpatialDataTileSnapshot(
-            tile: tileData.tile,
-            pointsOfInterest: tileData.pointOfInterestEntities,
-            intersections: tileData.intersectionEntities.map(\.readModel),
-            roads: tileData.roadEntities
-        )
-    }
-
     static func defaultDatabaseURL() -> URL {
-        guard let cacheURL = RealmHelper.cacheConfig.fileURL else {
-            return FileManager.default.temporaryDirectory.appendingPathComponent("soundscape-spatial-cache.sqlite")
-        }
-
-        return cacheURL.deletingPathExtension().appendingPathExtension("sqlite")
+        GRDBUserDataStore.defaultDatabaseURL()
+            .deletingLastPathComponent()
+            .appendingPathComponent(SpatialCacheDefaults.databaseFileName)
     }
 
     var sqliteSidecarFiles: [URL] {
@@ -1021,7 +889,7 @@ private extension GRDBSpatialCacheMaintenanceService {
 
         let payloadJSON = try JSONSerialization.data(withJSONObject: json, options: [.sortedKeys])
         let encodedSuperCategories = try makeEncodedSuperCategories(superCategories)
-        let expiresAtTimestamp = Date(timeIntervalSinceNow: TileData.ttlLength).timeIntervalSince1970
+        let expiresAtTimestamp = Date(timeIntervalSinceNow: SpatialCacheDefaults.tileTTL).timeIntervalSince1970
         let queue = try databaseQueue()
 
         try queue.write { db in
@@ -1164,22 +1032,13 @@ private extension GRDBSpatialCacheMaintenanceService {
     func decodedPayload(from row: Row,
                         selectionDatesByKey: [String: Date]) throws -> ParsedSpatialTilePayload {
         let payloadJSONData: Data = row["payloadJSON"]
-        let payloadKindRawValue: String = row["payloadKind"]
-        let payloadKind = SpatialTilePayloadKind(rawValue: payloadKindRawValue) ?? .featureCollection
-
-        let payload: ParsedSpatialTilePayload
-        switch payloadKind {
-        case .featureCollection:
-            let superCategoriesData: Data = row["superCategoriesJSON"]
-            guard let payloadJSON = try JSONSerialization.jsonObject(with: payloadJSONData) as? [String: Any] else {
-                throw GRDBSpatialCacheMirrorError.invalidTilePayload
-            }
-
-            let superCategories = try decodeSuperCategories(from: superCategoriesData)
-            payload = SpatialTileSnapshotBuilder.parsedPayload(from: payloadJSON, superCategories: superCategories)
-        case .tileBody:
-            payload = try JSONDecoder().decode(SerializedSpatialTileBody.self, from: payloadJSONData).parsedPayload
+        let superCategoriesData: Data = row["superCategoriesJSON"]
+        guard let payloadJSON = try JSONSerialization.jsonObject(with: payloadJSONData) as? [String: Any] else {
+            throw GRDBSpatialCacheMirrorError.invalidTilePayload
         }
+
+        let superCategories = try decodeSuperCategories(from: superCategoriesData)
+        let payload = SpatialTileSnapshotBuilder.parsedPayload(from: payloadJSON, superCategories: superCategories)
 
         Self.applyPointOfInterestSelectionDates(selectionDatesByKey, to: payload)
         return payload

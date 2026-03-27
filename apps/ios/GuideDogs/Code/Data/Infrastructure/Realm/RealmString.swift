@@ -7,14 +7,11 @@
 //
 
 import Foundation
-import RealmSwift
 
-class RealmString: Object {
+final class RealmString: NSObject {
     @objc dynamic var string: String = ""
-    
-    convenience init(string: String) {
-        self.init()
-        
+
+    init(string: String) {
         self.string = string
     }
 }

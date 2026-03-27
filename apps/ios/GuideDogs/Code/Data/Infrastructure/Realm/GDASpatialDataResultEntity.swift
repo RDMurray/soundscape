@@ -9,36 +9,30 @@
 
 import Foundation
 import CoreLocation
-import RealmSwift
 import SSDataContracts
 import SSDataDomain
 import SSGeo
 import SoundscapeIOSData
 
-class LocalizedString: Object {
+final class LocalizedString {
     /// Lowercase ISO 639-1 alpha2 code (second column), or a lowercase ISO 639-2 code if an ISO 639-1 code doesn't exist.
     /// http://www.loc.gov/standards/iso639-2/php/code_list.php
-    @objc dynamic var language: String = ""
-    @objc dynamic var string: String = ""
+    let language: String
+    let string: String
 
-    convenience init(language: String, string: String) {
-        self.init()
-    
+    init(language: String, string: String) {
         self.language = language
         self.string = string
     }
 }
 
-public final class GDASpatialDataResultEntity: Object {
-    
-    // MARK: - Realm properties
-    
+public final class GDASpatialDataResultEntity: NSObject {
     @objc dynamic public internal(set) var key: String = UUID().uuidString
     @objc dynamic public var lastSelectedDate: Date?
     /// The default entity name
     @objc dynamic public internal(set) var name: String = ""
     /// Array of localized entity names. e.g. `["en": "Louvre Museum", "fr": "Musée du Louvre"]`
-    let names = List<LocalizedString>()
+    var names: [LocalizedString] = []
     /// For some OSM entities (i.e. "Road", "Walking Path" and "Bus stop")
     /// we also store the type (i.e, "road", "walking_path", "bus_stop")
     /// so we can localize and display the name correctly.
@@ -70,6 +64,10 @@ public final class GDASpatialDataResultEntity: Object {
     /// Portable coordinate payload for cross-platform boundaries.
     var geoCoordinate: SSGeoCoordinate {
         SSGeoCoordinate(latitude: latitude, longitude: longitude)
+    }
+
+    public override init() {
+        super.init()
     }
 
     var latitude: CLLocationDegrees {
@@ -132,22 +130,6 @@ public final class GDASpatialDataResultEntity: Object {
         _entrances = entranceObjects
         
         return _entrances
-    }
-    
-    // MARK: - Realm Related
-    
-    /// Indicates which property represents the primary key of this object
-    public override static func primaryKey() -> String {
-        return "key"
-    }
-    
-    /// Returns the names of properties which Realm should ignore
-    public static override func ignoredProperties() -> [String] {
-        return ["geometryType",
-                "_coordinates",
-                "coordinates",
-                "_entrances",
-                "entrances"]
     }
     
     // MARK: - Initialization

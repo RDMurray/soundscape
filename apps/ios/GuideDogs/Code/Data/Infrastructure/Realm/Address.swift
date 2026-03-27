@@ -9,13 +9,9 @@
 
 import Foundation
 import CoreLocation
-import RealmSwift
 import SSGeo
 
-class Address: Object {
-    
-    // MARK: Realm Properties
-    
+final class Address: NSObject {
     @objc dynamic var key: String = UUID().uuidString
     @objc dynamic var lastSelectedDate: Date?
     @objc dynamic var name: String = ""
@@ -26,9 +22,11 @@ class Address: Object {
     @objc dynamic var centroidLatitude: CLLocationDegrees = 0.0
     @objc dynamic var centroidLongitude: CLLocationDegrees = 0.0
     @objc dynamic var searchString: String?
-    
-    // MARK: Initialization
-    
+
+    override init() {
+        super.init()
+    }
+
     convenience init(geocodedAddress: GeocodedAddress, searchString: String? = nil) {
         self.init()
         
@@ -41,11 +39,4 @@ class Address: Object {
         centroidLongitude = geocodedAddress.location.coordinate.longitude
         self.searchString = searchString
     }
-    // MARK: Realm
-    
-    /// Indicates which property represents the primary key of this object
-    override static func primaryKey() -> String {
-        return "key"
-    }
-    
 }

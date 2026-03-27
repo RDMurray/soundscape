@@ -9,7 +9,6 @@
 
 import Foundation
 import CoreLocation
-import RealmSwift
 import SoundscapeIOSData
 
 //--------------------//
@@ -137,22 +136,11 @@ import SoundscapeIOSData
 // Example: (51.455464, -0.975333) Multi (cross) intersection with roads:
 // Oxford Road, West Street, Broad Street and St Mary's Butts.
 
-public final class Intersection: Object {
-    
-    // MARK: Types
-    
-    // MARK: Realm properties
-    
+public final class Intersection: NSObject {
     /// Synthesized primary key for this intersection
     @objc public internal(set) dynamic var key: String = ""
-    
-    /// Array of the road POIs that meet at this intersection
-    let roadIds = List<IntersectionRoadId>()
-    
-    /// Latitude of the intersection
+
     @objc private dynamic var latitudeStorage: CLLocationDegrees = 0.0
-    
-    /// Longitude of the intersection
     @objc private dynamic var longitudeStorage: CLLocationDegrees = 0.0
     
     // MARK: Non-Realm Properties
@@ -169,12 +157,18 @@ public final class Intersection: Object {
     }
 
     var roadKeys: [String] {
-        roadIds.map(\.id)
+        roadIDs
     }
+
+    private var roadIDs: [String] = []
     
     /// Calculated property which synthesizes a `CLLocationCoordinate2D` object for the coordinate of the intersection
     public var coordinate: CLLocationCoordinate2D {
         return CLLocationCoordinate2D(latitude: self.latitude, longitude: self.longitude)
+    }
+
+    public override init() {
+        super.init()
     }
     
     // MARK: Contructors
@@ -215,26 +209,8 @@ public final class Intersection: Object {
     }
 
     func appendRoadID(_ roadID: String) {
-        roadIds.append(IntersectionRoadId(withId: roadID))
+        roadIDs.append(roadID)
     }
-    
-    // MARK: Methods
-    
-    /// Returns the names of properties which Realm should ignore
-    ///
-    /// - Returns: List of ignored properties
-    public static override func ignoredProperties() -> [String] {
-        return ["roadKeys",
-                "coordinate"]
-    }
-    
-    /// Indicates which property represents the primary key of this object
-    ///
-    /// - Returns: The name of the property that represents the primary key of this object
-    public override static func primaryKey() -> String {
-        return "key"
-    }
-    
 }
 
 extension Intersection {

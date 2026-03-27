@@ -7,7 +7,7 @@
 //  Licensed under the MIT License.
 //
 
-import CoreLocation
+import Foundation
 import RealmSwift
 
 @MainActor
@@ -46,29 +46,22 @@ enum RealmMigrationRuntime {
 /// A class of static methods used for making the Realm migration code more modular
 class RealmMigrationTools {
     class func migrateIfNeeded() {
-        migrate(database: RealmHelper.databaseConfig, cache: RealmHelper.cacheConfig)
+        migrate(database: RealmHelper.databaseConfig)
     }
-    
-    /// Migrates the Realm databases used by openscape to the most recent schema versions. Upon
+
+    /// Migrates the Realm user-data database used by Soundscape to the most recent schema version. Upon
     /// changing any Realm objects in Soundscape, a migration must be written and the schema version
-    /// must be incremented. If there is no actual migration code is needed (e.g. you only deleted a type
-    /// but made no other changes) you must still increment to the schema version to acknowledge the change
+    /// must be incremented. If there is no actual migration code is needed, you must still increment to
+    /// the schema version to acknowledge the change.
     ///
-    /// - Parameters:
-    ///   - databaseConfig: Configuration of the database Realm
-    ///   - cacheConfig: Configuration of the cache Realm
-    ///   - setCacheAsDefault: If true, the cacheConfig parameter will be set as the default Realm configuration for the app
-    class func migrate(database db: Realm.Configuration, cache: Realm.Configuration, setCacheAsDefault: Bool = true) {
-        // Create var copies
+    /// - Parameter db: Configuration of the user-data Realm database.
+    class func migrate(database db: Realm.Configuration) {
         var databaseConfig = db
-        var cacheConfig = cache
-        
-        // Migrate the database
+
         databaseConfig.migrationBlock = {(migration, oldSchemaVersion) in
             // To add a new migration:
             //   1. Go to RealmHelper.swift and increment the schema version of the correct configuration
-            //      object. You only need to increment the schema version for Realm databases you have
-            //      changed (not necessarily both)
+            //      object.
             //   2. Add your migration code to this migration block (see template below). Migrations
             //      should be wrapped in `if oldSchemaVersion < [your new schema version] { ... } `
             //
@@ -80,33 +73,8 @@ class RealmMigrationTools {
             //
             // }
         }
-        
-        // Migrate the cache
-        cacheConfig.migrationBlock = {(migration, oldSchemaVersion) in
-            // To add a new migration:
-            //   1. Go to RealmHelper.swift and increment the schema version of the correct configuration
-            //      object. You only need to increment the schema version for Realm databases you have
-            //      changed (not necessarily both)
-            //   2. Add your migration code to this migration block (see template below). Migrations
-            //      should be wrapped in `if oldSchemaVersion < [your new schema version] { ... } `
-            //
-            // TEMPLATE:
-            //
-            // if oldSchemaVersion < n {
-            //
-            //    // MIGRATION NOTES: [Write your migration notes here...]
-            //
-            // }
-        }
-        
-        // Set the cache as the default configuration
-        if setCacheAsDefault {
-            Realm.Configuration.defaultConfiguration = cacheConfig
-        }
-        
-        // Run migrations
-        let cacheMigratedSuccessfully    = RealmMigrationTools.runSafeMigration(config: cacheConfig)
-        let databaseMigratedSuccessfully = RealmMigrationTools.runSafeMigration(config: databaseConfig)
+
+        _ = RealmMigrationTools.runSafeMigration(config: databaseConfig)
     }
     
     /// Runs a Realm migration by loading the Realm specified by the provided configuration
@@ -118,7 +86,7 @@ class RealmMigrationTools {
     /// - Parameters:
     ///   - config: Realm configuration object for the Realm that needs to be initialized
     private class func runSafeMigration(config configToMigrate: Realm.Configuration) -> Bool {
-        var config = configToMigrate
+        let config = configToMigrate
         let realmName = config.fileURL?.lastPathComponent ?? "unknown file"
         
         do {

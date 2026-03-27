@@ -8,7 +8,6 @@
 //
 
 import Foundation
-import RealmSwift
 import CoreLocation
 import SSGeo
 import SoundscapeIOSData

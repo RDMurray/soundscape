@@ -51,36 +51,6 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
 
     @Test
     @MainActor
-    func readsLegacyMirroredTileBodiesWithoutReparsingFeatureCollections() throws {
-        let service = GRDBSpatialCacheMaintenanceService(databaseURL: makeDatabaseURL(), fallback: nil)
-        let tile = VectorTile(tileX: 20, tileY: 21, zoom: 16)
-        let tileData = TileData.make(
-            withParsedData: sampleTilePayload(),
-            quadkey: tile.quadKey,
-            etag: "etag-legacy-body",
-            superCategories: [.places: ["amenity", "cafe"]]
-        )
-
-        try service.storeLegacyTileData(tileData)
-
-        let mirroredTileData = try #require(try service.mirroredTileDataByQuadKey(for: [tile])[tile.quadKey])
-        let mirroredRoad = try #require(try service.mirroredRoad(byKey: "ft1"))
-        let mirroredIntersections = try service.mirroredIntersections(forRoadKey: "ft1")
-        let mirroredTileFetchStatus = try #require(try service.mirroredTileFetchStatus(for: tile))
-        let mirroredTileETag = try #require(try service.mirroredCachedTileETag(for: tile))
-
-        #expect(mirroredTileData.tile.quadKey == tile.quadKey)
-        #expect(mirroredTileData.roadEntities.map(\.key) == ["ft1"])
-        #expect(mirroredTileData.pointOfInterestEntities.map(\.key) == ["ft2"])
-        #expect(mirroredTileData.intersectionEntities.map(\.roadKeys) == [["ft1"]])
-        #expect(mirroredRoad.key == "ft1")
-        #expect(mirroredIntersections.map(\.roadKeys) == [["ft1"]])
-        #expect(mirroredTileFetchStatus == .current)
-        #expect(mirroredTileETag == "etag-legacy-body")
-    }
-
-    @Test
-    @MainActor
     func readsMirroredPointAndRelationLookupsWithoutRealmCacheObjects() throws {
         let service = GRDBSpatialCacheMaintenanceService(databaseURL: makeDatabaseURL(), fallback: nil)
         let tile = VectorTile(tileX: 4, tileY: 5, zoom: 16)
@@ -161,28 +131,6 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
 
     @Test
     @MainActor
-    func readsResolvedTileDataFromMirrorWithoutRealmTileData() throws {
-        let service = GRDBSpatialCacheMaintenanceService(databaseURL: makeDatabaseURL(), fallback: nil)
-        let tile = VectorTile(tileX: 12, tileY: 13, zoom: 16)
-
-        try service.storeFetchedTile(
-            tile,
-            parsedData: sampleTilePayload(),
-            etag: "etag-resolved-tiledata",
-            superCategories: [.places: ["amenity", "cafe"]]
-        )
-
-        let tileData = service.resolvedTileData(for: [tile])
-        let resolvedTileData = try #require(tileData.first)
-
-        #expect(resolvedTileData.tile.quadKey == tile.quadKey)
-        #expect(resolvedTileData.pointOfInterestEntities.map(\.key) == ["ft2"])
-        #expect(resolvedTileData.roadEntities.map(\.key) == ["ft1"])
-        #expect(resolvedTileData.intersectionEntities.map(\.roadKeys) == [["ft1"]])
-    }
-
-    @Test
-    @MainActor
     func readsResolvedCachedEntityPredicateLookupsFromMirrorWithoutRealmCacheObjects() throws {
         let service = GRDBSpatialCacheMaintenanceService(databaseURL: makeDatabaseURL(), fallback: nil)
         let tile = VectorTile(tileX: 10, tileY: 11, zoom: 16)
@@ -209,13 +157,6 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
     @MainActor
     func doesNotBackfillFallbackPointLookupTilesIntoMirrorForRepeatedPOISearches() throws {
         let service = GRDBSpatialCacheMaintenanceService(databaseURL: makeDatabaseURL(), fallback: nil)
-        let tile = VectorTile(tileX: 30, tileY: 31, zoom: 16)
-        _ = TileData.make(
-            withParsedData: sampleTilePayload(),
-            quadkey: tile.quadKey,
-            etag: "etag-fallback-point-lookup",
-            superCategories: [.places: ["amenity", "cafe"]]
-        )
 
         let pointOfInterest = service.resolvedPointOfInterest(byKey: "ft2")
         let repeatedPointOfInterest = service.resolvedPointOfInterest(byKey: "ft2")
@@ -229,13 +170,6 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
     @MainActor
     func doesNotBackfillFallbackPredicateLookupTilesIntoMirrorForRepeatedPOISearches() throws {
         let service = GRDBSpatialCacheMaintenanceService(databaseURL: makeDatabaseURL(), fallback: nil)
-        let tile = VectorTile(tileX: 32, tileY: 33, zoom: 16)
-        _ = TileData.make(
-            withParsedData: sampleTilePayload(),
-            quadkey: tile.quadKey,
-            etag: "etag-fallback-predicate-lookup",
-            superCategories: [.places: ["amenity", "cafe"]]
-        )
         let predicate = NSPredicate(format: "key == %@", "ft2")
 
         let pointOfInterestEntities = service.resolvedCachedPointOfInterestEntities(matching: predicate)
@@ -252,37 +186,12 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
     func doesNotBackfillFallbackTileMetadataIntoMirror() throws {
         let service = GRDBSpatialCacheMaintenanceService(databaseURL: makeDatabaseURL(), fallback: nil)
         let tile = VectorTile(tileX: 34, tileY: 35, zoom: 16)
-        _ = TileData.make(
-            withParsedData: sampleTilePayload(),
-            quadkey: tile.quadKey,
-            etag: "etag-fallback-metadata",
-            superCategories: [.places: ["amenity", "cafe"]]
-        )
 
         let status = try service.tileFetchStatus(for: tile)
         let etag = try service.cachedTileETag(for: tile)
 
         #expect(status == .missing)
         #expect(etag.isEmpty)
-    }
-
-    @Test
-    @MainActor
-    func doesNotBackfillFallbackTileBodiesIntoMirror() throws {
-        let service = GRDBSpatialCacheMaintenanceService(databaseURL: makeDatabaseURL(), fallback: nil)
-        let tile = VectorTile(tileX: 36, tileY: 37, zoom: 16)
-        _ = TileData.make(
-            withParsedData: sampleTilePayload(),
-            quadkey: tile.quadKey,
-            etag: "etag-fallback-tiledata",
-            superCategories: [.places: ["amenity", "cafe"]]
-        )
-
-        let resolvedTileData = service.resolvedTileData(for: [tile])
-        let repeatedTileData = service.resolvedTileData(for: [tile])
-
-        #expect(resolvedTileData.isEmpty)
-        #expect(repeatedTileData.isEmpty)
     }
 
     @Test
@@ -426,13 +335,6 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
     @MainActor
     func doesNotBackfillFallbackSelectionWritesIntoMirrorForRepeatedSelectionUpdates() throws {
         let service = GRDBSpatialCacheMaintenanceService(databaseURL: makeDatabaseURL(), fallback: nil)
-        let tile = VectorTile(tileX: 38, tileY: 39, zoom: 16)
-        _ = TileData.make(
-            withParsedData: sampleTilePayload(),
-            quadkey: tile.quadKey,
-            etag: "etag-fallback-selection-write",
-            superCategories: [.places: ["amenity", "cafe"]]
-        )
         let firstSelectedDate = Date(timeIntervalSince1970: 1_710_000_200)
         let secondSelectedDate = Date(timeIntervalSince1970: 1_710_000_300)
 

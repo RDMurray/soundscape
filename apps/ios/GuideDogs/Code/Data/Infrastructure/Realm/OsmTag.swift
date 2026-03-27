@@ -8,9 +8,7 @@
 
 import Foundation
 
-import RealmSwift
-
-class OsmTag: Object {
+final class OsmTag: NSObject {
     
     @objc dynamic var key = ""
     
@@ -18,19 +16,9 @@ class OsmTag: Object {
     
     @objc dynamic var value = ""
     
-    convenience init(name: String, value: String) {
-        self.init()
-        
+    init(name: String, value: String) {
         self.name = name
         self.value = value
-        
         self.key = name + "=" + value
-    }
-    
-    /// Indicates which property represents the primary key of this object
-    ///
-    /// - Returns: The name of the property that represents the primary key of this object
-    override static func primaryKey() -> String {
-        return "key"
     }
 }

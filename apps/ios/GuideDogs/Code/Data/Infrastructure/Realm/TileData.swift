@@ -8,7 +8,6 @@
 //
 
 import Foundation
-import RealmSwift
 import SSDataContracts
 import SSDataDomain
 import SoundscapeIOSData
@@ -45,48 +44,37 @@ private class Point: Hashable {
 /// TileData is a model object for storing all of the POI data belonging to a single
 /// vector tile. It stores POIs, roads, and intersections in separate arrays allowing for
 /// simple access to the fundamentally different types of OSM data.
-public final class TileData: Object {
-    
+public final class TileData: NSObject {
     @objc dynamic var quadkey = ""
-    
-    // Array of the pois which have a super category in our super category mapping table
-    let pois = List<GDASpatialDataResultEntity>()
-    
-    // Array of the pois which represent roads
-    let roads = List<GDASpatialDataResultEntity>()
-    
-    // Array of the pois which represent walking paths
-    let paths = List<GDASpatialDataResultEntity>()
-    
-    // Array of the pois which represent intersections
-    let intersections = List<Intersection>()
-    
-    // Temporary set the etag to an empty string - eventually, we will need to actually implement an etag for checking if data has changed
+    var pois: [GDASpatialDataResultEntity] = []
+    var roads: [GDASpatialDataResultEntity] = []
+    var paths: [GDASpatialDataResultEntity] = []
+    var intersections: [Intersection] = []
     @objc dynamic var etag = ""
-    
-    // One week TTL for the time being
     @objc dynamic var ttl = Date(timeIntervalSinceNow: 7 * 24 * 60 * 60)
     
     static var ttlLength: TimeInterval {
         7 * 24 * 60 * 60
     }
     
-    private var entrances: [String: GeoJsonFeature] = [:]
-    
     var tile: VectorTile {
         return VectorTile(quadKey: quadkey)
     }
 
     public var pointOfInterestEntities: [GDASpatialDataResultEntity] {
-        Array(pois)
+        pois
     }
 
     public var roadEntities: [GDASpatialDataResultEntity] {
-        Array(roads)
+        roads
     }
 
     public var intersectionEntities: [Intersection] {
-        Array(intersections)
+        intersections
+    }
+
+    public override init() {
+        super.init()
     }
 
     func isExpired(at referenceDate: Date = Date()) -> Bool {
@@ -121,21 +109,9 @@ public final class TileData: Object {
         self.etag = etag
         
         let parsedPayload = SpatialTileSnapshotBuilder.parsedPayload(from: json, superCategories: superCategories)
-        pois.append(objectsIn: parsedPayload.pointsOfInterest)
-        roads.append(objectsIn: parsedPayload.roads)
-        paths.append(objectsIn: parsedPayload.paths)
-        intersections.append(objectsIn: parsedPayload.intersections)
+        pois.append(contentsOf: parsedPayload.pointsOfInterest)
+        roads.append(contentsOf: parsedPayload.roads)
+        paths.append(contentsOf: parsedPayload.paths)
+        intersections.append(contentsOf: parsedPayload.intersections)
     }
-    
-    public override static func ignoredProperties() -> [String] {
-        return ["entrances"]
-    }
-    
-    /// Indicates which property represents the primary key of this object
-    ///
-    /// - Returns: The name of the property that represents the primary key of this object
-    public override static func primaryKey() -> String {
-        return "quadkey"
-    }
-    
 }
