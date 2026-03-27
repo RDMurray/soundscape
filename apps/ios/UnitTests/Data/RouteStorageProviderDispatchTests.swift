@@ -26,6 +26,7 @@ import enum SSDataContracts.RouteDataError
 @testable import SoundscapeIOSRealm
 import SSGeo
 import SoundscapeIOSData
+import struct SSDataDomain.ReferenceEntity
 @testable import Soundscape
 
 @MainActor
@@ -190,6 +191,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
     ) {
         let resolvedWrite = spatialWrite ?? RealmSpatialWriteContract(spatialRead: spatialRead)
         let resolvedMaintenanceWrite = spatialMaintenanceWrite ?? RealmSpatialMaintenanceWriteContract(spatialRead: spatialRead)
+        let cacheService = GRDBSpatialCacheMaintenanceService()
 
         DataContractRegistry.configure(
             spatialData: CompositeSpatialDataContract(
@@ -199,6 +201,16 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
             )
         )
         StorageServiceRegistry.installDefaults(
+            spatialCache: cacheService,
+            resolvedPointOfInterestByKey: { key in
+                cacheService.resolvedPointOfInterest(byKey: key)
+            },
+            resolvedIntersectionsForRoadKey: { key in
+                cacheService.resolvedIntersections(forRoadKey: key)
+            },
+            resolvedRoadsForIntersectionKey: { key in
+                cacheService.resolvedRoads(forIntersectionKey: key)
+            },
             spatialGraphReadFactory: {
                 ContractBackedSpatialGraphReadService(spatialRead: spatialRead)
             },

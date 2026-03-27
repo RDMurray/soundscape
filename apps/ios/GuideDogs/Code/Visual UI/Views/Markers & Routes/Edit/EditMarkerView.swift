@@ -12,6 +12,7 @@ import Combine
 import CoreLocation
 import SSGeo
 import SoundscapeIOSData
+import struct SSDataDomain.ReferenceEntity
 
 struct EditMarkerConfig {
     let detail: LocationDetail

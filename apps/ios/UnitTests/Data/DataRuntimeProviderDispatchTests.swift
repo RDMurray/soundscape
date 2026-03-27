@@ -11,6 +11,7 @@ import XCTest
 import CoreLocation
 import SSDataContracts
 import SSGeo
+import struct SSDataDomain.ReferenceEntity
 @testable import SoundscapeIOSRealm
 import SoundscapeIOSData
 @testable import Soundscape

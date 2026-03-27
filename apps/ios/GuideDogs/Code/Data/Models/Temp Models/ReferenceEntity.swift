@@ -11,9 +11,6 @@ import SSDataDomain
 import SSGeo
 import SoundscapeIOSData
 
-typealias Intersection = SoundscapeIOSData.Intersection
-typealias ReferenceEntity = SSDataDomain.ReferenceEntity
-
 @MainActor
 extension ReferenceEntity {
     func resolvedPOI() async -> POI? {

@@ -13,6 +13,7 @@ import Combine
 import protocol SSDataDomain.FilterPredicate
 import struct SSDataDomain.Sort
 import SoundscapeIOSData
+import struct SSDataDomain.ReferenceEntity
 
 extension Notification.Name {
     static let automaticCalloutsDidChangeWithAudioState = Notification.Name("GDAAutomaticCalloutsDidChangeWithAudioState")

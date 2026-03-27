@@ -12,6 +12,7 @@ import AVFoundation
 import CoreLocation
 import SwiftUI
 import SoundscapeIOSData
+import struct SSDataDomain.ReferenceEntity
 
 // TODO: handle other audio during tutorial
 class MarkerTutorialViewController: BaseTutorialViewController {

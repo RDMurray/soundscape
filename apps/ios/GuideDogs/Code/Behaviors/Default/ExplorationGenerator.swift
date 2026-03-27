@@ -10,6 +10,7 @@
 import CoreLocation
 import SSGeo
 import SoundscapeIOSData
+import struct SSDataDomain.ReferenceEntity
 
 struct ExplorationModeToggled: UserInitiatedEvent {
     let sender: AnyObject?

@@ -9,6 +9,7 @@
 
 import CoreLocation
 import SoundscapeIOSData
+import struct SSDataDomain.ReferenceEntity
 
 protocol POICalloutProtocol: CalloutProtocol {
     var key: String { get }

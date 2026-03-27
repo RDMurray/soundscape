@@ -7,6 +7,7 @@
 //
 
 import UIKit
+import struct SoundscapeIOSData.Intersection
 
 protocol CalloutSettingsCellViewDelegate: AnyObject {
     func onCalloutSettingChanged(_ type: CalloutSettingCellType)

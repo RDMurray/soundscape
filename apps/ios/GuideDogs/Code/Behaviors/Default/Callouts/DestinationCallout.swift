@@ -9,6 +9,7 @@
 
 import CoreLocation
 import SoundscapeIOSData
+import struct SSDataDomain.ReferenceEntity
 
 struct DestinationCallout: POICalloutProtocol {
     let id = UUID()

@@ -9,6 +9,7 @@
 
 import SwiftUI
 import Combine
+import struct SSDataDomain.ReferenceEntity
 
 class LocationDetailViewController: UIViewController {
     

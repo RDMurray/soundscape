@@ -8,6 +8,7 @@
 //
 
 import SoundscapeIOSData
+import struct SSDataDomain.ReferenceEntity
 
 protocol SpatialDataViewProtocol {
     var pois: [POI] { get }

@@ -9,6 +9,7 @@
 
 import Foundation
 import Combine
+import struct SSDataDomain.ReferenceEntity
 
 @MainActor
 class LocationDetailStore: ObservableObject {

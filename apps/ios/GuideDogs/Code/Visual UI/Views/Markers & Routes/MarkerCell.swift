@@ -12,6 +12,7 @@ import Combine
 import CoreLocation
 import SSLanguage
 import SoundscapeIOSData
+import struct SSDataDomain.ReferenceEntity
 
 @MainActor
 class MarkerModel: ObservableObject {

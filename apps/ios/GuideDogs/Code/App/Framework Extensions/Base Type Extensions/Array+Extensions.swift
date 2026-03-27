@@ -10,6 +10,7 @@
 import CoreLocation
 import Combine
 import SSGeo
+import struct SSDataDomain.ReferenceEntity
 
 extension Array where Element: Hashable {
     /// Converts an array of hashable elements to a set

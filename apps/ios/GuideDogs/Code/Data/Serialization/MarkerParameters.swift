@@ -11,6 +11,7 @@ import Foundation
 import CoreLocation
 import SSDataContracts
 import SoundscapeIOSData
+import struct SSDataDomain.ReferenceEntity
 
 enum ImportMarkerError: Error {
     case invalidParameter

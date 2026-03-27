@@ -9,6 +9,7 @@ import Foundation
 import SSDataContracts
 import SSGeo
 import SoundscapeIOSData
+import struct SSDataDomain.ReferenceEntity
 @testable import SoundscapeIOSRealm
 @testable import Soundscape
 

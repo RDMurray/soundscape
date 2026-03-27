@@ -91,6 +91,11 @@ readonly -a APPROVED_REALM_FALLBACK_FILES=(
   "Data/Models/Extensions/OSM Entity/GDASpatialDataResultEntity+Distance.swift"
 )
 
+readonly -a APPROVED_SOUNDSCAPE_IOS_REALM_IMPORT_FILES=(
+  "Data/Infrastructure/Realm/DataContractRegistry+RealmDefaults.swift"
+  "Data/Models/Extensions/OSM Entity/GDASpatialDataResultEntity+Distance.swift"
+)
+
 fail() {
   echo "check_realm_backend_candidate.sh: $*" >&2
   exit 1
@@ -280,6 +285,31 @@ main() {
     exit 1
   fi
 
+  local actual_realm_import_files=()
+  while IFS= read -r line; do
+    actual_realm_import_files+=("${line}")
+  done < <(rg -l --fixed-strings 'import SoundscapeIOSRealm' "${APP_CODE_DIR}" \
+    | sed "s#${APP_CODE_DIR}/##" \
+    | LC_ALL=C sort)
+
+  local approved_realm_import_files=()
+  while IFS= read -r line; do
+    approved_realm_import_files+=("${line}")
+  done < <(printf '%s\n' "${APPROVED_SOUNDSCAPE_IOS_REALM_IMPORT_FILES[@]}" | LC_ALL=C sort)
+
+  local actual_realm_import_joined approved_realm_import_joined
+  actual_realm_import_joined="$(printf '%s\n' "${actual_realm_import_files[@]}")"
+  approved_realm_import_joined="$(printf '%s\n' "${approved_realm_import_files[@]}")"
+
+  if [[ "${actual_realm_import_joined}" != "${approved_realm_import_joined}" ]]; then
+    echo "Unexpected app-owned SoundscapeIOSRealm import drift." >&2
+    echo "Approved import files:" >&2
+    printf '%s\n' "${approved_realm_import_files[@]}" >&2
+    echo "Actual import files:" >&2
+    printf '%s\n' "${actual_realm_import_files[@]}" >&2
+    exit 1
+  fi
+
   echo "Realm backend candidate is classified and consistent."
   echo "Backend-ready files: ${#BACKEND_READY_FILES[@]}"
   echo "Runtime-owned files: ${#RUNTIME_OWNED_FILES[@]}"
@@ -290,6 +320,8 @@ main() {
   printf '  - %s\n' "${ISOLATED_HOOK_USAGES[@]}"
   echo "Approved app-owned SoundscapeIOSRealm fallback files:"
   printf '  - %s\n' "${APPROVED_REALM_FALLBACK_FILES[@]}"
+  echo "Approved app-owned SoundscapeIOSRealm import files:"
+  printf '  - %s\n' "${APPROVED_SOUNDSCAPE_IOS_REALM_IMPORT_FILES[@]}"
   echo "Candidate document: ${CANDIDATE_DOC}"
 }
 

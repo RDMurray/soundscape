@@ -9,6 +9,7 @@
 
 import Combine
 import CoreLocation
+import struct SSDataDomain.ReferenceEntity
 
 @MainActor
 class MarkerLoader: ObservableObject {

@@ -35,6 +35,16 @@ extension StorageServiceRegistry {
         }
 
         installDefaults(
+            spatialCache: cacheService,
+            resolvedPointOfInterestByKey: { key in
+                cacheService.resolvedPointOfInterest(byKey: key)
+            },
+            resolvedIntersectionsForRoadKey: { key in
+                cacheService.resolvedIntersections(forRoadKey: key)
+            },
+            resolvedRoadsForIntersectionKey: { key in
+                cacheService.resolvedRoads(forIntersectionKey: key)
+            },
             spatialGraphReadFactory: {
                 GRDBSpatialGraphReadService(store: userDataStore, cacheService: cacheService)
             },

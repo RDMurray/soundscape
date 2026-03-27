@@ -37,11 +37,15 @@ Current assessment as of 2026-03-27:
   - app-owned transitional seams such as the `Temp Models/ReferenceEntity.swift` alias hub and app files that still name concrete backend services directly
   - backend-shaped compatibility helpers around the frozen GRDB cache mirror
   - rollout-gated importer deletion and full Realm removal
+- Slice 1 is complete:
+  - `StorageServiceRegistry` no longer imports or constructs `GRDBSpatialCacheMaintenanceService` directly; cache/fallback wiring now installs from `DataContractRegistry+RealmDefaults.swift`
+  - the app-owned `ReferenceEntity` / `Intersection` alias hub has been reduced to explicit shared-type extensions/imports
+  - the backend boundary checker now fails unexpected app-owned `SoundscapeIOSRealm` imports outside the composition root and approved fallback shim
 - The current checkpoint is green on:
   - `bash apps/ios/Scripts/ci/check_data_contract_boundaries.sh`
   - `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`
-  - `swift test --package-path apps/ios -q`
   - `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`
+  - `bash apps/common/Scripts/check_forbidden_imports.sh`
 
 ## Cleanup Rules
 1. Keep `apps/common` platform-agnostic and keep app-facing surfaces domain/value/service oriented.
@@ -54,7 +58,7 @@ Current assessment as of 2026-03-27:
 
 ## Cleanup Sequence
 ### Slice 1. App-Surface Cleanup
-This is the next implementation slice.
+Completed 2026-03-27.
 
 Goals:
 - make the active plan reflect the post-cutover state
@@ -80,7 +84,7 @@ Exit criteria:
 - the slice lands in one commit after targeted validation
 
 ### Slice 2. Backend Compatibility Cleanup
-This slice starts after Slice 1 is committed.
+This is the next implementation slice.
 
 Goals:
 - shrink the remaining backend-shaped compatibility helpers without reopening the architecture
@@ -144,12 +148,13 @@ The cleanup plan is complete when all of the following are true:
 - 2026-03-24 to 2026-03-27: Completed the direct GRDB cutover, removed the shipped contract bridge from production ownership, deleted the runtime cache shell, and reduced the live Realm responsibility to the one-time importer path.
 - 2026-03-27: Verified the post-cutover checkpoint with `check_data_contract_boundaries.sh`, `check_realm_backend_candidate.sh`, `swift test --package-path apps/ios -q`, and `run_data_modularization_targeted_tests.sh --output quiet`.
 - 2026-03-27: Reframed this document from a migration-execution plan into a post-cutover cleanup plan with explicit medium-sized slices and commit cadence.
+- 2026-03-27: Completed Slice 1 by moving cache/fallback construction out of `StorageServiceRegistry`, removing the app-wide `ReferenceEntity` / `Intersection` aliases in favor of explicit shared-type imports/extensions, tightening `check_realm_backend_candidate.sh` to police app-owned `SoundscapeIOSRealm` imports, and updating the related unit-test support wiring for the new registry installation surface.
+- 2026-03-27: Validated the completed Slice 1 checkpoint with `bash apps/common/Scripts/check_forbidden_imports.sh`, `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`, and `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`.
 
 ## Next Steps
-1. Start Slice 1 with the plan/doc update already landed in this change.
-2. Refactor the app composition boundary so `StorageServiceRegistry` no longer owns direct backend service construction.
-3. Remove the app-owned `ReferenceEntity` alias hub in the same slice if it stays a coherent batch.
-4. Commit the completed Slice 1 before starting any backend-compat cleanup.
+1. Commit the completed Slice 1 checkpoint before starting any backend-compat cleanup.
+2. Start Slice 2 by trimming remaining frozen-mirror compatibility helpers in `GRDBSpatialCacheMaintenanceService` and related `TileData`-shaped surfaces.
+3. Keep Slice 2 focused on deletion/shrinking work rather than repackaging backend-shaped helpers under new names.
 
 ## Assumptions
 - The migration base is the current `modular` branch, not `main`.

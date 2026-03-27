@@ -9,6 +9,7 @@
 
 import Foundation
 import SwiftUI
+import struct SSDataDomain.ReferenceEntity
 
 class MarkerEditViewRepresentable: ViewControllerRepresentable {
     

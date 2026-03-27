@@ -20,6 +20,7 @@ import struct SSDataContracts.RouteWaypointParameters
 import struct SSDataContracts.SpatialIntersectionRegion
 import SSGeo
 import SoundscapeIOSData
+import struct SSDataDomain.ReferenceEntity
 @testable import SoundscapeIOSRealm
 @testable import Soundscape
 
@@ -192,7 +193,18 @@ final class CloudSyncContractBridgeTests: XCTestCase {
         write: SpatialWriteContract,
         maintenanceWrite: SpatialMaintenanceWriteContract
     ) {
+        let cacheService = GRDBSpatialCacheMaintenanceService()
         StorageServiceRegistry.installDefaults(
+            spatialCache: cacheService,
+            resolvedPointOfInterestByKey: { key in
+                cacheService.resolvedPointOfInterest(byKey: key)
+            },
+            resolvedIntersectionsForRoadKey: { key in
+                cacheService.resolvedIntersections(forRoadKey: key)
+            },
+            resolvedRoadsForIntersectionKey: { key in
+                cacheService.resolvedRoads(forIntersectionKey: key)
+            },
             spatialGraphReadFactory: {
                 ContractBackedSpatialGraphReadService(spatialRead: read)
             },

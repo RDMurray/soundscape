@@ -13,6 +13,7 @@ import SSDataContracts
 import SwiftUI
 import SSGeo
 import SoundscapeIOSData
+import struct SSDataDomain.ReferenceEntity
 
 protocol Samplable {
     associatedtype Item
@@ -666,6 +667,16 @@ extension RealmPreviewSamples {
     static func bootstrap() {
         let store = PreviewSpatialContractStore()
         StorageServiceRegistry.installDefaults(
+            spatialCache: PreviewSpatialCacheMaintenanceService(),
+            resolvedPointOfInterestByKey: { key in
+                store.syncPointOfInterest(byKey: key)
+            },
+            resolvedIntersectionsForRoadKey: { key in
+                store.syncIntersections(forRoadKey: key)
+            },
+            resolvedRoadsForIntersectionKey: { key in
+                store.syncRoads(forIntersectionKey: key)
+            },
             spatialGraphReadFactory: { store },
             routeStorageFactory: { store },
             referenceStorageFactory: { store },
@@ -674,6 +685,41 @@ extension RealmPreviewSamples {
                 try await store.createReversedRoute(from: route)
             }
         )
+    }
+}
+
+private struct PreviewSpatialCacheMaintenanceService: SpatialCacheMaintenanceService {
+    @MainActor
+    func clearCacheFiles() -> Bool {
+        true
+    }
+
+    @MainActor
+    func tileFetchStatus(for tile: VectorTile) throws -> SpatialCacheTileFetchStatus {
+        .missing
+    }
+
+    @MainActor
+    func storeFetchedTile(
+        _ tile: VectorTile,
+        parsedData json: [String: Any],
+        etag: String,
+        superCategories: SuperCategories
+    ) throws {}
+
+    @MainActor
+    func trackedTiles(at zoomLevel: UInt, destinationCoordinate: CLLocationCoordinate2D?) -> Set<VectorTile> {
+        []
+    }
+
+    @MainActor
+    func refreshCachedTile(_ tile: VectorTile) throws {}
+
+    @MainActor
+    func expireCachedTiles() throws {}
+
+    func cachedTileETag(for tile: VectorTile) throws -> String {
+        ""
     }
 }
 

@@ -8,10 +8,12 @@
 import CoreLocation
 import struct SSDataContracts.AddressCacheRecord
 import SoundscapeIOSData
-import SoundscapeIOSRealm
 
 @MainActor
 private struct StorageServiceDefaults {
+    let resolvedPointOfInterestByKey: (String) -> POI?
+    let resolvedIntersectionsForRoadKey: (String) -> [Intersection]
+    let resolvedRoadsForIntersectionKey: (String) -> [Road]
     let spatialGraphReadFactory: () -> any SpatialGraphReadService
     let routeStorageFactory: () -> any RouteStorageService
     let referenceStorageFactory: () -> any ReferenceStorageService
@@ -21,7 +23,7 @@ private struct StorageServiceDefaults {
 
 @MainActor
 enum StorageServiceRegistry {
-    private static let cacheGraphResolver = GRDBSpatialCacheMaintenanceService()
+    nonisolated(unsafe) private static var installedSpatialCache: (any SpatialCacheMaintenanceService)?
 
     private static var loadedSpatialContext: SpatialDataContext? {
         UIRuntimeProviderRegistry.providers.uiSpatialDataContext() as? SpatialDataContext
@@ -30,13 +32,21 @@ enum StorageServiceRegistry {
     private static var installedDefaults: StorageServiceDefaults?
 
     static func installDefaults(
+        spatialCache: any SpatialCacheMaintenanceService,
+        resolvedPointOfInterestByKey: @escaping (String) -> POI?,
+        resolvedIntersectionsForRoadKey: @escaping (String) -> [Intersection],
+        resolvedRoadsForIntersectionKey: @escaping (String) -> [Road],
         spatialGraphReadFactory: @escaping () -> any SpatialGraphReadService,
         routeStorageFactory: @escaping () -> any RouteStorageService,
         referenceStorageFactory: @escaping () -> any ReferenceStorageService,
         pointOfInterestStorageFactory: @escaping () -> any PointOfInterestStorageService,
         reversedRouteFactory: @escaping (Route) async throws -> Route?
     ) {
+        installedSpatialCache = spatialCache
         installedDefaults = StorageServiceDefaults(
+            resolvedPointOfInterestByKey: resolvedPointOfInterestByKey,
+            resolvedIntersectionsForRoadKey: resolvedIntersectionsForRoadKey,
+            resolvedRoadsForIntersectionKey: resolvedRoadsForIntersectionKey,
             spatialGraphReadFactory: spatialGraphReadFactory,
             routeStorageFactory: routeStorageFactory,
             referenceStorageFactory: referenceStorageFactory,
@@ -47,6 +57,7 @@ enum StorageServiceRegistry {
 
     static func resetForTesting() {
         installedDefaults = nil
+        installedSpatialCache = nil
     }
 
     static var spatialGraphRead: any SpatialGraphReadService {
@@ -54,7 +65,11 @@ enum StorageServiceRegistry {
     }
 
     nonisolated static var spatialCache: any SpatialCacheMaintenanceService {
-        GRDBSpatialCacheMaintenanceService()
+        guard let installedSpatialCache else {
+            preconditionFailure("StorageServiceRegistry spatial cache was used before installation")
+        }
+
+        return installedSpatialCache
     }
 
     static var routes: any RouteStorageService {
@@ -74,17 +89,22 @@ enum StorageServiceRegistry {
             return nil
         }
 
-        return loadedSpatialContext?.loadedPointOfInterest(byKey: key) ?? cacheGraphResolver.resolvedPointOfInterest(byKey: key)
+        return loadedSpatialContext?.loadedPointOfInterest(byKey: key)
+            ?? requireInstalledDefaults().resolvedPointOfInterestByKey(key)
     }
 
     static func resolvedIntersections(forRoadKey key: String) -> [Intersection] {
         let loadedIntersections = loadedSpatialContext?.loadedIntersections(forRoadKey: key) ?? []
-        return loadedIntersections.isEmpty ? cacheGraphResolver.resolvedIntersections(forRoadKey: key) : loadedIntersections
+        return loadedIntersections.isEmpty
+            ? requireInstalledDefaults().resolvedIntersectionsForRoadKey(key)
+            : loadedIntersections
     }
 
     static func resolvedRoads(forIntersectionKey key: String) -> [Road] {
         let loadedRoads = loadedSpatialContext?.loadedRoads(forIntersectionKey: key) ?? []
-        return loadedRoads.isEmpty ? cacheGraphResolver.resolvedRoads(forIntersectionKey: key) : loadedRoads
+        return loadedRoads.isEmpty
+            ? requireInstalledDefaults().resolvedRoadsForIntersectionKey(key)
+            : loadedRoads
     }
 
     static func createReversedRoute(from route: Route) async throws -> Route? {

@@ -9,6 +9,7 @@
 
 import Foundation
 import SoundscapeIOSData
+import struct SSDataDomain.ReferenceEntity
 
 class ShareMarkerAlertObserver: NotificationObserver {
     

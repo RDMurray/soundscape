@@ -12,6 +12,7 @@ import CoreLocation
 import CocoaLumberjackSwift
 import SwiftUI
 import SoundscapeIOSData
+import struct SSDataDomain.ReferenceEntity
 
 @MainActor
 struct LocationDetail {

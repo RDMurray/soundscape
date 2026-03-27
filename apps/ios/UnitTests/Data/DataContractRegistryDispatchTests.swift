@@ -22,6 +22,7 @@ import struct SSDataContracts.SpatialIntersectionRegion
 import enum SSDataContracts.RouteDataError
 import SSGeo
 import SoundscapeIOSData
+import struct SSDataDomain.ReferenceEntity
 @testable import SoundscapeIOSRealm
 @testable import Soundscape
 
@@ -39,6 +40,7 @@ private func configureSpatialData(
 ) {
     let resolvedWrite = spatialWrite ?? RealmSpatialWriteContract(spatialRead: spatialRead)
     let resolvedMaintenanceWrite = spatialMaintenanceWrite ?? RealmSpatialMaintenanceWriteContract(spatialRead: spatialRead)
+    let cacheService = GRDBSpatialCacheMaintenanceService()
 
     DataContractRegistry.configure(
         spatialData: CompositeSpatialDataContract(
@@ -48,6 +50,16 @@ private func configureSpatialData(
         )
     )
     StorageServiceRegistry.installDefaults(
+        spatialCache: cacheService,
+        resolvedPointOfInterestByKey: { key in
+            cacheService.resolvedPointOfInterest(byKey: key)
+        },
+        resolvedIntersectionsForRoadKey: { key in
+            cacheService.resolvedIntersections(forRoadKey: key)
+        },
+        resolvedRoadsForIntersectionKey: { key in
+            cacheService.resolvedRoads(forIntersectionKey: key)
+        },
         spatialGraphReadFactory: {
             ContractBackedSpatialGraphReadService(spatialRead: spatialRead)
         },

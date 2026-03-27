@@ -11,6 +11,7 @@ import Foundation
 import CoreLocation
 import SSDataContracts
 import SSGeo
+import struct SSDataDomain.ReferenceEntity
 
 enum RouteParametersHandlerError: Error {
     case tasksInProgress

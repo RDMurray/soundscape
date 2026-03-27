@@ -10,6 +10,7 @@
 import Foundation
 import CoreLocation
 import SoundscapeIOSData
+import struct SSDataDomain.ReferenceEntity
 
 @MainActor
 class MarkerQueue {

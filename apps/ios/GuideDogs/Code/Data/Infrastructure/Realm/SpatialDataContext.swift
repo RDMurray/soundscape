@@ -11,6 +11,7 @@ import Foundation
 import CoreLocation
 import SSGeo
 import SoundscapeIOSData
+import struct SSDataDomain.ReferenceEntity
 
 enum SpatialDataState {
     case error

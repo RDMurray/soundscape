@@ -12,6 +12,7 @@ import SwiftUI
 import CoreLocation
 import Combine
 import SoundscapeIOSData
+import struct SSDataDomain.ReferenceEntity
 
 class SearchWaypointViewController: UIViewController {
     

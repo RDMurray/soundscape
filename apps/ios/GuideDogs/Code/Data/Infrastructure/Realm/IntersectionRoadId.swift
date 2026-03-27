@@ -8,6 +8,7 @@
 //
 
 import Foundation
+import struct SoundscapeIOSData.Intersection
 
 /// This class is simply a String wrapper that allows us to have an array of strings
 /// stored in Realm with the Intersection object
