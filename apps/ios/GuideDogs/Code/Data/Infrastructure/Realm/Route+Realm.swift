@@ -178,37 +178,54 @@ extension Route {
             return database.object(ofType: RealmRoute.self, forPrimaryKey: key)?.domainModel
         }
     }
+
+    private static func routeIDs(from routes: [Route],
+                                 sortedBy sortedStyle: SortStyle,
+                                 using store: GRDBUserDataStore? = nil) -> [String] {
+        switch sortedStyle {
+        case .alphanumeric:
+            return routes
+                .sorted(by: { $0.name < $1.name })
+                .map(\.id)
+
+        case .distance:
+            let userLocation = RouteRuntime.currentUserLocation() ?? CLLocation(latitude: 0.0, longitude: 0.0)
+
+            return routes
+                .map { route -> (id: String, distance: CLLocationDistance) in
+                    if let firstWaypointLocation = route.firstWaypointLocation {
+                        return (id: route.id, distance: firstWaypointLocation.distance(from: userLocation))
+                    }
+
+                    guard let start = route.waypoints.ordered.first else {
+                        return (id: route.id, distance: CLLocationDistance.greatestFiniteMagnitude)
+                    }
+
+                    let distance = store
+                        .flatMap { try? $0.referenceEntity(byID: start.markerId) }?
+                        .distanceToClosestLocation(from: userLocation)
+                        ?? CLLocationDistance.greatestFiniteMagnitude
+
+                    return (id: route.id, distance: distance)
+                }
+                .sorted { $0.distance < $1.distance }
+                .map(\.id)
+        }
+    }
     
     static func objectKeys(sortedBy: SortStyle) -> [String] {
+        if let store = directUserDataStore(),
+           let routes = try? store.routes() {
+            return routeIDs(from: routes, sortedBy: sortedBy, using: store)
+        }
+
         return autoreleasepool {
             guard let database = try? RealmHelper.getDatabaseRealm() else {
                 return []
             }
-            
-            switch sortedBy {
-            case .alphanumeric:
-                return database.objects(RealmRoute.self)
-                    .sorted(by: { $0.name < $1.name })
-                    .compactMap({ $0.id })
-                
-            case .distance:
-                let userLocation = RouteRuntime.currentUserLocation() ?? CLLocation(latitude: 0.0, longitude: 0.0)
-                
-                return database.objects(RealmRoute.self)
-                    .compactMap { route -> (id: String, distance: CLLocationDistance)? in
-                        guard let start = route.waypoints.ordered.first else {
-                            return (id: route.id, distance: CLLocationDistance.greatestFiniteMagnitude)
-                        }
 
-                        let distance = SpatialDataCache.referenceEntityByKey(start.markerId)?
-                            .distanceToClosestLocation(from: userLocation)
-                            ?? CLLocationDistance.greatestFiniteMagnitude
-
-                        return (id: route.id, distance: distance)
-                    }
-                    .sorted { $0.distance < $1.distance }
-                    .compactMap({ $0.id })
-            }
+            let routes = database.objects(RealmRoute.self).map(\.domainModel)
+            return routeIDs(from: Array(routes), sortedBy: sortedBy)
         }
     }
     

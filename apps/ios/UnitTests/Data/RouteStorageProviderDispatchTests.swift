@@ -213,6 +213,54 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         XCTAssertTrue(keys.contains(route.id))
     }
 
+    func testObjectKeysAlphabeticalUsesDirectStoreWithoutRealmRouteFallback() throws {
+        let alphaRoute = try persistDirectStoreRoute(name: "AlphaOnly-\(UUID().uuidString)",
+                                                     markerIDs: ["alpha-only-marker-\(UUID().uuidString)"])
+        let zuluRoute = try persistDirectStoreRoute(name: "ZuluOnly-\(UUID().uuidString)",
+                                                    markerIDs: ["zulu-only-marker-\(UUID().uuidString)"])
+
+        let keys = Route.objectKeys(sortedBy: .alphanumeric)
+
+        XCTAssertEqual(Array(keys.prefix(2)), [alphaRoute.id, zuluRoute.id])
+        XCTAssertNil(try directStoreRouteInRealm(id: alphaRoute.id))
+        XCTAssertNil(try directStoreRouteInRealm(id: zuluRoute.id))
+    }
+
+    func testObjectKeysDistanceUsesDirectStoreWithoutRealmMarkerFallback() throws {
+        let nearMarkerID = "direct-distance-near-\(UUID().uuidString)"
+        let farMarkerID = "direct-distance-far-\(UUID().uuidString)"
+        let nearCoordinate = makeUniqueCoordinate(baseLatitude: 47.6205, baseLongitude: -122.3493)
+        let farCoordinate = makeUniqueCoordinate(baseLatitude: 47.6900, baseLongitude: -122.4300)
+
+        _ = try persistDirectStoreReference(id: nearMarkerID, coordinate: nearCoordinate, nickname: "Near Marker")
+        _ = try persistDirectStoreReference(id: farMarkerID, coordinate: farCoordinate, nickname: "Far Marker")
+        let nearRoute = try persistDirectStoreRoute(name: "DirectDistanceNear-\(UUID().uuidString)", markerIDs: [nearMarkerID])
+        let farRoute = try persistDirectStoreRoute(name: "DirectDistanceFar-\(UUID().uuidString)", markerIDs: [farMarkerID])
+
+        RouteRuntime.configure(
+            with: .init(
+                currentUserLocation: {
+                    CLLocation(latitude: nearCoordinate.latitude, longitude: nearCoordinate.longitude)
+                },
+                activeRouteDatabaseID: { nil },
+                deactivateActiveBehavior: {},
+                storeRouteInCloud: { _ in },
+                updateRouteInCloud: { _ in },
+                removeRouteFromCloud: { _ in },
+                currentMotionActivityRawValue: { "unknown" },
+                didAddRoute: { _ in },
+                didUpdateRoute: { _ in },
+                didDeleteRoute: { _ in }
+            )
+        )
+
+        let keys = Route.objectKeys(sortedBy: .distance)
+
+        XCTAssertEqual(Array(keys.prefix(2)), [nearRoute.id, farRoute.id])
+        XCTAssertNil(try directStoreReferenceInRealm(id: nearMarkerID))
+        XCTAssertNil(try directStoreReferenceInRealm(id: farMarkerID))
+    }
+
     func testAsyncObjectKeysDistanceUsesSpatialReadContractDistanceLookup() async throws {
         let markerIDNear = "async-distance-near-\(UUID().uuidString)"
         let markerIDFar = "async-distance-far-\(UUID().uuidString)"
@@ -1856,22 +1904,22 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
 
     private func persistDirectStoreReference(id: String,
                                              coordinate: CLLocationCoordinate2D,
-                                             nickname: String) throws {
+                                             nickname: String) throws -> ReferenceEntity {
         let store = try GRDBUserDataStore()
-        try store.persistReference(
-            ReferenceEntity(
-                id: id,
-                entityKey: nil,
-                lastUpdatedDate: Date(),
-                lastSelectedDate: nil,
-                isNew: false,
-                isTemp: false,
-                coordinate: makeSSGeoCoordinate(coordinate),
-                nickname: nickname,
-                estimatedAddress: "Seattle",
-                annotation: nil
-            )
+        let reference = ReferenceEntity(
+            id: id,
+            entityKey: nil,
+            lastUpdatedDate: Date(),
+            lastSelectedDate: nil,
+            isNew: false,
+            isTemp: false,
+            coordinate: makeSSGeoCoordinate(coordinate),
+            nickname: nickname,
+            estimatedAddress: "Seattle",
+            annotation: nil
         )
+        try store.persistReference(reference)
+        return reference
     }
 
     private func removeDirectStoreReference(id: String) throws {
@@ -1884,9 +1932,38 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         return try store.referenceEntity(byID: id)
     }
 
+    private func directStoreReferenceInRealm(id: String) throws -> RealmReferenceEntity? {
+        let database = try RealmHelper.getDatabaseRealm()
+        return database.object(ofType: RealmReferenceEntity.self, forPrimaryKey: id)
+    }
+
     private func directStoreRoute(id: String) throws -> Route? {
         let store = try GRDBUserDataStore()
         return try store.route(byID: id)
+    }
+
+    private func directStoreRouteInRealm(id: String) throws -> RealmRoute? {
+        let database = try RealmHelper.getDatabaseRealm()
+        return database.object(ofType: RealmRoute.self, forPrimaryKey: id)
+    }
+
+    private func persistDirectStoreRoute(name: String, markerIDs: [String]) throws -> Route {
+        let waypoints = markerIDs.enumerated().map { index, markerID in
+            RouteWaypoint(index: index, markerId: markerID, importedReferenceEntity: nil)
+        }
+        let route = Route(name: name,
+                          routeDescription: nil,
+                          waypoints: waypoints,
+                          firstWaypointLatitude: nil,
+                          firstWaypointLongitude: nil,
+                          isNew: false,
+                          createdDate: Date(),
+                          lastUpdatedDate: Date(),
+                          lastSelectedDate: Date(),
+                          reversedRouteId: nil)
+        let store = try GRDBUserDataStore()
+        try store.persistRoute(route)
+        return route
     }
 
     private func makeUniqueCoordinate(baseLatitude: Double, baseLongitude: Double) -> CLLocationCoordinate2D {
