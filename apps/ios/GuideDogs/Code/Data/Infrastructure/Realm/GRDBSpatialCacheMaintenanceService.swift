@@ -626,60 +626,35 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
         .map { $0 as any POI }
     }
 
-    func resolvedRoad(
-        byKey key: String,
-        fallbackTileDataLookup: () -> [TileData] = { [] }
-    ) -> Road? {
-        _ = fallbackTileDataLookup
+    func resolvedRoad(byKey key: String) -> Road? {
         return (try? mirroredRoad(byKey: key)).flatMap { $0 }
     }
 
-    func resolvedRoadCoordinates(
-        forKey key: String,
-        fallbackTileDataLookup: () -> [TileData] = { [] }
-    ) -> [CLLocationCoordinate2D]? {
-        if let road = resolvedRoad(byKey: key, fallbackTileDataLookup: fallbackTileDataLookup) {
+    func resolvedRoadCoordinates(forKey key: String) -> [CLLocationCoordinate2D]? {
+        if let road = resolvedRoad(byKey: key) {
             return road.roadCoordinates
         }
 
         return nil
     }
 
-    func resolvedRoadIsRoundabout(
-        forKey key: String,
-        fallbackTileDataLookup: () -> [TileData] = { [] }
-    ) -> Bool {
-        resolvedRoad(byKey: key, fallbackTileDataLookup: fallbackTileDataLookup)?.isRoundabout ?? false
+    func resolvedRoadIsRoundabout(forKey key: String) -> Bool {
+        resolvedRoad(byKey: key)?.isRoundabout ?? false
     }
 
-    func resolvedRoadType(
-        forKey key: String,
-        fallbackTileDataLookup: () -> [TileData] = { [] }
-    ) -> String? {
-        resolvedRoad(byKey: key, fallbackTileDataLookup: fallbackTileDataLookup)?.roadType ?? "road"
+    func resolvedRoadType(forKey key: String) -> String? {
+        resolvedRoad(byKey: key)?.roadType ?? "road"
     }
 
-    func resolvedIntersection(
-        byKey key: String,
-        fallbackTileDataLookup: () -> [TileData] = { [] }
-    ) -> SoundscapeIOSData.Intersection? {
-        _ = fallbackTileDataLookup
+    func resolvedIntersection(byKey key: String) -> SoundscapeIOSData.Intersection? {
         return (try? mirroredIntersection(byKey: key)).flatMap { $0 }
     }
 
-    func resolvedIntersections(
-        forRoadKey roadKey: String,
-        fallbackTileDataLookup: () -> [TileData] = { [] }
-    ) -> [SoundscapeIOSData.Intersection] {
-        _ = fallbackTileDataLookup
+    func resolvedIntersections(forRoadKey roadKey: String) -> [SoundscapeIOSData.Intersection] {
         return (try? mirroredIntersections(forRoadKey: roadKey)) ?? []
     }
 
-    func resolvedRoads(
-        forIntersectionKey key: String,
-        fallbackTileDataLookup: () -> [TileData] = { [] }
-    ) -> [Road] {
-        _ = fallbackTileDataLookup
+    func resolvedRoads(forIntersectionKey key: String) -> [Road] {
         return (try? mirroredRoads(forIntersectionKey: key)) ?? []
     }
 
@@ -695,24 +670,16 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
         (try? mirroredCachedAddressRecords()) ?? []
     }
 
-    func resolvedTileData(
-        for tiles: [VectorTile],
-        fallbackTileDataLookup: () -> [TileData] = { [] }
-    ) -> [TileData] {
+    func resolvedTileData(for tiles: [VectorTile]) -> [TileData] {
         guard !tiles.isEmpty else {
             return []
         }
 
-        _ = fallbackTileDataLookup
         let mirroredTileDataByQuadKey = (try? mirroredTileDataByQuadKey(for: tiles)) ?? [:]
         return tiles.compactMap { mirroredTileDataByQuadKey[$0.quadKey] }
     }
 
-    func resolvedTileSnapshots(
-        for tiles: [VectorTile],
-        fallbackTileDataLookup: () -> [TileData] = { [] }
-    ) -> [SpatialDataTileSnapshot] {
-        _ = fallbackTileDataLookup
+    func resolvedTileSnapshots(for tiles: [VectorTile]) -> [SpatialDataTileSnapshot] {
         let snapshotsByQuadKey = (try? mirroredTileSnapshotsByQuadKey(for: tiles)) ?? [:]
         return tiles.compactMap { snapshotsByQuadKey[$0.quadKey] }
     }

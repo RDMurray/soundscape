@@ -260,34 +260,24 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
     func doesNotBackfillFallbackTileMetadataIntoMirror() throws {
         let service = GRDBSpatialCacheMaintenanceService(databaseURL: makeDatabaseURL(), fallback: nil)
         let tile = VectorTile(tileX: 34, tileY: 35, zoom: 16)
-        let tileData = TileData.make(
+        _ = TileData.make(
             withParsedData: sampleTilePayload(),
             quadkey: tile.quadKey,
             etag: "etag-fallback-metadata",
             superCategories: [.places: ["amenity", "cafe"]]
         )
-        var fallbackTileDataLookupCalls = 0
 
         let status = try SpatialDataCache.resolvedTileFetchStatus(
             for: tile,
-            using: service,
-            fallbackTileDataLookup: {
-                fallbackTileDataLookupCalls += 1
-                return [tileData]
-            }
+            using: service
         )
         let etag = try SpatialDataCache.resolvedCachedTileETag(
             for: tile,
-            using: service,
-            fallbackTileDataLookup: {
-                fallbackTileDataLookupCalls += 1
-                return [tileData]
-            }
+            using: service
         )
 
         #expect(status == .missing)
         #expect(etag.isEmpty)
-        #expect(fallbackTileDataLookupCalls == 0)
     }
 
     @Test
@@ -295,34 +285,24 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
     func doesNotBackfillFallbackTileBodiesIntoMirror() throws {
         let service = GRDBSpatialCacheMaintenanceService(databaseURL: makeDatabaseURL(), fallback: nil)
         let tile = VectorTile(tileX: 36, tileY: 37, zoom: 16)
-        let tileData = TileData.make(
+        _ = TileData.make(
             withParsedData: sampleTilePayload(),
             quadkey: tile.quadKey,
             etag: "etag-fallback-tiledata",
             superCategories: [.places: ["amenity", "cafe"]]
         )
-        var fallbackTileDataLookupCalls = 0
 
         let resolvedTileData = SpatialDataCache.resolvedTileData(
             for: [tile],
-            using: service,
-            fallbackTileDataLookup: {
-                fallbackTileDataLookupCalls += 1
-                return [tileData]
-            }
+            using: service
         )
         let repeatedTileData = SpatialDataCache.resolvedTileData(
             for: [tile],
-            using: service,
-            fallbackTileDataLookup: {
-                fallbackTileDataLookupCalls += 1
-                return [tileData]
-            }
+            using: service
         )
 
         #expect(resolvedTileData.isEmpty)
         #expect(repeatedTileData.isEmpty)
-        #expect(fallbackTileDataLookupCalls == 0)
     }
 
     @Test

@@ -618,17 +618,6 @@ extension AddressSearchProvider {
     }
 }
 
-private enum SpatialDataCacheRealmFallback {
-    static func allTileData() -> [TileData] {
-        do {
-            let cache = try RealmHelper.getCacheRealm()
-            return Array(cache.objects(TileData.self))
-        } catch {
-            return []
-        }
-    }
-}
-
 @MainActor
 class SpatialDataCache: NSObject {
     enum TileFetchStatus: Int {
@@ -1124,10 +1113,8 @@ class SpatialDataCache: NSObject {
 
     static func resolvedTileFetchStatus(
         for tile: VectorTile,
-        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService(),
-        fallbackTileDataLookup: () -> [TileData] = SpatialDataCacheRealmFallback.allTileData
+        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService()
     ) throws -> TileFetchStatus {
-        _ = fallbackTileDataLookup
         return try mirror.mirroredTileFetchStatus(for: tile) ?? .missing
     }
 
@@ -1177,14 +1164,12 @@ class SpatialDataCache: NSObject {
 
     static func resolvedTileData(
         for tiles: [VectorTile],
-        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService(),
-        fallbackTileDataLookup: () -> [TileData] = SpatialDataCacheRealmFallback.allTileData
+        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService()
     ) -> [TileData] {
         guard !tiles.isEmpty else {
             return []
         }
 
-        _ = fallbackTileDataLookup
         let mirroredTileDataByQuadKey = (try? mirror.mirroredTileDataByQuadKey(for: tiles)) ?? [:]
         return tiles.compactMap { mirroredTileDataByQuadKey[$0.quadKey] }
     }
@@ -1241,10 +1226,8 @@ class SpatialDataCache: NSObject {
 
     nonisolated static func resolvedCachedTileETag(
         for tile: VectorTile,
-        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService(),
-        fallbackTileDataLookup: () -> [TileData] = SpatialDataCacheRealmFallback.allTileData
+        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService()
     ) throws -> String {
-        _ = fallbackTileDataLookup
         return try mirror.mirroredCachedTileETag(for: tile) ?? ""
     }
 
