@@ -670,19 +670,8 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
         byKey key: String,
         fallbackTileDataLookup: () -> [TileData] = GRDBSpatialCacheLegacyFallback.allTileData
     ) -> Road? {
-        if let road = (try? mirroredRoad(byKey: key)).flatMap({ $0 }) {
-            return road
-        }
-
-        let fallbackTileData = backfillAllFallbackTileDataToMirrorIfNeeded(
-            fallbackTileDataLookup: fallbackTileDataLookup
-        )
-
-        if let mirroredRoad = (try? mirroredRoad(byKey: key)).flatMap({ $0 }) {
-            return mirroredRoad
-        }
-
-        return fallbackRoadEntity(byKey: key, from: fallbackTileData)
+        _ = fallbackTileDataLookup
+        return (try? mirroredRoad(byKey: key)).flatMap { $0 }
     }
 
     func resolvedRoadCoordinates(
@@ -714,77 +703,24 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
         byKey key: String,
         fallbackTileDataLookup: () -> [TileData] = GRDBSpatialCacheLegacyFallback.allTileData
     ) -> SoundscapeIOSData.Intersection? {
-        if let intersection = (try? mirroredIntersection(byKey: key)).flatMap({ $0 }) {
-            return intersection
-        }
-
-        let fallbackTileData = backfillAllFallbackTileDataToMirrorIfNeeded(
-            fallbackTileDataLookup: fallbackTileDataLookup
-        )
-
-        if let mirroredIntersection = (try? mirroredIntersection(byKey: key)).flatMap({ $0 }) {
-            return mirroredIntersection
-        }
-
-        return fallbackTileData
-            .flatMap(\.intersectionEntities)
-            .first(where: { $0.key == key })?
-            .readModel
+        _ = fallbackTileDataLookup
+        return (try? mirroredIntersection(byKey: key)).flatMap { $0 }
     }
 
     func resolvedIntersections(
         forRoadKey roadKey: String,
         fallbackTileDataLookup: () -> [TileData] = GRDBSpatialCacheLegacyFallback.allTileData
     ) -> [SoundscapeIOSData.Intersection] {
-        let initiallyMirroredIntersections = (try? mirroredIntersections(forRoadKey: roadKey)) ?? []
-        if !initiallyMirroredIntersections.isEmpty {
-            return initiallyMirroredIntersections
-        }
-
-        let fallbackTileData = backfillAllFallbackTileDataToMirrorIfNeeded(
-            fallbackTileDataLookup: fallbackTileDataLookup
-        )
-
-        let backfilledMirroredIntersections = (try? self.mirroredIntersections(forRoadKey: roadKey)) ?? []
-        if !backfilledMirroredIntersections.isEmpty {
-            return backfilledMirroredIntersections
-        }
-
-        return fallbackTileData
-            .flatMap(\.intersectionEntities)
-            .filter { $0.roadKeys.contains(roadKey) }
-            .map(\.readModel)
+        _ = fallbackTileDataLookup
+        return (try? mirroredIntersections(forRoadKey: roadKey)) ?? []
     }
 
     func resolvedRoads(
         forIntersectionKey key: String,
         fallbackTileDataLookup: () -> [TileData] = GRDBSpatialCacheLegacyFallback.allTileData
     ) -> [Road] {
-        let initiallyMirroredRoads = (try? mirroredRoads(forIntersectionKey: key)) ?? []
-        if !initiallyMirroredRoads.isEmpty {
-            return initiallyMirroredRoads
-        }
-
-        let fallbackTileData = backfillAllFallbackTileDataToMirrorIfNeeded(
-            fallbackTileDataLookup: fallbackTileDataLookup
-        )
-
-        let backfilledMirroredRoads = (try? self.mirroredRoads(forIntersectionKey: key)) ?? []
-        if !backfilledMirroredRoads.isEmpty {
-            return backfilledMirroredRoads
-        }
-
-        let fallbackRoadsByKey = Dictionary(uniqueKeysWithValues: fallbackTileData
-            .flatMap(\.roadEntities)
-            .map { ($0.key, $0 as any Road) })
-
-        guard let intersection = fallbackTileData
-            .flatMap(\.intersectionEntities)
-            .first(where: { $0.key == key }) else {
-            return []
-        }
-
-        return intersection.roadKeys.compactMap { fallbackRoadsByKey[$0] }
+        _ = fallbackTileDataLookup
+        return (try? mirroredRoads(forIntersectionKey: key)) ?? []
     }
 
     func resolvedAddress(byKey key: String) -> Address? {
@@ -829,7 +765,9 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
         for tiles: [VectorTile],
         fallbackTileDataLookup: () -> [TileData] = GRDBSpatialCacheLegacyFallback.allTileData
     ) -> [SpatialDataTileSnapshot] {
-        resolvedTileData(for: tiles, fallbackTileDataLookup: fallbackTileDataLookup).map(Self.snapshot(from:))
+        _ = fallbackTileDataLookup
+        let snapshotsByQuadKey = (try? mirroredTileSnapshotsByQuadKey(for: tiles)) ?? [:]
+        return tiles.compactMap { snapshotsByQuadKey[$0.quadKey] }
     }
 
     func storeCachedAddresses(_ addresses: [AddressCacheRecord]) throws {
