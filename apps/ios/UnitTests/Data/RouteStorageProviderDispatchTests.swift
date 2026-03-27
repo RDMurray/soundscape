@@ -1247,7 +1247,8 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         let route = try createPersistedRoute(name: "ReverseLink-\(UUID().uuidString)", markerIDs: [firstMarkerID, secondMarkerID])
 
         guard let reversedRoute = try await Route.createReversedRoute(from: route,
-                                                                      using: DataContractRegistry.spatialData),
+                                                                      using: DataContractRegistry.spatialData,
+                                                                      spatialWrite: DataContractRegistry.spatialData),
               let persistedRoute = Route.object(forPrimaryKey: route.id) else {
             XCTFail("Expected reversed route and persisted original route")
             return
@@ -1279,7 +1280,8 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                                                         markerIDs: [conflictFirstMarkerID, conflictSecondMarkerID])
 
         guard let reversedRoute = try await Route.createReversedRoute(from: route,
-                                                                      using: DataContractRegistry.spatialData),
+                                                                      using: DataContractRegistry.spatialData,
+                                                                      spatialWrite: DataContractRegistry.spatialData),
               let persistedRoute = Route.object(forPrimaryKey: route.id),
               let persistedConflictingRoute = Route.object(forPrimaryKey: conflictingRoute.id) else {
             XCTFail("Expected reversed route and persisted original route")
@@ -1317,10 +1319,10 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                                                                          estimatedAddress: nil,
                                                                          annotation: nil)
 
-        let spatialData = CompositeSpatialDataContract(spatialRead: readMock,
-                                                       spatialWrite: RealmSpatialWriteContract(spatialRead: readMock),
-                                                       spatialMaintenanceWrite: RealmSpatialMaintenanceWriteContract(spatialRead: readMock))
-        let reversedRoute = try await Route.createReversedRoute(from: route, using: spatialData)
+        let spatialWrite = RealmSpatialWriteContract(spatialRead: readMock)
+        let reversedRoute = try await Route.createReversedRoute(from: route,
+                                                                using: readMock,
+                                                                spatialWrite: spatialWrite)
 
         let persistedReversedRoute = try XCTUnwrap(reversedRoute)
         XCTAssertEqual(persistedReversedRoute.waypoints.ordered.first?.markerId, secondMarkerID)

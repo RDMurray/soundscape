@@ -76,10 +76,6 @@ extension Route {
         return await spatialRead.route(byKey: reversed.id) ?? reversed
     }
 
-    static func createReversedRoute(from route: Route, using spatialData: any SoundscapeIOSData.SpatialDataContract) async throws -> Route? {
-        try await createReversedRoute(from: route, using: spatialData, spatialWrite: spatialData)
-    }
-
     @MainActor
     static func firstWaypointCoordinate(for waypoints: [RouteWaypointParameters], using spatialRead: any SoundscapeIOSData.SpatialReadContract) async -> CLLocationCoordinate2D? {
         guard let first = waypoints.min(by: { $0.index < $1.index }) else {

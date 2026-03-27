@@ -80,10 +80,6 @@ public struct ContractBackedSpatialGraphReadService: SpatialGraphReadService {
         self.spatialRead = spatialRead
     }
 
-    public init(spatialData: any SpatialDataContract) {
-        self.init(spatialRead: spatialData)
-    }
-
     public func pointOfInterest(byKey key: String?) async -> POI? {
         guard let key else {
             return nil
@@ -223,12 +219,6 @@ public struct ContractBackedRouteStorageService: RouteStorageService {
         self.spatialRead = spatialRead
         self.spatialWrite = spatialWrite
         self.spatialMaintenanceWrite = spatialMaintenanceWrite
-    }
-
-    public init(spatialData: any SpatialDataContract) {
-        self.init(spatialRead: spatialData,
-                  spatialWrite: spatialData,
-                  spatialMaintenanceWrite: spatialData)
     }
 
     public func routes() async -> [Route] {
