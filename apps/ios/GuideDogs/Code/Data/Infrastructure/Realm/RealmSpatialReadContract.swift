@@ -26,7 +26,7 @@ struct RealmSpatialReadContract: SpatialReadContract {
             return try userDataStore.routes()
         } catch {
             RealmBackendSupportRuntime.logAppError("Unable to load routes from GRDB: \(error)")
-            return SpatialDataCache.routes()
+            return []
         }
     }
 
@@ -35,7 +35,7 @@ struct RealmSpatialReadContract: SpatialReadContract {
             return try userDataStore.route(byID: key)
         } catch {
             RealmBackendSupportRuntime.logAppError("Unable to load route \(key) from GRDB: \(error)")
-            return SpatialDataCache.routeByKey(key)
+            return nil
         }
     }
 
@@ -72,7 +72,7 @@ struct RealmSpatialReadContract: SpatialReadContract {
             return try userDataStore.routes(containingMarkerID: markerID)
         } catch {
             RealmBackendSupportRuntime.logAppError("Unable to load routes containing marker \(markerID) from GRDB: \(error)")
-            return SpatialDataCache.routesContaining(markerId: markerID)
+            return []
         }
     }
 
