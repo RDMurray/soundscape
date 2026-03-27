@@ -961,26 +961,10 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
     }
 
     func testReferenceEntityAddTemporaryLocationSynchronouslyUsesDirectStoreLookup() throws {
-        let location = GenericLocation(lat: 47.6305, lon: -122.3393, name: "Sync Lookup")
+        let coordinate = makeUniqueCoordinate(baseLatitude: 47.6305, baseLongitude: -122.3393)
+        let location = GenericLocation(lat: coordinate.latitude, lon: coordinate.longitude, name: "Sync Lookup")
         let existingMarkerID = "sync-location-marker-\(UUID().uuidString)"
         _ = try createPersistedMarker(id: existingMarkerID, coordinate: location.location.coordinate)
-
-        let marker = try XCTUnwrap(try directStoreReference(id: existingMarkerID))
-        let store = try GRDBUserDataStore()
-        try store.persistReference(
-            ReferenceEntity(
-                id: marker.id,
-                entityKey: nil,
-                lastUpdatedDate: marker.lastUpdatedDate,
-                lastSelectedDate: marker.lastSelectedDate,
-                isNew: marker.isNew,
-                isTemp: marker.isTemp,
-                coordinate: marker.coordinate,
-                nickname: marker.nickname,
-                estimatedAddress: marker.estimatedAddress,
-                annotation: marker.annotation
-            )
-        )
 
         let id = try RealmReferenceEntity.addTemporary(location: location, estimatedAddress: nil)
 
@@ -1791,6 +1775,9 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
             database.add(route.realmObject, update: .modified)
         }
 
+        let store = try GRDBUserDataStore()
+        try store.persistRoute(route)
+
         return route
     }
 
@@ -1817,6 +1804,9 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         try database.write {
             database.add(route.realmObject, update: .modified)
         }
+
+        let store = try GRDBUserDataStore()
+        try store.persistRoute(route)
 
         return route
     }
@@ -1934,11 +1924,20 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         let routes = database.objects(RealmRoute.self)
 
         guard !routes.isEmpty else {
+            let store = try GRDBUserDataStore()
+            for route in try store.routes() {
+                _ = try store.deleteRoute(id: route.id)
+            }
             return
         }
 
         try database.write {
             database.delete(routes)
+        }
+
+        let store = try GRDBUserDataStore()
+        for route in try store.routes() {
+            _ = try store.deleteRoute(id: route.id)
         }
     }
 }

@@ -22,15 +22,25 @@ struct RealmSpatialReadContract: SpatialReadContract {
     }
 
     func routes() async -> [Route] {
-        SpatialDataCache.routes()
+        do {
+            return try userDataStore.routes()
+        } catch {
+            RealmBackendSupportRuntime.logAppError("Unable to load routes from GRDB: \(error)")
+            return SpatialDataCache.routes()
+        }
     }
 
     func route(byKey key: String) async -> Route? {
-        SpatialDataCache.routeByKey(key)
+        do {
+            return try userDataStore.route(byID: key)
+        } catch {
+            RealmBackendSupportRuntime.logAppError("Unable to load route \(key) from GRDB: \(error)")
+            return SpatialDataCache.routeByKey(key)
+        }
     }
 
     func routeMetadata(byKey key: String) async -> SSDataContracts.RouteReadMetadata? {
-        guard let route = SpatialDataCache.routeByKey(key) else {
+        guard let route = await route(byKey: key) else {
             return nil
         }
 
@@ -38,7 +48,7 @@ struct RealmSpatialReadContract: SpatialReadContract {
     }
 
     func routeParameters(byKey key: String, context: RouteParameters.Context) async -> RouteParameters? {
-        guard let route = SpatialDataCache.routeByKey(key) else {
+        guard let route = await route(byKey: key) else {
             return nil
         }
 
@@ -48,7 +58,7 @@ struct RealmSpatialReadContract: SpatialReadContract {
     func routeParametersForBackup() async -> [RouteParameters] {
         var parameters: [RouteParameters] = []
 
-        for route in SpatialDataCache.routes() {
+        for route in await routes() {
             if let routeParameters = await RouteParameters(route: route, context: .backup, using: self) {
                 parameters.append(routeParameters)
             }
@@ -58,7 +68,12 @@ struct RealmSpatialReadContract: SpatialReadContract {
     }
 
     func routes(containingMarkerID markerID: String) async -> [Route] {
-        SpatialDataCache.routesContaining(markerId: markerID)
+        do {
+            return try userDataStore.routes(containingMarkerID: markerID)
+        } catch {
+            RealmBackendSupportRuntime.logAppError("Unable to load routes containing marker \(markerID) from GRDB: \(error)")
+            return SpatialDataCache.routesContaining(markerId: markerID)
+        }
     }
 
     func referenceEntity(byID id: String) async -> ReferenceEntity? {
