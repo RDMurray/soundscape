@@ -206,6 +206,7 @@ The migration is complete when all of the following are true:
 - 2026-03-27: Replaced the remaining direct `SpatialDataCache` tracked-tile calculations in `RealmSpatialReadContract` and `GRDBSpatialCacheMaintenanceService` with direct GRDB user-data-store reference tile computation, leaving only the legacy fallback service as error handling.
 - 2026-03-27: Removed the legacy `TileData` backfill path from road/intersection/tile-snapshot graph reads in `GRDBSpatialCacheMaintenanceService` and `SpatialDataCache`, leaving those graph resolvers dependent on mirrored GRDB cache payloads instead of opportunistically seeding from Realm cache tiles.
 - 2026-03-27: Removed the legacy `TileData` backfill path from tile metadata/body reads as well, so tile fetch status, cached ETag, and raw tile-body compatibility helpers now reflect only mirrored GRDB cache state.
+- 2026-03-27: Removed the last on-demand legacy `TileData` seed path from POI lookup, POI predicate reads, and POI-selection metadata writes in `GRDBSpatialCacheMaintenanceService` and `SpatialDataCache`, so those compatibility helpers now observe mirrored GRDB cache state only instead of bulk-importing Realm cache tiles on first miss.
 
 ## Next Steps
 1. Replace the current cache mirror and Realm cache/query fallback path with direct GRDB cache/query tables in the same database now that estimated-address and cached-address utility flows no longer depend on `SpatialDataCache` fallback or the shared storage-contract bridge.

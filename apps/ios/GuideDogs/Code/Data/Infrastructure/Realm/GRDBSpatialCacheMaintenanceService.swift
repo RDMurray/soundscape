@@ -18,17 +18,6 @@ private enum GRDBSpatialCacheMirrorError: Error {
     case invalidSuperCategories
 }
 
-private enum GRDBSpatialCacheLegacyFallback {
-    static func allTileData() -> [TileData] {
-        do {
-            let cache = try RealmHelper.getCacheRealm()
-            return Array(cache.objects(TileData.self))
-        } catch {
-            return []
-        }
-    }
-}
-
 private enum SpatialTilePayloadKind: String {
     case featureCollection
     case tileBody
@@ -616,43 +605,14 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
         return intersection.roadKeys.compactMap { roadsByKey[$0] }
     }
 
-    func resolvedPointOfInterest(
-        byKey key: String,
-        fallbackTileDataLookup: () -> [TileData] = GRDBSpatialCacheLegacyFallback.allTileData
-    ) -> POI? {
-        if let pointOfInterest = (try? mirroredPointOfInterest(byKey: key)).flatMap({ $0 }) {
-            return pointOfInterest
-        }
-
-        let fallbackTileData = backfillAllFallbackTileDataToMirrorIfNeeded(
-            fallbackTileDataLookup: fallbackTileDataLookup
-        )
-
-        if let mirroredPointOfInterest = (try? mirroredPointOfInterest(byKey: key)).flatMap({ $0 }) {
-            return mirroredPointOfInterest
-        }
-
-        return fallbackEntity(byKey: key, from: fallbackTileData)
+    func resolvedPointOfInterest(byKey key: String) -> POI? {
+        (try? mirroredPointOfInterest(byKey: key)).flatMap { $0 }
     }
 
     func resolvedCachedPointOfInterestEntities(
-        matching predicate: NSPredicate,
-        fallbackTileDataLookup: () -> [TileData] = GRDBSpatialCacheLegacyFallback.allTileData
+        matching predicate: NSPredicate
     ) -> [GDASpatialDataResultEntity] {
-        let initiallyMirroredEntities = (try? mirroredEntities(matching: predicate)) ?? []
-        if !initiallyMirroredEntities.isEmpty {
-            return initiallyMirroredEntities
-        }
-
-        let fallbackTileData = backfillAllFallbackTileDataToMirrorIfNeeded(
-            fallbackTileDataLookup: fallbackTileDataLookup
-        )
-        let backfilledMirroredEntities = (try? self.mirroredEntities(matching: predicate)) ?? []
-        if !backfilledMirroredEntities.isEmpty {
-            return backfilledMirroredEntities
-        }
-
-        return fallbackEntities(matching: predicate, from: fallbackTileData)
+        (try? mirroredEntities(matching: predicate)) ?? []
     }
 
     func recentlySelectedPointsOfInterest() -> [POI] {
@@ -668,7 +628,7 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
 
     func resolvedRoad(
         byKey key: String,
-        fallbackTileDataLookup: () -> [TileData] = GRDBSpatialCacheLegacyFallback.allTileData
+        fallbackTileDataLookup: () -> [TileData] = { [] }
     ) -> Road? {
         _ = fallbackTileDataLookup
         return (try? mirroredRoad(byKey: key)).flatMap { $0 }
@@ -676,7 +636,7 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
 
     func resolvedRoadCoordinates(
         forKey key: String,
-        fallbackTileDataLookup: () -> [TileData] = GRDBSpatialCacheLegacyFallback.allTileData
+        fallbackTileDataLookup: () -> [TileData] = { [] }
     ) -> [CLLocationCoordinate2D]? {
         if let road = resolvedRoad(byKey: key, fallbackTileDataLookup: fallbackTileDataLookup) {
             return road.roadCoordinates
@@ -687,21 +647,21 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
 
     func resolvedRoadIsRoundabout(
         forKey key: String,
-        fallbackTileDataLookup: () -> [TileData] = GRDBSpatialCacheLegacyFallback.allTileData
+        fallbackTileDataLookup: () -> [TileData] = { [] }
     ) -> Bool {
         resolvedRoad(byKey: key, fallbackTileDataLookup: fallbackTileDataLookup)?.isRoundabout ?? false
     }
 
     func resolvedRoadType(
         forKey key: String,
-        fallbackTileDataLookup: () -> [TileData] = GRDBSpatialCacheLegacyFallback.allTileData
+        fallbackTileDataLookup: () -> [TileData] = { [] }
     ) -> String? {
         resolvedRoad(byKey: key, fallbackTileDataLookup: fallbackTileDataLookup)?.roadType ?? "road"
     }
 
     func resolvedIntersection(
         byKey key: String,
-        fallbackTileDataLookup: () -> [TileData] = GRDBSpatialCacheLegacyFallback.allTileData
+        fallbackTileDataLookup: () -> [TileData] = { [] }
     ) -> SoundscapeIOSData.Intersection? {
         _ = fallbackTileDataLookup
         return (try? mirroredIntersection(byKey: key)).flatMap { $0 }
@@ -709,7 +669,7 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
 
     func resolvedIntersections(
         forRoadKey roadKey: String,
-        fallbackTileDataLookup: () -> [TileData] = GRDBSpatialCacheLegacyFallback.allTileData
+        fallbackTileDataLookup: () -> [TileData] = { [] }
     ) -> [SoundscapeIOSData.Intersection] {
         _ = fallbackTileDataLookup
         return (try? mirroredIntersections(forRoadKey: roadKey)) ?? []
@@ -717,7 +677,7 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
 
     func resolvedRoads(
         forIntersectionKey key: String,
-        fallbackTileDataLookup: () -> [TileData] = GRDBSpatialCacheLegacyFallback.allTileData
+        fallbackTileDataLookup: () -> [TileData] = { [] }
     ) -> [Road] {
         _ = fallbackTileDataLookup
         return (try? mirroredRoads(forIntersectionKey: key)) ?? []
@@ -737,7 +697,7 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
 
     func resolvedTileData(
         for tiles: [VectorTile],
-        fallbackTileDataLookup: () -> [TileData] = GRDBSpatialCacheLegacyFallback.allTileData
+        fallbackTileDataLookup: () -> [TileData] = { [] }
     ) -> [TileData] {
         guard !tiles.isEmpty else {
             return []
@@ -750,7 +710,7 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
 
     func resolvedTileSnapshots(
         for tiles: [VectorTile],
-        fallbackTileDataLookup: () -> [TileData] = GRDBSpatialCacheLegacyFallback.allTileData
+        fallbackTileDataLookup: () -> [TileData] = { [] }
     ) -> [SpatialDataTileSnapshot] {
         _ = fallbackTileDataLookup
         let snapshotsByQuadKey = (try? mirroredTileSnapshotsByQuadKey(for: tiles)) ?? [:]
@@ -947,53 +907,14 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
 
     func persistPointOfInterestSelectionDate(
         _ date: Date = Date(),
-        forKey key: String,
-        fallbackTileDataLookup: () -> [TileData] = GRDBSpatialCacheLegacyFallback.allTileData
+        forKey key: String
     ) throws -> POI? {
-        if (try mirroredPointOfInterest(byKey: key)) == nil {
-            _ = resolvedPointOfInterest(byKey: key, fallbackTileDataLookup: fallbackTileDataLookup)
+        guard (try mirroredPointOfInterest(byKey: key)) != nil else {
+            return nil
         }
 
         try storePointOfInterestSelectionDate(date, forKey: key)
-        return resolvedPointOfInterest(byKey: key, fallbackTileDataLookup: fallbackTileDataLookup)
-    }
-
-    func hasSeededLegacyFallbackTileData() throws -> Bool {
-        try metadataFlag(forKey: "legacyFallbackTileDataSeeded")
-    }
-
-    func markLegacyFallbackTileDataSeeded() throws {
-        try storeMetadataFlag(true, forKey: "legacyFallbackTileDataSeeded")
-    }
-
-    @discardableResult
-    private func backfillAllFallbackTileDataToMirrorIfNeeded(
-        fallbackTileDataLookup: () -> [TileData] = GRDBSpatialCacheLegacyFallback.allTileData
-    ) -> [TileData] {
-        if (try? hasSeededLegacyFallbackTileData()) == true {
-            return []
-        }
-
-        let fallbackTileData = fallbackTileDataLookup()
-        guard !fallbackTileData.isEmpty else {
-            return []
-        }
-
-        for tile in fallbackTileData {
-            do {
-                try storeLegacyTileData(tile)
-            } catch {
-                RealmBackendSupportRuntime.logAppError("Unable to mirror fallback cached tile \(tile.tile.quadKey) into GRDB: \(error)")
-            }
-        }
-
-        do {
-            try markLegacyFallbackTileDataSeeded()
-        } catch {
-            RealmBackendSupportRuntime.logAppError("Unable to persist GRDB legacy fallback seed state: \(error)")
-        }
-
-        return fallbackTileData
+        return resolvedPointOfInterest(byKey: key)
     }
 }
 
@@ -1005,40 +926,6 @@ private extension GRDBSpatialCacheMaintenanceService {
             intersections: tileData.intersectionEntities.map(\.readModel),
             roads: tileData.roadEntities
         )
-    }
-
-    func fallbackEntity(byKey key: String, from tileData: [TileData]) -> GDASpatialDataResultEntity? {
-        for tile in tileData {
-            if let entity = (tile.pointOfInterestEntities + tile.roadEntities + Array(tile.paths))
-                .first(where: { $0.key == key }) {
-                return entity
-            }
-        }
-
-        return nil
-    }
-
-    func fallbackRoadEntity(byKey key: String, from tileData: [TileData]) -> GDASpatialDataResultEntity? {
-        tileData
-            .flatMap(\.roadEntities)
-            .first(where: { $0.key == key })
-    }
-
-    func fallbackEntities(
-        matching predicate: NSPredicate,
-        from tileData: [TileData]
-    ) -> [GDASpatialDataResultEntity] {
-        var entities: [GDASpatialDataResultEntity] = []
-        var seenKeys: Set<String> = []
-
-        for tile in tileData {
-            for entity in tile.pointOfInterestEntities + tile.roadEntities + Array(tile.paths)
-            where predicate.evaluate(with: entity) && seenKeys.insert(entity.key).inserted {
-                entities.append(entity)
-            }
-        }
-
-        return entities
     }
 
     static func defaultDatabaseURL() -> URL {

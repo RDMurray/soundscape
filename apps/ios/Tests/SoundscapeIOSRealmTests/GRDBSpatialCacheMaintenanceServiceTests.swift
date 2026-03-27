@@ -209,81 +209,50 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
 
     @Test
     @MainActor
-    func backfillsFallbackPointLookupTilesIntoMirrorForRepeatedPOISearches() throws {
+    func doesNotBackfillFallbackPointLookupTilesIntoMirrorForRepeatedPOISearches() throws {
         let service = GRDBSpatialCacheMaintenanceService(databaseURL: makeDatabaseURL(), fallback: nil)
         let tile = VectorTile(tileX: 30, tileY: 31, zoom: 16)
-        let tileData = TileData.make(
+        _ = TileData.make(
             withParsedData: sampleTilePayload(),
             quadkey: tile.quadKey,
             etag: "etag-fallback-point-lookup",
             superCategories: [.places: ["amenity", "cafe"]]
         )
-        var fallbackTileDataLookupCalls = 0
 
-        let pointOfInterest = try #require(
-            SpatialDataCache.resolvedFallbackPointOfInterest(
-                byKey: "ft2",
-                using: service,
-                fallbackTileDataLookup: {
-                    fallbackTileDataLookupCalls += 1
-                    return [tileData]
-                }
-            )
-        )
-        let repeatedPointOfInterest = try #require(
-            SpatialDataCache.resolvedFallbackPointOfInterest(
-                byKey: "ft2",
-                using: service,
-                fallbackTileDataLookup: {
-                    fallbackTileDataLookupCalls += 1
-                    return [tileData]
-                }
-            )
-        )
-        let mirroredPointOfInterest = try #require(try service.mirroredPointOfInterest(byKey: "ft2"))
+        let pointOfInterest = SpatialDataCache.resolvedPointOfInterest(byKey: "ft2", using: service)
+        let repeatedPointOfInterest = SpatialDataCache.resolvedPointOfInterest(byKey: "ft2", using: service)
 
-        #expect(pointOfInterest.key == "ft2")
-        #expect(repeatedPointOfInterest.key == "ft2")
-        #expect(mirroredPointOfInterest.key == "ft2")
-        #expect(fallbackTileDataLookupCalls == 1)
+        #expect(pointOfInterest == nil)
+        #expect(repeatedPointOfInterest == nil)
+        #expect(try service.mirroredPointOfInterest(byKey: "ft2") == nil)
     }
 
     @Test
     @MainActor
-    func backfillsFallbackPredicateLookupTilesIntoMirrorForRepeatedPOISearches() throws {
+    func doesNotBackfillFallbackPredicateLookupTilesIntoMirrorForRepeatedPOISearches() throws {
         let service = GRDBSpatialCacheMaintenanceService(databaseURL: makeDatabaseURL(), fallback: nil)
         let tile = VectorTile(tileX: 32, tileY: 33, zoom: 16)
-        let tileData = TileData.make(
+        _ = TileData.make(
             withParsedData: sampleTilePayload(),
             quadkey: tile.quadKey,
             etag: "etag-fallback-predicate-lookup",
             superCategories: [.places: ["amenity", "cafe"]]
         )
         let predicate = NSPredicate(format: "key == %@", "ft2")
-        var fallbackTileDataLookupCalls = 0
 
         let pointOfInterestEntities = SpatialDataCache.resolvedCachedPointOfInterestEntities(
             matching: predicate,
-            using: service,
-            fallbackTileDataLookup: {
-                fallbackTileDataLookupCalls += 1
-                return [tileData]
-            }
+            using: service
         )
         let repeatedPointOfInterestEntities = SpatialDataCache.resolvedCachedPointOfInterestEntities(
             matching: predicate,
-            using: service,
-            fallbackTileDataLookup: {
-                fallbackTileDataLookupCalls += 1
-                return [tileData]
-            }
+            using: service
         )
         let mirroredEntities = try service.mirroredEntities(matching: predicate)
 
-        #expect(pointOfInterestEntities.map(\.key) == ["ft2"])
-        #expect(repeatedPointOfInterestEntities.map(\.key) == ["ft2"])
-        #expect(mirroredEntities.map(\.key) == ["ft2"])
-        #expect(fallbackTileDataLookupCalls == 1)
+        #expect(pointOfInterestEntities.isEmpty)
+        #expect(repeatedPointOfInterestEntities.isEmpty)
+        #expect(mirroredEntities.isEmpty)
     }
 
     @Test
@@ -499,10 +468,10 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
 
     @Test
     @MainActor
-    func backfillsFallbackSelectionWritesIntoMirrorOnceForRepeatedSelectionUpdates() throws {
+    func doesNotBackfillFallbackSelectionWritesIntoMirrorForRepeatedSelectionUpdates() throws {
         let service = GRDBSpatialCacheMaintenanceService(databaseURL: makeDatabaseURL(), fallback: nil)
         let tile = VectorTile(tileX: 38, tileY: 39, zoom: 16)
-        let tileData = TileData.make(
+        _ = TileData.make(
             withParsedData: sampleTilePayload(),
             quadkey: tile.quadKey,
             etag: "etag-fallback-selection-write",
@@ -510,42 +479,26 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
         )
         let firstSelectedDate = Date(timeIntervalSince1970: 1_710_000_200)
         let secondSelectedDate = Date(timeIntervalSince1970: 1_710_000_300)
-        var fallbackTileDataLookupCalls = 0
 
-        let firstSelectedPOI = try #require(
-            SpatialDataCache.persistPointOfInterestSelectionDate(
-                forKey: "ft2",
-                to: firstSelectedDate,
-                using: service,
-                fallbackTileDataLookup: {
-                    fallbackTileDataLookupCalls += 1
-                    return [tileData]
-                }
-            ) as? GDASpatialDataResultEntity
+        let firstSelectedPOI = try SpatialDataCache.persistPointOfInterestSelectionDate(
+            forKey: "ft2",
+            to: firstSelectedDate,
+            using: service
         )
-        let repeatedSelectedPOI = try #require(
-            SpatialDataCache.persistPointOfInterestSelectionDate(
-                forKey: "ft2",
-                to: secondSelectedDate,
-                using: service,
-                fallbackTileDataLookup: {
-                    fallbackTileDataLookupCalls += 1
-                    return [tileData]
-                }
-            ) as? GDASpatialDataResultEntity
+        let repeatedSelectedPOI = try SpatialDataCache.persistPointOfInterestSelectionDate(
+            forKey: "ft2",
+            to: secondSelectedDate,
+            using: service
         )
-        let mirroredPOI = try #require(try service.mirroredPointOfInterest(byKey: "ft2") as? GDASpatialDataResultEntity)
         let recentEntities = SpatialDataCache.resolvedCachedPointOfInterestEntities(
             matching: NSPredicate(format: "lastSelectedDate != NULL"),
             using: service
         )
 
-        #expect(firstSelectedPOI.lastSelectedDate == firstSelectedDate)
-        #expect(repeatedSelectedPOI.lastSelectedDate == secondSelectedDate)
-        #expect(mirroredPOI.lastSelectedDate == secondSelectedDate)
-        #expect(recentEntities.map(\.key) == ["ft2"])
-        #expect(recentEntities.first?.lastSelectedDate == secondSelectedDate)
-        #expect(fallbackTileDataLookupCalls == 1)
+        #expect(firstSelectedPOI == nil)
+        #expect(repeatedSelectedPOI == nil)
+        #expect(try service.mirroredPointOfInterest(byKey: "ft2") == nil)
+        #expect(recentEntities.isEmpty)
     }
 
     @Test

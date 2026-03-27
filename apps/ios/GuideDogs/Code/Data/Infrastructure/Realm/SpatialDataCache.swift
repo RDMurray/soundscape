@@ -710,13 +710,10 @@ class SpatialDataCache: NSObject {
     static func persistPointOfInterestSelectionDate(
         forKey key: String,
         to date: Date = Date(),
-        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService(),
-        fallbackTileDataLookup: () -> [TileData] = SpatialDataCacheRealmFallback.allTileData
+        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService()
     ) throws -> POI? {
         do {
-            return try mirror.persistPointOfInterestSelectionDate(date,
-                                                                  forKey: key,
-                                                                  fallbackTileDataLookup: fallbackTileDataLookup)
+            return try mirror.persistPointOfInterestSelectionDate(date, forKey: key)
         } catch {
             RealmBackendSupportRuntime.logAppError("Unable to mirror POI selection metadata into GRDB: \(error)")
             return resolvedPointOfInterest(byKey: key, using: mirror)
@@ -738,15 +735,9 @@ class SpatialDataCache: NSObject {
 
     static func resolvedCachedPointOfInterestEntities(
         matching predicate: NSPredicate,
-        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService(),
-        fallbackTileDataLookup: () -> [TileData] = SpatialDataCacheRealmFallback.allTileData
+        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService()
     ) -> [GDASpatialDataResultEntity] {
-        let mirroredEntities = (try? mirror.mirroredEntities(matching: predicate)) ?? []
-        if !mirroredEntities.isEmpty {
-            return mirroredEntities
-        }
-        backfillAllFallbackTileDataToMirrorIfNeeded(using: mirror, fallbackTileDataLookup: fallbackTileDataLookup)
-        return (try? mirror.mirroredEntities(matching: predicate)) ?? []
+        (try? mirror.mirroredEntities(matching: predicate)) ?? []
     }
 
     private static func rawSearchByKey(key: String) -> POI? {
@@ -777,26 +768,6 @@ class SpatialDataCache: NSObject {
         }
 
         return rawSearchByKey(key: key)
-    }
-
-    static func resolvedFallbackPointOfInterest(
-        byKey key: String,
-        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService(),
-        fallbackTileDataLookup: () -> [TileData] = SpatialDataCacheRealmFallback.allTileData
-    ) -> GDASpatialDataResultEntity? {
-        if let mirroredPointOfInterest = try? mirror.mirroredPointOfInterest(byKey: key),
-           let mirroredEntity = mirroredPointOfInterest as? GDASpatialDataResultEntity {
-            return mirroredEntity
-        }
-
-        backfillAllFallbackTileDataToMirrorIfNeeded(using: mirror, fallbackTileDataLookup: fallbackTileDataLookup)
-
-        if let mirroredPointOfInterest = try? mirror.mirroredPointOfInterest(byKey: key),
-           let mirroredEntity = mirroredPointOfInterest as? GDASpatialDataResultEntity {
-            return mirroredEntity
-        }
-
-        return nil
     }
 
     // MARK: Road Entities
@@ -1277,41 +1248,4 @@ class SpatialDataCache: NSObject {
         return try mirror.mirroredCachedTileETag(for: tile) ?? ""
     }
 
-    @discardableResult
-    nonisolated private static func backfillAllFallbackTileDataToMirrorIfNeeded(
-        using mirror: GRDBSpatialCacheMaintenanceService,
-        fallbackTileDataLookup: () -> [TileData] = SpatialDataCacheRealmFallback.allTileData
-    ) -> [TileData] {
-        if (try? mirror.hasSeededLegacyFallbackTileData()) == true {
-            return []
-        }
-
-        let fallbackTileData = fallbackTileDataLookup()
-        backfillTileDataToMirror(fallbackTileData, using: mirror)
-
-        do {
-            try mirror.markLegacyFallbackTileDataSeeded()
-        } catch {
-            RealmBackendSupportRuntime.logAppError("Unable to persist GRDB legacy fallback seed state: \(error)")
-        }
-
-        return fallbackTileData
-    }
-
-    nonisolated private static func backfillTileDataToMirror(
-        _ tileData: [TileData],
-        using mirror: GRDBSpatialCacheMaintenanceService
-    ) {
-        guard !tileData.isEmpty else {
-            return
-        }
-
-        for tile in tileData {
-            do {
-                try mirror.storeLegacyTileData(tile)
-            } catch {
-                RealmBackendSupportRuntime.logAppError("Unable to mirror fallback cached tile \(tile.tile.quadKey) into GRDB: \(error)")
-            }
-        }
-    }
 }
