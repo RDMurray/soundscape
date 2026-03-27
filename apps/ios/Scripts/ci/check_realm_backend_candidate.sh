@@ -33,10 +33,8 @@ readonly -a BACKEND_READY_FILES=(
   "RealmMigrationTools.swift"
   "RealmReferenceEntity.swift"
   "RealmReferenceQueryService.swift"
-  "RealmPointOfInterestStorageService.swift"
   "RealmRoute.swift"
   "RealmRouteWaypoint.swift"
-  "RealmSpatialGraphReadService.swift"
   "RealmSpatialReadContract.swift"
   "RealmSpatialWriteContract.swift"
   "RealmString.swift"
@@ -209,7 +207,7 @@ main() {
     exit 1
   fi
 
-  [[ "${#BACKEND_READY_FILES[@]}" -eq 26 ]] || fail "expected 26 backend-ready files, found ${#BACKEND_READY_FILES[@]}"
+  [[ "${#BACKEND_READY_FILES[@]}" -eq 24 ]] || fail "expected 24 backend-ready files, found ${#BACKEND_READY_FILES[@]}"
   [[ "${#RUNTIME_OWNED_FILES[@]}" -eq 3 ]] || fail "expected 3 runtime-owned files, found ${#RUNTIME_OWNED_FILES[@]}"
   [[ "${#PACKAGE_SUPPORT_FILES[@]}" -eq 5 ]] || fail "expected 5 package-support files, found ${#PACKAGE_SUPPORT_FILES[@]}"
 

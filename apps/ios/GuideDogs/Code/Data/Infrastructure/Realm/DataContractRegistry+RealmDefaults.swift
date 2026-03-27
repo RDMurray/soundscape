@@ -57,7 +57,7 @@ extension StorageServiceRegistry {
     ) {
         installDefaults(
             spatialGraphReadFactory: {
-                RealmSpatialGraphReadService(userDataStore: userDataStore)
+                ContractBackedSpatialGraphReadService(spatialRead: spatialRead)
             },
             routeStorageFactory: {
                 GRDBRouteStorageService(store: userDataStore, spatialRead: spatialRead)
@@ -66,7 +66,11 @@ extension StorageServiceRegistry {
                 GRDBReferenceStorageService(store: userDataStore, spatialRead: spatialRead)
             },
             pointOfInterestStorageFactory: {
-                RealmPointOfInterestStorageService()
+                ContractBackedPointOfInterestStorageService(
+                    spatialRead: spatialRead,
+                    spatialWrite: spatialWrite,
+                    spatialMaintenanceWrite: spatialMaintenanceWrite
+                )
             },
             reversedRouteFactory: { route in
                 try await GRDBRouteStorageService(store: userDataStore, spatialRead: spatialRead)
