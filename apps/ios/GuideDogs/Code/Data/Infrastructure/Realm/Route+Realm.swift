@@ -16,6 +16,16 @@ import SoundscapeIOSData
 
 @MainActor
 extension Route {
+    private static func realmRoute(forPrimaryKey key: String) -> Route? {
+        autoreleasepool {
+            guard let database = try? RealmHelper.getDatabaseRealm() else {
+                return nil
+            }
+
+            return database.object(ofType: RealmRoute.self, forPrimaryKey: key)?.domainModel
+        }
+    }
+
     private static func directUserDataStore() -> GRDBUserDataStore? {
         do {
             return try GRDBUserDataStore()
@@ -31,7 +41,7 @@ extension Route {
         }
 
         for routeID in Set(routeIDs) {
-            guard let route = Route.object(forPrimaryKey: routeID) else {
+            guard let route = realmRoute(forPrimaryKey: routeID) else {
                 continue
             }
 
@@ -155,6 +165,11 @@ extension Route {
     // MARK: Query All Routes
     
     static func object(forPrimaryKey key: String) -> Route? {
+        if let store = directUserDataStore(),
+           let route = try? store.route(byID: key) {
+            return route
+        }
+
         return autoreleasepool {
             guard let database = try? RealmHelper.getDatabaseRealm() else {
                 return nil
@@ -239,6 +254,11 @@ extension Route {
     
     /// Finds a route by name in the Realm database
     static func routeWithName(_ name: String) -> Route? {
+        if let store = directUserDataStore(),
+           let route = try? store.route(named: name) {
+            return route
+        }
+
         return autoreleasepool {
             guard let database = try? RealmHelper.getDatabaseRealm() else {
                 return nil
@@ -331,9 +351,17 @@ extension Route {
     }
     
     static func deleteAll() throws {
-        try SpatialDataCache.routes().forEach({
+        if let store = directUserDataStore(),
+           let routes = try? store.routes() {
+            try routes.forEach {
+                try delete($0.id)
+            }
+            return
+        }
+
+        try SpatialDataCache.routes().forEach {
             try delete($0.id)
-        })
+        }
     }
 
     static func clearNew() throws {
@@ -487,7 +515,15 @@ extension Route {
     }
     
     static func updateWaypointInAllRoutes(markerId: String) throws {
-        try SpatialDataCache.routesContaining(markerId: markerId).forEach({
+        let routesContainingMarker: [Route]
+        if let store = directUserDataStore(),
+           let directRoutes = try? store.routes(containingMarkerID: markerId) {
+            routesContainingMarker = directRoutes
+        } else {
+            routesContainingMarker = SpatialDataCache.routesContaining(markerId: markerId)
+        }
+
+        try routesContainingMarker.forEach {
             guard let first = $0.waypoints.ordered.first else {
                 return
             }
@@ -498,7 +534,7 @@ extension Route {
             
             // Update the first waypoint
             try update(id: $0.id, name: $0.name, description: $0.routeDescription, waypoints: $0.waypoints)
-        })
+        }
     }
 
     static func updateWaypointInAllRoutes(markerId: String,
