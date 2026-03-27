@@ -11,21 +11,25 @@ import SSDataContracts
 import SSGeo
 
 @MainActor
-struct GRDBEstimatedAddressService {
+public struct GRDBEstimatedAddressService {
     private static let cacheReuseDistanceMeters = 25.0
 
     private let cacheService: GRDBSpatialCacheMaintenanceService
     private let reverseGeocode: (CLLocation) async -> EstimatedAddressReadData?
 
-    init(
-        cacheService: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService(),
-        reverseGeocode: @escaping (CLLocation) async -> EstimatedAddressReadData? = GRDBEstimatedAddressService.liveReverseGeocode
+    public init(cacheService: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService()) {
+        self.init(cacheService: cacheService, reverseGeocode: GRDBEstimatedAddressService.liveReverseGeocode)
+    }
+
+    public init(
+        cacheService: GRDBSpatialCacheMaintenanceService,
+        reverseGeocode: @escaping (CLLocation) async -> EstimatedAddressReadData?
     ) {
         self.cacheService = cacheService
         self.reverseGeocode = reverseGeocode
     }
 
-    func estimatedAddress(near location: SSGeoLocation) async -> EstimatedAddressReadData? {
+    public func estimatedAddress(near location: SSGeoLocation) async -> EstimatedAddressReadData? {
         if let cachedAddress = try? cacheService.cachedEstimatedAddress(
             near: location.coordinate,
             maxDistanceMeters: Self.cacheReuseDistanceMeters
@@ -47,7 +51,7 @@ struct GRDBEstimatedAddressService {
     }
 }
 
-private extension GRDBEstimatedAddressService {
+extension GRDBEstimatedAddressService {
     static func liveReverseGeocode(_ location: CLLocation) async -> EstimatedAddressReadData? {
         let geocoder = Geocoder(geocoder: CLGeocoder())
         return await withCheckedContinuation { continuation in

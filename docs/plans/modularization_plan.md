@@ -36,7 +36,7 @@ Current assessment as of 2026-03-27:
 - A single GRDB durable-data store now exists in backend infrastructure, bootstrap imports Realm routes plus reference entities into it exactly once, and the production route/reference defaults now require that direct GRDB store.
 - Realm’s intended steady-state role during rollout is only that one-time user-data migration/import path. The remaining Realm graph/query helpers and contract bridge are temporary containment debt on the way to removal, not part of the target architecture.
 - Production route, reference, POI, and graph-read storage defaults now install through direct GRDB-backed services. The remaining Realm-backed contract bridge is no longer on the default `StorageServiceRegistry.spatialGraphRead` path and should keep shrinking toward importer-only Realm containment.
-- Production and contract estimated-address reads now route through a shared `GRDBEstimatedAddressService` that stores/reuses direct GRDB cache rows instead of calling the old `SpatialDataCache` reverse-geocoder fallback, but the `DataContractRegistry.spatialData` ingress that still exposes that read shape remains temporary removal debt.
+- Production estimated-address reads now route through a shared `GRDBEstimatedAddressService` that stores/reuses direct GRDB cache rows instead of calling the old `SpatialDataCache` reverse-geocoder fallback, and the old contract-backed estimated-address / POI-materialization ingress has been removed from `DataContractRegistry.spatialData`.
 - Cached-address backup/restore now seeds the direct GRDB cache tables from both the production `GRDBReferenceStorageService` path and the remaining `RealmSpatialMaintenanceWriteContract` compatibility path instead of writing Realm cache `Address` rows first and mirroring afterward.
 - Cached-address lookup/read flows now read only from the direct GRDB cache tables as well; the old Realm cached-address backfill/read-through path has been removed because that cache state is disposable migration debt rather than durable user data.
 - The transitional `RealmSpatialReadContract` now owns the remaining contract-backed ingress plus compatibility/query paths that have not moved behind direct GRDB services yet, while many tile, road, intersection, and POI queries already flow through the transitional `GRDBSpatialCacheMaintenanceService` mirror. `RealmSpatialReadContract` still requires the prepared GRDB user-data store for route/reference-backed reads, and `SpatialDataCacheRuntime` nearby/generic-location helpers plus generic-location search now resolve through the direct store first instead of a separate Realm reference-query helper.
@@ -70,7 +70,7 @@ This bucket should grow only in the direction of direct GRDB services. Do not ad
 - `apps/ios/GuideDogs/Code/Data/Models/Temp Models/ReferenceEntity.swift`
 - backend-shaped convenience/casting helpers still tied to Realm infrastructure
 - `TileData` compatibility entrypoints still used inside backend cache code
-- `DataContractRegistry.spatialData` still carries the remaining estimated-address ingress plus compatibility materialization dispatch that has not been deleted yet, even though POI materialization no longer needs a Realm cache write-through
+- `DataContractRegistry.spatialData` still carries the remaining route/reference compatibility ingress while estimated-address and POI-materialization utility reads have already moved to `StorageServiceRegistry.pointsOfInterest`
 
 This bucket is removal work, not growth work. The mirror should not be expanded as part of the direct-cutover plan, and nothing in it should become a long-lived substitute for the importer-only Realm end state.
 
@@ -133,7 +133,7 @@ Shared public APIs should not return:
 - Replace the current cache mirror and Realm cache fallback path with direct GRDB cache/query tables in the same database.
 - Accept cold cache on upgrade; do not add new Realm backfill or read-through behavior.
 - Repoint `SpatialGraphReadService`, `SpatialCacheMaintenanceService`, and the remaining nearby/generic-location/tile query helpers to the direct GRDB cache/query path.
-- Finish moving estimated-address and POI materialization reads off the old contract-backed ingress now that production `PointOfInterestStorageService` already installs through a direct GRDB-backed service.
+- Keep estimated-address and POI materialization on `PointOfInterestStorageService`; do not reintroduce them into the shrinking contract bridge now that that ingress has been deleted.
 - After this step, Realm should be confined to the one-time user-data importer plus any short-lived deletion scaffolding needed until rollout safety is acceptable.
 
 ### 3. Remove remaining Realm-specific compatibility surfaces
@@ -191,10 +191,11 @@ The migration is complete when all of the following are true:
 - 2026-03-27: Added `GRDBEstimatedAddressService` plus a direct `estimated_address_cache` table, rewired both `GRDBPointOfInterestStorageService` and `RealmSpatialReadContract` to reuse that GRDB cache instead of `SpatialDataCache.fetchEstimatedAddress(...)`, and refreshed the backend-candidate inventory/docs/checker to the current `25`-file backend set.
 - 2026-03-27: Moved cached-address restore onto direct GRDB cache writes in both `GRDBReferenceStorageService` and `RealmSpatialMaintenanceWriteContract`, and pointed the remaining `SpatialDataCacheRuntime.fetchEstimatedAddress(...)` default seam at `GRDBEstimatedAddressService` so the old `SpatialDataCache` address geocoder path no longer sits on the default runtime flow.
 - 2026-03-27: Removed the remaining Realm cached-address backfill/read-through path from `SpatialDataCache` and `GRDBSpatialCacheMaintenanceService`, leaving cached-address lookup plus backup/restore on the direct GRDB cache tables only while the broader tile/road/intersection fallback removal is still in flight.
+- 2026-03-27: Removed `estimatedAddress(...)` and `materializePointOfInterest(...)` from the shared storage-contract family plus `DataContractRegistry.spatialData`, rewired the contract-backed POI service to explicit resolvers, and kept production/app utility callers on `StorageServiceRegistry.pointsOfInterest`.
 
 ## Next Steps
-1. Replace the current cache mirror and Realm cache/query fallback path with direct GRDB cache/query tables in the same database now that estimated-address reads no longer depend on `SpatialDataCache` fallback.
-2. Remove the remaining contract-backed estimated-address ingress and compatibility materialization dispatch once direct callers no longer need `DataContractRegistry.spatialData` for those reads.
+1. Replace the current cache mirror and Realm cache/query fallback path with direct GRDB cache/query tables in the same database now that estimated-address and cached-address reads no longer depend on `SpatialDataCache` fallback.
+2. Remove the remaining route/reference responsibilities from the Realm-backed contract bridge until `DataContractRegistry.spatialData` is no longer needed for production compatibility ingress.
 3. Delete the remaining Realm graph/query helpers, the contract bridge, cache-mirror helpers, `SpatialDataCache`-based compatibility paths, and the app-facing backend alias seams after the direct GRDB services fully cover production flows.
 
 ## Assumptions

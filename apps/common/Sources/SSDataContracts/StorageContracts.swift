@@ -46,7 +46,6 @@ public protocol SpatialReferenceReadContract {
     func referenceEntity(byCoordinate coordinate: SSGeoCoordinate) async -> ReferenceEntity?
     func referenceEntities() async -> [ReferenceEntity]
     func cachedAddressRecords() async -> [AddressCacheRecord]
-    func estimatedAddress(near location: SSGeoLocation) async -> EstimatedAddressReadData?
     func referenceEntities(near coordinate: SSGeoCoordinate, rangeMeters: Double) async -> [ReferenceEntity]
 }
 
@@ -129,7 +128,6 @@ public protocol SpatialReferenceMaintenanceWriteContract {
 
     func importReferenceEntityFromCloud(markerParameters: MarkerParametersValue,
                                         entity: PointOfInterestValue) async throws
-    func materializePointOfInterest(from location: LocationParameters) async throws -> PointOfInterestValue
     func removeTemporaryReferenceEntities() async throws
     func removeAllReferenceEntities() async throws
     func clearNewReferenceEntitiesAndRoutes() async throws

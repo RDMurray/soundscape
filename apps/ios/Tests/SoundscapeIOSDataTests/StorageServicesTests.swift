@@ -276,7 +276,12 @@ struct StorageServicesTests {
         let service = ContractBackedPointOfInterestStorageService(
             spatialRead: spatialData,
             spatialWrite: spatialData,
-            spatialMaintenanceWrite: spatialData
+            estimatedAddressResolver: { location in
+                await spatialData.estimatedAddress(near: location)
+            },
+            materializePointOfInterest: { location in
+                try await spatialData.materializePointOfInterest(from: location)
+            }
         )
         let locationParameters = LocationParameters(name: "Imported Place",
                                                     address: "Seattle",

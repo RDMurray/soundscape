@@ -542,22 +542,19 @@ public protocol PointOfInterestStorageService {
 public struct ContractBackedPointOfInterestStorageService: PointOfInterestStorageService {
     private let spatialRead: any SpatialReadContract
     private let spatialWrite: any SpatialWriteContract
-    private let spatialMaintenanceWrite: any SpatialMaintenanceWriteContract
+    private let estimatedAddressResolver: (SSGeoLocation) async -> EstimatedAddressReadData?
+    private let materializePointOfInterestResolver: (LocationParameters) async throws -> POI
 
     public init(
         spatialRead: any SpatialReadContract,
         spatialWrite: any SpatialWriteContract,
-        spatialMaintenanceWrite: any SpatialMaintenanceWriteContract
+        estimatedAddressResolver: @escaping (SSGeoLocation) async -> EstimatedAddressReadData?,
+        materializePointOfInterest: @escaping (LocationParameters) async throws -> POI
     ) {
         self.spatialRead = spatialRead
         self.spatialWrite = spatialWrite
-        self.spatialMaintenanceWrite = spatialMaintenanceWrite
-    }
-
-    public init(spatialData: any SpatialDataContract) {
-        self.init(spatialRead: spatialData,
-                  spatialWrite: spatialData,
-                  spatialMaintenanceWrite: spatialData)
+        self.estimatedAddressResolver = estimatedAddressResolver
+        self.materializePointOfInterestResolver = materializePointOfInterest
     }
 
     public func pointOfInterest(byKey key: String) async -> POI? {
@@ -569,7 +566,7 @@ public struct ContractBackedPointOfInterestStorageService: PointOfInterestStorag
     }
 
     public func estimatedAddress(near location: SSGeoLocation) async -> EstimatedAddressReadData? {
-        await spatialRead.estimatedAddress(near: location)
+        await estimatedAddressResolver(location)
     }
 
     public func markPointOfInterestSelected(entityKey: String) async throws {
@@ -577,6 +574,6 @@ public struct ContractBackedPointOfInterestStorageService: PointOfInterestStorag
     }
 
     public func materializePointOfInterest(from location: LocationParameters) async throws -> POI {
-        try await spatialMaintenanceWrite.materializePointOfInterest(from: location)
+        try await materializePointOfInterestResolver(location)
     }
 }

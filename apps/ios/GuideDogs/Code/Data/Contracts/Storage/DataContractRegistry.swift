@@ -47,7 +47,6 @@ struct CompositeSpatialDataContract: SoundscapeIOSData.SpatialDataContract {
     func referenceEntity(byCoordinate coordinate: SSGeoCoordinate) async -> ReferenceEntity? { await spatialRead.referenceEntity(byCoordinate: coordinate) }
     func referenceEntities() async -> [ReferenceEntity] { await spatialRead.referenceEntities() }
     func cachedAddressRecords() async -> [SSDataContracts.AddressCacheRecord] { await spatialRead.cachedAddressRecords() }
-    func estimatedAddress(near location: SSGeoLocation) async -> SSDataContracts.EstimatedAddressReadData? { await spatialRead.estimatedAddress(near: location) }
     func referenceEntities(near coordinate: SSGeoCoordinate, rangeMeters: Double) async -> [ReferenceEntity] { await spatialRead.referenceEntities(near: coordinate, rangeMeters: rangeMeters) }
     func markerParameters(byID id: String) async -> MarkerParameters? { await spatialRead.markerParameters(byID: id) }
     func markerParameters(byCoordinate coordinate: SSGeoCoordinate) async -> MarkerParameters? { await spatialRead.markerParameters(byCoordinate: coordinate) }
@@ -96,9 +95,6 @@ struct CompositeSpatialDataContract: SoundscapeIOSData.SpatialDataContract {
     func removeReferenceEntity(id: String) async throws { try await spatialWrite.removeReferenceEntity(id: id) }
     func importReferenceEntityFromCloud(markerParameters: MarkerParameters, entity: POI) async throws {
         try await spatialMaintenanceWrite.importReferenceEntityFromCloud(markerParameters: markerParameters, entity: entity)
-    }
-    func materializePointOfInterest(from location: LocationParameters) async throws -> POI {
-        try await spatialMaintenanceWrite.materializePointOfInterest(from: location)
     }
     func removeTemporaryReferenceEntities() async throws { try await spatialMaintenanceWrite.removeTemporaryReferenceEntities() }
     func removeAllReferenceEntities() async throws { try await spatialMaintenanceWrite.removeAllReferenceEntities() }

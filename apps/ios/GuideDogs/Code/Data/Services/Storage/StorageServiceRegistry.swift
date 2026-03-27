@@ -69,7 +69,17 @@ enum StorageServiceRegistry {
                 ContractBackedPointOfInterestStorageService(
                     spatialRead: spatialRead,
                     spatialWrite: spatialWrite,
-                    spatialMaintenanceWrite: spatialMaintenanceWrite
+                    estimatedAddressResolver: { location in
+                        await GRDBEstimatedAddressService().estimatedAddress(near: location)
+                    },
+                    materializePointOfInterest: { location in
+                        try await PointOfInterestMaterializer.materialize(
+                            from: location,
+                            resolvePointOfInterestByKey: { key in
+                                await spatialRead.poi(byKey: key)
+                            }
+                        )
+                    }
                 )
             },
             reversedRouteFactory: { route in

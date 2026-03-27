@@ -13,8 +13,8 @@ import SSGeo
 import SoundscapeIOSData
 
 @MainActor
-enum PointOfInterestMaterializer {
-    static func materialize(
+public enum PointOfInterestMaterializer {
+    public static func materialize(
         from location: LocationParameters,
         resolvePointOfInterestByKey: (String) async -> POI?
     ) async throws -> POI {
@@ -164,15 +164,6 @@ struct RealmSpatialMaintenanceWriteContract: SpatialMaintenanceWriteContract {
         try await RealmReferenceEntity.importFromCloud(markerParameters: markerParameters,
                                                        entity: entity,
                                                        using: spatialRead)
-    }
-
-    func materializePointOfInterest(from location: LocationParameters) async throws -> POI {
-        try await PointOfInterestMaterializer.materialize(
-            from: location,
-            resolvePointOfInterestByKey: { key in
-                await spatialRead.poi(byKey: key)
-            }
-        )
     }
 
     func removeTemporaryReferenceEntities() async throws {
