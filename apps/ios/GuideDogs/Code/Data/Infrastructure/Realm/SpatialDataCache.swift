@@ -46,7 +46,7 @@ public enum SpatialDataCacheRuntime {
                 SpatialDataCacheRuntime.debugAssertUnconfigured(#function)
             }
         ) -> Self {
-            let mirror = GRDBSpatialCacheMaintenanceService()
+            let cacheService = GRDBSpatialCacheMaintenanceService()
             return Self(
                 didMissGeocodeCoordinateResults: {
                     didMissGeocodeCoordinateResults()
@@ -60,40 +60,40 @@ public enum SpatialDataCacheRuntime {
                         return nil
                     }
 
-                    return mirror.resolvedRoad(byKey: key)
+                    return cacheService.resolvedRoad(byKey: key)
                 },
                 roadsForIntersectionKey: { key in
-                    mirror.resolvedRoads(forIntersectionKey: key)
+                    cacheService.resolvedRoads(forIntersectionKey: key)
                 },
                 roadCoordinatesForKey: { key in
-                    mirror.resolvedRoadCoordinates(forKey: key)
+                    cacheService.resolvedRoadCoordinates(forKey: key)
                 },
                 roadIsRoundaboutForKey: { key in
-                    mirror.resolvedRoadIsRoundabout(forKey: key)
+                    cacheService.resolvedRoadIsRoundabout(forKey: key)
                 },
                 roadTypeForKey: { key in
-                    mirror.resolvedRoadType(forKey: key)
+                    cacheService.resolvedRoadType(forKey: key)
                 },
                 poiByKey: { key in
                     guard let key else {
                         return nil
                     }
 
-                    return mirror.resolvedPointOfInterest(byKey: key)
+                    return cacheService.resolvedPointOfInterest(byKey: key)
                 },
                 intersectionsForRoadKey: { key in
-                    mirror.resolvedIntersections(forRoadKey: key)
+                    cacheService.resolvedIntersections(forRoadKey: key)
                 },
                 intersectionByKey: { key in
                     guard let key else {
                         return nil
                     }
 
-                    return mirror.resolvedIntersection(byKey: key)
+                    return cacheService.resolvedIntersection(byKey: key)
                 },
                 fetchEstimatedAddress: { location, completion in
                     Task { @MainActor in
-                        let estimatedAddressService = GRDBEstimatedAddressService(cacheService: mirror)
+                        let estimatedAddressService = GRDBEstimatedAddressService(cacheService: cacheService)
                         completion(
                             await estimatedAddressService.estimatedAddress(near: location.ssGeoLocation)
                         )
@@ -103,7 +103,7 @@ public enum SpatialDataCacheRuntime {
                     SpatialDataCacheDirectUserStore.referenceEntity(byID: id)
                 },
                 tileFetchStatus: { tile in
-                    switch try mirror.tileFetchStatus(for: tile) {
+                    switch try cacheService.tileFetchStatus(for: tile) {
                     case .missing:
                         .missing
                     case .stale:
@@ -112,45 +112,14 @@ public enum SpatialDataCacheRuntime {
                         .current
                     }
                 },
-                replaceTile: { tile, data in
-                    try autoreleasepool {
-                        let cache = try RealmHelper.getCacheRealm()
-
-                        if let existingTile = cache.object(ofType: TileData.self, forPrimaryKey: tile.quadKey) {
-                            try cache.write {
-                                cache.delete(existingTile.intersectionEntities)
-                            }
-                        }
-
-                        try cache.write {
-                            cache.add(data, update: .modified)
-                        }
-                    }
+                replaceTile: { _, data in
+                    try cacheService.storeLegacyTileData(data)
                 },
                 extendTileExpiration: { tile in
-                    try autoreleasepool {
-                        let cache = try RealmHelper.getCacheRealm()
-
-                        guard let existingTile = cache.object(ofType: TileData.self, forPrimaryKey: tile.quadKey) else {
-                            return
-                        }
-
-                        try cache.write {
-                            existingTile.refreshExpiration()
-                        }
-                    }
+                    try cacheService.refreshCachedTile(tile)
                 },
                 expireAllTiles: {
-                    try autoreleasepool {
-                        let cache = try RealmHelper.getCacheRealm()
-                        let tiles = cache.objects(TileData.self)
-
-                        try cache.write {
-                            for tile in tiles {
-                                tile.expire()
-                            }
-                        }
-                    }
+                    try cacheService.expireCachedTiles()
                 }
             )
         }
@@ -378,62 +347,6 @@ public enum RealmSpatialGraphResolver {
 
     public static func roads(forIntersectionKey key: String) -> [Road] {
         GRDBSpatialCacheMaintenanceService().resolvedRoads(forIntersectionKey: key)
-    }
-}
-
-public struct RealmSpatialCacheMaintenanceService: SpatialCacheMaintenanceService {
-    public init() {}
-
-    @MainActor
-    public func clearCacheFiles() -> Bool {
-        SpatialDataCache.clearCacheFiles()
-    }
-
-    @MainActor
-    public func tileFetchStatus(for tile: VectorTile) throws -> SpatialCacheTileFetchStatus {
-        switch try SpatialDataCache.tileFetchStatus(for: tile) {
-        case .missing:
-            .missing
-        case .stale:
-            .stale
-        case .current:
-            .current
-        }
-    }
-
-    @MainActor
-    public func storeFetchedTile(
-        _ tile: VectorTile,
-        parsedData json: [String: Any],
-        etag: String,
-        superCategories: SuperCategories
-    ) throws {
-        try SpatialDataCache.storeFetchedTile(
-            tile,
-            parsedData: json,
-            etag: etag,
-            superCategories: superCategories
-        )
-    }
-
-    @MainActor
-    public func trackedTiles(at zoomLevel: UInt,
-                             destinationCoordinate: CLLocationCoordinate2D? = nil) -> Set<VectorTile> {
-        SpatialDataCache.trackedTiles(at: zoomLevel, destinationCoordinate: destinationCoordinate)
-    }
-
-    @MainActor
-    public func refreshCachedTile(_ tile: VectorTile) throws {
-        try SpatialDataCache.refreshCachedTile(tile)
-    }
-
-    @MainActor
-    public func expireCachedTiles() throws {
-        try SpatialDataCache.expireCachedTiles()
-    }
-
-    public func cachedTileETag(for tile: VectorTile) throws -> String {
-        try SpatialDataCache.cachedTileETag(for: tile)
     }
 }
 
@@ -910,120 +823,12 @@ class SpatialDataCache: NSObject {
         return Set(tiles)
     }
 
-    static func currentCacheFileURL() -> URL? {
-        RealmHelper.cacheConfig.fileURL
-    }
-
-    static func rotateCacheFile() {
-        RealmHelper.incrementCacheConfig()
-    }
-
-    static func prepareCacheReset() -> URL? {
-        let fileURL = currentCacheFileURL()
-        rotateCacheFile()
-        return fileURL
-    }
-
-    static func clearCacheFiles() -> Bool {
-        guard let fileURL = prepareCacheReset() else {
-            return false
-        }
-
-        let realmFiles = [fileURL,
-                          fileURL.appendingPathExtension("lock"),
-                          fileURL.appendingPathExtension("management"),
-                          fileURL.appendingPathExtension("note")]
-
-        var failed = false
-
-        for url in realmFiles {
-            do {
-                try FileManager.default.removeItem(at: url)
-            } catch {
-                failed = true
-            }
-        }
-
-        return !failed
-    }
-
-    static func storeFetchedTile(_ tile: VectorTile,
-                                 parsedData json: [String: Any],
-                                 etag: String,
-                                 superCategories: SuperCategories) throws {
-        let data = TileData.make(withParsedData: json,
-                                 quadkey: tile.quadKey,
-                                 etag: etag,
-                                 superCategories: superCategories)
-
-        try autoreleasepool {
-            let cache = try RealmHelper.getCacheRealm()
-
-            if let existingTile = cache.object(ofType: TileData.self, forPrimaryKey: tile.quadKey) {
-                try cache.write {
-                    cache.delete(existingTile.intersectionEntities)
-                }
-            }
-
-            try cache.write {
-                cache.add(data, update: .modified)
-            }
-        }
-    }
-
-    static func tileFetchStatus(for tile: VectorTile) throws -> TileFetchStatus {
-        try resolvedTileFetchStatus(for: tile)
-    }
-
-    static func resolvedTileFetchStatus(
-        for tile: VectorTile,
-        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService()
-    ) throws -> TileFetchStatus {
-        return try mirror.mirroredTileFetchStatus(for: tile) ?? .missing
-    }
-
-    static func refreshCachedTile(_ tile: VectorTile) throws {
-        try autoreleasepool {
-            let cache = try RealmHelper.getCacheRealm()
-
-            guard let existingTile = cache.object(ofType: TileData.self, forPrimaryKey: tile.quadKey) else {
-                return
-            }
-
-            try cache.write {
-                existingTile.refreshExpiration()
-            }
-        }
-    }
-
-    static func expireCachedTiles() throws {
-        try autoreleasepool {
-            let cache = try RealmHelper.getCacheRealm()
-            let tiles = cache.objects(TileData.self)
-
-            try cache.write {
-                for tile in tiles {
-                    tile.expire()
-                }
-            }
-        }
-    }
-
     static func trackedTiles(at zoomLevel: UInt,
                              destinationCoordinate: CLLocationCoordinate2D? = nil) -> Set<VectorTile> {
         tiles(forDestinations: true,
               forReferences: true,
               at: zoomLevel,
               destinationCoordinate: destinationCoordinate)
-    }
-    
-    private static func snapshot(from tileData: TileData) -> SpatialDataTileSnapshot {
-        SpatialDataTileSnapshot(
-            tile: tileData.tile,
-            pointsOfInterest: tileData.pointOfInterestEntities,
-            intersections: tileData.intersectionEntities.map(\.readModel),
-            roads: tileData.roadEntities
-        )
     }
 
     static func resolvedTileData(

@@ -256,7 +256,7 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
 
     public init(
         databaseURL: URL? = nil,
-        fallback: (any SpatialCacheMaintenanceService)? = RealmSpatialCacheMaintenanceService()
+        fallback: (any SpatialCacheMaintenanceService)? = nil
     ) {
         self.databaseURL = databaseURL ?? Self.defaultDatabaseURL()
         self.fallback = fallback
@@ -1005,41 +1005,6 @@ private extension GRDBSpatialCacheMaintenanceService {
             return CachedSpatialTileMetadata(
                 etag: etag,
                 expiresAt: Date(timeIntervalSince1970: expiresAtTimestamp)
-            )
-        }
-    }
-
-    func metadataFlag(forKey key: String) throws -> Bool {
-        let queue = try databaseQueue()
-        return try queue.read { db in
-            guard let row = try Row.fetchOne(
-                db,
-                sql: """
-                SELECT value
-                FROM cache_mirror_metadata
-                WHERE key = ?
-                """,
-                arguments: [key]
-            ) else {
-                return false
-            }
-
-            let value: String = row["value"]
-            return value == "true"
-        }
-    }
-
-    func storeMetadataFlag(_ value: Bool, forKey key: String) throws {
-        let queue = try databaseQueue()
-        try queue.write { db in
-            try db.execute(
-                sql: """
-                INSERT INTO cache_mirror_metadata (key, value)
-                VALUES (?, ?)
-                ON CONFLICT(key) DO UPDATE SET
-                    value = excluded.value
-                """,
-                arguments: [key, value ? "true" : "false"]
             )
         }
     }
