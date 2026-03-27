@@ -236,3 +236,9 @@ public final class Intersection: Object {
     }
     
 }
+
+extension Intersection {
+    public var readModel: SoundscapeIOSData.Intersection {
+        SoundscapeIOSData.Intersection(key: key, coordinate: coordinate, roadKeys: roadKeys)
+    }
+}

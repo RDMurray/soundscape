@@ -39,6 +39,9 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         var referenceEntitiesByID: [String: ReferenceEntity] = [:]
         var referenceEntitiesByEntityKey: [String: ReferenceEntity] = [:]
         var referenceEntitiesByGenericLocation: [String: ReferenceEntity] = [:]
+        var markerParametersByID: [String: MarkerParameters] = [:]
+        var markerParametersByCoordinate: [SSGeoCoordinate: MarkerParameters] = [:]
+        var markerParametersByEntityKey: [String: MarkerParameters] = [:]
         private(set) var routesCallCount = 0
         private(set) var routeByKeyCalls: [String] = []
         private(set) var routesContainingMarkerIDCalls: [String] = []
@@ -80,11 +83,11 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
 
         func referenceMetadata(byEntityKey key: String) async -> SSDataContracts.ReferenceReadMetadata? { nil }
 
-        func markerParameters(byID id: String) async -> MarkerParameters? { nil }
+        func markerParameters(byID id: String) async -> MarkerParameters? { markerParametersByID[id] }
 
-        func markerParameters(byCoordinate coordinate: SSGeoCoordinate) async -> MarkerParameters? { nil }
+        func markerParameters(byCoordinate coordinate: SSGeoCoordinate) async -> MarkerParameters? { markerParametersByCoordinate[coordinate] }
 
-        func markerParameters(byEntityKey key: String) async -> MarkerParameters? { nil }
+        func markerParameters(byEntityKey key: String) async -> MarkerParameters? { markerParametersByEntityKey[key] }
 
         func markerParametersForBackup() async -> [MarkerParameters] { [] }
 
@@ -119,15 +122,19 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
 
         func road(byKey key: String) async -> Road? { nil }
 
-        func intersections(forRoadKey key: String) async -> [Intersection] { [] }
+        func roadType(forKey key: String) async -> String? { nil }
 
-        func intersection(forRoadKey key: String, at coordinate: SSGeoCoordinate) async -> Intersection? { nil }
+        func roadIsRoundabout(forKey key: String) async -> Bool { false }
 
-        func intersections(forRoadKey key: String, in region: SSDataContracts.SpatialIntersectionRegion) async -> [Intersection]? { nil }
+        func roadCoordinates(forKey key: String) async -> [SSGeoCoordinate]? { nil }
+
+        func intersections(forRoadKey key: String) async -> [SoundscapeIOSData.Intersection] { [] }
+
+        func roads(forIntersectionKey key: String) async -> [Road] { [] }
+
+        func tileSnapshots(around location: SSGeoLocation, radiusMeters: Double, zoomLevel: UInt) async -> [SpatialDataTileSnapshot] { [] }
 
         func tiles(forDestinations: Bool, forReferences: Bool, at zoomLevel: UInt, destination: ReferenceEntity?) async -> Set<VectorTile> { [] }
-
-        func tileData(for tiles: [VectorTile]) async -> [TileData] { [] }
 
         func genericLocations(near location: SSGeoLocation, rangeMeters: Double?) async -> [POI] { [] }
     }
@@ -190,6 +197,11 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                 spatialWrite: resolvedWrite,
                 spatialMaintenanceWrite: resolvedMaintenanceWrite
             )
+        )
+        StorageServiceRegistry.installContractBackedDefaults(
+            spatialRead: spatialRead,
+            spatialWrite: resolvedWrite,
+            spatialMaintenanceWrite: resolvedMaintenanceWrite
         )
     }
 
@@ -499,7 +511,21 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
     func testMarkerParametersInitMarkerIDUsesContractLookup() async throws {
         let markerID = "marker-id-\(UUID().uuidString)"
         let coordinate = makeUniqueCoordinate(baseLatitude: 47.6205, baseLongitude: -122.3493)
-        _ = try createPersistedMarker(id: markerID, coordinate: coordinate)
+        let readMock = MockSpatialReadContract()
+        readMock.markerParametersByID[markerID] = MarkerParameters(
+            id: markerID,
+            nickname: "Stored Marker",
+            annotation: nil,
+            estimatedAddress: nil,
+            lastUpdatedDate: nil,
+            location: .init(
+                name: "Stored Marker",
+                address: nil,
+                coordinate: .init(latitude: coordinate.latitude, longitude: coordinate.longitude),
+                entity: nil
+            )
+        )
+        configureSpatialData(spatialRead: readMock)
 
         let parameters = await MarkerParameters(markerId: markerID)
 
@@ -510,7 +536,21 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
     func testMarkerParametersInitGenericLocationUsesContractLookup() async throws {
         let genericLocation = GenericLocation(lat: 47.6205, lon: -122.3493, name: "Generic")
         let expectedCoordinate = genericLocation.location.coordinate
-        _ = try createPersistedMarker(id: "marker-generic-\(UUID().uuidString)", coordinate: expectedCoordinate)
+        let readMock = MockSpatialReadContract()
+        readMock.markerParametersByCoordinate[makeSSGeoCoordinate(expectedCoordinate)] = MarkerParameters(
+            id: "marker-generic-\(UUID().uuidString)",
+            nickname: "Generic",
+            annotation: nil,
+            estimatedAddress: nil,
+            lastUpdatedDate: nil,
+            location: .init(
+                name: "Generic",
+                address: nil,
+                coordinate: .init(latitude: expectedCoordinate.latitude, longitude: expectedCoordinate.longitude),
+                entity: nil
+            )
+        )
+        configureSpatialData(spatialRead: readMock)
 
         let parameters = await MarkerParameters(entity: genericLocation)
 
@@ -619,6 +659,55 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         let road = SpatialDataCacheRuntime.poi(by: key) as? Road
 
         XCTAssertNil(road)
+    }
+
+    func testSpatialDataCacheMarkersNearMergesDirectUserStoreAndRealmFallback() throws {
+        let realmMarkerID = "cache-realm-marker-\(UUID().uuidString)"
+        let directStoreMarkerID = "cache-grdb-marker-\(UUID().uuidString)"
+        let realmCoordinate = makeUniqueCoordinate(baseLatitude: 47.6205, baseLongitude: -122.3493)
+        let directStoreCoordinate = CLLocationCoordinate2D(latitude: realmCoordinate.latitude + 0.0001,
+                                                           longitude: realmCoordinate.longitude + 0.0001)
+        _ = try createPersistedMarker(id: realmMarkerID, coordinate: realmCoordinate)
+        try persistDirectStoreReference(
+            id: directStoreMarkerID,
+            coordinate: directStoreCoordinate,
+            nickname: "GRDB Marker"
+        )
+        defer {
+            try? removePersistedMarker(id: realmMarkerID)
+            try? removeDirectStoreReference(id: directStoreMarkerID)
+        }
+
+        let markers = SpatialDataCacheRuntime.markersNear(realmCoordinate, range: 50)
+
+        XCTAssertTrue(markers.contains(where: { $0.id == realmMarkerID }))
+        XCTAssertTrue(markers.contains(where: { $0.id == directStoreMarkerID }))
+    }
+
+    func testSpatialDataCacheGenericLocationsMergesDirectUserStoreAndRealmFallback() throws {
+        let realmMarkerID = "cache-realm-location-\(UUID().uuidString)"
+        let directStoreMarkerID = "cache-grdb-location-\(UUID().uuidString)"
+        let realmCoordinate = makeUniqueCoordinate(baseLatitude: 47.7205, baseLongitude: -122.4493)
+        let directStoreCoordinate = CLLocationCoordinate2D(latitude: realmCoordinate.latitude + 0.0001,
+                                                           longitude: realmCoordinate.longitude + 0.0001)
+        _ = try createPersistedMarker(id: realmMarkerID, coordinate: realmCoordinate)
+        try persistDirectStoreReference(
+            id: directStoreMarkerID,
+            coordinate: directStoreCoordinate,
+            nickname: "GRDB Generic Location"
+        )
+        defer {
+            try? removePersistedMarker(id: realmMarkerID)
+            try? removeDirectStoreReference(id: directStoreMarkerID)
+        }
+
+        let locations = SpatialDataCacheRuntime.genericLocations(
+            near: CLLocation(latitude: realmCoordinate.latitude, longitude: realmCoordinate.longitude),
+            range: 50
+        )
+
+        XCTAssertTrue(locations.contains(where: { $0.key == realmMarkerID }))
+        XCTAssertTrue(locations.contains(where: { $0.key == directStoreMarkerID }))
     }
 
     func testReferenceEntityGetPOIUsesPersistenceSearchWithoutInjectedStoreFallback() {
@@ -1589,6 +1678,42 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         return marker
     }
 
+    private func removePersistedMarker(id: String) throws {
+        let database = try RealmHelper.getDatabaseRealm()
+        guard let marker = database.object(ofType: RealmReferenceEntity.self, forPrimaryKey: id) else {
+            return
+        }
+
+        try database.write {
+            database.delete(marker)
+        }
+    }
+
+    private func persistDirectStoreReference(id: String,
+                                             coordinate: CLLocationCoordinate2D,
+                                             nickname: String) throws {
+        let store = try GRDBUserDataStore()
+        try store.persistReference(
+            ReferenceEntity(
+                id: id,
+                entityKey: nil,
+                lastUpdatedDate: Date(),
+                lastSelectedDate: nil,
+                isNew: false,
+                isTemp: false,
+                coordinate: makeSSGeoCoordinate(coordinate),
+                nickname: nickname,
+                estimatedAddress: "Seattle",
+                annotation: nil
+            )
+        )
+    }
+
+    private func removeDirectStoreReference(id: String) throws {
+        let store = try GRDBUserDataStore()
+        _ = try store.deleteReference(id: id)
+    }
+
     private func makeUniqueCoordinate(baseLatitude: Double, baseLongitude: Double) -> CLLocationCoordinate2D {
         let offset = Double(abs(UUID().uuidString.hashValue % 1_000)) / 1_000_000.0
         return CLLocationCoordinate2D(latitude: baseLatitude + offset, longitude: baseLongitude - offset)
@@ -1610,8 +1735,8 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
 
     private func createIntersection(key: String,
                                     coordinate: CLLocationCoordinate2D,
-                                    roadKeys: [String] = []) -> Intersection {
-        let intersection = Intersection()
+                                    roadKeys: [String] = []) -> SoundscapeIOSRealm.Intersection {
+        let intersection = SoundscapeIOSRealm.Intersection()
         intersection.key = key
         intersection.latitude = coordinate.latitude
         intersection.longitude = coordinate.longitude

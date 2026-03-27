@@ -117,6 +117,7 @@ class PreviewBehavior<DecisionPoint: RootedPreviewGraph>: BehaviorBase {
     private var beaconDestinationEntityKey: String?
     
     private var didPauseBeaconOnPause: Bool = false
+    private var decisionPointTask: Task<Void, Never>?
     
     // MARK: Initialization
     
@@ -200,9 +201,20 @@ class PreviewBehavior<DecisionPoint: RootedPreviewGraph>: BehaviorBase {
             self.stopWands()
             
             self.currentlyFocussedRoad.value = nil
-            self.currentDecisionPoint.value = self.currentDecisionPoint.value.refreshed()
-            
-            self.startWands()
+            self.decisionPointTask?.cancel()
+            self.decisionPointTask = Task { @MainActor [weak self] in
+                guard let self else {
+                    return
+                }
+
+                let refreshed = await self.currentDecisionPoint.value.refreshedAsync()
+                guard !Task.isCancelled else {
+                    return
+                }
+
+                self.currentDecisionPoint.value = refreshed
+                self.startWands()
+            }
         }))
         
         cancellationTokens.append(NotificationCenter.default.publisher(for: .audioEngineStateChanged).sink(receiveValue: { [weak self] (notification) in
@@ -288,6 +300,8 @@ class PreviewBehavior<DecisionPoint: RootedPreviewGraph>: BehaviorBase {
         // Stop listening to foreground/background notifications
         cancellationTokens.forEach { $0.cancel() }
         cancellationTokens.removeAll()
+        decisionPointTask?.cancel()
+        decisionPointTask = nil
         
         // Remove self as the current location and course provider
         geolocationManager.remove(self as LocationProvider)
@@ -337,27 +351,32 @@ class PreviewBehavior<DecisionPoint: RootedPreviewGraph>: BehaviorBase {
         GDATelemetry.track("preview.select")
         
         isTransitioningSubject.value = true
-        
-        // Get the new decision point we are going to move to, and reset the current decision
-        let next = edge.decisionPointForEndpoint()
-        
         currentlyFocussedRoad.value = nil
         
         stopWands()
-        
-        // Update the history and the current decision point
-        previous.append(Decision(decisionPoint: current, selectedEdgeIndex: index))
-        currentDecisionPoint.value = next
-        
-        locationDelegate?.locationProvider(self, didUpdateLocation: next.node.location)
-        
-        // If this is the first time the user has selected a road, remember that they did it
-        if !FirstUseExperience.didComplete(.previewRoadFinder) {
-            FirstUseExperience.setDidComplete(for: .previewRoadFinder)
+
+        decisionPointTask?.cancel()
+        decisionPointTask = Task { @MainActor [weak self] in
+            guard let self else {
+                return
+            }
+
+            let next = await edge.decisionPointForEndpointAsync()
+            guard !Task.isCancelled else {
+                return
+            }
+
+            self.previous.append(Decision(decisionPoint: current, selectedEdgeIndex: index))
+            self.currentDecisionPoint.value = next
+
+            self.locationDelegate?.locationProvider(self, didUpdateLocation: next.node.location)
+
+            if !FirstUseExperience.didComplete(.previewRoadFinder) {
+                FirstUseExperience.setDidComplete(for: .previewRoadFinder)
+            }
+
+            self.sendNodeChangedEvent(from: current, to: next, along: current.edges[index], isUndo: false)
         }
-        
-        // Generate callouts for the new decision point
-        sendNodeChangedEvent(from: current, to: next, along: current.edges[index], isUndo: false)
     }
     
     func goToPrevious() {
@@ -434,16 +453,16 @@ class PreviewBehavior<DecisionPoint: RootedPreviewGraph>: BehaviorBase {
 
         if destinationManager.destinationKey == id,
            let entityKey = beaconDestinationEntityKey,
-           let poi = await DataContractRegistry.spatialData.poi(byKey: entityKey) {
+           let poi = await StorageServiceRegistry.pointsOfInterest.pointOfInterest(byKey: entityKey) {
             return poi
         }
 
-        guard let referenceEntity = await DataContractRegistry.spatialData.referenceEntity(byID: id) else {
+        guard let referenceEntity = await StorageServiceRegistry.references.referenceEntity(byID: id) else {
             return nil
         }
 
         if let entityKey = referenceEntity.entityKey,
-           let poi = await DataContractRegistry.spatialData.poi(byKey: entityKey) {
+           let poi = await StorageServiceRegistry.pointsOfInterest.pointOfInterest(byKey: entityKey) {
             return poi
         }
 

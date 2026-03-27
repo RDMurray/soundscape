@@ -8,10 +8,11 @@
 //
 
 import Foundation
+import CoreLocation
 import RealmSwift
-import MapKit
 import SSDataContracts
 import SSDataDomain
+import SSGeo
 import SoundscapeIOSData
 
 @MainActor
@@ -31,8 +32,8 @@ public enum SpatialDataCacheRuntime {
         var roadIsRoundaboutForKey: @MainActor (String) -> Bool
         var roadTypeForKey: @MainActor (String) -> String?
         var poiByKey: @MainActor (String?) -> POI?
-        var intersectionsForRoadKey: @MainActor (String) -> [Intersection]
-        var intersectionByKey: @MainActor (String?) -> Intersection?
+        var intersectionsForRoadKey: @MainActor (String) -> [SoundscapeIOSData.Intersection]
+        var intersectionByKey: @MainActor (String?) -> SoundscapeIOSData.Intersection?
         var fetchEstimatedAddress: @MainActor (CLLocation, @escaping (SSDataContracts.EstimatedAddressReadData?) -> Void) -> Void
         var referenceEntityByID: @MainActor (String) -> ReferenceEntity?
         var tileFetchStatus: @MainActor (VectorTile) throws -> TileFetchStatus
@@ -45,7 +46,9 @@ public enum SpatialDataCacheRuntime {
                 SpatialDataCacheRuntime.debugAssertUnconfigured(#function)
             }
         ) -> Self {
-            Self(
+            let mirror = GRDBSpatialCacheMaintenanceService()
+            let references = RealmReferenceQueryService()
+            return Self(
                 didMissGeocodeCoordinateResults: {
                     didMissGeocodeCoordinateResults()
                 },
@@ -58,45 +61,36 @@ public enum SpatialDataCacheRuntime {
                         return nil
                     }
 
-                    return SpatialDataCache.road(withKey: key)
+                    return mirror.resolvedRoad(byKey: key)
                 },
                 roadsForIntersectionKey: { key in
-                    guard let intersection = SpatialDataCache.intersectionByKey(key) else {
-                        return []
-                    }
-
-                    return intersection.roadIds.compactMap { SpatialDataCache.road(withKey: $0.id) }
+                    mirror.resolvedRoads(forIntersectionKey: key)
                 },
                 roadCoordinatesForKey: { key in
-                    guard let road = SpatialDataCache.road(withKey: key) as? GDASpatialDataResultEntity,
-                          let points = road.coordinates as? SSDataContracts.GALine else {
-                        return nil
-                    }
-
-                    return points.map { CLLocationCoordinate2D(latitude: $0[1], longitude: $0[0]) }
+                    mirror.resolvedRoadCoordinates(forKey: key)
                 },
                 roadIsRoundaboutForKey: { key in
-                    (SpatialDataCache.road(withKey: key) as? GDASpatialDataResultEntity)?.roundabout ?? false
+                    mirror.resolvedRoadIsRoundabout(forKey: key)
                 },
                 roadTypeForKey: { key in
-                    (SpatialDataCache.road(withKey: key) as? GDASpatialDataResultEntity)?.nameTag ?? "road"
+                    mirror.resolvedRoadType(forKey: key)
                 },
                 poiByKey: { key in
                     guard let key else {
                         return nil
                     }
 
-                    return SpatialDataCache.searchByKey(key: key)
+                    return mirror.resolvedPointOfInterest(byKey: key)
                 },
                 intersectionsForRoadKey: { key in
-                    SpatialDataCache.intersections(forRoadKey: key) ?? []
+                    mirror.resolvedIntersections(forRoadKey: key)
                 },
                 intersectionByKey: { key in
                     guard let key else {
                         return nil
                     }
 
-                    return SpatialDataCache.intersectionByKey(key)
+                    return mirror.resolvedIntersection(byKey: key)
                 },
                 fetchEstimatedAddress: { location, completion in
                     SpatialDataCache.fetchEstimatedAddress(location: location) { address in
@@ -104,17 +98,16 @@ public enum SpatialDataCacheRuntime {
                     }
                 },
                 referenceEntityByID: { id in
-                    RealmReferenceEntity.entity(byID: id)?.domainEntity
+                    references.referenceEntity(byID: id)?.domainEntity
                 },
                 tileFetchStatus: { tile in
-                    try autoreleasepool {
-                        let cache = try RealmHelper.getCacheRealm()
-
-                        guard let cachedTile = cache.object(ofType: TileData.self, forPrimaryKey: tile.quadKey) else {
-                            return .missing
-                        }
-
-                        return cachedTile.isExpired() ? .stale : .current
+                    switch try mirror.tileFetchStatus(for: tile) {
+                    case .missing:
+                        .missing
+                    case .stale:
+                        .stale
+                    case .current:
+                        .current
                     }
                 },
                 replaceTile: { tile, data in
@@ -240,8 +233,12 @@ public enum SpatialDataCacheRuntime {
         integration.poiByKey(key)
     }
 
-    public static func intersections(forRoadKey key: String) -> [Intersection] {
+    public static func intersections(forRoadKey key: String) -> [SoundscapeIOSData.Intersection] {
         integration.intersectionsForRoadKey(key)
+    }
+
+    public static func intersection(by key: String?) -> SoundscapeIOSData.Intersection? {
+        integration.intersectionByKey(key)
     }
 
     static func makeTileData(withParsedData json: [String: Any],
@@ -263,10 +260,6 @@ public enum SpatialDataCacheRuntime {
                                            quadkey: tile.quadKey,
                                            etag: etag,
                                            superCategories: superCategories))
-    }
-
-    public static func intersection(by key: String?) -> Intersection? {
-        integration.intersectionByKey(key)
     }
 
     public static func fetchEstimatedAddress(for location: CLLocation, completion: @escaping (SSDataContracts.EstimatedAddressReadData?) -> Void) {
@@ -302,7 +295,20 @@ public enum SpatialDataCacheRuntime {
     }
 
     static func referenceEntities(near coordinate: CLLocationCoordinate2D, range: CLLocationDistance) -> [ReferenceEntity] {
-        SpatialDataCache.referenceEntitiesNear(coordinate, range: range).map(\.domainEntity)
+        let fallbackReferences = RealmReferenceQueryService().markersNear(coordinate, range: range)
+        guard let store = SpatialDataCacheDirectUserStore.load() else {
+            return fallbackReferences
+        }
+
+        guard let storeReferences = try? store.referenceEntities(
+            near: coordinate.ssGeoCoordinate,
+            rangeMeters: range,
+            isTemp: false
+        ) else {
+            return fallbackReferences
+        }
+
+        return SpatialDataCacheDirectUserStore.mergedReferences(preferred: storeReferences, fallback: fallbackReferences)
     }
 
     public static func markersNear(_ coordinate: CLLocationCoordinate2D, range: CLLocationDistance) -> [ReferenceEntity] {
@@ -310,7 +316,19 @@ public enum SpatialDataCacheRuntime {
     }
 
     static func genericLocationsNearby(_ location: CLLocation, range: CLLocationDistance?) -> [POI] {
-        SpatialDataCache.genericLocationsNear(location, range: range)
+        let fallbackLocations = RealmReferenceQueryService().genericLocations(near: location, range: range)
+        guard let store = SpatialDataCacheDirectUserStore.load() else {
+            return fallbackLocations
+        }
+
+        guard let storeLocations = try? store.genericLocations(
+            near: location.ssGeoLocation,
+            rangeMeters: range
+        ) else {
+            return fallbackLocations
+        }
+
+        return SpatialDataCacheDirectUserStore.mergedPOIs(preferred: storeLocations, fallback: fallbackLocations)
     }
 
     static func tiles(forDestinations: Bool, forReferences: Bool, at zoomLevel: UInt, destinationCoordinate: CLLocationCoordinate2D? = nil) -> Set<VectorTile> {
@@ -344,10 +362,7 @@ public enum SpatialDataCacheRuntime {
     }
 
     nonisolated public static func cachedTileETag(for tile: VectorTile) throws -> String {
-        try autoreleasepool {
-            let cache = try RealmHelper.getCacheRealm()
-            return cache.object(ofType: TileData.self, forPrimaryKey: tile.quadKey)?.etag ?? ""
-        }
+        try SpatialDataCache.cachedTileETag(for: tile)
     }
 
     nonisolated private static func debugAssertUnconfigured(_ method: StaticString) {
@@ -356,6 +371,25 @@ public enum SpatialDataCacheRuntime {
             assertionFailure("SpatialDataCacheRuntime is unconfigured when calling \(method)")
         }
 #endif
+    }
+}
+
+@MainActor
+public enum RealmSpatialGraphResolver {
+    public static func pointOfInterest(byKey key: String?) -> POI? {
+        guard let key else {
+            return nil
+        }
+
+        return GRDBSpatialCacheMaintenanceService().resolvedPointOfInterest(byKey: key)
+    }
+
+    public static func intersections(forRoadKey key: String) -> [SoundscapeIOSData.Intersection] {
+        GRDBSpatialCacheMaintenanceService().resolvedIntersections(forRoadKey: key)
+    }
+
+    public static func roads(forIntersectionKey key: String) -> [Road] {
+        GRDBSpatialCacheMaintenanceService().resolvedRoads(forIntersectionKey: key)
     }
 }
 
@@ -373,6 +407,62 @@ extension GDASpatialDataResultEntity {
         }
 
         return entity
+    }
+}
+
+public struct RealmSpatialCacheMaintenanceService: SpatialCacheMaintenanceService {
+    public init() {}
+
+    @MainActor
+    public func clearCacheFiles() -> Bool {
+        SpatialDataCache.clearCacheFiles()
+    }
+
+    @MainActor
+    public func tileFetchStatus(for tile: VectorTile) throws -> SpatialCacheTileFetchStatus {
+        switch try SpatialDataCache.tileFetchStatus(for: tile) {
+        case .missing:
+            .missing
+        case .stale:
+            .stale
+        case .current:
+            .current
+        }
+    }
+
+    @MainActor
+    public func storeFetchedTile(
+        _ tile: VectorTile,
+        parsedData json: [String: Any],
+        etag: String,
+        superCategories: SuperCategories
+    ) throws {
+        try SpatialDataCache.storeFetchedTile(
+            tile,
+            parsedData: json,
+            etag: etag,
+            superCategories: superCategories
+        )
+    }
+
+    @MainActor
+    public func trackedTiles(at zoomLevel: UInt,
+                             destinationCoordinate: CLLocationCoordinate2D? = nil) -> Set<VectorTile> {
+        SpatialDataCache.trackedTiles(at: zoomLevel, destinationCoordinate: destinationCoordinate)
+    }
+
+    @MainActor
+    public func refreshCachedTile(_ tile: VectorTile) throws {
+        try SpatialDataCache.refreshCachedTile(tile)
+    }
+
+    @MainActor
+    public func expireCachedTiles() throws {
+        try SpatialDataCache.expireCachedTiles()
+    }
+
+    public func cachedTileETag(for tile: VectorTile) throws -> String {
+        try SpatialDataCache.cachedTileETag(for: tile)
     }
 }
 
@@ -406,82 +496,142 @@ extension SpatialDataCache {
 @MainActor
 extension GenericLocationSearchProvider {
     func search(byKey key: String) -> POI? {
-        autoreleasepool {
-            guard let database = try? RealmHelper.getDatabaseRealm() else {
-                RealmBackendSupportRuntime.logSpatialDataError("Search by Key Error - Cannot get database Realm")
-                return nil
-            }
-
-            return database.object(ofType: RealmReferenceEntity.self, forPrimaryKey: key)?.getPOI()
+        if let store = SpatialDataCacheDirectUserStore.load(),
+           let reference = try? store.referenceEntity(byID: key),
+           reference.entityKey == nil {
+            return GenericLocation(ref: reference)
         }
+
+        return RealmReferenceQueryService().referenceEntity(byID: key)?.getPOI()
     }
 
     func objects(predicate: NSPredicate) -> [POI] {
-        autoreleasepool {
-            guard let database = try? RealmHelper.getDatabaseRealm() else {
-                return []
-            }
+        RealmReferenceQueryService()
+            .referenceEntities(
+                with: NSCompoundPredicate(andPredicateWithSubpredicates: [
+                    NSPredicate(format: "entityKey == nil AND isTemp == false"),
+                    predicate,
+                ])
+            )
+            .map { $0.getPOI() }
+    }
+}
 
-            // Generic locations are persisted markers without an underlying entity key.
-            let entityPredicate = NSPredicate(format: "entityKey == nil AND isTemp == false")
-            let predicates = NSCompoundPredicate(andPredicateWithSubpredicates: [entityPredicate, predicate])
+private enum SpatialDataCacheDirectUserStore {
+    @MainActor
+    static func load() -> GRDBUserDataStore? {
+        try? GRDBUserDataStore()
+    }
 
-            return database.objects(RealmReferenceEntity.self).filter(predicates).map { $0.getPOI() }
+    static func mergedReferences(preferred: [ReferenceEntity], fallback: [ReferenceEntity]) -> [ReferenceEntity] {
+        var referencesByID: [String: ReferenceEntity] = [:]
+        referencesByID.reserveCapacity(preferred.count + fallback.count)
+
+        for reference in fallback {
+            referencesByID[reference.id] = reference
         }
+
+        for reference in preferred {
+            referencesByID[reference.id] = reference
+        }
+
+        return Array(referencesByID.values)
+    }
+
+    static func mergedPOIs(preferred: [POI], fallback: [POI]) -> [POI] {
+        var pointsOfInterestByKey: [String: POI] = [:]
+        pointsOfInterestByKey.reserveCapacity(preferred.count + fallback.count)
+
+        for pointOfInterest in fallback {
+            pointsOfInterestByKey[pointOfInterest.key] = pointOfInterest
+        }
+
+        for pointOfInterest in preferred {
+            pointsOfInterestByKey[pointOfInterest.key] = pointOfInterest
+        }
+
+        return Array(pointsOfInterestByKey.values)
     }
 }
 
 @MainActor
 extension OSMPOISearchProvider {
     func search(byKey key: String) -> POI? {
-        autoreleasepool {
-            guard let cache = try? RealmHelper.getCacheRealm() else {
-                RealmBackendSupportRuntime.logSpatialDataError("Search by Key Error - Cannot get cache Realm")
-                return nil
-            }
-
-            return cache.object(ofType: GDASpatialDataResultEntity.self, forPrimaryKey: key)
-        }
+        GRDBSpatialCacheMaintenanceService().resolvedPointOfInterest(byKey: key)
     }
 
     func objects(predicate: NSPredicate) -> [POI] {
-        autoreleasepool {
-            guard let cache = try? RealmHelper.getCacheRealm() else {
-                return []
-            }
-
-            return Array(cache.objects(GDASpatialDataResultEntity.self).filter(predicate))
-        }
+        GRDBSpatialCacheMaintenanceService()
+            .resolvedCachedPointOfInterestEntities(matching: predicate)
+            .map { $0 as any POI }
     }
 }
 
 @MainActor
 extension AddressSearchProvider {
     func search(byKey key: String) -> POI? {
-        autoreleasepool {
-            guard let cache = try? RealmHelper.getCacheRealm() else {
-                RealmBackendSupportRuntime.logSpatialDataError("Search by Key Error - Cannot get cache Realm")
-                return nil
-            }
-
-            return cache.object(ofType: Address.self, forPrimaryKey: key).map { $0 as any POI }
-        }
+        GRDBSpatialCacheMaintenanceService().resolvedAddress(byKey: key)
     }
 
     func objects(predicate: NSPredicate) -> [POI] {
+        GRDBSpatialCacheMaintenanceService()
+            .resolvedCachedAddresses(matching: predicate)
+            .map { $0 as any POI }
+    }
+}
+
+private enum SpatialDataCacheRealmFallback {
+    static func cachedAddress(byKey key: String) -> Address? {
         autoreleasepool {
             guard let cache = try? RealmHelper.getCacheRealm() else {
-                RealmBackendSupportRuntime.logSpatialDataError("Object Search Error - Cannot get cache Realm")
+                RealmBackendSupportRuntime.logSpatialDataError("Address Search by Key Error - Cannot get cache Realm")
+                return nil
+            }
+
+            return cache.object(ofType: Address.self, forPrimaryKey: key)
+        }
+    }
+
+    static func cachedAddresses(matching predicate: NSPredicate) -> [Address] {
+        autoreleasepool {
+            guard let cache = try? RealmHelper.getCacheRealm() else {
+                RealmBackendSupportRuntime.logSpatialDataError("Address Object Search Error - Cannot get cache Realm")
                 return []
             }
 
-            return cache.objects(Address.self).filter(predicate).map { $0 as any POI }
+            return Array(cache.objects(Address.self).filter(predicate))
         }
     }
+
+    static func allTileData() -> [TileData] {
+        do {
+            let cache = try RealmHelper.getCacheRealm()
+            return Array(cache.objects(TileData.self))
+        } catch {
+            return []
+        }
+    }
+
+    static func allCachedAddresses() -> [Address] {
+        autoreleasepool {
+            guard let cache = try? RealmHelper.getCacheRealm() else {
+                RealmBackendSupportRuntime.logSpatialDataError("Address Object Search Error - Cannot get cache Realm")
+                return []
+            }
+
+            return Array(cache.objects(Address.self))
+        }
+    }
+
 }
 
 @MainActor
 class SpatialDataCache: NSObject {
+    enum TileFetchStatus: Int {
+        case missing
+        case stale
+        case current
+    }
     
     // MARK: Geocoders
     
@@ -546,12 +696,83 @@ class SpatialDataCache: NSObject {
         return poiSearchProviders[index].objects(predicate: predicate)
     }
     
-    /// Search all registered providers for a POI with the given key.
-    ///
-    /// Returns nil when providers have not yet been configured, so runtime
-    /// callers can safely resolve coordinate-only fallbacks without requiring
-    /// bootstrap ordering guarantees.
-    static func searchByKey(key: String) -> POI? {
+    static func resolvedAddress(
+        byKey key: String,
+        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService(),
+        fallbackAddressesLookup: () -> [Address] = SpatialDataCacheRealmFallback.allCachedAddresses
+    ) -> Address? {
+        let mirroredAddress = try? mirror.mirroredAddress(byKey: key)
+        if let address = mirroredAddress.flatMap({ $0 }) {
+            return address
+        }
+
+        backfillAllFallbackCachedAddressesToMirrorIfNeeded(using: mirror,
+                                                          fallbackAddressesLookup: fallbackAddressesLookup)
+        return (try? mirror.mirroredAddress(byKey: key)).flatMap { $0 }
+    }
+
+    static func persistPointOfInterestSelectionDate(
+        forKey key: String,
+        to date: Date = Date(),
+        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService(),
+        fallbackTileDataLookup: () -> [TileData] = SpatialDataCacheRealmFallback.allTileData
+    ) throws -> POI? {
+        if (try? mirror.mirroredPointOfInterest(byKey: key)) == nil {
+            backfillAllFallbackTileDataToMirrorIfNeeded(using: mirror, fallbackTileDataLookup: fallbackTileDataLookup)
+        }
+
+        do {
+            try mirror.storePointOfInterestSelectionDate(date, forKey: key)
+        } catch {
+            RealmBackendSupportRuntime.logAppError("Unable to mirror POI selection metadata into GRDB: \(error)")
+        }
+
+        return resolvedPointOfInterest(byKey: key, using: mirror)
+    }
+
+    static func resolvedCachedAddresses(
+        matching predicate: NSPredicate,
+        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService(),
+        fallbackAddressesLookup: () -> [Address] = SpatialDataCacheRealmFallback.allCachedAddresses
+    ) -> [Address] {
+        let mirroredAddresses = (try? mirror.mirroredAddresses(matching: predicate)) ?? []
+        if !mirroredAddresses.isEmpty {
+            return mirroredAddresses
+        }
+
+        backfillAllFallbackCachedAddressesToMirrorIfNeeded(using: mirror,
+                                                          fallbackAddressesLookup: fallbackAddressesLookup)
+        return (try? mirror.mirroredAddresses(matching: predicate)) ?? []
+    }
+
+    static func resolvedCachedAddressRecords(
+        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService(),
+        fallbackAddressesLookup: () -> [Address] = SpatialDataCacheRealmFallback.allCachedAddresses
+    ) -> [AddressCacheRecord] {
+        let mirroredRecords = (try? mirror.mirroredCachedAddressRecords()) ?? []
+        if !mirroredRecords.isEmpty {
+            return mirroredRecords
+        }
+
+        backfillAllFallbackCachedAddressesToMirrorIfNeeded(using: mirror,
+                                                          fallbackAddressesLookup: fallbackAddressesLookup)
+        return (try? mirror.mirroredCachedAddressRecords()) ?? []
+    }
+
+    static func resolvedCachedPointOfInterestEntities(
+        matching predicate: NSPredicate,
+        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService(),
+        fallbackTileDataLookup: () -> [TileData] = SpatialDataCacheRealmFallback.allTileData
+    ) -> [GDASpatialDataResultEntity] {
+        let mirroredEntities = (try? mirror.mirroredEntities(matching: predicate)) ?? []
+        if !mirroredEntities.isEmpty {
+            return mirroredEntities
+        }
+        backfillAllFallbackTileDataToMirrorIfNeeded(using: mirror, fallbackTileDataLookup: fallbackTileDataLookup)
+        return (try? mirror.mirroredEntities(matching: predicate)) ?? []
+    }
+
+    private static func rawSearchByKey(key: String) -> POI? {
         guard !poiSearchProviders.isEmpty else {
             return nil
         }
@@ -565,14 +786,132 @@ class SpatialDataCache: NSObject {
         return nil
     }
 
+    static func searchByKey(key: String) -> POI? {
+        resolvedPointOfInterest(byKey: key)
+    }
+
+    static func resolvedPointOfInterest(
+        byKey key: String,
+        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService()
+    ) -> POI? {
+        let mirroredPointOfInterest = try? mirror.mirroredPointOfInterest(byKey: key)
+        if let pointOfInterest = mirroredPointOfInterest.flatMap({ $0 }) {
+            return pointOfInterest
+        }
+
+        return rawSearchByKey(key: key)
+    }
+
+    static func resolvedFallbackPointOfInterest(
+        byKey key: String,
+        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService(),
+        fallbackTileDataLookup: () -> [TileData] = SpatialDataCacheRealmFallback.allTileData
+    ) -> GDASpatialDataResultEntity? {
+        if let mirroredPointOfInterest = try? mirror.mirroredPointOfInterest(byKey: key),
+           let mirroredEntity = mirroredPointOfInterest as? GDASpatialDataResultEntity {
+            return mirroredEntity
+        }
+
+        backfillAllFallbackTileDataToMirrorIfNeeded(using: mirror, fallbackTileDataLookup: fallbackTileDataLookup)
+
+        if let mirroredPointOfInterest = try? mirror.mirroredPointOfInterest(byKey: key),
+           let mirroredEntity = mirroredPointOfInterest as? GDASpatialDataResultEntity {
+            return mirroredEntity
+        }
+
+        return nil
+    }
+
     // MARK: Road Entities
 
     static func road(withKey key: String) -> Road? {
-        return osmPoiSearchProvider.search(byKey: key) as? Road
+        resolvedRoad(byKey: key)
     }
-    
+
+    static func resolvedRoad(
+        byKey key: String,
+        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService()
+    ) -> Road? {
+        let mirroredRoad = try? mirror.mirroredRoad(byKey: key)
+        if let road = mirroredRoad.flatMap({ $0 }) {
+            return road
+        }
+
+        return fallbackRoadEntity(byKey: key, using: mirror)
+    }
+
+    static func resolvedRoadCoordinates(
+        forKey key: String,
+        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService()
+    ) -> [CLLocationCoordinate2D]? {
+        let mirroredRoad = try? mirror.mirroredRoad(byKey: key)
+        if let road = mirroredRoad.flatMap({ $0 }) {
+            return road.roadCoordinates
+        }
+
+        guard let road = fallbackRoadEntity(byKey: key, using: mirror),
+              let points = road.coordinates as? SSDataContracts.GALine else {
+            return nil
+        }
+
+        return points.map { CLLocationCoordinate2D(latitude: $0[1], longitude: $0[0]) }
+    }
+
+    static func resolvedRoadIsRoundabout(
+        forKey key: String,
+        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService()
+    ) -> Bool {
+        let mirroredRoad = try? mirror.mirroredRoad(byKey: key)
+        if let road = mirroredRoad.flatMap({ $0 }) {
+            return road.isRoundabout
+        }
+
+        return fallbackRoadEntity(byKey: key, using: mirror)?.roundabout ?? false
+    }
+
+    static func resolvedRoadType(
+        forKey key: String,
+        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService()
+    ) -> String? {
+        let mirroredRoad = try? mirror.mirroredRoad(byKey: key)
+        if let road = mirroredRoad.flatMap({ $0 }) {
+            return road.roadType
+        }
+
+        return fallbackRoadEntity(byKey: key, using: mirror)?.nameTag ?? "road"
+    }
+
     static func roads(withPredicate predicate: NSPredicate) -> [Road]? {
-        return osmPoiSearchProvider.objects(predicate: predicate) as? [Road]
+        resolvedCachedPointOfInterestEntities(matching: predicate).map { $0 as any Road }
+    }
+
+    static func resolvedRoads(
+        forIntersectionKey key: String,
+        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService()
+    ) -> [Road] {
+        if let roads = try? mirror.mirroredRoads(forIntersectionKey: key),
+           !roads.isEmpty {
+            return roads
+        }
+
+        let fallbackTileData = backfillAllFallbackTileDataToMirrorIfNeeded(using: mirror)
+
+        if let mirroredRoads = try? mirror.mirroredRoads(forIntersectionKey: key),
+           !mirroredRoads.isEmpty {
+            return mirroredRoads
+        }
+
+        guard let intersection = fallbackTileData
+            .flatMap(\.intersectionEntities)
+            .first(where: { $0.key == key }) ?? resolvedIntersectionEntity(byKey: key, using: mirror) else {
+            return []
+        }
+
+        let fallbackRoadsByKey = Dictionary(uniqueKeysWithValues: fallbackTileData
+            .flatMap(\.roadEntities)
+            .map { ($0.key, $0 as any Road) })
+
+        return intersection.roadKeys.compactMap { fallbackRoadsByKey[$0] ?? fallbackRoadEntity(byKey: $0, using: mirror) }
     }
     
     // MARK: Routes
@@ -754,34 +1093,70 @@ class SpatialDataCache: NSObject {
     }
     
     static func intersectionByKey(_ key: String) -> Intersection? {
-        return autoreleasepool {
-            guard let database = try? RealmHelper.getCacheRealm() else {
-                return nil
-            }
-            
-            return database.object(ofType: Intersection.self, forPrimaryKey: key)
+        resolvedIntersectionEntity(byKey: key)
+    }
+
+    static func resolvedIntersectionEntity(
+        byKey key: String,
+        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService()
+    ) -> Intersection? {
+        if let intersection = (try? mirror.mirroredIntersectionEntity(byKey: key)).flatMap({ $0 }) {
+            return intersection
         }
+
+        let fallbackTileData = backfillAllFallbackTileDataToMirrorIfNeeded(using: mirror)
+
+        if let intersection = (try? mirror.mirroredIntersectionEntity(byKey: key)).flatMap({ $0 }) {
+            return intersection
+        }
+
+        return fallbackTileData
+            .flatMap(\.intersectionEntities)
+            .first(where: { $0.key == key })
+    }
+
+    static func resolvedIntersection(
+        byKey key: String,
+        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService()
+    ) -> SoundscapeIOSData.Intersection? {
+        resolvedIntersectionEntity(byKey: key, using: mirror)?.readModel
     }
     
-    /// Returns all the intersections that connect to a given road
     static func intersections(forRoadKey roadKey: String) -> [Intersection]? {
-        return intersections(forRoadKey: roadKey, inRegion: nil)
+        resolvedIntersectionEntities(forRoadKey: roadKey)
     }
-    
-    /// Returns all the intersections that connect to a given road, within a region.
-    static func intersections(forRoadKey roadKey: String, inRegion region: MKCoordinateRegion?) -> [Intersection]? {
-        let roadsPredicate = NSPredicate(format: "ANY roadIds.id == '\(roadKey)'")
-        
-        let predicate: NSPredicate
-        
-        if let region = region {
-            let regionPredicate = NSPredicate(region: region)
-            predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [regionPredicate, roadsPredicate])
-        } else {
-            predicate = roadsPredicate
+
+    static func resolvedIntersectionEntities(
+        forRoadKey roadKey: String,
+        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService()
+    ) -> [Intersection] {
+        if let intersections = try? mirror.mirroredIntersectionEntities(forRoadKey: roadKey),
+           !intersections.isEmpty {
+            return intersections
         }
-        
-        return intersectionEntities(with: predicate)
+
+        let fallbackTileData = backfillAllFallbackTileDataToMirrorIfNeeded(using: mirror)
+
+        if let mirroredIntersections = try? mirror.mirroredIntersectionEntities(forRoadKey: roadKey),
+           !mirroredIntersections.isEmpty {
+            return mirroredIntersections
+        }
+
+        let fallbackIntersections = fallbackTileData
+            .flatMap(\.intersectionEntities)
+            .filter { $0.roadKeys.contains(roadKey) }
+        if !fallbackIntersections.isEmpty {
+            return fallbackIntersections
+        }
+
+        return []
+    }
+
+    static func resolvedIntersections(
+        forRoadKey roadKey: String,
+        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService()
+    ) -> [SoundscapeIOSData.Intersection] {
+        resolvedIntersectionEntities(forRoadKey: roadKey, using: mirror).map(\.readModel)
     }
     
     // MARK: VectorTile Tools
@@ -811,14 +1186,178 @@ class SpatialDataCache: NSObject {
         let tiles = referenceEntities.map { VectorTile(latitude: $0.latitude, longitude: $0.longitude, zoom: zoomLevel) }
         return Set(tiles)
     }
-    
-    static func tileData(for tiles: [VectorTile]) -> [TileData] {
-        do {
+
+    static func currentCacheFileURL() -> URL? {
+        RealmHelper.cacheConfig.fileURL
+    }
+
+    static func rotateCacheFile() {
+        RealmHelper.incrementCacheConfig()
+    }
+
+    static func prepareCacheReset() -> URL? {
+        let fileURL = currentCacheFileURL()
+        rotateCacheFile()
+        return fileURL
+    }
+
+    static func clearCacheFiles() -> Bool {
+        guard let fileURL = prepareCacheReset() else {
+            return false
+        }
+
+        let realmFiles = [fileURL,
+                          fileURL.appendingPathExtension("lock"),
+                          fileURL.appendingPathExtension("management"),
+                          fileURL.appendingPathExtension("note")]
+
+        var failed = false
+
+        for url in realmFiles {
+            do {
+                try FileManager.default.removeItem(at: url)
+            } catch {
+                failed = true
+            }
+        }
+
+        return !failed
+    }
+
+    static func storeFetchedTile(_ tile: VectorTile,
+                                 parsedData json: [String: Any],
+                                 etag: String,
+                                 superCategories: SuperCategories) throws {
+        let data = TileData.make(withParsedData: json,
+                                 quadkey: tile.quadKey,
+                                 etag: etag,
+                                 superCategories: superCategories)
+
+        try autoreleasepool {
             let cache = try RealmHelper.getCacheRealm()
-            return Array(cache.objects(TileData.self).filter(NSPredicate(format: "quadkey IN %@", tiles.map({ $0.quadKey }))))
-        } catch {
+
+            if let existingTile = cache.object(ofType: TileData.self, forPrimaryKey: tile.quadKey) {
+                try cache.write {
+                    cache.delete(existingTile.intersectionEntities)
+                }
+            }
+
+            try cache.write {
+                cache.add(data, update: .modified)
+            }
+        }
+    }
+
+    static func tileFetchStatus(for tile: VectorTile) throws -> TileFetchStatus {
+        try resolvedTileFetchStatus(for: tile)
+    }
+
+    static func resolvedTileFetchStatus(
+        for tile: VectorTile,
+        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService(),
+        fallbackTileDataLookup: () -> [TileData] = SpatialDataCacheRealmFallback.allTileData
+    ) throws -> TileFetchStatus {
+        if let fetchStatus = try mirror.mirroredTileFetchStatus(for: tile) {
+            return fetchStatus
+        }
+
+        let fallbackTileData = backfillAllFallbackTileDataToMirrorIfNeeded(using: mirror,
+                                                                           fallbackTileDataLookup: fallbackTileDataLookup)
+
+        if let mirroredFetchStatus = try mirror.mirroredTileFetchStatus(for: tile) {
+            return mirroredFetchStatus
+        }
+
+        guard let fallbackTile = fallbackTileData.first(where: { $0.tile.quadKey == tile.quadKey }) else {
+            return .missing
+        }
+
+        return fallbackTile.isExpired() ? .stale : .current
+    }
+
+    static func refreshCachedTile(_ tile: VectorTile) throws {
+        try autoreleasepool {
+            let cache = try RealmHelper.getCacheRealm()
+
+            guard let existingTile = cache.object(ofType: TileData.self, forPrimaryKey: tile.quadKey) else {
+                return
+            }
+
+            try cache.write {
+                existingTile.refreshExpiration()
+            }
+        }
+    }
+
+    static func expireCachedTiles() throws {
+        try autoreleasepool {
+            let cache = try RealmHelper.getCacheRealm()
+            let tiles = cache.objects(TileData.self)
+
+            try cache.write {
+                for tile in tiles {
+                    tile.expire()
+                }
+            }
+        }
+    }
+
+    static func trackedTiles(at zoomLevel: UInt,
+                             destinationCoordinate: CLLocationCoordinate2D? = nil) -> Set<VectorTile> {
+        tiles(forDestinations: true,
+              forReferences: true,
+              at: zoomLevel,
+              destinationCoordinate: destinationCoordinate)
+    }
+    
+    private static func snapshot(from tileData: TileData) -> SpatialDataTileSnapshot {
+        SpatialDataTileSnapshot(
+            tile: tileData.tile,
+            pointsOfInterest: tileData.pointOfInterestEntities,
+            intersections: tileData.intersectionEntities.map(\.readModel),
+            roads: tileData.roadEntities
+        )
+    }
+
+    static func resolvedTileData(
+        for tiles: [VectorTile],
+        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService(),
+        fallbackTileDataLookup: () -> [TileData] = SpatialDataCacheRealmFallback.allTileData
+    ) -> [TileData] {
+        guard !tiles.isEmpty else {
             return []
         }
+
+        let mirroredTileDataByQuadKey = (try? mirror.mirroredTileDataByQuadKey(for: tiles)) ?? [:]
+        let missingTiles = tiles.filter { mirroredTileDataByQuadKey[$0.quadKey] == nil }
+        let fallbackTileData = missingTiles.isEmpty
+            ? []
+            : backfillAllFallbackTileDataToMirrorIfNeeded(using: mirror,
+                                                          fallbackTileDataLookup: fallbackTileDataLookup)
+        let backfilledTileDataByQuadKey = (try? mirror.mirroredTileDataByQuadKey(for: missingTiles)) ?? [:]
+        let missingQuadKeys = Set(missingTiles.map(\.quadKey))
+        let fallbackTileDataByQuadKey = Dictionary(uniqueKeysWithValues: fallbackTileData
+            .filter { missingQuadKeys.contains($0.tile.quadKey) }
+            .map { tileData in
+            (tileData.tile.quadKey, tileData)
+        })
+
+        return tiles.compactMap { tile in
+            mirroredTileDataByQuadKey[tile.quadKey]
+                ?? backfilledTileDataByQuadKey[tile.quadKey]
+                ?? fallbackTileDataByQuadKey[tile.quadKey]
+        }
+    }
+
+    static func resolvedTileSnapshots(
+        for tiles: [VectorTile],
+        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService()
+    ) -> [SpatialDataTileSnapshot] {
+        resolvedTileData(for: tiles, using: mirror).map(snapshot)
+    }
+
+    static func tileData(for tiles: [VectorTile]) -> [TileData] {
+        resolvedTileData(for: tiles)
     }
     
     // MARK: Search by POI Characteristic
@@ -875,5 +1414,136 @@ class SpatialDataCache: NSObject {
             completionHandler(results.first)
         }
     }
-    
+
+    nonisolated static func cachedTileETag(for tile: VectorTile) throws -> String {
+        try resolvedCachedTileETag(for: tile)
+    }
+
+    nonisolated static func resolvedCachedTileETag(
+        for tile: VectorTile,
+        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService(),
+        fallbackTileDataLookup: () -> [TileData] = SpatialDataCacheRealmFallback.allTileData
+    ) throws -> String {
+        if let etag = try mirror.mirroredCachedTileETag(for: tile) {
+            return etag
+        }
+
+        let fallbackTileData = backfillAllFallbackTileDataToMirrorIfNeeded(using: mirror,
+                                                                           fallbackTileDataLookup: fallbackTileDataLookup)
+
+        if let mirroredETag = try mirror.mirroredCachedTileETag(for: tile) {
+            return mirroredETag
+        }
+
+        return fallbackTileData.first(where: { $0.tile.quadKey == tile.quadKey })?.etag ?? ""
+    }
+
+    private static func fallbackRoadEntity(
+        byKey key: String,
+        using mirror: GRDBSpatialCacheMaintenanceService
+    ) -> GDASpatialDataResultEntity? {
+        let fallbackTileData = backfillAllFallbackTileDataToMirrorIfNeeded(using: mirror)
+
+        if let road = (try? mirror.mirroredRoad(byKey: key)).flatMap({ $0 }) as? GDASpatialDataResultEntity {
+            return road
+        }
+
+        return fallbackTileData
+            .flatMap(\.roadEntities)
+            .first(where: { $0.key == key })
+    }
+
+    private static func backfillCachedAddressesToMirror(
+        _ addresses: [Address],
+        using mirror: GRDBSpatialCacheMaintenanceService
+    ) {
+        guard !addresses.isEmpty else {
+            return
+        }
+
+        do {
+            try mirror.storeCachedAddresses(addresses.map(cachedAddressRecord(from:)))
+        } catch {
+            RealmBackendSupportRuntime.logAppError("Unable to mirror fallback cached addresses into GRDB: \(error)")
+        }
+    }
+
+    @discardableResult
+    private static func backfillAllFallbackCachedAddressesToMirrorIfNeeded(
+        using mirror: GRDBSpatialCacheMaintenanceService,
+        fallbackAddressesLookup: () -> [Address] = SpatialDataCacheRealmFallback.allCachedAddresses
+    ) -> [Address] {
+        if (try? mirror.hasSeededLegacyCachedAddresses()) == true {
+            return []
+        }
+
+        let fallbackAddresses = fallbackAddressesLookup()
+        backfillCachedAddressesToMirror(fallbackAddresses, using: mirror)
+
+        do {
+            try mirror.markLegacyCachedAddressesSeeded()
+        } catch {
+            RealmBackendSupportRuntime.logAppError("Unable to persist GRDB legacy cached-address seed state: \(error)")
+        }
+
+        return fallbackAddresses
+    }
+
+    @discardableResult
+    nonisolated private static func backfillAllFallbackTileDataToMirrorIfNeeded(
+        using mirror: GRDBSpatialCacheMaintenanceService,
+        fallbackTileDataLookup: () -> [TileData] = SpatialDataCacheRealmFallback.allTileData
+    ) -> [TileData] {
+        if (try? mirror.hasSeededLegacyFallbackTileData()) == true {
+            return []
+        }
+
+        let fallbackTileData = fallbackTileDataLookup()
+        backfillTileDataToMirror(fallbackTileData, using: mirror)
+
+        do {
+            try mirror.markLegacyFallbackTileDataSeeded()
+        } catch {
+            RealmBackendSupportRuntime.logAppError("Unable to persist GRDB legacy fallback seed state: \(error)")
+        }
+
+        return fallbackTileData
+    }
+
+    nonisolated private static func backfillTileDataToMirror(
+        _ tileData: [TileData],
+        using mirror: GRDBSpatialCacheMaintenanceService
+    ) {
+        guard !tileData.isEmpty else {
+            return
+        }
+
+        for tile in tileData {
+            do {
+                try mirror.storeLegacyTileData(tile)
+            } catch {
+                RealmBackendSupportRuntime.logAppError("Unable to mirror fallback cached tile \(tile.tile.quadKey) into GRDB: \(error)")
+            }
+        }
+    }
+
+    private static func cachedAddressRecord(from address: Address) -> AddressCacheRecord {
+        AddressCacheRecord(
+            key: address.key,
+            lastSelectedDate: address.lastSelectedDate,
+            name: address.name,
+            estimatedAddress: EstimatedAddressReadData(
+                addressLine: address.addressLine,
+                streetName: address.streetName,
+                subThoroughfare: nil
+            ),
+            coordinate: SSGeoCoordinate(latitude: address.latitude, longitude: address.longitude),
+            centroidCoordinate: SSGeoCoordinate(
+                latitude: address.centroidLatitude,
+                longitude: address.centroidLongitude
+            ),
+            searchString: address.searchString
+        )
+    }
+
 }

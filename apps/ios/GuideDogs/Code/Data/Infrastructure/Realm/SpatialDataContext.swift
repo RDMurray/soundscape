@@ -10,6 +10,7 @@
 import Foundation
 import RealmSwift
 import CoreLocation
+import SSGeo
 import SoundscapeIOSData
 
 enum SpatialDataState {
@@ -117,6 +118,10 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     
     /// Set of tiles the spatial data context is currently using to generate the list of spatial data result entities around the user
     private var tiles: Set<VectorTile> = []
+    private var tileSnapshotCacheByTile: [VectorTile: SpatialDataTileSnapshot] = [:]
+    private var referenceEntityCache: [ReferenceEntity] = []
+    private var genericLocationCache: [POI] = []
+    private var locationUpdateRevision = 0
     
     // MARK: Error Recovery Properties
     
@@ -150,21 +155,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     }
 
     private var activeDestinationPOI: POI? {
-        guard let destinationKey = destinationManager.destinationKey else {
-            return nil
-        }
-
-        let destinationStore = SpatialDataDestinationEntityStore()
-        if let destinationPOI = destinationStore.destinationPOI(forReferenceID: destinationKey) {
-            if let destinationEntityKey = destinationStore.destinationEntityKey(forReferenceID: destinationKey),
-               let destinationPOI = SpatialDataAppRuntime.poi(by: destinationEntityKey) {
-                return destinationPOI
-            }
-
-            return destinationPOI
-        }
-
-        return nil
+        destinationManager.currentDestinationPOI
     }
     
     var loadedSpatialData: Bool {
@@ -218,6 +209,18 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
         NotificationCenter.default.addObserver(self,
                                                selector: #selector(handleCloudKeyValueStoreDidChange),
                                                name: .cloudKeyValueStoreDidChange,
+                                               object: nil)
+        NotificationCenter.default.addObserver(self,
+                                               selector: #selector(handleMarkerDataDidChange),
+                                               name: .markerAdded,
+                                               object: nil)
+        NotificationCenter.default.addObserver(self,
+                                               selector: #selector(handleMarkerDataDidChange),
+                                               name: .markerUpdated,
+                                               object: nil)
+        NotificationCenter.default.addObserver(self,
+                                               selector: #selector(handleMarkerDataDidChange),
+                                               name: .markerRemoved,
                                                object: nil)
     }
     
@@ -281,7 +284,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     
     @MainActor
     func clearCache() -> Bool {
-        let deleted = SpatialDataAppRuntime.clearCacheFiles()
+        let deleted = StorageServiceRegistry.spatialCache.clearCacheFiles()
         
         if deleted {
             GDLogSpatialDataVerbose("Cache deleted!")
@@ -291,6 +294,9 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
         
         // Safe synchronous mutation on main actor; barrier no longer needed
         tiles.removeAll()
+        tileSnapshotCacheByTile.removeAll()
+        referenceEntityCache.removeAll()
+        genericLocationCache.removeAll()
         
         SpatialDataContextRuntime.clearCalloutHistory()
         
@@ -302,23 +308,33 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     }
     
     func getDataView(for location: CLLocation, searchDistance: CLLocationDistance = SpatialDataContext.initialPOISearchDistance) -> SpatialDataViewProtocol? {
-        var results: SpatialDataView?
-        
         let tile = VectorTile.tileForLocation(location, zoom: Self.zoomLevel)
         guard SpatialDataContext.isCached(tile: tile) else {
             return nil
         }
-        
-        results = SpatialDataView(tiles: SpatialDataAppRuntime.tileData(around: location,
-                                                                        radius: searchDistance,
-                                                                        zoomLevel: Self.zoomLevel),
-                                  markedPoints: SpatialDataAppRuntime.markersNear(location.coordinate,
-                                                                                  range: searchDistance),
-                                  genericLocations: SpatialDataAppRuntime.genericLocations(near: location,
-                                                                                          range: searchDistance),
-                                  destination: activeDestinationPOI)
-        
-        return results
+
+        return SpatialDataView(tiles: cachedTileSnapshots(around: location, radius: searchDistance),
+                               markedPoints: cachedMarkers(near: location, range: searchDistance),
+                               genericLocations: cachedGenericLocations(near: location, range: searchDistance),
+                               destination: activeDestinationPOI)
+    }
+
+    func getDataViewAsync(for location: CLLocation,
+                          searchDistance: CLLocationDistance = SpatialDataContext.initialPOISearchDistance) async -> SpatialDataViewProtocol? {
+        let tile = VectorTile.tileForLocation(location, zoom: Self.zoomLevel)
+        guard SpatialDataContext.isCached(tile: tile) else {
+            return nil
+        }
+
+        let graph = StorageServiceRegistry.spatialGraphRead
+        let tileSnapshots = await graph.tileSnapshots(around: location, radius: searchDistance, zoomLevel: Self.zoomLevel)
+        let markedPoints = await graph.markersNear(location.coordinate, range: searchDistance)
+        let genericLocations = await graph.genericLocations(near: location, range: searchDistance)
+
+        return SpatialDataView(tiles: tileSnapshots,
+                               markedPoints: markedPoints,
+                               genericLocations: genericLocations,
+                               destination: activeDestinationPOI)
     }
     
     func getCurrentDataView(searchDistance: CLLocationDistance = SpatialDataContext.initialPOISearchDistance) -> SpatialDataViewProtocol? {
@@ -327,6 +343,14 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
         }
         
         return getDataView(for: location, searchDistance: searchDistance)
+    }
+
+    func getCurrentDataViewAsync(searchDistance: CLLocationDistance = SpatialDataContext.initialPOISearchDistance) async -> SpatialDataViewProtocol? {
+        guard let location = currentLocation else {
+            return nil
+        }
+
+        return await getDataViewAsync(for: location, searchDistance: searchDistance)
     }
     
     @MainActor
@@ -423,6 +447,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     fileprivate func updateSpatialDataAsync(location: CLLocation, reloadPORs: Bool = false, overridePrioritizeCurrent: Bool? = nil, dispatchGroup: DispatchGroup? = nil) -> Progress? {
         let current = VectorTile.tileForLocation(location, zoom: Self.zoomLevel)
         let currentCached = SpatialDataContext.isCached(tile: current)
+        var trackedTilesChanged = false
         
         if let overridePrioritizeCurrent = overridePrioritizeCurrent {
             prioritize = overridePrioritizeCurrent
@@ -439,11 +464,13 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
             updateFilter.update(location: location)
             
             // Figure out which tiles we need to fetch
+            let previousTiles = tiles
             (tiles, toFetch) = SpatialDataContext.checkForTiles(location: location,
                                                                tiles: tiles,
                                                                includePORs: reloadPORs,
                                                                prioritizeCurrent: prioritize,
                                                                destinationCoordinate: activeDestinationPOI?.centroidCoordinate)
+            trackedTilesChanged = previousTiles != tiles
             
             // Update tile fetching state
             fetchingTiles = true
@@ -472,7 +499,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
             fetchingTiles = false
             
             state = .ready
-            notifyLocationUpdated(location)
+            notifyLocationUpdated(location, tilesChanged: trackedTilesChanged)
             
             // There are no tiles to fetch
             return nil
@@ -601,14 +628,38 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     }
     
     fileprivate func notifyLocationUpdated(_ location: CLLocation, tilesChanged: Bool = false) {
-        SpatialDataContextRuntime.processEvent(LocationUpdatedEvent(location))
-        
-        NotificationCenter.default.post(name: Notification.Name.locationUpdated,
-                                        object: self,
-                                        userInfo: [SpatialDataContext.Keys.location: location])
-        
-        if tilesChanged {
-            NotificationCenter.default.post(name: Notification.Name.tilesDidUpdate, object: self, userInfo: nil)
+        locationUpdateRevision += 1
+        let revision = locationUpdateRevision
+
+        let dispatchUpdate = { [self] in
+            SpatialDataContextRuntime.processEvent(LocationUpdatedEvent(location))
+
+            NotificationCenter.default.post(name: Notification.Name.locationUpdated,
+                                            object: self,
+                                            userInfo: [SpatialDataContext.Keys.location: location])
+
+            if tilesChanged {
+                NotificationCenter.default.post(name: Notification.Name.tilesDidUpdate, object: self, userInfo: nil)
+            }
+        }
+
+        guard tilesChanged || tileSnapshotCacheByTile.isEmpty else {
+            dispatchUpdate()
+            return
+        }
+
+        Task { @MainActor [weak self] in
+            guard let self else {
+                return
+            }
+
+            await self.refreshSyncSpatialCaches(around: location)
+
+            guard revision == self.locationUpdateRevision else {
+                return
+            }
+
+            dispatchUpdate()
         }
     }
     
@@ -642,7 +693,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     /// - Parameter tile: The VectorTile to check for
     private class func isCached(tile: VectorTile) -> Bool {
         do {
-            let fetchStatus = try SpatialDataAppRuntime.tileFetchStatus(for: tile)
+            let fetchStatus = try StorageServiceRegistry.spatialCache.tileFetchStatus(for: tile)
             let isCached = fetchStatus != .missing
 
             GDLogSpatialDataVerbose("\(isCached ? "Tile Hit" : "Tile Miss"): (\(tile.x), \(tile.y), \(tile.zoom))")
@@ -657,7 +708,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     /// - Parameter tile: VectorTile to check for
     private class func needsFetching(tile: VectorTile) -> Bool {
         do {
-            let fetchStatus = try SpatialDataAppRuntime.tileFetchStatus(for: tile)
+            let fetchStatus = try StorageServiceRegistry.spatialCache.tileFetchStatus(for: tile)
             let needsFetching = fetchStatus != .current
 
             if fetchStatus == .stale {
@@ -675,10 +726,10 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     
     private class func storeTile(_ tile: VectorTile, fetchedTile: FetchedTilePayload, categories: SuperCategories) {
         do {
-            try SpatialDataAppRuntime.storeFetchedTile(tile,
-                                                       parsedData: fetchedTile.parsedData,
-                                                       etag: fetchedTile.etag,
-                                                       superCategories: categories)
+            try StorageServiceRegistry.spatialCache.storeFetchedTile(tile,
+                                                                     parsedData: fetchedTile.parsedData,
+                                                                     etag: fetchedTile.etag,
+                                                                     superCategories: categories)
         } catch {
             GDLogSpatialDataWarn("Unable to store tile (\(tile.x), \(tile.y), \(tile.zoom))")
         }
@@ -699,8 +750,8 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
             var needed = [VectorTile.tileForLocation(location, zoom: Self.zoomLevel)]
             
             if includePORs {
-                needed = Array(SpatialDataAppRuntime.trackedTiles(at: Self.zoomLevel,
-                                                                  destinationCoordinate: destinationCoordinate).union(needed))
+                needed = Array(StorageServiceRegistry.spatialCache.trackedTiles(at: Self.zoomLevel,
+                                                                                destinationCoordinate: destinationCoordinate).union(needed))
             }
             
             return (Set<VectorTile>(), needed)
@@ -709,8 +760,8 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
         var neededTiles = VectorTile.tilesForRegion(location, radius: Self.cacheDistance, zoom: Self.zoomLevel)
         
         if includePORs {
-            neededTiles = Array(SpatialDataAppRuntime.trackedTiles(at: Self.zoomLevel,
-                                                                   destinationCoordinate: destinationCoordinate).union(neededTiles))
+            neededTiles = Array(StorageServiceRegistry.spatialCache.trackedTiles(at: Self.zoomLevel,
+                                                                                 destinationCoordinate: destinationCoordinate).union(neededTiles))
         }
         
         let remainingTiles = Set(tiles.filter { neededTiles.contains($0) }) // Remove tile we don't need anymore
@@ -721,7 +772,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     
     private class func extendTileExpiration(_ tile: VectorTile) {
         do {
-            try SpatialDataAppRuntime.refreshCachedTile(tile)
+            try StorageServiceRegistry.spatialCache.refreshCachedTile(tile)
         } catch {
             GDLogSpatialDataWarn("Unable to extend tile's expiration (\(tile.x), \(tile.y), \(tile.zoom))")
         }
@@ -731,7 +782,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
         GDLogAppInfo("Expiring all stored tiles")
         
         do {
-            try SpatialDataAppRuntime.expireCachedTiles()
+            try StorageServiceRegistry.spatialCache.expireCachedTiles()
         } catch {
             GDLogAppError("Unable to expire all tiles...")
         }
@@ -777,6 +828,103 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
         }
         
         return categories
+    }
+
+    @MainActor
+    @objc private func handleMarkerDataDidChange() {
+        guard let location = currentLocation ?? originalRequestLocation else {
+            return
+        }
+
+        Task { @MainActor [weak self] in
+            await self?.refreshReferenceCaches(around: location)
+        }
+    }
+
+    func loadedPointOfInterest(byKey key: String) -> POI? {
+        if let activeDestinationPOI, activeDestinationPOI.key == key {
+            return activeDestinationPOI
+        }
+
+        if let genericLocation = genericLocationCache.first(where: { $0.key == key }) {
+            return genericLocation
+        }
+
+        for tileSnapshot in loadedTileSnapshots {
+            if let pointOfInterest = tileSnapshot.pointsOfInterest.first(where: { $0.key == key }) {
+                return pointOfInterest
+            }
+        }
+
+        return nil
+    }
+
+    func loadedIntersections(forRoadKey key: String) -> [Intersection] {
+        var intersections: [Intersection] = []
+        var seenIntersectionKeys = Set<String>()
+
+        for tileSnapshot in loadedTileSnapshots {
+            for intersection in tileSnapshot.intersections
+            where intersection.roadKeys.contains(key) && seenIntersectionKeys.insert(intersection.key).inserted {
+                intersections.append(intersection)
+            }
+        }
+
+        return intersections
+    }
+
+    func loadedRoads(forIntersectionKey key: String) -> [Road] {
+        let tileSnapshots = loadedTileSnapshots
+        let roadsByKey = Dictionary(uniqueKeysWithValues: tileSnapshots
+            .flatMap(\.roads)
+            .map { ($0.key, $0) })
+
+        guard let intersection = tileSnapshots
+            .flatMap(\.intersections)
+            .first(where: { $0.key == key }) else {
+            return []
+        }
+
+        return intersection.roadKeys.compactMap { roadsByKey[$0] }
+    }
+
+    private func cachedTileSnapshots(around location: CLLocation,
+                                     radius: CLLocationDistance) -> [SpatialDataTileSnapshot] {
+        VectorTile.tilesForRegion(location, radius: radius, zoom: Self.zoomLevel)
+            .compactMap { tileSnapshotCacheByTile[$0] }
+    }
+
+    private func cachedMarkers(near location: CLLocation,
+                               range: CLLocationDistance) -> [ReferenceEntity] {
+        let origin = location.coordinate.ssGeoCoordinate
+        return referenceEntityCache.filter {
+            SSGeoMath.distanceMeters(from: $0.coordinate, to: origin) <= range
+        }
+    }
+
+    private func cachedGenericLocations(near location: CLLocation,
+                                        range: CLLocationDistance) -> [POI] {
+        return genericLocationCache.filter {
+            $0.distanceToClosestLocation(from: location, useEntranceIfAvailable: true) <= range
+        }
+    }
+
+    private var loadedTileSnapshots: [SpatialDataTileSnapshot] {
+        tileSnapshotCacheByTile.values.sorted { $0.tile.quadKey < $1.tile.quadKey }
+    }
+
+    private func refreshSyncSpatialCaches(around location: CLLocation) async {
+        let tileSnapshots = await StorageServiceRegistry.spatialGraphRead.tileSnapshots(around: location,
+                                                                                        radius: Self.cacheDistance,
+                                                                                        zoomLevel: Self.zoomLevel)
+        tileSnapshotCacheByTile = Dictionary(uniqueKeysWithValues: tileSnapshots.map { ($0.tile, $0) })
+        await refreshReferenceCaches(around: location)
+    }
+
+    private func refreshReferenceCaches(around location: CLLocation) async {
+        referenceEntityCache = await StorageServiceRegistry.references.referenceEntities()
+        genericLocationCache = await StorageServiceRegistry.spatialGraphRead.genericLocations(near: location,
+                                                                                              range: nil)
     }
         
 }

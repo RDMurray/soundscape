@@ -51,7 +51,13 @@ class RouteGuidanceTest: XCTestCase {
         func getDataView(for location: CLLocation, searchDistance: CLLocationDistance) -> SpatialDataViewProtocol? {
             nil
         }
+        func getDataViewAsync(for location: CLLocation, searchDistance: CLLocationDistance) async -> SpatialDataViewProtocol? {
+            nil
+        }
         func getCurrentDataView(searchDistance: CLLocationDistance) -> SpatialDataViewProtocol? {
+            nil
+        }
+        func getCurrentDataViewAsync(searchDistance: CLLocationDistance) async -> SpatialDataViewProtocol? {
             nil
         }
         func getCurrentDataView(initialSearchDistance: CLLocationDistance, shouldExpandDataView: @escaping (SpatialDataViewProtocol) -> Bool) -> SpatialDataViewProtocol? {

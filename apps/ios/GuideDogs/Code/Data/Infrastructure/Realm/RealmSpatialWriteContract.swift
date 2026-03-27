@@ -13,6 +13,32 @@ import SSGeo
 import SoundscapeIOSData
 
 @MainActor
+enum RealmPointOfInterestMaterializer {
+    static func materialize(
+        from location: LocationParameters,
+        using spatialRead: any SpatialReadContract
+    ) async throws -> POI {
+        if let entity = location.entity {
+            switch entity.source {
+            case .osm:
+                if let existingPOI = await spatialRead.poi(byKey: entity.lookupInformation) {
+                    return existingPOI
+                }
+
+                return try GDASpatialDataResultEntity.addOrUpdateSpatialCacheEntity(
+                    id: entity.lookupInformation,
+                    parameters: location
+                )
+            }
+        }
+
+        return GenericLocation(lat: location.coordinate.latitude,
+                               lon: location.coordinate.longitude,
+                               name: location.name)
+    }
+}
+
+@MainActor
 struct RealmSpatialWriteContract: SpatialWriteContract {
     private let spatialRead: any SpatialReadContract
 
@@ -105,16 +131,7 @@ struct RealmSpatialWriteContract: SpatialWriteContract {
     }
 
     func markPointOfInterestSelected(entityKey: String) async throws {
-        guard var selectablePOI = SpatialDataCache.searchByKey(key: entityKey) as? any SelectablePOI else {
-            return
-        }
-
-        try autoreleasepool {
-            let cache = try RealmHelper.getCacheRealm()
-            try cache.write {
-                selectablePOI.lastSelectedDate = Date()
-            }
-        }
+        _ = try SpatialDataCache.persistPointOfInterestSelectionDate(forKey: entityKey)
     }
 
     func removeReferenceEntity(id: String) async throws {
@@ -148,23 +165,7 @@ struct RealmSpatialMaintenanceWriteContract: SpatialMaintenanceWriteContract {
     }
 
     func materializePointOfInterest(from location: LocationParameters) async throws -> POI {
-        if let entity = location.entity {
-            switch entity.source {
-            case .osm:
-                if let existingPOI = await spatialRead.poi(byKey: entity.lookupInformation) {
-                    return existingPOI
-                }
-
-                return try GDASpatialDataResultEntity.addOrUpdateSpatialCacheEntity(
-                    id: entity.lookupInformation,
-                    parameters: location
-                )
-            }
-        }
-
-        return GenericLocation(lat: location.coordinate.latitude,
-                               lon: location.coordinate.longitude,
-                               name: location.name)
+        try await RealmPointOfInterestMaterializer.materialize(from: location, using: spatialRead)
     }
 
     func removeTemporaryReferenceEntities() async throws {
@@ -208,6 +209,12 @@ struct RealmSpatialMaintenanceWriteContract: SpatialMaintenanceWriteContract {
                 address.searchString = record.searchString
                 cache.create(Address.self, value: address, update: .modified)
             }
+        }
+
+        do {
+            try GRDBSpatialCacheMaintenanceService().storeCachedAddresses(addresses)
+        } catch {
+            RealmBackendSupportRuntime.logAppError("Unable to mirror cached addresses into GRDB: \(error)")
         }
     }
 

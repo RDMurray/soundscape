@@ -82,7 +82,7 @@ private struct MockDecisionPoint: RootedPreviewGraph {
         var adjacent: [String] = []
         var isSupported: Bool = true
 
-        func decisionPointForEndpoint() -> MockDecisionPoint {
+        func decisionPointForEndpointAsync() async -> MockDecisionPoint {
             MockDecisionPoint(node: endpoint)
         }
 
@@ -123,7 +123,7 @@ private struct MockDecisionPoint: RootedPreviewGraph {
         return [StringCallout(.preview, message)]
     }
 
-    func refreshed() -> MockDecisionPoint {
+    func refreshedAsync() async -> MockDecisionPoint {
         self
     }
 

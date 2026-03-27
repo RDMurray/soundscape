@@ -269,12 +269,12 @@ class BeaconDemoHelper {
     }
 
     private func resolveDestinationPOI(forReferenceID id: String) async -> POI? {
-        guard let referenceEntity = await DataContractRegistry.spatialData.referenceEntity(byID: id) else {
+        guard let referenceEntity = await StorageServiceRegistry.references.referenceEntity(byID: id) else {
             return nil
         }
 
         if let entityKey = referenceEntity.entityKey,
-           let destinationPOI = await DataContractRegistry.spatialData.poi(byKey: entityKey) {
+           let destinationPOI = await StorageServiceRegistry.pointsOfInterest.pointOfInterest(byKey: entityKey) {
             return destinationPOI
         }
 
@@ -282,10 +282,10 @@ class BeaconDemoHelper {
     }
 
     private func resolveDestinationEstimatedAddress(forReferenceID id: String) async -> String? {
-        await DataContractRegistry.spatialData.referenceEntity(byID: id)?.estimatedAddress
+        await StorageServiceRegistry.references.referenceEntity(byID: id)?.estimatedAddress
     }
 
     private func isTemporaryDestination(referenceID id: String) async -> Bool {
-        await DataContractRegistry.spatialData.referenceEntity(byID: id)?.isTemp ?? false
+        await StorageServiceRegistry.references.referenceEntity(byID: id)?.isTemp ?? false
     }
 }

@@ -120,49 +120,11 @@ public final class TileData: Object {
         // Store the etag for checking future updates
         self.etag = etag
         
-        guard let featuresJson = json["features"] as? [Any] else { return }
-        
-        for featureJson in featuresJson {
-            // Try to parse the feature - the GeoJsonFeature initializer is failable
-            guard let feature = GeoJsonFeature(json: featureJson as! [String: Any], superCategories: superCategories) else { continue }
-            
-            // Check if it is a road, intersection, etc.
-            if feature.superCategory == .roads {
-                roads.append(GDASpatialDataResultEntity(feature: feature)!)
-            } else if feature.superCategory == .paths {
-                paths.append(GDASpatialDataResultEntity(feature: feature)!)
-                
-                // Create POIs for paths which are crossings
-                if feature.isCrossing {
-                    if let (crossingStart, crossingEnd) = feature.decomposePathToStartAndEndCrossings() {
-                        pois.append(GDASpatialDataResultEntity(feature: crossingStart, key: crossingStart.osmIds[0] + "-start")!)
-                        pois.append(GDASpatialDataResultEntity(feature: crossingEnd, key: crossingStart.osmIds[0] + "-end")!)
-                    }
-                }
-            } else if feature.superCategory == .intersections {
-                intersections.append(Intersection(feature: feature))
-            } else if feature.superCategory == .entranceLists {
-                // Entrance lists must have at least 2 OSD IDs: the owning POI's ID and the entrance POI's ID
-                if feature.osmIds.count > 1 {
-                    entrances[feature.osmIds[0]] = feature
-                }
-            } else {
-                pois.append(GDASpatialDataResultEntity(feature: feature)!)
-            }
-        }
-        
-        // Hook up entrances to their owning POIs
-        for poi in pois {
-            guard let entrance = entrances[poi.key] else { continue }
-            
-            let entsub = Array(entrance.osmIds.suffix(from: entrance.osmIds.startIndex + 1))
-            do {
-                let entdata = try JSONSerialization.data(withJSONObject: entsub)
-                poi.entrancesJson = String(data: entdata, encoding: String.Encoding.utf8)
-            } catch {
-                RealmBackendSupportRuntime.logAppError("Unable to serialize POI entrance data")
-            }
-        }
+        let parsedPayload = SpatialTileSnapshotBuilder.parsedPayload(from: json, superCategories: superCategories)
+        pois.append(objectsIn: parsedPayload.pointsOfInterest)
+        roads.append(objectsIn: parsedPayload.roads)
+        paths.append(objectsIn: parsedPayload.paths)
+        intersections.append(objectsIn: parsedPayload.intersections)
     }
     
     public override static func ignoredProperties() -> [String] {

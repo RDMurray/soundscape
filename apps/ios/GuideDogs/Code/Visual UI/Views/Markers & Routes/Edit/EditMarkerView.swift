@@ -272,9 +272,7 @@ struct EditMarkerView: View {
                 return
             }
 
-            deleteAlertRouteNames = await DataContractRegistry.spatialData
-                .routes(containingMarkerID: markerID)
-                .map(\.name)
+            deleteAlertRouteNames = await StorageServiceRegistry.references.routeNames(containingMarkerID: markerID)
             alert = .delete
             showAlert = true
         }
@@ -335,19 +333,19 @@ struct EditMarkerView: View {
                                      annotation: finalAnnotation)
         } else if case .entity(let id) = locationDetail.source, updatedLocation == nil {
             // If this is a new marker that refers to an underlying POI, create a new reference point
-            markerId = try await DataContractRegistry.spatialData.addReferenceEntity(entityKey: id,
-                                                                                       nickname: finalNickname,
-                                                                                       estimatedAddress: detail.estimatedAddress,
-                                                                                       annotation: finalAnnotation)
+            markerId = try await StorageServiceRegistry.references.addReferenceEntity(entityKey: id,
+                                                                                      nickname: finalNickname,
+                                                                                      estimatedAddress: detail.estimatedAddress,
+                                                                                      annotation: finalAnnotation)
         } else {
             // If this is a new marker in some generic location (not referencing an underlying POI), create
             // a reference point to the generic location
             let loc = GenericLocation(lat: detail.location.coordinate.latitude,
                                       lon: detail.location.coordinate.longitude)
-            markerId = try await DataContractRegistry.spatialData.addReferenceEntity(location: loc,
-                                                                                       nickname: finalNickname,
-                                                                                       estimatedAddress: detail.estimatedAddress,
-                                                                                       annotation: finalAnnotation)
+            markerId = try await StorageServiceRegistry.references.addReferenceEntity(location: loc,
+                                                                                      nickname: finalNickname,
+                                                                                      estimatedAddress: detail.estimatedAddress,
+                                                                                      annotation: finalAnnotation)
         }
         
         if let marker = await LocationDetail.load(markerId: markerId) {
@@ -358,7 +356,7 @@ struct EditMarkerView: View {
     }
     
     private func updateExisting(id: String, coordinate: CLLocationCoordinate2D?, nickname: String?, address: String?, annotation: String?) async throws {
-        try await DataContractRegistry.spatialData.updateReferenceEntity(id: id,
+        try await StorageServiceRegistry.references.updateReferenceEntity(id: id,
                                                                           location: coordinate?.ssGeoCoordinate,
                                                                           nickname: nickname,
                                                                           estimatedAddress: address,
@@ -378,7 +376,7 @@ struct EditMarkerView: View {
 
         Task { @MainActor in
             do {
-                try await DataContractRegistry.spatialData.removeReferenceEntity(id: id)
+                try await StorageServiceRegistry.references.removeReferenceEntity(id: id)
             } catch {
                 GDLogAppError("Unable to successfully delete the reference entity (id: \(id))")
             }
@@ -394,13 +392,13 @@ struct EditMarkerView: View {
 
         switch source {
         case .entity(let id):
-            marker = await DataContractRegistry.spatialData.referenceEntity(byEntityKey: id)
+            marker = await StorageServiceRegistry.references.referenceEntity(byEntityKey: id)
         case .coordinate(let location):
-            marker = await DataContractRegistry.spatialData.referenceEntity(byCoordinate: location.coordinate.ssGeoCoordinate)
+            marker = await StorageServiceRegistry.references.referenceEntity(byCoordinate: location.coordinate.ssGeoCoordinate)
         case .designData(let location, _):
-            marker = await DataContractRegistry.spatialData.referenceEntity(byCoordinate: location.coordinate.ssGeoCoordinate)
+            marker = await StorageServiceRegistry.references.referenceEntity(byCoordinate: location.coordinate.ssGeoCoordinate)
         case .screenshots(let poi):
-            marker = await DataContractRegistry.spatialData.referenceEntity(byGenericLocation: poi)
+            marker = await StorageServiceRegistry.references.referenceEntity(byGenericLocation: poi)
         }
 
         guard let marker, marker.isTemp else {

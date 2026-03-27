@@ -216,9 +216,8 @@ final class ExplorationGenerator: ManualGenerator, AutomaticGenerator, BehaviorE
                                  maxItems max: Int,
                                  location loc: CLLocation,
                                  heading head: CLLocationDirection,
-                                 origin: CalloutOrigin) -> [CalloutProtocol] {
-        
-        return findCalloutsFor([quadrant],
+                                 origin: CalloutOrigin) async -> [CalloutProtocol] {
+        await findCalloutsFor([quadrant],
                               maxItemsPerQuadrant: max,
                               location: loc,
                               heading: head,
@@ -236,7 +235,7 @@ final class ExplorationGenerator: ManualGenerator, AutomaticGenerator, BehaviorE
                                  maxItemsPerQuadrant max: Int = 1,
                                  location loc: CLLocation,
                                  heading: CLLocationDirection,
-                                 origin: CalloutOrigin) -> [CalloutProtocol] {
+                                 origin: CalloutOrigin) async -> [CalloutProtocol] {
         let poiCategories = [SuperCategory.places, SuperCategory.landmarks, SuperCategory.authoredActivity]
         var poisByQuad: [CompassDirection: [POI]] = [:]
         var markerByKey: [String: ReferenceEntity] = [:]
@@ -254,7 +253,7 @@ final class ExplorationGenerator: ManualGenerator, AutomaticGenerator, BehaviorE
             }
             
             // Get the spatial data view and filter POIs into quadrants
-            guard let view = data.getDataView(for: loc, searchDistance: range) else {
+            guard let view = await data.getDataViewAsync(for: loc, searchDistance: range) else {
                 continue
             }
 
@@ -310,7 +309,7 @@ final class ExplorationGenerator: ManualGenerator, AutomaticGenerator, BehaviorE
             }
             
             // Get the spatial data view and filter POIs into quadrants
-            guard let dataView = data.getCurrentDataView(searchDistance: range) else {
+            guard let dataView = await data.getCurrentDataViewAsync(searchDistance: range) else {
                 continue
             }
             
@@ -329,7 +328,7 @@ final class ExplorationGenerator: ManualGenerator, AutomaticGenerator, BehaviorE
             var existingMarkerKeys = Set(markers.compactMap { $0.entityKey })
 
             for key in requiredMarkerKeys where !existingMarkerKeys.contains(key) {
-                guard let marker = await DataContractRegistry.spatialData.referenceEntity(byEntityKey: key) else {
+                guard let marker = await StorageServiceRegistry.references.referenceEntity(byEntityKey: key) else {
                     continue
                 }
 
@@ -435,7 +434,8 @@ private extension ExplorationGenerator {
     func makeCallouts(for event: ExplorationModeToggled, location loc: CLLocation) async -> [CalloutProtocol] {
         switch event.mode {
         case .locate:
-            if let dataView = data.getDataView(for: loc, searchDistance: SpatialDataContext.initialPOISearchDistance) {
+            if let dataView = await data.getDataViewAsync(for: loc,
+                                                          searchDistance: SpatialDataContext.initialPOISearchDistance) {
                 GDLogGeocoderInfo("Reverse Geocode - from Locate command (\(loc.description))")
                 let result = geocoder.reverseGeocode(loc, data: dataView, heading: geo.collectionHeading)
                 setUserActivityIfNeeded(for: event)
@@ -448,17 +448,17 @@ private extension ExplorationGenerator {
         case .aroundMe:
             let heading = geo.collectionHeading.value ?? Heading.defaultValue
             setUserActivityIfNeeded(for: event)
-            return findCalloutsFor(location: loc, heading: heading, origin: event.mode.origin)
+            return await findCalloutsFor(location: loc, heading: heading, origin: event.mode.origin)
             
         case .aheadOfMe:
             let heading = geo.heading(orderedBy: [.user, .device, .course]).value ?? Heading.defaultValue
             let direction = CompassDirection.from(heading: heading)
             setUserActivityIfNeeded(for: event)
-            return findCalloutsFor(direction,
-                                   maxItems: maxAheadOfMeCallouts,
-                                   location: loc,
-                                   heading: heading,
-                                   origin: event.mode.origin)
+            return await findCalloutsFor(direction,
+                                         maxItems: maxAheadOfMeCallouts,
+                                         location: loc,
+                                         heading: heading,
+                                         origin: event.mode.origin)
             
         case .nearbyMarkers:
             setUserActivityIfNeeded(for: event)

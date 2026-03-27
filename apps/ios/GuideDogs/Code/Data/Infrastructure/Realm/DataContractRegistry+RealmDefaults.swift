@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import SoundscapeIOSData
 import SoundscapeIOSRealm
 
 @MainActor
@@ -23,16 +24,68 @@ enum RealmAppBootstrap {
 @MainActor
 extension DataContractRegistry {
     static func configureWithRealmDefaults() {
-        let spatialRead = RealmBackend.makeDefaultSpatialRead()
+        let userDataStore = requireUserDataStore()
+
+        let spatialRead = RealmBackend.makeDefaultSpatialRead(userDataStore: userDataStore)
+        let spatialWrite = RealmBackend.makeDefaultSpatialWrite(spatialRead: spatialRead)
+        let spatialMaintenanceWrite = RealmBackend.makeDefaultSpatialMaintenanceWrite(spatialRead: spatialRead)
         installDefaults(
             spatialRead: spatialRead,
-            spatialWriteFactory: { spatialRead in
-                RealmBackend.makeDefaultSpatialWrite(spatialRead: spatialRead)
+            spatialWriteFactory: { _ in
+                spatialWrite
             },
-            spatialMaintenanceWriteFactory: { spatialRead in
-                RealmBackend.makeDefaultSpatialMaintenanceWrite(spatialRead: spatialRead)
+            spatialMaintenanceWriteFactory: { _ in
+                spatialMaintenanceWrite
             }
         )
+        StorageServiceRegistry.configureWithRealmDefaults(
+            spatialRead: spatialRead,
+            spatialWrite: spatialWrite,
+            spatialMaintenanceWrite: spatialMaintenanceWrite,
+            userDataStore: userDataStore
+        )
+    }
+}
+
+@MainActor
+extension StorageServiceRegistry {
+    static func configureWithRealmDefaults(
+        spatialRead: any SpatialReadContract,
+        spatialWrite: any SpatialWriteContract,
+        spatialMaintenanceWrite: any SpatialMaintenanceWriteContract,
+        userDataStore: GRDBUserDataStore
+    ) {
+        installDefaults(
+            spatialGraphReadFactory: {
+                RealmSpatialGraphReadService(userDataStore: userDataStore)
+            },
+            routeStorageFactory: {
+                GRDBRouteStorageService(store: userDataStore, spatialRead: spatialRead)
+            },
+            referenceStorageFactory: {
+                GRDBReferenceStorageService(store: userDataStore, spatialRead: spatialRead)
+            },
+            pointOfInterestStorageFactory: {
+                RealmPointOfInterestStorageService()
+            },
+            reversedRouteFactory: { route in
+                try await GRDBRouteStorageService(store: userDataStore, spatialRead: spatialRead)
+                    .createReversedRoute(from: route)
+            }
+        )
+    }
+}
+
+@MainActor
+private func requireUserDataStore() -> GRDBUserDataStore {
+    do {
+        let preparedUserDataStore = try GRDBUserDataStore()
+        _ = try preparedUserDataStore.importRealmUserDataIfNeeded()
+        return preparedUserDataStore
+    } catch {
+        let message = "Unable to prepare required GRDB user-data store: \(error)"
+        GDLogAppError(message)
+        preconditionFailure(message)
     }
 }
 
@@ -214,7 +267,7 @@ extension RealmBackend.RuntimeIntegration {
                 }
 
                 Task { @MainActor [context] in
-                    guard let markerEntityKey = await DataContractRegistry.spatialData.referenceEntity(byID: markerID)?.entityKey else {
+                    guard let markerEntityKey = await StorageServiceRegistry.references.referenceEntity(byID: markerID)?.entityKey else {
                         return
                     }
 

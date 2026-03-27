@@ -32,12 +32,26 @@ extension SSDataContracts.MarkerParameters {
 
     @MainActor
     init?(markerId: String) async {
-        await self.init(markerId: markerId, using: DataContractRegistry.spatialData)
+        guard let marker = await StorageServiceRegistry.references.markerParameters(byID: markerId) else {
+            return nil
+        }
+
+        self = marker
     }
 
     @MainActor
     init?(entity: POI) async {
-        await self.init(entity: entity, using: DataContractRegistry.spatialData)
+        guard let marker = await StorageServiceRegistry.references.markerParameters(for: entity) else {
+            self.init(entity: entity,
+                      markerId: nil,
+                      estimatedAddress: nil,
+                      nickname: nil,
+                      annotation: nil,
+                      lastUpdatedDate: nil)
+            return
+        }
+
+        self = marker
     }
 
     @MainActor

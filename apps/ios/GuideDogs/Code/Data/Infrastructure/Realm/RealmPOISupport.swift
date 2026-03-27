@@ -47,6 +47,18 @@ public extension POI {
     }
 }
 
+extension GDASpatialDataResultEntity: Path {}
+
+extension GDASpatialDataResultEntity: POITrackingMetadata {
+    public var isGenericTrackingPOI: Bool {
+        isGenericPOI
+    }
+
+    public var trackingIdentifier: String {
+        isGenericPOI ? localizedName : key
+    }
+}
+
 @MainActor
 extension GDASpatialDataResultEntity: SelectablePOI {
     public var centroidCoordinate: SSGeoCoordinate {
@@ -243,7 +255,23 @@ extension GDASpatialDataResultEntity: SelectablePOI {
     }
 }
 
-extension GDASpatialDataResultEntity: Road {}
+extension GDASpatialDataResultEntity: Road {
+    public var roadType: String {
+        nameTag.isEmpty ? "road" : nameTag
+    }
+
+    public var isRoundabout: Bool {
+        roundabout
+    }
+
+    public var roadCoordinates: [CLLocationCoordinate2D]? {
+        guard let coordinates = coordinates as? SSDataContracts.GALine else {
+            return nil
+        }
+
+        return coordinates.map { $0.toSSGeoCoordinate().clCoordinate }
+    }
+}
 
 @MainActor
 extension GDASpatialDataResultEntity: Typeable {

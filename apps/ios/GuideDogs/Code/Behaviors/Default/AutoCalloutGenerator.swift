@@ -193,7 +193,7 @@ class AutoCalloutGenerator: AutomaticGenerator, ManualGenerator, BehaviorEventSt
                     return
                 }
 
-                guard let marker = await DataContractRegistry.spatialData.referenceEntity(byID: id),
+                guard let marker = await StorageServiceRegistry.references.referenceEntity(byID: id),
                       let markerEntityKey = marker.entityKey else {
                     return
                 }
@@ -306,7 +306,7 @@ class AutoCalloutGenerator: AutomaticGenerator, ManualGenerator, BehaviorEventSt
     }
 
     private func cancelCalloutsForEntityAsync(id: String) async {
-        guard let poi = await DataContractRegistry.spatialData.poi(byKey: id) else {
+        guard let poi = await StorageServiceRegistry.pointsOfInterest.pointOfInterest(byKey: id) else {
             return
         }
         
@@ -328,7 +328,7 @@ class AutoCalloutGenerator: AutomaticGenerator, ManualGenerator, BehaviorEventSt
             
         case let event as MarkerAddedEvent:
             guard let id = event.markerId,
-                  let marker = await DataContractRegistry.spatialData.referenceEntity(byID: id),
+                  let marker = await StorageServiceRegistry.references.referenceEntity(byID: id),
                   let markerEntityKey = marker.entityKey else {
                 return nil
             }
@@ -452,7 +452,9 @@ class AutoCalloutGenerator: AutomaticGenerator, ManualGenerator, BehaviorEventSt
             }
             
             if let lastGenericGeocoderResult = lastAnnouncedResult as? GenericGeocoderResult {
-                guard let name = genericGeocoderResult.poi?.localizedName, let lastName = lastGenericGeocoderResult.poi?.localizedName, name != lastName else {
+                guard let name = genericGeocoderResult.poi?.localizedName,
+                      let lastName = lastGenericGeocoderResult.poi?.localizedName,
+                      name != lastName else {
                     GDLogAutoCalloutVerbose("Skipping location sense. GenericGeocoderResult error: POI name is similar to the last result.")
                     return nil
                 }
@@ -590,7 +592,7 @@ class AutoCalloutGenerator: AutomaticGenerator, ManualGenerator, BehaviorEventSt
                 return
             }
 
-            guard let referenceEntity = await DataContractRegistry.spatialData.referenceEntity(byID: referenceID),
+            guard let referenceEntity = await StorageServiceRegistry.references.referenceEntity(byID: referenceID),
                   let entityKey = referenceEntity.entityKey else {
                 guard self.destinationReferenceID == referenceID else {
                     return

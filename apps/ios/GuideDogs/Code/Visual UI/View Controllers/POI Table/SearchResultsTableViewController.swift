@@ -280,7 +280,7 @@ class SearchResultsTableViewController: UITableViewController {
                 return
             }
 
-            let selections = await DataContractRegistry.spatialData.recentlySelectedPOIs()
+            let selections = await StorageServiceRegistry.pointsOfInterest.recentlySelectedPointsOfInterest()
 
             guard !Task.isCancelled else {
                 return

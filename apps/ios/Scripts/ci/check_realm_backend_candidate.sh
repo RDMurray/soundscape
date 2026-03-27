@@ -20,6 +20,10 @@ readonly SOUNDSCAPE_SOURCES_BLOCK='D3D7CFC41B3D96460020B5E9 /* Sources */ = {'
 readonly -a BACKEND_READY_FILES=(
   "Address.swift"
   "GDASpatialDataResultEntity.swift"
+  "GRDBReferenceStorageService.swift"
+  "GRDBRouteStorageService.swift"
+  "GRDBSpatialCacheMaintenanceService.swift"
+  "GRDBUserDataStore.swift"
   "Intersection.swift"
   "IntersectionRoadId.swift"
   "OsmTag.swift"
@@ -28,8 +32,11 @@ readonly -a BACKEND_READY_FILES=(
   "RealmHelper.swift"
   "RealmMigrationTools.swift"
   "RealmReferenceEntity.swift"
+  "RealmReferenceQueryService.swift"
+  "RealmPointOfInterestStorageService.swift"
   "RealmRoute.swift"
   "RealmRouteWaypoint.swift"
+  "RealmSpatialGraphReadService.swift"
   "RealmSpatialReadContract.swift"
   "RealmSpatialWriteContract.swift"
   "RealmString.swift"
@@ -60,8 +67,10 @@ readonly -a REQUIRED_HOOK_PATTERNS=(
 
 readonly -a ISOLATED_HOOK_USAGES=(
   "RealmBackend.swift:RouteRuntime"
+  "GRDBRouteStorageService.swift:RouteRuntime"
   "Route+Realm.swift:RouteRuntime"
   "RealmBackend.swift:ReferenceEntityRuntime"
+  "GRDBReferenceStorageService.swift:ReferenceEntityRuntime"
   "RealmReferenceEntity.swift:ReferenceEntityRuntime"
 )
 
@@ -200,7 +209,7 @@ main() {
     exit 1
   fi
 
-  [[ "${#BACKEND_READY_FILES[@]}" -eq 19 ]] || fail "expected 19 backend-ready files, found ${#BACKEND_READY_FILES[@]}"
+  [[ "${#BACKEND_READY_FILES[@]}" -eq 26 ]] || fail "expected 26 backend-ready files, found ${#BACKEND_READY_FILES[@]}"
   [[ "${#RUNTIME_OWNED_FILES[@]}" -eq 3 ]] || fail "expected 3 runtime-owned files, found ${#RUNTIME_OWNED_FILES[@]}"
   [[ "${#PACKAGE_SUPPORT_FILES[@]}" -eq 5 ]] || fail "expected 5 package-support files, found ${#PACKAGE_SUPPORT_FILES[@]}"
 

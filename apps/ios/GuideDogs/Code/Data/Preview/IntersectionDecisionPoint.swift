@@ -24,16 +24,22 @@ struct IntersectionDecisionPoint: RootedPreviewGraph {
     private let style: PreviewIntersectionStyle
     
     // MARK: Initialization
-    
-    init(node: Intersection) {
-        self.init(node: node, style: .standard)
-    }
-    
-    init(node: Intersection, style: PreviewIntersectionStyle, from: RoadAdjacentDataView? = nil) {
+
+    private init(node: Intersection,
+                 style: PreviewIntersectionStyle,
+                 from: RoadAdjacentDataView? = nil,
+                 edges: [RoadAdjacentDataView]) {
         self.node = node
         self.style = style
-        self.edges = RoadAdjacentDataView.make(for: node, from: from)
+        self.edges = edges
         self.from = from
+    }
+
+    static func make(node: Intersection,
+                     style: PreviewIntersectionStyle = .standard,
+                     from: RoadAdjacentDataView? = nil) async -> IntersectionDecisionPoint {
+        let edges = await RoadAdjacentDataView.makeAsync(for: node, from: from)
+        return IntersectionDecisionPoint(node: node, style: style, from: from, edges: edges)
     }
     
     /// Generates the callouts which should be played if this decision point
@@ -137,8 +143,8 @@ struct IntersectionDecisionPoint: RootedPreviewGraph {
         return edge.direction.bearing.add(degrees: 180.0)
     }
     
-    func refreshed() -> IntersectionDecisionPoint {
-        return IntersectionDecisionPoint(node: node, style: style, from: from)
+    func refreshedAsync() async -> IntersectionDecisionPoint {
+        await IntersectionDecisionPoint.make(node: node, style: style, from: from)
     }
     
 }

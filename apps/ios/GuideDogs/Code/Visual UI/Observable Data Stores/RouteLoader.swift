@@ -10,6 +10,7 @@
 import SwiftUI
 import Combine
 import CoreLocation
+import SoundscapeIOSData
 
 @MainActor
 class RouteLoader: ObservableObject {
@@ -32,8 +33,8 @@ class RouteLoader: ObservableObject {
         loadTask?.cancel()
         
         loadTask = Task {
-            let keys = await Route.asyncObjectKeys(sortedBy: sort,
-                                                   using: DataContractRegistry.spatialData)
+            let keys = await StorageServiceRegistry.routes.routeIDs(sortedBy: StorageListSortOrder(sort),
+                                                                    userLocation: UIRuntimeProviderRegistry.providers.uiCurrentUserLocation()?.ssGeoLocation)
             
             guard !Task.isCancelled else { return }
             
@@ -51,7 +52,7 @@ class RouteLoader: ObservableObject {
         
         routeIDs.remove(at: index)
         
-        try await DataContractRegistry.spatialData.deleteRoute(id: id)
+        try await StorageServiceRegistry.routes.deleteRoute(id: id)
         UIAccessibility.post(notification: .announcement, argument: GDLocalizedString("routes.action.deleted"))
     }
     

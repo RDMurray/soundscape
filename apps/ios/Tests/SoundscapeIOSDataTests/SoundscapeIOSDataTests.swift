@@ -37,6 +37,18 @@ struct SoundscapeIOSDataTests {
         #expect(tile.quadKey.isEmpty == false)
         #expect(regionTiles.contains(tile))
     }
+
+    @Test
+    @MainActor
+    func poiTrackingDefaultsAndOverridesStayValueShaped() {
+        let plainPOI = TestPOI()
+        let trackedPOI = TestTrackedPOI()
+
+        #expect(plainPOI.isGenericOSMPOI == false)
+        #expect(plainPOI.keyForTracking == "poi")
+        #expect(trackedPOI.isGenericOSMPOI)
+        #expect(trackedPOI.keyForTracking == "crosswalk")
+    }
 }
 
 private struct TestPOI: SelectablePOI {
@@ -48,6 +60,33 @@ private struct TestPOI: SelectablePOI {
     let streetName: String? = "Broad St"
     let centroidCoordinate = SSGeoCoordinate(latitude: 47.6205, longitude: -122.3493)
     var lastSelectedDate: Date? = nil
+
+    func contains(location: SSGeoCoordinate) -> Bool {
+        location == centroidSSGeoCoordinate
+    }
+
+    func closestLocation(from location: SSGeoLocation, useEntranceIfAvailable: Bool) -> SSGeoLocation {
+        centroidSSGeoLocation
+    }
+
+    func distanceToClosestLocation(from location: SSGeoLocation, useEntranceIfAvailable: Bool) -> Double {
+        centroidSSGeoCoordinate.distance(to: location.coordinate)
+    }
+
+    func bearingToClosestLocation(from location: SSGeoLocation, useEntranceIfAvailable: Bool) -> Double {
+        location.coordinate.initialBearing(to: centroidSSGeoCoordinate)
+    }
+}
+
+private struct TestTrackedPOI: POI, POITrackingMetadata {
+    let key = "poi-key"
+    let name = ""
+    let localizedName = "Crosswalk"
+    let superCategory = "mobility"
+    let addressLine: String? = nil
+    let centroidCoordinate = SSGeoCoordinate(latitude: 47.6205, longitude: -122.3493)
+    let isGenericTrackingPOI = true
+    let trackingIdentifier = "crosswalk"
 
     func contains(location: SSGeoCoordinate) -> Bool {
         location == centroidSSGeoCoordinate

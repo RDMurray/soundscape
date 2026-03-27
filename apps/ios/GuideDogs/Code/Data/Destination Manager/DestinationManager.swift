@@ -50,11 +50,7 @@ enum DestinationManagerRuntime {
 
 @MainActor
 protocol DestinationEntityStore {
-    func destinationPOI(forReferenceID id: String) -> POI?
-    func destinationEntityKey(forReferenceID id: String) -> String?
-    func destinationIsTemporary(forReferenceID id: String) -> Bool
-    func destinationNickname(forReferenceID id: String) -> String?
-    func destinationEstimatedAddress(forReferenceID id: String) -> String?
+    func destinationSnapshot(forReferenceID id: String) async -> DestinationSnapshot?
     func markReferenceEntitySelected(forReferenceID id: String) async throws
     func setReferenceEntityTemporary(forReferenceID id: String, temporary: Bool) async throws
     func referenceEntityID(forGenericLocation location: GenericLocation) async -> String?
@@ -66,66 +62,73 @@ protocol DestinationEntityStore {
 }
 
 @MainActor
+struct DestinationSnapshot {
+    let referenceID: String
+    let poi: POI
+    let entityKey: String?
+    let isTemporary: Bool
+    let nickname: String?
+    let estimatedAddress: String?
+}
+
+@MainActor
 struct SpatialDataDestinationEntityStore: DestinationEntityStore {
-    private func referenceEntity(forReferenceID id: String) -> ReferenceEntity? {
-        SpatialDataAppRuntime.referenceEntity(byID: id)
-    }
+    func destinationSnapshot(forReferenceID id: String) async -> DestinationSnapshot? {
+        guard let referenceEntity = await StorageServiceRegistry.references.referenceEntity(byID: id) else {
+            return nil
+        }
 
-    func destinationPOI(forReferenceID id: String) -> POI? {
-        referenceEntity(forReferenceID: id)?.getPOI()
-    }
+        let poi: POI
+        if let entityKey = referenceEntity.entityKey,
+           let destinationPOI = await StorageServiceRegistry.pointsOfInterest.pointOfInterest(byKey: entityKey) {
+            poi = destinationPOI
+        } else {
+            poi = GenericLocation(ref: referenceEntity)
+        }
 
-    func destinationEntityKey(forReferenceID id: String) -> String? {
-        referenceEntity(forReferenceID: id)?.entityKey
-    }
-
-    func destinationIsTemporary(forReferenceID id: String) -> Bool {
-        referenceEntity(forReferenceID: id)?.isTemp ?? false
-    }
-
-    func destinationNickname(forReferenceID id: String) -> String? {
-        referenceEntity(forReferenceID: id)?.nickname
-    }
-
-    func destinationEstimatedAddress(forReferenceID id: String) -> String? {
-        referenceEntity(forReferenceID: id)?.estimatedAddress
+        return DestinationSnapshot(referenceID: id,
+                                   poi: poi,
+                                   entityKey: referenceEntity.entityKey,
+                                   isTemporary: referenceEntity.isTemp,
+                                   nickname: referenceEntity.nickname,
+                                   estimatedAddress: referenceEntity.estimatedAddress)
     }
 
     func markReferenceEntitySelected(forReferenceID id: String) async throws {
-        try await DataContractRegistry.spatialData.markReferenceEntitySelected(id: id)
+        try await StorageServiceRegistry.references.markReferenceEntitySelected(id: id)
     }
 
     func setReferenceEntityTemporary(forReferenceID id: String, temporary: Bool) async throws {
-        try await DataContractRegistry.spatialData.setReferenceEntityTemporary(id: id, temporary: temporary)
+        try await StorageServiceRegistry.references.setReferenceEntityTemporary(id: id, temporary: temporary)
     }
 
     func referenceEntityID(forGenericLocation location: GenericLocation) async -> String? {
-        await DataContractRegistry.spatialData.referenceEntity(byGenericLocation: location)?.id
+        await StorageServiceRegistry.references.referenceEntity(byGenericLocation: location)?.id
     }
 
     func referenceEntityID(forEntityKey key: String) async -> String? {
-        await DataContractRegistry.spatialData.referenceEntity(byEntityKey: key)?.id
+        await StorageServiceRegistry.references.referenceEntity(byEntityKey: key)?.id
     }
 
     func addTemporaryReferenceEntity(location: GenericLocation, estimatedAddress: String?) async throws -> String {
-        try await DataContractRegistry.spatialData.addTemporaryReferenceEntity(location: location,
-                                                                               nickname: nil,
-                                                                               estimatedAddress: estimatedAddress)
+        try await StorageServiceRegistry.references.addTemporaryReferenceEntity(location: location,
+                                                                                nickname: nil,
+                                                                                estimatedAddress: estimatedAddress)
     }
 
     func addTemporaryReferenceEntity(location: GenericLocation, nickname: String?, estimatedAddress: String?) async throws -> String {
-        try await DataContractRegistry.spatialData.addTemporaryReferenceEntity(location: location,
-                                                                               nickname: nickname,
-                                                                               estimatedAddress: estimatedAddress)
+        try await StorageServiceRegistry.references.addTemporaryReferenceEntity(location: location,
+                                                                                nickname: nickname,
+                                                                                estimatedAddress: estimatedAddress)
     }
 
     func addTemporaryReferenceEntity(entityKey: String, estimatedAddress: String?) async throws -> String {
-        try await DataContractRegistry.spatialData.addTemporaryReferenceEntity(entityKey: entityKey,
-                                                                               estimatedAddress: estimatedAddress)
+        try await StorageServiceRegistry.references.addTemporaryReferenceEntity(entityKey: entityKey,
+                                                                                estimatedAddress: estimatedAddress)
     }
 
     func removeAllTemporaryReferenceEntities() async throws {
-        try await DataContractRegistry.spatialData.removeTemporaryReferenceEntities()
+        try await StorageServiceRegistry.references.removeTemporaryReferenceEntities()
     }
 }
 
@@ -165,11 +168,15 @@ class DestinationManager: DestinationManagerProtocol {
     }
     
     private var activeDestinationPOI: POI? {
-        guard let destinationKey = self.destinationKey else {
-            return nil
-        }
+        activeDestinationSnapshot?.poi
+    }
 
-        return destinationStore.destinationPOI(forReferenceID: destinationKey)
+    var currentDestinationPOI: POI? {
+        activeDestinationSnapshot?.poi
+    }
+
+    var currentDestinationEntityKey: String? {
+        activeDestinationSnapshot?.entityKey
     }
 
     // All continuous audio should be disabled on launch
@@ -184,6 +191,7 @@ class DestinationManager: DestinationManagerProtocol {
     
     private weak var audioEngine: AudioEngineProtocol!
     private let destinationStore: DestinationEntityStore
+    private var activeDestinationSnapshot: DestinationSnapshot?
     
     private var finishBeaconPlayerOnRemove: Bool = false
     private var _beaconPlayerId: AudioPlayerIdentifier? {
@@ -266,16 +274,6 @@ class DestinationManager: DestinationManagerProtocol {
         
         audioEngine = engine
         
-        // Verify that destination exists
-        if destinationKey != nil && activeDestinationPOI == nil {
-            destinationKey = nil
-        }
-        
-        if let poi = activeDestinationPOI, let userLocation = userLocation {
-            // Determine if user is within geofence
-            isWithinGeofence = isLocationWithinGeofence(origin: poi, location: userLocation)
-        }
-        
         // Listen for updates to `collectionHeading`
         collectionHeading.onHeadingDidUpdate { [weak self] (_ heading: HeadingValue?) in
             guard let `self` = self else {
@@ -305,6 +303,14 @@ class DestinationManager: DestinationManagerProtocol {
         NotificationCenter.default.addObserver(self, selector: #selector(self.onAudioEngineStateChanged(_:)), name: NSNotification.Name.audioEngineStateChanged, object: nil)
         
         NotificationCenter.default.addObserver(self, selector: #selector(self.onAppDidInitialize(_:)), name: NSNotification.Name.appDidInitialize, object: nil)
+
+        if let destinationKey {
+            Task { @MainActor [weak self] in
+                await self?.hydrateDestinationSnapshot(forReferenceID: destinationKey,
+                                                       userLocation: userLocation,
+                                                       notifyObservers: true)
+            }
+        }
     }
     
     // MARK: Manage Destination Methods
@@ -325,9 +331,11 @@ class DestinationManager: DestinationManagerProtocol {
     }
 
     private func setDestination(referenceID: String, enableAudio: Bool, userLocation: CLLocation?, logContext: String?) async throws {
-        guard let destinationPOI = destinationStore.destinationPOI(forReferenceID: referenceID) else {
+        guard let destinationSnapshot = await destinationStore.destinationSnapshot(forReferenceID: referenceID) else {
             throw DestinationManagerError.referenceEntityDoesNotExist
         }
+        let destinationPOI = destinationSnapshot.poi
+        activeDestinationSnapshot = destinationSnapshot
         
         destinationKey = referenceID
         isGeofenceEnabled = true
@@ -484,6 +492,7 @@ class DestinationManager: DestinationManagerProtocol {
     private func clearDestinationState(logContext: String?) {
         beaconClosestLocation = nil
         temporaryBeaconClosestLocation = nil
+        activeDestinationSnapshot = nil
         
         isBeaconInBounds = false
         
@@ -512,6 +521,14 @@ class DestinationManager: DestinationManagerProtocol {
         }
 
         try await destinationStore.setReferenceEntityTemporary(forReferenceID: id, temporary: true)
+        if let activeDestinationSnapshot, activeDestinationSnapshot.referenceID == id {
+            self.activeDestinationSnapshot = DestinationSnapshot(referenceID: activeDestinationSnapshot.referenceID,
+                                                                poi: activeDestinationSnapshot.poi,
+                                                                entityKey: activeDestinationSnapshot.entityKey,
+                                                                isTemporary: true,
+                                                                nickname: activeDestinationSnapshot.nickname,
+                                                                estimatedAddress: activeDestinationSnapshot.estimatedAddress)
+        }
         return true
     }
     
@@ -565,10 +582,19 @@ class DestinationManager: DestinationManagerProtocol {
     }
 
     func clearStartupTemporaryDestinationIfNeeded() async {
+        guard let destinationKey else {
+            return
+        }
+
+        await hydrateDestinationSnapshot(forReferenceID: destinationKey,
+                                         userLocation: nil,
+                                         notifyObservers: false)
+
         // Legacy scavenger-hunt beacons were stored as temporary destinations with the route-guidance placeholder name.
-        guard let destinationKey,
-              destinationStore.destinationIsTemporary(forReferenceID: destinationKey),
-              destinationStore.destinationNickname(forReferenceID: destinationKey) == RouteGuidance.name else {
+        guard let activeDestinationSnapshot,
+              activeDestinationSnapshot.referenceID == destinationKey,
+              activeDestinationSnapshot.isTemporary,
+              activeDestinationSnapshot.nickname == RouteGuidance.name else {
             return
         }
 
@@ -883,7 +909,8 @@ class DestinationManager: DestinationManagerProtocol {
             if let destinationPOI {
                 destinationUserInfo[DestinationManager.Keys.destinationPOI] = destinationPOI
             }
-            if let destinationEntityKey = destinationStore.destinationEntityKey(forReferenceID: id) {
+            if let destinationEntityKey = activeDestinationSnapshot?.entityKey,
+               activeDestinationSnapshot?.referenceID == id {
                 destinationUserInfo[DestinationManager.Keys.destinationEntityKey] = destinationEntityKey
             }
             userInfo = destinationUserInfo
@@ -899,6 +926,45 @@ class DestinationManager: DestinationManagerProtocol {
     
     private func notifyDestinationAudioChanged() {
         NotificationCenter.default.post(name: Notification.Name.destinationAudioChanged, object: self, userInfo: [DestinationManager.Keys.isAudioEnabled: self.isAudioEnabled])
+    }
+
+    private func hydrateDestinationSnapshot(forReferenceID id: String,
+                                            userLocation: CLLocation?,
+                                            notifyObservers: Bool) async {
+        guard destinationKey == id else {
+            return
+        }
+
+        guard let destinationSnapshot = await destinationStore.destinationSnapshot(forReferenceID: id) else {
+            destinationKey = nil
+            activeDestinationSnapshot = nil
+            beaconClosestLocation = nil
+            temporaryBeaconClosestLocation = nil
+            isBeaconInBounds = false
+            updateNowPlayingDisplay(for: userLocation)
+            if notifyObservers {
+                notifyDestinationChanged(id: nil)
+            }
+            return
+        }
+
+        activeDestinationSnapshot = destinationSnapshot
+
+        if let userLocation {
+            isWithinGeofence = isLocationWithinGeofence(origin: destinationSnapshot.poi, location: userLocation)
+            updateBeaconClosestLocation(for: userLocation)
+            updateNowPlayingDisplay(for: userLocation)
+        }
+
+        if let heading = collectionHeading.value {
+            isBeaconInBounds = isBeaconInBounds(with: heading)
+        } else {
+            isBeaconInBounds = false
+        }
+
+        if notifyObservers {
+            notifyDestinationChanged(id: id, destinationPOI: destinationSnapshot.poi)
+        }
     }
     
 }

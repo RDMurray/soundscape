@@ -18,8 +18,6 @@ protocol RootedPreviewGraph {
     var node: Root { get }
     var edges: [EdgeData] { get }
     
-    init(node: Root)
-    
     /// Generates callouts for the general case when a user arrives at this location in the
     /// preview experience. Use `makeInitialCallouts()` instead if this is the user's starting
     /// location in the preview experience.
@@ -30,5 +28,5 @@ protocol RootedPreviewGraph {
     func makeInitialCallouts(resumed: Bool) -> [CalloutProtocol]
     
     /// Re-generates the current decision point and edge data
-    func refreshed() -> Self
+    func refreshedAsync() async -> Self
 }

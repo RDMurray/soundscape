@@ -3,6 +3,7 @@
 //  Soundscape
 //
 //  Copyright (c) Microsoft Corporation.
+//  Copyright (c) Soundscape Community Contributers.
 //  Licensed under the MIT License.
 //
 
@@ -33,7 +34,9 @@ protocol SpatialDataProtocol: AnyObject {
     func stop()
     func clearCache() -> Bool
     func getDataView(for location: CLLocation, searchDistance: CLLocationDistance) -> SpatialDataViewProtocol?
+    func getDataViewAsync(for location: CLLocation, searchDistance: CLLocationDistance) async -> SpatialDataViewProtocol?
     func getCurrentDataView(searchDistance: CLLocationDistance) -> SpatialDataViewProtocol?
+    func getCurrentDataViewAsync(searchDistance: CLLocationDistance) async -> SpatialDataViewProtocol?
     func getCurrentDataView(initialSearchDistance: CLLocationDistance, shouldExpandDataView: @escaping (SpatialDataViewProtocol) -> Bool) -> SpatialDataViewProtocol?
     func updateSpatialData(at location: CLLocation, completion: @escaping () -> Void) -> Progress?
 }

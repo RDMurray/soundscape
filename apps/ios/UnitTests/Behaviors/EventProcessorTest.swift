@@ -281,7 +281,9 @@ class MockSpatialData: SpatialDataProtocol {
     func stop() {}
     func clearCache() -> Bool { false }
     func getDataView(for location: CLLocation, searchDistance: CLLocationDistance) -> SpatialDataViewProtocol? { nil }
+    func getDataViewAsync(for location: CLLocation, searchDistance: CLLocationDistance) async -> SpatialDataViewProtocol? { nil }
     func getCurrentDataView(searchDistance: CLLocationDistance) -> SpatialDataViewProtocol? { nil }
+    func getCurrentDataViewAsync(searchDistance: CLLocationDistance) async -> SpatialDataViewProtocol? { nil }
     func getCurrentDataView(initialSearchDistance: CLLocationDistance, shouldExpandDataView: @escaping (SpatialDataViewProtocol) -> Bool) -> SpatialDataViewProtocol? { nil }
     func updateSpatialData(at location: CLLocation, completion: @escaping () -> Void) -> Progress? { nil }
     func clear(updateCache: Bool) {}
@@ -296,12 +298,10 @@ class MockSpatialData: SpatialDataProtocol {
 class MockDestinationManager: DestinationManagerProtocol {
     var destinationKey: String?
     var destinationPOI: POI?
+    var currentDestinationPOI: POI? { destinationPOI }
+    var currentDestinationEntityKey: String?
     var isAudioEnabled: Bool = false
-    
-    func destinationIsTemporary(forReferenceID id: String) -> Bool { false }
-    func destinationPOI(forReferenceID id: String) -> POI? { nil }
-    func destinationNickname(forReferenceID id: String) -> String? { nil }
-    func destinationEstimatedAddress(forReferenceID id: String) -> String? { nil }
+
     func setDestinationAsync(referenceID: String, enableAudio: Bool, userLocation: CLLocation?, logContext: String?) async throws {}
     func setDestinationAsync(location: CLLocation, address: String?, enableAudio: Bool, userLocation: CLLocation?, logContext: String?) async throws -> String { "" }
     func setDestinationAsync(location: GenericLocation, address: String?, enableAudio: Bool, userLocation: CLLocation?, logContext: String?) async throws -> String { "" }

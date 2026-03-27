@@ -5,6 +5,7 @@
 //  Copyright (c) Soundscape Community Contributers.
 //
 
+import CoreLocation
 import Foundation
 import SSDataContracts
 import SSGeo
@@ -55,6 +56,15 @@ struct CompositeSpatialDataContract: SoundscapeIOSData.SpatialDataContract {
     func referenceEntity(byGenericLocation location: GenericLocation) async -> ReferenceEntity? { await spatialRead.referenceEntity(byGenericLocation: location) }
     func recentlySelectedPOIs() async -> [POI] { await spatialRead.recentlySelectedPOIs() }
     func poi(byKey key: String) async -> POI? { await spatialRead.poi(byKey: key) }
+    func road(byKey key: String) async -> Road? { await spatialRead.road(byKey: key) }
+    func roadType(forKey key: String) async -> String? { await spatialRead.roadType(forKey: key) }
+    func roadIsRoundabout(forKey key: String) async -> Bool { await spatialRead.roadIsRoundabout(forKey: key) }
+    func roadCoordinates(forKey key: String) async -> [SSGeoCoordinate]? { await spatialRead.roadCoordinates(forKey: key) }
+    func intersections(forRoadKey key: String) async -> [Intersection] { await spatialRead.intersections(forRoadKey: key) }
+    func roads(forIntersectionKey key: String) async -> [Road] { await spatialRead.roads(forIntersectionKey: key) }
+    func tileSnapshots(around location: SSGeoLocation, radiusMeters: Double, zoomLevel: UInt) async -> [SpatialDataTileSnapshot] {
+        await spatialRead.tileSnapshots(around: location, radiusMeters: radiusMeters, zoomLevel: zoomLevel)
+    }
     func tiles(forDestinations: Bool, forReferences: Bool, at zoomLevel: UInt, destination: ReferenceEntity?) async -> Set<VectorTile> {
         await spatialRead.tiles(forDestinations: forDestinations, forReferences: forReferences, at: zoomLevel, destination: destination)
     }

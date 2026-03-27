@@ -150,7 +150,8 @@ extension CloudKeyValueStore {
         let markerName = markerParameters.nickname ?? entity.localizedName
 
         do {
-            try await DataContractRegistry.spatialData.importReferenceEntityFromCloud(markerParameters: markerParameters, entity: entity)
+            try await StorageServiceRegistry.references.importReferenceEntityFromCloud(markerParameters: markerParameters,
+                                                                                       entity: entity)
             GDLogCloudInfo("Imported reference entity with id: \(markerID), name: \(markerName)")
         } catch {
             GDLogCloudInfo("Could not import reference entity with id: \(markerID), name: \(markerName), error: \(error)")
@@ -159,7 +160,7 @@ extension CloudKeyValueStore {
     
     /// Store reference entities from database to cloud store
     private func store() async {
-        let localMarkerParametersObjects = await DataContractRegistry.spatialData.markerParametersForBackup()
+        let localMarkerParametersObjects = await StorageServiceRegistry.references.markerParametersForBackup()
 
         for markerParameters in localMarkerParametersObjects where shouldUpdateCloudReferenceEntity(withLocalMarkerParameters: markerParameters) {
             store(markerParameters: markerParameters)
@@ -196,7 +197,7 @@ extension CloudKeyValueStore {
         guard let id = markerParameters.id else { return false }
         
         // True if local database does not contain the cloud entity
-        guard let localReferenceMetadata = await DataContractRegistry.spatialData.referenceMetadata(byID: id) else { return true }
+        guard let localReferenceMetadata = await StorageServiceRegistry.references.referenceMetadata(byID: id) else { return true }
         
         return CloudKeyValueStore.shouldUpdate(localReferenceMetadata: localReferenceMetadata, withMarkerParameters: markerParameters)
     }

@@ -45,6 +45,11 @@ private func configureSpatialData(
             spatialMaintenanceWrite: resolvedMaintenanceWrite
         )
     )
+    StorageServiceRegistry.installContractBackedDefaults(
+        spatialRead: spatialRead,
+        spatialWrite: resolvedWrite,
+        spatialMaintenanceWrite: resolvedMaintenanceWrite
+    )
 }
 
 @MainActor
@@ -71,6 +76,16 @@ final class DataContractRegistryDispatchTests: XCTestCase {
         var markerParametersByEntityKey: [String: MarkerParameters] = [:]
         var markerParametersToReturn: [MarkerParameters] = []
         var referenceByEntityKey: [String: RealmReferenceEntity] = [:]
+        var pointsOfInterestByKey: [String: POI] = [:]
+        var roadsByKey: [String: Road] = [:]
+        var roadTypesByKey: [String: String] = [:]
+        var roadRoundaboutsByKey: [String: Bool] = [:]
+        var roadCoordinatesByKey: [String: [SSGeoCoordinate]] = [:]
+        var intersectionsByRoadKey: [String: [SoundscapeIOSData.Intersection]] = [:]
+        var roadsByIntersectionKey: [String: [Road]] = [:]
+        var tileSnapshotsValue: [SpatialDataTileSnapshot] = []
+        var referenceEntitiesNearByCoordinate: [String: [ReferenceEntity]] = [:]
+        var genericLocationsByCoordinate: [String: [POI]] = [:]
 
         private(set) var routeByKeyCalls: [String] = []
         private(set) var routeMetadataByKeyCalls: [String] = []
@@ -87,6 +102,16 @@ final class DataContractRegistryDispatchTests: XCTestCase {
         private(set) var markerParametersByEntityKeyCalls: [String] = []
         private(set) var markerParametersForBackupCalls = 0
         private(set) var referenceByEntityKeyCalls: [String] = []
+        private(set) var poiByKeyCalls: [String] = []
+        private(set) var referenceEntitiesNearCalls: [String] = []
+        private(set) var roadByKeyCalls: [String] = []
+        private(set) var roadTypeByKeyCalls: [String] = []
+        private(set) var roadIsRoundaboutByKeyCalls: [String] = []
+        private(set) var roadCoordinatesByKeyCalls: [String] = []
+        private(set) var intersectionsByRoadKeyCalls: [String] = []
+        private(set) var roadsByIntersectionKeyCalls: [String] = []
+        private(set) var tileSnapshotsAroundCalls: [(location: SSGeoLocation, radiusMeters: Double, zoomLevel: UInt)] = []
+        private(set) var genericLocationsNearCalls: [String] = []
 
         func routes() async -> [Route] {
             routesToReturn
@@ -194,39 +219,119 @@ final class DataContractRegistryDispatchTests: XCTestCase {
         }
 
         func referenceEntities(near coordinate: SSGeoCoordinate, rangeMeters: Double) async -> [ReferenceEntity] {
-            []
+            let key = coordinateKey(coordinate)
+            referenceEntitiesNearCalls.append(key)
+            return referenceEntitiesNearByCoordinate[key] ?? []
         }
 
         func poi(byKey key: String) async -> POI? {
-            nil
+            poiByKeyCalls.append(key)
+            return pointsOfInterestByKey[key]
+        }
+
+        func syncPointOfInterest(byKey key: String?) -> POI? {
+            guard let key else {
+                return nil
+            }
+
+            poiByKeyCalls.append(key)
+            return pointsOfInterestByKey[key]
         }
 
         func road(byKey key: String) async -> Road? {
-            nil
+            roadByKeyCalls.append(key)
+            return roadsByKey[key]
         }
 
-        func intersections(forRoadKey key: String) async -> [Intersection] {
-            []
+        func syncRoadType(forKey key: String) -> String? {
+            roadTypeByKeyCalls.append(key)
+            return roadTypesByKey[key]
         }
 
-        func intersection(forRoadKey key: String, at coordinate: SSGeoCoordinate) async -> Intersection? {
-            nil
+        func roadType(forKey key: String) async -> String? {
+            roadTypeByKeyCalls.append(key)
+            return roadTypesByKey[key]
         }
 
-        func intersections(forRoadKey key: String, in region: SSDataContracts.SpatialIntersectionRegion) async -> [Intersection]? {
-            nil
+        func syncRoadIsRoundabout(forKey key: String) -> Bool {
+            roadIsRoundaboutByKeyCalls.append(key)
+            return roadRoundaboutsByKey[key] ?? false
+        }
+
+        func roadIsRoundabout(forKey key: String) async -> Bool {
+            roadIsRoundaboutByKeyCalls.append(key)
+            return roadRoundaboutsByKey[key] ?? false
+        }
+
+        func syncRoadCoordinates(forKey key: String) -> [CLLocationCoordinate2D]? {
+            roadCoordinatesByKeyCalls.append(key)
+            return roadCoordinatesByKey[key]?.map {
+                CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude)
+            }
+        }
+
+        func roadCoordinates(forKey key: String) async -> [SSGeoCoordinate]? {
+            roadCoordinatesByKeyCalls.append(key)
+            return roadCoordinatesByKey[key]
+        }
+
+        func syncIntersections(forRoadKey key: String) -> [SoundscapeIOSData.Intersection] {
+            intersectionsByRoadKeyCalls.append(key)
+            return intersectionsByRoadKey[key] ?? []
+        }
+
+        func intersections(forRoadKey key: String) async -> [SoundscapeIOSData.Intersection] {
+            intersectionsByRoadKeyCalls.append(key)
+            return intersectionsByRoadKey[key] ?? []
+        }
+
+        func syncRoads(forIntersectionKey key: String) -> [Road] {
+            roadsByIntersectionKeyCalls.append(key)
+            return roadsByIntersectionKey[key] ?? []
+        }
+
+        func roads(forIntersectionKey key: String) async -> [Road] {
+            roadsByIntersectionKeyCalls.append(key)
+            return roadsByIntersectionKey[key] ?? []
+        }
+
+        func syncMarkersNear(_ coordinate: CLLocationCoordinate2D, range: CLLocationDistance) -> [ReferenceEntity] {
+            let key = coordinateKey(SSGeoCoordinate(latitude: coordinate.latitude, longitude: coordinate.longitude))
+            referenceEntitiesNearCalls.append(key)
+            return referenceEntitiesNearByCoordinate[key] ?? []
+        }
+
+        func syncTileSnapshots(around location: CLLocation,
+                               radius: CLLocationDistance,
+                               zoomLevel: UInt) -> [SpatialDataTileSnapshot] {
+            let ssGeoLocation = SSGeoLocation(
+                coordinate: SSGeoCoordinate(latitude: location.coordinate.latitude,
+                                            longitude: location.coordinate.longitude)
+            )
+            tileSnapshotsAroundCalls.append((ssGeoLocation, radius, zoomLevel))
+            return tileSnapshotsValue
+        }
+
+        func tileSnapshots(around location: SSGeoLocation, radiusMeters: Double, zoomLevel: UInt) async -> [SpatialDataTileSnapshot] {
+            tileSnapshotsAroundCalls.append((location, radiusMeters, zoomLevel))
+            return tileSnapshotsValue
+        }
+
+        func syncGenericLocations(near location: CLLocation, range: CLLocationDistance?) -> [POI] {
+            let key = coordinateKey(SSGeoCoordinate(latitude: location.coordinate.latitude,
+                                                    longitude: location.coordinate.longitude))
+            genericLocationsNearCalls.append(key)
+            return genericLocationsByCoordinate[key] ?? []
         }
 
         func tiles(forDestinations: Bool, forReferences: Bool, at zoomLevel: UInt, destination: ReferenceEntity?) async -> Set<VectorTile> {
             []
         }
 
-        func tileData(for tiles: [VectorTile]) async -> [TileData] {
-            []
-        }
-
         func genericLocations(near location: SSGeoLocation, rangeMeters: Double?) async -> [POI] {
-            []
+            let key = coordinateKey(location.coordinate)
+            genericLocationsNearCalls.append(key)
+            return genericLocationsByCoordinate[key] ?? []
         }
 
         private func contextKey(_ context: RouteParameters.Context) -> String {
@@ -369,6 +474,7 @@ final class DataContractRegistryDispatchTests: XCTestCase {
     }
 
     override func tearDown() {
+        StorageServiceRegistry.resetForTesting()
         DataContractRegistry.resetForTesting()
         super.tearDown()
     }
@@ -484,6 +590,179 @@ final class DataContractRegistryDispatchTests: XCTestCase {
 
         XCTAssertTrue(DataContractRegistry.spatialData is CompositeSpatialDataContract)
         XCTAssertEqual(mock.routeByKeyCalls, [route.id])
+    }
+
+    func testSpatialGraphReadDispatchesToConfiguredContract() async throws {
+        let mock = MockSpatialReadContract()
+        let road = MockRoad(key: "road-1",
+                            localizedName: "Pine Street",
+                            superCategory: "roads",
+                            coordinate: SSGeoCoordinate(latitude: 47.6205, longitude: -122.3493))
+        let intersection = SoundscapeIOSData.Intersection.synthesized(
+            key: "intersection-1",
+            coordinate: CLLocationCoordinate2D(latitude: 47.6206, longitude: -122.3494),
+            roadIDs: ["road-1"]
+        )
+        let tileLocation = SSGeoLocation(coordinate: SSGeoCoordinate(latitude: 47.6205, longitude: -122.3493))
+        mock.roadsByKey["road-1"] = road
+        mock.roadTypesByKey["road-1"] = "road"
+        mock.roadRoundaboutsByKey["road-1"] = true
+        mock.roadCoordinatesByKey["road-1"] = [SSGeoCoordinate(latitude: 47.6205, longitude: -122.3493)]
+        mock.intersectionsByRoadKey["road-1"] = [intersection]
+        mock.roadsByIntersectionKey["intersection-1"] = [road]
+        mock.tileSnapshotsValue = [
+            SpatialDataTileSnapshot(tile: VectorTile(tileX: 0, tileY: 0, zoom: 16),
+                                    pointsOfInterest: [],
+                                    intersections: [intersection],
+                                    roads: [road])
+        ]
+        configureSpatialData(spatialRead: mock)
+
+        let fetchedRoad = await DataContractRegistry.spatialData.road(byKey: "road-1")
+        let fetchedRoadType = await DataContractRegistry.spatialData.roadType(forKey: "road-1")
+        let fetchedRoundabout = await DataContractRegistry.spatialData.roadIsRoundabout(forKey: "road-1")
+        let fetchedRoadCoordinates = await DataContractRegistry.spatialData.roadCoordinates(forKey: "road-1")
+        let fetchedIntersections = await DataContractRegistry.spatialData.intersections(forRoadKey: "road-1")
+        let fetchedRoads = await DataContractRegistry.spatialData.roads(forIntersectionKey: "intersection-1")
+        let fetchedTileSnapshots = await DataContractRegistry.spatialData.tileSnapshots(around: tileLocation,
+                                                                                        radiusMeters: 50,
+                                                                                        zoomLevel: 16)
+
+        XCTAssertEqual(fetchedRoad?.key, "road-1")
+        XCTAssertEqual(fetchedRoadType, "road")
+        XCTAssertTrue(fetchedRoundabout)
+        XCTAssertEqual(fetchedRoadCoordinates?.map(\.latitude), [47.6205])
+        XCTAssertEqual(fetchedIntersections.map(\.key), ["intersection-1"])
+        XCTAssertEqual(fetchedRoads.map(\.key), ["road-1"])
+        XCTAssertEqual(fetchedTileSnapshots.first?.intersections.map(\.key), ["intersection-1"])
+
+        XCTAssertEqual(mock.roadByKeyCalls, ["road-1"])
+        XCTAssertEqual(mock.roadTypeByKeyCalls, ["road-1"])
+        XCTAssertEqual(mock.roadIsRoundaboutByKeyCalls, ["road-1"])
+        XCTAssertEqual(mock.roadCoordinatesByKeyCalls, ["road-1"])
+        XCTAssertEqual(mock.intersectionsByRoadKeyCalls, ["road-1"])
+        XCTAssertEqual(mock.roadsByIntersectionKeyCalls, ["intersection-1"])
+        XCTAssertEqual(mock.tileSnapshotsAroundCalls.count, 1)
+        let tileSnapshotsCall = try XCTUnwrap(mock.tileSnapshotsAroundCalls.first)
+        XCTAssertEqual(tileSnapshotsCall.radiusMeters, 50, accuracy: 0.0001)
+        XCTAssertEqual(tileSnapshotsCall.zoomLevel, 16)
+        XCTAssertEqual(tileSnapshotsCall.location.coordinate.latitude, 47.6205, accuracy: 0.0001)
+        XCTAssertEqual(tileSnapshotsCall.location.coordinate.longitude, -122.3493, accuracy: 0.0001)
+    }
+
+    func testStorageServiceRegistrySpatialGraphReadUsesConfiguredContractReads() async {
+        let mock = MockSpatialReadContract()
+        let pointOfInterest = GenericLocation(lat: 47.6205, lon: -122.3493, name: "Space Needle")
+        let road = MockRoad(key: "road-1",
+                            localizedName: "Pine Street",
+                            superCategory: "roads",
+                            coordinate: SSGeoCoordinate(latitude: 47.6205, longitude: -122.3493))
+        let intersection = SoundscapeIOSData.Intersection.synthesized(
+            key: "intersection-1",
+            coordinate: CLLocationCoordinate2D(latitude: 47.6206, longitude: -122.3494),
+            roadIDs: ["road-1"]
+        )
+        let marker = ReferenceEntity(id: "marker-1",
+                                     entityKey: nil,
+                                     lastUpdatedDate: nil,
+                                     lastSelectedDate: nil,
+                                     isNew: false,
+                                     isTemp: false,
+                                     coordinate: SSGeoCoordinate(latitude: 47.6205, longitude: -122.3493),
+                                     nickname: "Marker",
+                                     estimatedAddress: nil,
+                                     annotation: nil)
+        mock.pointsOfInterestByKey["poi-1"] = pointOfInterest
+        mock.roadsByKey["road-1"] = road
+        mock.roadTypesByKey["road-1"] = "road"
+        mock.roadRoundaboutsByKey["road-1"] = true
+        mock.roadCoordinatesByKey["road-1"] = [SSGeoCoordinate(latitude: 47.6205, longitude: -122.3493)]
+        mock.intersectionsByRoadKey["road-1"] = [intersection]
+        mock.roadsByIntersectionKey["intersection-1"] = [road]
+        mock.tileSnapshotsValue = [
+            SpatialDataTileSnapshot(tile: VectorTile(tileX: 0, tileY: 0, zoom: 16),
+                                    pointsOfInterest: [pointOfInterest],
+                                    intersections: [intersection],
+                                    roads: [road])
+        ]
+        mock.referenceEntitiesNearByCoordinate["47.6205,-122.3493"] = [marker]
+        mock.genericLocationsByCoordinate["47.6205,-122.3493"] = [pointOfInterest]
+        configureSpatialData(spatialRead: mock)
+
+        let graph = StorageServiceRegistry.spatialGraphRead
+        let fetchedPOI = await graph.pointOfInterest(byKey: "poi-1")
+        let fetchedRoad = await graph.road(byKey: "road-1")
+        let fetchedRoadType = await graph.roadType(forKey: "road-1")
+        let fetchedRoundabout = await graph.roadIsRoundabout(forKey: "road-1")
+        let fetchedRoadCoordinates = await graph.roadCoordinates(forKey: "road-1")
+        let fetchedIntersections = await graph.intersections(forRoadKey: "road-1")
+        let fetchedRoads = await graph.roads(forIntersectionKey: "intersection-1")
+        let fetchedMarkers = await graph.markersNear(CLLocationCoordinate2D(latitude: 47.6205, longitude: -122.3493),
+                                                     range: 25)
+        let fetchedTileSnapshots = await graph.tileSnapshots(around: CLLocation(latitude: 47.6205, longitude: -122.3493),
+                                                             radius: 50,
+                                                             zoomLevel: 16)
+        let fetchedGenericLocations = await graph.genericLocations(near: CLLocation(latitude: 47.6205, longitude: -122.3493),
+                                                                   range: 25)
+
+        XCTAssertEqual((fetchedPOI as? GenericLocation)?.name, "Space Needle")
+        XCTAssertEqual(fetchedRoad?.key, "road-1")
+        XCTAssertEqual(fetchedRoadType, "road")
+        XCTAssertTrue(fetchedRoundabout)
+        XCTAssertEqual(fetchedRoadCoordinates?.map(\.latitude), [47.6205])
+        XCTAssertEqual(fetchedIntersections.map(\.key), ["intersection-1"])
+        XCTAssertEqual(fetchedRoads.map(\.key), ["road-1"])
+        XCTAssertEqual(fetchedMarkers.map(\.id), ["marker-1"])
+        XCTAssertEqual(fetchedTileSnapshots.first?.intersections.map(\.key), ["intersection-1"])
+        XCTAssertEqual((fetchedGenericLocations.first as? GenericLocation)?.name, "Space Needle")
+        XCTAssertEqual(mock.poiByKeyCalls, ["poi-1"])
+        XCTAssertEqual(mock.roadByKeyCalls, ["road-1"])
+        XCTAssertEqual(mock.roadTypeByKeyCalls, ["road-1"])
+        XCTAssertEqual(mock.roadIsRoundaboutByKeyCalls, ["road-1"])
+        XCTAssertEqual(mock.roadCoordinatesByKeyCalls, ["road-1"])
+        XCTAssertEqual(mock.intersectionsByRoadKeyCalls, ["road-1"])
+        XCTAssertEqual(mock.roadsByIntersectionKeyCalls, ["intersection-1"])
+        XCTAssertEqual(mock.referenceEntitiesNearCalls, ["47.6205,-122.3493"])
+        XCTAssertEqual(mock.genericLocationsNearCalls, ["47.6205,-122.3493"])
+        XCTAssertEqual(mock.tileSnapshotsAroundCalls.count, 1)
+    }
+
+    func testStorageServiceRegistryUsesConfiguredContractBackedDefaultServices() async {
+        let mock = MockSpatialReadContract()
+        var route = Route()
+        route.id = "route-1"
+        route.name = "Route 1"
+
+        let reference = RealmReferenceEntity(coordinate: CLLocationCoordinate2D(latitude: 47.6205, longitude: -122.3493))
+        reference.id = "marker-1"
+
+        let pointOfInterest = GenericLocation(lat: 47.6205, lon: -122.3493, name: "Space Needle")
+
+        mock.routesByKey[route.id] = route
+        mock.referenceByID[reference.id] = reference
+        mock.pointsOfInterestByKey["poi-1"] = pointOfInterest
+
+        configureSpatialData(spatialRead: mock)
+
+        let fetchedRoute = await StorageServiceRegistry.routes.route(byID: route.id)
+        let fetchedReference = await StorageServiceRegistry.references.referenceEntity(byID: reference.id)
+        let fetchedPOI = await StorageServiceRegistry.pointsOfInterest.pointOfInterest(byKey: "poi-1")
+
+        XCTAssertEqual(fetchedRoute?.id, route.id)
+        XCTAssertEqual(fetchedReference?.id, reference.id)
+        XCTAssertEqual((fetchedPOI as? GenericLocation)?.name, "Space Needle")
+        XCTAssertEqual(mock.routeByKeyCalls, [route.id])
+        XCTAssertEqual(mock.referenceByIDCalls, [reference.id])
+        XCTAssertEqual(mock.poiByKeyCalls, ["poi-1"])
+    }
+
+    func testRealmDefaultsInstallDirectRouteAndReferenceServices() {
+        DataContractRegistry.configureWithRealmDefaults()
+
+        XCTAssertTrue(StorageServiceRegistry.routes is GRDBRouteStorageService)
+        XCTAssertTrue(StorageServiceRegistry.references is GRDBReferenceStorageService)
+        XCTAssertTrue(StorageServiceRegistry.spatialGraphRead is RealmSpatialGraphReadService)
+        XCTAssertTrue(StorageServiceRegistry.pointsOfInterest is RealmPointOfInterestStorageService)
     }
 
     func testSpatialDataDispatchesToConfiguredUnifiedContract() async throws {
@@ -722,7 +1001,9 @@ final class DataContractRegistryDispatchTests: XCTestCase {
 }
 
 @MainActor
-private final class InMemorySpatialContractStore: SpatialReadContract, SpatialWriteContract, SpatialMaintenanceWriteContract {
+private final class InMemorySpatialContractStore: SpatialReadContract,
+                                                  SpatialWriteContract,
+                                                  SpatialMaintenanceWriteContract {
     private var routesByID: [String: Route] = [:]
     private var referenceByID: [String: ReferenceEntity] = [:]
     private var referenceIDByEntityKey: [String: String] = [:]
@@ -922,25 +1203,88 @@ private final class InMemorySpatialContractStore: SpatialReadContract, SpatialWr
         poiByEntityKey[key]
     }
 
+    func syncPointOfInterest(byKey key: String?) -> POI? {
+        guard let key else {
+            return nil
+        }
+
+        return poiByEntityKey[key]
+    }
+
     // MARK: - Graph Reads
 
     func road(byKey key: String) async -> Road? {
         nil
     }
 
-    func intersections(forRoadKey key: String) async -> [Intersection] {
-        []
-    }
-
-    func intersection(forRoadKey key: String, at coordinate: SSGeoCoordinate) async -> Intersection? {
+    func syncRoadType(forKey key: String) -> String? {
         nil
     }
 
-    func intersections(forRoadKey key: String, in region: SSDataContracts.SpatialIntersectionRegion) async -> [Intersection]? {
+    func syncRoadIsRoundabout(forKey key: String) -> Bool {
+        false
+    }
+
+    func syncRoadCoordinates(forKey key: String) -> [CLLocationCoordinate2D]? {
+        nil
+    }
+
+    func roadType(forKey key: String) async -> String? {
+        nil
+    }
+
+    func roadIsRoundabout(forKey key: String) async -> Bool {
+        false
+    }
+
+    func roadCoordinates(forKey key: String) async -> [SSGeoCoordinate]? {
+        nil
+    }
+
+    func intersections(forRoadKey key: String) async -> [SoundscapeIOSData.Intersection] {
+        []
+    }
+
+    func syncIntersections(forRoadKey key: String) -> [SoundscapeIOSData.Intersection] {
+        []
+    }
+
+    func roads(forIntersectionKey key: String) async -> [Road] {
+        []
+    }
+
+    func syncRoads(forIntersectionKey key: String) -> [Road] {
+        []
+    }
+
+    func intersection(forRoadKey key: String, at coordinate: SSGeoCoordinate) async -> SoundscapeIOSData.Intersection? {
+        nil
+    }
+
+    func intersections(forRoadKey key: String, in region: SSDataContracts.SpatialIntersectionRegion) async -> [SoundscapeIOSData.Intersection]? {
         []
     }
 
     // MARK: - Tile Reads
+
+    func syncMarkersNear(_ coordinate: CLLocationCoordinate2D, range: CLLocationDistance) -> [ReferenceEntity] {
+        let ssGeoCoordinate = SSGeoCoordinate(latitude: coordinate.latitude, longitude: coordinate.longitude)
+        return referenceByID.values
+            .filter { reference in
+                SSGeoMath.distanceMeters(from: reference.coordinate, to: ssGeoCoordinate) <= range
+            }
+            .sorted(by: { $0.id < $1.id })
+    }
+
+    func syncTileSnapshots(around location: CLLocation,
+                           radius: CLLocationDistance,
+                           zoomLevel: UInt) -> [SpatialDataTileSnapshot] {
+        []
+    }
+
+    func tileSnapshots(around location: SSGeoLocation, radiusMeters: Double, zoomLevel: UInt) async -> [SpatialDataTileSnapshot] {
+        []
+    }
 
     func tiles(forDestinations: Bool, forReferences: Bool, at zoomLevel: UInt, destination: ReferenceEntity?) async -> Set<VectorTile> {
         []
@@ -955,6 +1299,21 @@ private final class InMemorySpatialContractStore: SpatialReadContract, SpatialWr
 
         return referenceByID.values.compactMap { reference in
             let distance = SSGeoMath.distanceMeters(from: location.coordinate, to: reference.coordinate)
+            guard distance <= maxRange else {
+                return nil
+            }
+
+            return GenericLocation(ref: reference)
+        }
+    }
+
+    func syncGenericLocations(near location: CLLocation, range: CLLocationDistance?) -> [POI] {
+        let maxRange = range ?? .greatestFiniteMagnitude
+        let ssGeoCoordinate = SSGeoCoordinate(latitude: location.coordinate.latitude,
+                                              longitude: location.coordinate.longitude)
+
+        return referenceByID.values.compactMap { reference in
+            let distance = SSGeoMath.distanceMeters(from: ssGeoCoordinate, to: reference.coordinate)
             guard distance <= maxRange else {
                 return nil
             }
@@ -1421,6 +1780,38 @@ private final class InMemorySpatialContractStore: SpatialReadContract, SpatialWr
     }
 }
 
+private struct MockRoad: Road {
+    let key: String
+    let localizedName: String
+    let superCategory: String
+    let coordinate: SSGeoCoordinate
+    let name: String = ""
+    let addressLine: String? = nil
+    let roadType: String = "road"
+    let isRoundabout: Bool = false
+    let roadCoordinates: [CLLocationCoordinate2D]? = nil
+
+    var centroidCoordinate: SSGeoCoordinate {
+        coordinate
+    }
+
+    func contains(location: SSGeoCoordinate) -> Bool {
+        coordinate == location
+    }
+
+    func closestLocation(from location: SSGeoLocation, useEntranceIfAvailable: Bool) -> SSGeoLocation {
+        SSGeoLocation(coordinate: coordinate)
+    }
+
+    func distanceToClosestLocation(from location: SSGeoLocation, useEntranceIfAvailable: Bool) -> Double {
+        coordinate.distance(to: location.coordinate)
+    }
+
+    func bearingToClosestLocation(from location: SSGeoLocation, useEntranceIfAvailable: Bool) -> Double {
+        location.coordinate.initialBearing(to: coordinate)
+    }
+}
+
 @MainActor
 final class InMemorySpatialContractStoreTests: XCTestCase {
     override func setUp() {
@@ -1429,6 +1820,7 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
     }
 
     override func tearDown() {
+        StorageServiceRegistry.resetForTesting()
         DataContractRegistry.resetForTesting()
         super.tearDown()
     }

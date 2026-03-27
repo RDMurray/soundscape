@@ -152,23 +152,33 @@ final class CloudSyncContractBridgeTests: XCTestCase {
             nil
         }
 
-        func intersections(forRoadKey key: String) async -> [Intersection] {
+        func roadType(forKey key: String) async -> String? {
+            nil
+        }
+
+        func roadIsRoundabout(forKey key: String) async -> Bool {
+            false
+        }
+
+        func roadCoordinates(forKey key: String) async -> [SSGeoCoordinate]? {
+            nil
+        }
+
+        func intersections(forRoadKey key: String) async -> [SoundscapeIOSData.Intersection] {
             []
         }
 
-        func intersection(forRoadKey key: String, at coordinate: SSGeoCoordinate) async -> Intersection? {
-            nil
+        func roads(forIntersectionKey key: String) async -> [Road] {
+            []
         }
 
-        func intersections(forRoadKey key: String, in region: SSDataContracts.SpatialIntersectionRegion) async -> [Intersection]? {
-            nil
+        func tileSnapshots(around location: SSGeoLocation,
+                           radiusMeters: Double,
+                           zoomLevel: UInt) async -> [SpatialDataTileSnapshot] {
+            []
         }
 
         func tiles(forDestinations: Bool, forReferences: Bool, at zoomLevel: UInt, destination: ReferenceEntity?) async -> Set<VectorTile> {
-            []
-        }
-
-        func tileData(for tiles: [VectorTile]) async -> [TileData] {
             []
         }
 
@@ -258,6 +268,11 @@ final class CloudSyncContractBridgeTests: XCTestCase {
                 spatialWrite: resolvedWrite,
                 spatialMaintenanceWrite: resolvedMaintenanceWrite
             )
+        )
+        StorageServiceRegistry.installContractBackedDefaults(
+            spatialRead: read,
+            spatialWrite: resolvedWrite,
+            spatialMaintenanceWrite: resolvedMaintenanceWrite
         )
     }
 

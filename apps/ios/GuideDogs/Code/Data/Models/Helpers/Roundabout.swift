@@ -205,7 +205,7 @@ extension Roundabout {
             
             for roadIntersection in roadIntersections {
                 // Ignore the current intersection
-                guard !roadIntersection.isEqual(intersection) else {
+                guard roadIntersection != intersection else {
                     continue
                 }
                 

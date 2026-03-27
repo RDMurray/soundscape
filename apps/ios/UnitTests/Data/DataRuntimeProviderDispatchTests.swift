@@ -252,7 +252,11 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         var extendedTileExpirations: [VectorTile] = []
         var expiredAllTilesCount = 0
         let expectedPOI = GenericLocation(lat: 47.61, lon: -122.33, name: "Runtime POI")
-        let expectedIntersection = Intersection()
+        let expectedIntersection = SoundscapeIOSData.Intersection.synthesized(
+            key: "intersection-key",
+            coordinate: CLLocationCoordinate2D(latitude: 47.61, longitude: -122.33),
+            roadIDs: []
+        )
         let expectedRoadParameters = LocationParameters(name: "Runtime Road",
                                                         address: nil,
                                                         coordinate: CoordinateParameters(latitude: 47.61,
@@ -376,13 +380,8 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         XCTAssertEqual(intersectionLookupKeys, ["intersection-key"])
         XCTAssertEqual(SpatialDataCacheRuntime.roads(forIntersectionKey: expectedIntersection.key).map(\.key), [expectedRoad.key])
         XCTAssertEqual(intersectionRoadLookupKeys, ["intersection-key"])
-        let destinationStore = SpatialDataDestinationEntityStore()
-        XCTAssertEqual(destinationStore.destinationPOI(forReferenceID: "reference-id")?.localizedName, expectedReferenceEntity.nickname)
-        XCTAssertEqual(destinationStore.destinationEntityKey(forReferenceID: "reference-id"), expectedReferenceEntity.entityKey)
-        XCTAssertEqual(destinationStore.destinationIsTemporary(forReferenceID: "reference-id"), expectedReferenceEntity.isTemp)
-        XCTAssertEqual(destinationStore.destinationNickname(forReferenceID: "reference-id"), expectedReferenceEntity.nickname)
-        XCTAssertEqual(destinationStore.destinationEstimatedAddress(forReferenceID: "reference-id"), expectedReferenceEntity.estimatedAddress)
-        XCTAssertEqual(referenceEntityLookupIDs, ["reference-id", "reference-id", "reference-id", "reference-id", "reference-id"])
+        XCTAssertEqual(SpatialDataCacheRuntime.referenceEntity(byID: "reference-id")?.id, expectedReferenceEntity.id)
+        XCTAssertEqual(referenceEntityLookupIDs, ["reference-id"])
 
         let expectation = expectation(description: "estimated address completion")
         SpatialDataCacheRuntime.fetchEstimatedAddress(for: expectedAddress.location) { address in

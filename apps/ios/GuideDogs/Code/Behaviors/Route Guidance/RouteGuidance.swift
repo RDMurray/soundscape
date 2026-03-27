@@ -77,6 +77,7 @@ class RouteGuidance: BehaviorBase {
     private var isFinished = false
     /// Receives `dynamicPlayerFinished` events
     private var beaconObserver: AnyCancellable?
+    private var nearestIntersectionTask: Task<Void, Never>?
     /// Unless `shouldResume = true`, the route's state will be reset each time the route is activated
     var shouldResume = false
     
@@ -165,7 +166,7 @@ class RouteGuidance: BehaviorBase {
         if case .database(let id) = content.source {
             Task { @MainActor in
                 do {
-                    try await DataContractRegistry.spatialData.markRouteSelected(id: id)
+                    try await StorageServiceRegistry.routes.markRouteSelected(id: id)
                 } catch {
                     GDLogError(.routeGuidance, "Failed to update last selected date")
                 }
@@ -214,11 +215,11 @@ class RouteGuidance: BehaviorBase {
                     GDLogError(.routeGuidance, "Unable to stop the existing beacon!")
                 }
 
-                self.nearestIntersectionKey = self.findNearestIntersection()
+                self.refreshNearestIntersectionKey()
                 self.setOrTransitionBeacon(to: current.waypoint)
             }
         } else {
-            nearestIntersectionKey = findNearestIntersection()
+            refreshNearestIntersectionKey()
             setOrTransitionBeacon(to: current.waypoint)
         }
 
@@ -276,7 +277,7 @@ class RouteGuidance: BehaviorBase {
         beaconObserver?.cancel()
         beaconObserver = nil
         
-        nearestIntersectionKey = nil
+        clearNearestIntersectionKey()
         
         saveState()
         clearBeacon()
@@ -352,7 +353,7 @@ class RouteGuidance: BehaviorBase {
                 self.delegate?.process(event)
             }
             
-            nearestIntersectionKey = nil
+            clearNearestIntersectionKey()
             saveState(finalize: true)
             GDATelemetry.track("routeguidance.completed", with: ["context": telemetryContext])
             return true
@@ -410,7 +411,7 @@ class RouteGuidance: BehaviorBase {
             GDLogInfo(.routeGuidance, "Route Guidance: Current waypoint is not known")
         }
         
-        nearestIntersectionKey = findNearestIntersection()
+        refreshNearestIntersectionKey()
         
         // Save state after everything else so that the stateChanged event gets sent when all state is done changing
         saveState()
@@ -429,7 +430,7 @@ class RouteGuidance: BehaviorBase {
             state.waypointIndex = 0
         }
         
-        nearestIntersectionKey = findNearestIntersection()
+        refreshNearestIntersectionKey()
         
         saveState()
         
@@ -457,7 +458,7 @@ class RouteGuidance: BehaviorBase {
         let waypoint = content.waypoints[index]
         setOrTransitionBeacon(to: waypoint, enableAudio: enableAudio)
         
-        nearestIntersectionKey = findNearestIntersection()
+        refreshNearestIntersectionKey()
         
         saveState()
     }
@@ -600,12 +601,32 @@ class RouteGuidance: BehaviorBase {
                                               secondarySubtitle: formattedDistance)
     }
     
-    private func findNearestIntersection() -> String? {
+    private func refreshNearestIntersectionKey() {
+        nearestIntersectionTask?.cancel()
+        nearestIntersectionTask = Task { @MainActor [weak self] in
+            guard let self else {
+                return
+            }
+
+            self.nearestIntersectionKey = await self.findNearestIntersection()
+        }
+    }
+
+    private func clearNearestIntersectionKey() {
+        nearestIntersectionTask?.cancel()
+        nearestIntersectionTask = nil
+        nearestIntersectionKey = nil
+    }
+
+    private func findNearestIntersection() async -> String? {
         guard let current = currentWaypoint?.waypoint.location else {
             return nil
         }
         
-        guard let dataView = spatialDataContext.getDataView(for: current, searchDistance: IntersectionGenerator.arrivalDistance * 2) else {
+        guard let dataView = await spatialDataContext.getDataViewAsync(
+            for: current,
+            searchDistance: IntersectionGenerator.arrivalDistance * 2
+        ) else {
             return nil
         }
         

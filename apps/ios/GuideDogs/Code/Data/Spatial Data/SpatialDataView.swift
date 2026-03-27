@@ -17,7 +17,7 @@ class SpatialDataView: SpatialDataViewProtocol {
     // MARK: Private Properties
 
     /// Tile data encompassed by the current spatial data view
-    private let tiles: [TileData]
+    private let tiles: [SpatialDataTileSnapshot]
     
     /// The current destination
     private let destination: POI?
@@ -68,7 +68,7 @@ class SpatialDataView: SpatialDataViewProtocol {
         
         // Gather all of the POIs (excluding entrances since they are special)
         for tile in tiles {
-            for poi in tile.pointOfInterestEntities {
+            for poi in tile.pointsOfInterest {
                 guard poi.superCategory != SuperCategory.entrances.rawValue, !ids.contains(poi.key) else {
                     continue
                 }
@@ -108,7 +108,7 @@ class SpatialDataView: SpatialDataViewProtocol {
         var intersections: [Intersection] = []
         
         for tile in tiles {
-            for intersection in tile.intersectionEntities {
+            for intersection in tile.intersections {
                 guard !ids.contains(intersection.key) else {
                     continue
                 }
@@ -126,7 +126,7 @@ class SpatialDataView: SpatialDataViewProtocol {
         var roads: [Road] = []
         
         for tile in tiles {
-            for road in tile.roadEntities {
+            for road in tile.roads {
                 guard !ids.contains(road.key) else {
                     continue
                 }
@@ -148,7 +148,7 @@ class SpatialDataView: SpatialDataViewProtocol {
     ///   - markedPoints: Marker entities in the current view window
     ///   - genericLocations: Generic locations in the current view window
     ///   - destination: Current destination, if set
-    init(tiles: [TileData], markedPoints: [ReferenceEntity], genericLocations: [POI], destination: POI?) {
+    init(tiles: [SpatialDataTileSnapshot], markedPoints: [ReferenceEntity], genericLocations: [POI], destination: POI?) {
         self.tiles = tiles
         self.markedPoints = markedPoints
         self.genericLocations = genericLocations

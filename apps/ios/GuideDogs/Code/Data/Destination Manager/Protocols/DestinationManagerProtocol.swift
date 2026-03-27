@@ -16,6 +16,8 @@ protocol DestinationManagerProtocol: AnyObject {
     // MARK: Properties
     
     var destinationKey: String? { get }
+    var currentDestinationPOI: POI? { get }
+    var currentDestinationEntityKey: String? { get }
     
     var isAudioEnabled: Bool { get }
     

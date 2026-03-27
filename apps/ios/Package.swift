@@ -21,6 +21,7 @@ let package = Package(
     ],
     dependencies: [
         .package(path: "../common"),
+        .package(url: "https://github.com/groue/GRDB.swift.git", exact: "7.10.0"),
         .package(url: "https://github.com/realm/realm-cocoa", exact: "10.11.0"),
     ],
     targets: [
@@ -35,6 +36,7 @@ let package = Package(
         .target(
             name: "SoundscapeIOSRealm",
             dependencies: [
+                .product(name: "GRDB", package: "GRDB.swift"),
                 "SoundscapeIOSData",
                 .product(name: "RealmSwift", package: "realm-cocoa"),
                 .product(name: "SSDataContracts", package: "common"),
@@ -55,6 +57,10 @@ let package = Package(
         .testTarget(
             name: "SoundscapeIOSDataTests",
             dependencies: ["SoundscapeIOSData"]
+        ),
+        .testTarget(
+            name: "SoundscapeIOSRealmTests",
+            dependencies: ["SoundscapeIOSRealm"]
         ),
     ],
     swiftLanguageModes: [.v5]

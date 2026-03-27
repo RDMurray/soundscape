@@ -69,7 +69,7 @@ extension RouteParameters {
             return nil
         }
         
-        guard let route = await DataContractRegistry.spatialData.route(byKey: id),
+        guard let route = await StorageServiceRegistry.routes.route(byID: id),
               let routeParameters = await RouteParameters(route: route, context: context) else {
             GDLogURLResourceError("Failed to encode - Failed to fetch route parameters from Realm")
             return nil

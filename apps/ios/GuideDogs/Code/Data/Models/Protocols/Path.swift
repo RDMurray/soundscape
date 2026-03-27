@@ -3,10 +3,10 @@
 //  Soundscape
 //
 //  Copyright (c) Microsoft Corporation.
+//  Copyright (c) Soundscape Community Contributers.
 //  Licensed under the MIT License.
 //
 
-import Foundation
 import SoundscapeIOSData
 
-protocol Path: POI { }
+typealias Path = SoundscapeIOSData.Path

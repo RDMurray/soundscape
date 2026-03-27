@@ -387,12 +387,8 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
             self.lastSelectedDate = date
         }
         
-        if let entity = getPOI() as? Object {
-            let cache = try RealmHelper.getCacheRealm()
-            
-            try cache.write {
-                entity[POI.Keys.lastSelectedDate] = date
-            }
+        if let entityKey {
+            _ = try SpatialDataCache.persistPointOfInterestSelectionDate(forKey: entityKey, to: date)
         }
         
         ReferenceEntityRuntime.didPersistReferenceEntitySelection(id: id)
@@ -749,19 +745,8 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
     private static func updatePOILastSelectedDate(forEntityKey entityKey: String,
                                                   to date: Date,
                                                   using spatialRead: any SpatialReadContract) async throws -> POI? {
-        guard let poi = await spatialRead.poi(byKey: entityKey) else {
-            return nil
-        }
-
-        if let persistedPOI = poi as? Object {
-            let cache = try RealmHelper.getCacheRealm()
-
-            try cache.write {
-                persistedPOI[POI.Keys.lastSelectedDate] = date
-            }
-        }
-
-        return poi
+        _ = spatialRead
+        return try SpatialDataCache.persistPointOfInterestSelectionDate(forKey: entityKey, to: date)
     }
 
     private static func markerParametersForCloudUpdate(entity: RealmReferenceEntity,
@@ -851,7 +836,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
         // match, then we can also update the marker to set `isTemp` to false. This covers the only edge case where
         // we allow permanent markers to become temporary: when a marker is deleted and there is currently a beacon
         // set on the location of that marker.
-        if let existingMarker = SpatialDataCache.referenceEntityByGenericLocation(location) {
+        if let existingMarker = RealmReferenceQueryService().referenceEntity(byGenericLocation: location) {
             let tempStatusMatches = existingMarker.isTemp == temporary
             let propertiesMatch = existingMarker.nickname == nickname &&
                                   existingMarker.estimatedAddress == estimatedAddress &&
@@ -951,7 +936,6 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
                                               updateCloudSynchronously: Bool = true,
                                               dispatchRuntimeSynchronously: Bool = true) throws -> String {
         let database = try RealmHelper.getDatabaseRealm()
-        let cache = try RealmHelper.getCacheRealm()
 
         // In the case that the new entity is an address, backup the address in the estimated address
         // field of the Reference Entity.
@@ -968,11 +952,8 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
                                              temp: temporary)
         reference.lastUpdatedDate = Date()
 
-        // Set the last selected date on the POI.
-        if let rlmEntity = entity as? Object {
-            try cache.write {
-                rlmEntity[POI.Keys.lastSelectedDate] = reference.lastSelectedDate
-            }
+        if let lastSelectedDate = reference.lastSelectedDate {
+            _ = try SpatialDataCache.persistPointOfInterestSelectionDate(forKey: entityKey, to: lastSelectedDate)
         }
 
         try database.write {

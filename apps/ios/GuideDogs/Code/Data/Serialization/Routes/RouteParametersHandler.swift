@@ -106,7 +106,7 @@ class RouteParametersHandler {
             }
 
             Task { @MainActor in
-                guard await DataContractRegistry.spatialData.referenceEntity(byID: waypointParameters.markerId) != nil else {
+                guard await StorageServiceRegistry.references.referenceEntity(byID: waypointParameters.markerId) != nil else {
                     finish(.failure(ImportMarkerError.failedToFetchMarker))
                     return
                 }
@@ -131,8 +131,7 @@ class RouteParametersHandler {
             }
 
             Task { @MainActor in
-                let firstWaypointCoordinate = await Route.firstWaypointCoordinate(for: parameters.waypoints,
-                                                                                  using: DataContractRegistry.spatialData)
+                let firstWaypointCoordinate = await StorageServiceRegistry.routes.firstWaypointCoordinate(for: parameters.waypoints)
 
                 var value = Route(name: parameters.name,
                                   description: parameters.routeDescription,

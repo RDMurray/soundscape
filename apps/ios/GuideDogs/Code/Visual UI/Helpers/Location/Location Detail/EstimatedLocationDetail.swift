@@ -27,17 +27,13 @@ struct EstimatedLocationDetail {
     }
     
     static func make(for value: LocationDetail, completion: @escaping (EstimatedLocationDetail) -> Void) {
-        // Search for an OSM polygon containing the given location
-        // using entities that are closest to the given location
-        let dataView = UIRuntimeProviderRegistry.providers
-            .uiSpatialDataContext()?
-            .getDataView(for: value.location, searchDistance: SpatialDataContext.initialPOISearchDistance)
-        let nearbyEntities = dataView?.pois.sorted(by: Sort.distance(origin: value.location), maxLength: 20)
-        
-        let atEntity = nearbyEntities?.first(where: { $0.contains(location: value.location.coordinate) })
-        
         Task { @MainActor in
-            let address = await DataContractRegistry.spatialData.estimatedAddress(near: value.location.ssGeoLocation)
+            let dataView = await UIRuntimeProviderRegistry.providers
+                .uiSpatialDataContext()?
+                .getDataViewAsync(for: value.location, searchDistance: SpatialDataContext.initialPOISearchDistance)
+            let nearbyEntities = dataView?.pois.sorted(by: Sort.distance(origin: value.location), maxLength: 20)
+            let atEntity = nearbyEntities?.first(where: { $0.contains(location: value.location.coordinate) })
+            let address = await StorageServiceRegistry.pointsOfInterest.estimatedAddress(near: value.location.ssGeoLocation)
             let estimatedName: String
             let estimatedAddress: String?
             
@@ -56,11 +52,12 @@ struct EstimatedLocationDetail {
                     estimatedName = GDLocalizedString("location")
                     
                 case let inside as InsideGeocoderResult:
-                    estimatedName = inside.poi?.localizedName ?? GDLocalizedString("location")
+                    estimatedName = inside.poi.localizedName
                     
                 case let alongside as AlongsideGeocoderResult:
                     // Save estimated value
-                    if let roadName = alongside.closestRoad?.name {
+                    if !alongside.closestRoad.name.isEmpty {
+                        let roadName = alongside.closestRoad.name
                         estimatedName = GDLocalizedString("directions.near_name", roadName)
                     } else {
                         // When a name is not provided, use the default name

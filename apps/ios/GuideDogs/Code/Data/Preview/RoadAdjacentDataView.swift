@@ -39,6 +39,11 @@ struct RoadAdjacentDataView: AdjacentDataView, Equatable {
         let superCategory: String
     }
 
+    private struct AdjacentMarkerResolution {
+        let marker: ReferenceEntity
+        let calloutData: AdjacentMarkerCalloutData
+    }
+
     /// Used to check if an adjacent has been called out within this threshold
     private static var adjacentCalloutThreshold: CLLocationDistance = CLLocationDistance.averageWalkingSpeed * 30 // 42 meters
     
@@ -78,37 +83,26 @@ struct RoadAdjacentDataView: AdjacentDataView, Equatable {
     
     // MARK: Initialization
     
-    private init(intersectionSearchResult result: IntersectionSearchResult, from: RoadAdjacentDataView? = nil) {
+    private init(intersectionSearchResult result: IntersectionSearchResult,
+                 adjacentMarkers: [ReferenceEntity],
+                 adjacentCalloutData: [AdjacentMarkerCalloutData],
+                 from: RoadAdjacentDataView? = nil) {
         endpoint = result.intersection
         direction = RoadDirection(result.road, result.bearing, Direction(from: result.bearing))
         coordinatesToEndpoint = result.coordinatesToIntersection
         style = result.style
-        
-        // Transform the OSM road coordinates to walking path coordinates
-        let walkingPathToIntersection = GeometryUtils.interpolateToEqualDistance(coordinates: result.coordinatesToIntersection,
-                                                                                 distance: CLLocationDistance.averageWalkingSpeed)
-        
-        // Calculate the valid markers
-        let validMarkersAlongPath = RoadAdjacentDataView.validMarkersAlongPath(walkingPathToIntersection, from: from)
-        adjacent = validMarkersAlongPath.map { $0.id }
-        adjacentCalloutData = validMarkersAlongPath.map { marker in
-            AdjacentMarkerCalloutData(id: marker.id,
-                                      name: marker.name,
-                                      superCategory: marker.getPOI().superCategory)
-        }
-        
+
+        adjacent = adjacentMarkers.map(\.id)
+        self.adjacentCalloutData = adjacentCalloutData
+
         // Process the updated markers history
-        adjacentCalloutLocationsHistory = RoadAdjacentDataView.updatedMarkerHistory(newMarkers: validMarkersAlongPath,
+        adjacentCalloutLocationsHistory = RoadAdjacentDataView.updatedMarkerHistory(newMarkers: adjacentMarkers,
                                                                                     targetLocation: endpoint.coordinate,
                                                                                     from: from)
     }
     
-    /// Builds the decision point corresponding to the endpoint along this edge in the
-    /// road graph.
-    ///
-    /// - Returns: Decision point corresponding to `endpoint`
-    func decisionPointForEndpoint() -> IntersectionDecisionPoint {
-        return IntersectionDecisionPoint(node: endpoint, style: style, from: self)
+    func decisionPointForEndpointAsync() async -> IntersectionDecisionPoint {
+        await IntersectionDecisionPoint.make(node: endpoint, style: style, from: self)
     }
     
     // MARK: Callout Generation
@@ -261,151 +255,136 @@ struct RoadAdjacentDataView: AdjacentDataView, Equatable {
 // MARK: Static Initialization Methods
 
 extension RoadAdjacentDataView {
+    private static func buildAsync(intersectionSearchResult result: IntersectionSearchResult,
+                                   from: RoadAdjacentDataView? = nil) async -> RoadAdjacentDataView {
+        let walkingPathToIntersection = GeometryUtils.interpolateToEqualDistance(coordinates: result.coordinatesToIntersection,
+                                                                                 distance: CLLocationDistance.averageWalkingSpeed)
+        let resolutions = await validAdjacentMarkerResolutionsAlongPath(walkingPathToIntersection, from: from)
+
+        return RoadAdjacentDataView(intersectionSearchResult: result,
+                                    adjacentMarkers: resolutions.map(\.marker),
+                                    adjacentCalloutData: resolutions.map(\.calloutData),
+                                    from: from)
+    }
+
     
     /// Returns the adjacent intersections to a given root intersections.
     ///
     /// - Parameters:
     ///   - intersection: The root intersection to search from.
     /// - Returns: The adjacent intersections to a given root intersections, as `RoadAdjacentDataView` objects.
-    static func make(for root: Intersection, from: RoadAdjacentDataView? = nil) -> [RoadAdjacentDataView] {
+    static func makeAsync(for root: Intersection, from: RoadAdjacentDataView? = nil) async -> [RoadAdjacentDataView] {
         var adjacent: [RoadAdjacentDataView] = []
-        
+
         for road in root.distinctRoads {
-            let adjacentIntersections = RoadAdjacentDataView.adjacentIntersections(at: root, onRoad: road, from: from)
-            
+            let adjacentIntersections = await RoadAdjacentDataView.adjacentIntersectionsAsync(at: root, onRoad: road, from: from)
+
             for adjacentIntersection in adjacentIntersections {
-                // In some cases, multiple roads leaving an intersection can intersect again along the roads.
-                // For example, the intersections of Northeast 38th Street and Northeast 39th Street, Redmond, WA, USA.
-                // https://www.openstreetmap.org/node/53121426
-                // https://www.openstreetmap.org/node/53121437
-                //
-                //         A
-                //  →  /‾‾‾‾‾‾‾‾\
-                // ---+          +---
-                //     \________/
-                //         B
-                //
-                
-                // Make sure we don't include an intersection we already included unless the direction to get to that
-                // intersection is different (e.g. you are standing in a roundabout and can go either way around the
-                // roundabout to get to the same intersection)
-                guard !adjacent.contains(where: { $0.endpoint == adjacentIntersection.endpoint && $0.direction.bearing == adjacentIntersection.direction.bearing }) else {
+                guard !adjacent.contains(where: {
+                    $0.endpoint == adjacentIntersection.endpoint && $0.direction.bearing == adjacentIntersection.direction.bearing
+                }) else {
                     continue
                 }
-                
+
                 adjacent.append(adjacentIntersection)
             }
         }
-        
+
         return adjacent
     }
     
-    /// Returns the adjacent intersections (leading and/or trailing) to a given root intersections, on a specific road.
-    ///
-    /// - Parameters:
-    ///   - intersection: The root intersection to search from.
-    ///   - road: The road to search on.
-    /// - Returns: The adjacent intersections to a given root intersections, as `RoadAdjacentDataView` objects.
-    private static func adjacentIntersections(at intersection: Intersection,
-                                              onRoad road: Road,
-                                              from: RoadAdjacentDataView? = nil) -> [RoadAdjacentDataView] {
+    private static func adjacentIntersectionsAsync(at intersection: Intersection,
+                                                   onRoad road: Road,
+                                                   from: RoadAdjacentDataView? = nil) async -> [RoadAdjacentDataView] {
         let secondaryRoadsContext: SecondaryRoadsContext = SettingsContext.shared.previewIntersectionsIncludeUnnamedRoads ? .standard : .strict
-        
+
         guard let intersectionFinder = IntersectionFinder(rootCoordinate: intersection.coordinate,
                                                           road: road,
                                                           preferMainIntersections: true,
                                                           secondaryRoadsContext: secondaryRoadsContext) else { return [] }
-        
+
         let closestIntersections = intersectionFinder.closestIntersections()
-        
         var adjacentDataViews: [RoadAdjacentDataView] = []
-        
+
         if let leading = closestIntersections.leading {
-            let adjacentDataView = RoadAdjacentDataView(intersectionSearchResult: leading, from: from)
-            adjacentDataViews.append(adjacentDataView)
+            adjacentDataViews.append(await RoadAdjacentDataView.buildAsync(intersectionSearchResult: leading, from: from))
         }
-        
+
         if let trailing = closestIntersections.trailing {
-            let adjacentDataView = RoadAdjacentDataView(intersectionSearchResult: trailing, from: from)
-            adjacentDataViews.append(adjacentDataView)
+            adjacentDataViews.append(await RoadAdjacentDataView.buildAsync(intersectionSearchResult: trailing, from: from))
         }
-        
+
         return adjacentDataViews
     }
     
-    /// Returns the markers that can be called out whaile walking along a path
-    private static func markersAlongPath(_ coordinates: [CLLocationCoordinate2D]) -> [ReferenceEntity] {
-        var markers: [ReferenceEntity] = []
-        
+    private static func markersAlongPathAsync(_ coordinates: [CLLocationCoordinate2D]) async -> [AdjacentMarkerResolution] {
+        var markers: [AdjacentMarkerResolution] = []
         let updateFilter = LocationUpdateFilter(minTime: 0.0, minDistance: 5.0)
-        
+        let graph = StorageServiceRegistry.spatialGraphRead
+
         for coordinate in coordinates {
             let location = CLLocation(coordinate)
-            
+
             guard updateFilter.shouldUpdate(location: location) else {
                 continue
             }
-            
-            let markersAtCoordinate = SpatialDataAppRuntime.markersNear(coordinate,
-                                                                        range: CalloutRangeContext.streetPreview.searchDistance)
-            
+
+            let markersAtCoordinate = await graph.markersNear(coordinate,
+                                                              range: CalloutRangeContext.streetPreview.searchDistance)
+
             for marker in markersAtCoordinate {
-                guard !markers.contains(where: { $0.id == marker.id }) else {
-                    // Discard duplicate markers
+                guard !markers.contains(where: { $0.marker.id == marker.id }) else {
                     continue
                 }
-                
-                let distance = marker.distanceToClosestLocation(from: location)
-                let category = SuperCategory(rawValue: marker.getPOI().superCategory) ?? SuperCategory.undefined
+
+                let poi = await marker.resolvedPOI() ?? GenericLocation(ref: marker)
+                let distance = poi.distanceToClosestLocation(from: location)
+                let category = SuperCategory(rawValue: poi.superCategory) ?? SuperCategory.undefined
                 let triggerRange = category.triggerRange(context: .streetPreview)
-                
-                // Only allow markers within the trigger range
+
                 guard distance <= triggerRange else {
                     continue
                 }
-                
-                markers.append(marker)
+
+                markers.append(
+                    AdjacentMarkerResolution(
+                        marker: marker,
+                        calloutData: AdjacentMarkerCalloutData(id: marker.id,
+                                                               name: marker.nickname ?? poi.localizedName,
+                                                               superCategory: poi.superCategory)
+                    )
+                )
             }
-            
         }
-        
+
         return markers
     }
-    
-    /// Returns the valid markers that can be called out along a path.
-    /// This takes into account the marker callout history from previous roads (if given).
-    private static func validMarkersAlongPath(_ coordinates: [CLLocationCoordinate2D],
-                                              from: RoadAdjacentDataView? = nil) -> [ReferenceEntity] {
-        let allMarkers = RoadAdjacentDataView.markersAlongPath(coordinates)
-        
+
+    private static func validAdjacentMarkerResolutionsAlongPath(_ coordinates: [CLLocationCoordinate2D],
+                                                                from: RoadAdjacentDataView? = nil) async -> [AdjacentMarkerResolution] {
+        let allMarkers = await RoadAdjacentDataView.markersAlongPathAsync(coordinates)
+
         guard !allMarkers.isEmpty else {
             return []
         }
-        
-        // If no history given, all found markers are valid.
+
         guard let from = from else {
             return allMarkers
         }
-            
-        var validMarkers: [ReferenceEntity] = []
-        
-        // The previous endpoint location (which is the current origin position)
+
+        var validMarkers: [AdjacentMarkerResolution] = []
         let endpointLocation = from.endpoint.coordinate
-        
+
         for marker in allMarkers {
-            // We only allow a marker callout if it was not called out within a distance threshold.
-            // I.e. we don't want repeated callouts for the same marker in close proximity.
-            
-            if let prevCalloutLocation = from.adjacentCalloutLocationsHistory[marker.id] {
+            if let prevCalloutLocation = from.adjacentCalloutLocationsHistory[marker.marker.id] {
                 guard endpointLocation.ssGeoCoordinate.distance(to: prevCalloutLocation.ssGeoCoordinate) > RoadAdjacentDataView.adjacentCalloutThreshold else {
-                    // The adjacent is within the threshold, i.e. not valid.
                     continue
                 }
             }
-            
+
             validMarkers.append(marker)
         }
-        
+
         return validMarkers
     }
     

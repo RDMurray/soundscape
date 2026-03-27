@@ -15,9 +15,13 @@ typealias Route = SSDataDomain.Route
 
 @MainActor
 extension Route {
-    static func createReversedRoute(from route: Route, using spatialData: any SoundscapeIOSData.SpatialDataContract) async throws -> Route? {
+    static func createReversedRoute(
+        from route: Route,
+        using spatialRead: any SoundscapeIOSData.SpatialReadContract,
+        spatialWrite: any SoundscapeIOSData.SpatialWriteContract
+    ) async throws -> Route? {
         if let reversedId = route.reversedRouteId,
-           let existing = await spatialData.route(byKey: reversedId) {
+           let existing = await spatialRead.route(byKey: reversedId) {
             return existing
         }
 
@@ -25,7 +29,7 @@ extension Route {
             return nil
         }
 
-        let existingRoutes = await spatialData.routes()
+        let existingRoutes = await spatialRead.routes()
         let reversedWaypoints = route.waypoints.ordered.reversed().enumerated().map { index, waypoint -> RouteWaypoint in
             var reversed = waypoint
             reversed.index = index
@@ -33,7 +37,7 @@ extension Route {
         }
         let firstWaypointCoordinate: CLLocationCoordinate2D?
         if let first = reversedWaypoints.ordered.first,
-           let marker = await spatialData.referenceEntity(byID: first.markerId) {
+           let marker = await spatialRead.referenceEntity(byID: first.markerId) {
             firstWaypointCoordinate = CLLocationCoordinate2D(latitude: marker.latitude,
                                                              longitude: marker.longitude)
         } else {
@@ -61,15 +65,19 @@ extension Route {
 
         var original = route
 
-        try await spatialData.addRoute(reversed)
+        try await spatialWrite.addRoute(reversed)
 
         original.reversedRouteId = reversed.id
         reversed.reversedRouteId = original.id
 
-        try await spatialData.updateRoute(original)
-        try await spatialData.updateRoute(reversed)
+        try await spatialWrite.updateRoute(original)
+        try await spatialWrite.updateRoute(reversed)
 
-        return await spatialData.route(byKey: reversed.id) ?? reversed
+        return await spatialRead.route(byKey: reversed.id) ?? reversed
+    }
+
+    static func createReversedRoute(from route: Route, using spatialData: any SoundscapeIOSData.SpatialDataContract) async throws -> Route? {
+        try await createReversedRoute(from: route, using: spatialData, spatialWrite: spatialData)
     }
 
     @MainActor

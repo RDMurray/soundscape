@@ -27,6 +27,7 @@ class NavilensRecommender: Recommender {
     
     let publisher: CurrentValueSubject<(() -> AnyView)?, Never> = .init(nil)
     private var listeners: [AnyCancellable] = []
+    private var publishTask: Task<Void, Never>?
     
     // MARK: Initialization
     
@@ -48,51 +49,60 @@ class NavilensRecommender: Recommender {
     }
     
     deinit {
+        publishTask?.cancel()
         listeners.cancelAndRemoveAll()
     }
     
     // MARK: Manage Publisher
     
     private func publishCurrentValue() {
-        let providers = UIRuntimeProviderRegistry.providers
-        var currentValue: (() -> AnyView)?
-        
-        defer {
-            // Publish the current value
-            self.publisher.value = currentValue
-        }
-        
-        guard let location = providers.uiCurrentUserLocation() else {
-            // Location is unknown
-            return
-        }
-        
-        // Search for NaviLens-enabled POIs within 30 meters of given location
-        let navilensOnly = Filter.superCategories(orExpected: [SuperCategory.navilens])
-        let navilensInRangeDistance: CLLocationDistance = 30
+        publishTask?.cancel()
+        publishTask = Task { @MainActor [weak self] in
+            guard let self else {
+                return
+            }
 
-        guard let dataView = providers.uiSpatialDataContext()?.getDataView(for: location, searchDistance: navilensInRangeDistance) else {
-            return
-        }
+            let providers = UIRuntimeProviderRegistry.providers
+            guard let location = providers.uiCurrentUserLocation() else {
+                self.publisher.value = nil
+                return
+            }
 
-        guard let first = dataView.pois.filtered(by: navilensOnly).sorted(by: {
-            // Sort NaviLens-enabled POIs by distance
-            return location.coordinate.ssGeoCoordinate.distance(to: $0.centroidCoordinate.ssGeoCoordinate) < location.coordinate.ssGeoCoordinate.distance(to: $1.centroidCoordinate.ssGeoCoordinate)
-        }).first else {
-            // There are no NaviLens-enabled POIs nearby
-            return
-        }
+            // Search for NaviLens-enabled POIs within 30 meters of given location.
+            let navilensOnly = Filter.superCategories(orExpected: [SuperCategory.navilens])
+            let navilensInRangeDistance: CLLocationDistance = 30
 
-        if location.coordinate.ssGeoCoordinate.distance(to: first.centroidCoordinate.ssGeoCoordinate) > navilensInRangeDistance {
-            // Nearest NaviLens-enabled POI is >30m away
-            return
-        }
+            guard let dataView = await providers.uiSpatialDataContext()?
+                .getDataViewAsync(for: location, searchDistance: navilensInRangeDistance) else {
+                guard !Task.isCancelled else {
+                    return
+                }
+                self.publisher.value = nil
+                return
+            }
 
-        GDLogVerbose(.spatialData, String(format: "Nearest NaviLens POI is %fm away", location.coordinate.ssGeoCoordinate.distance(to: first.centroidCoordinate.ssGeoCoordinate)))
+            guard !Task.isCancelled else {
+                return
+            }
 
-        // Update the current value
-        currentValue = {
-            AnyView(NavilensRecommenderView(poi: first))
+            guard let first = dataView.pois.filtered(by: navilensOnly).sorted(by: {
+                location.coordinate.ssGeoCoordinate.distance(to: $0.centroidCoordinate.ssGeoCoordinate)
+                    < location.coordinate.ssGeoCoordinate.distance(to: $1.centroidCoordinate.ssGeoCoordinate)
+            }).first else {
+                self.publisher.value = nil
+                return
+            }
+
+            let distance = location.coordinate.ssGeoCoordinate.distance(to: first.centroidCoordinate.ssGeoCoordinate)
+            guard distance <= navilensInRangeDistance else {
+                self.publisher.value = nil
+                return
+            }
+
+            GDLogVerbose(.spatialData, String(format: "Nearest NaviLens POI is %fm away", distance))
+            self.publisher.value = {
+                AnyView(NavilensRecommenderView(poi: first))
+            }
         }
     }
     

@@ -312,8 +312,92 @@ private final class PreviewSpatialContractStore: SoundscapeIOSData.SpatialReadCo
         return GenericLocation(ref: reference)
     }
 
+    func syncPointOfInterest(byKey key: String?) -> POI? {
+        guard let key,
+              let reference = referenceByID.values.first(where: { $0.entityKey == key }) else {
+            return nil
+        }
+
+        return GenericLocation(ref: reference)
+    }
+
+    func road(byKey key: String) async -> Road? {
+        nil
+    }
+
+    func syncRoadType(forKey key: String) -> String? {
+        nil
+    }
+
+    func roadType(forKey key: String) async -> String? {
+        nil
+    }
+
+    func syncRoadIsRoundabout(forKey key: String) -> Bool {
+        false
+    }
+
+    func roadIsRoundabout(forKey key: String) async -> Bool {
+        false
+    }
+
+    func syncRoadCoordinates(forKey key: String) -> [CLLocationCoordinate2D]? {
+        nil
+    }
+
+    func roadCoordinates(forKey key: String) async -> [SSGeoCoordinate]? {
+        nil
+    }
+
+    func syncIntersections(forRoadKey key: String) -> [Intersection] {
+        []
+    }
+
+    func intersections(forRoadKey key: String) async -> [Intersection] {
+        []
+    }
+
+    func syncRoads(forIntersectionKey key: String) -> [Road] {
+        []
+    }
+
+    func roads(forIntersectionKey key: String) async -> [Road] {
+        []
+    }
+
+    func syncTileSnapshots(around location: CLLocation,
+                           radius: CLLocationDistance,
+                           zoomLevel: UInt) -> [SpatialDataTileSnapshot] {
+        []
+    }
+
+    func tileSnapshots(around location: SSGeoLocation,
+                       radiusMeters: Double,
+                       zoomLevel: UInt) async -> [SpatialDataTileSnapshot] {
+        []
+    }
+
+    func syncMarkersNear(_ coordinate: CLLocationCoordinate2D, range: CLLocationDistance) -> [ReferenceEntity] {
+        referenceByID.values
+            .filter { SSGeoMath.distanceMeters(from: $0.coordinate, to: coordinate.ssGeoCoordinate) <= range }
+            .sorted { $0.id < $1.id }
+    }
+
     func tiles(forDestinations: Bool, forReferences: Bool, at zoomLevel: UInt, destination: ReferenceEntity?) async -> Set<VectorTile> {
         []
+    }
+
+    func syncGenericLocations(near location: CLLocation, range: CLLocationDistance?) -> [POI] {
+        let maxRange = range ?? .greatestFiniteMagnitude
+
+        return referenceByID.values.compactMap { reference in
+            let distance = SSGeoMath.distanceMeters(from: location.coordinate.ssGeoCoordinate, to: reference.coordinate)
+            guard distance <= maxRange else {
+                return nil
+            }
+
+            return GenericLocation(ref: reference)
+        }
     }
 
     func genericLocations(near location: SSGeoLocation, rangeMeters: Double?) async -> [POI] {
@@ -581,6 +665,11 @@ extension RealmPreviewSamples {
             spatialRead: store,
             spatialWriteFactory: { _ in store },
             spatialMaintenanceWriteFactory: { _ in store }
+        )
+        StorageServiceRegistry.installContractBackedDefaults(
+            spatialRead: store,
+            spatialWrite: store,
+            spatialMaintenanceWrite: store
         )
     }
 }

@@ -3,6 +3,7 @@
 //  Soundscape
 //
 //  Copyright (c) Microsoft Corporation.
+//  Copyright (c) Soundscape Community Contributers.
 //  Licensed under the MIT License.
 //
 
@@ -83,7 +84,7 @@ class ShareRouteAlertObserver: NotificationObserver {
                     return
                 }
 
-                if await DataContractRegistry.spatialData.route(byKey: route.id) != nil {
+                if await StorageServiceRegistry.routes.route(byID: route.id) != nil {
                     // Route already exists.
                     // Present another alert to ask the user what to do.
                     self.presentImportExistingRouteAlert(newRoute: route)

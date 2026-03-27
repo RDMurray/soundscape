@@ -153,9 +153,7 @@ struct MarkersList: View {
     
     private func presentDeleteConfirmation(for markerID: String) {
         Task { @MainActor in
-            let routeNames = await DataContractRegistry.spatialData
-                .routes(containingMarkerID: markerID)
-                .map(\.name)
+            let routeNames = await StorageServiceRegistry.references.routeNames(containingMarkerID: markerID)
             alert = confirmationAlert(for: markerID, routeNames: routeNames)
             showAlert = true
         }

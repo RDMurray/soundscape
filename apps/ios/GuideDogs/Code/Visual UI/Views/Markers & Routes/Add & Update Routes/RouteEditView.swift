@@ -12,6 +12,7 @@ import SwiftUI
 import CoreLocation
 import enum SSDataContracts.RouteDataError
 import SSGeo
+import SoundscapeIOSData
 
 @MainActor
 struct RouteEditView: View {
@@ -163,7 +164,7 @@ struct RouteEditView: View {
 
         Task { @MainActor in
             do {
-                try await DataContractRegistry.spatialData.deleteRoute(id: id)
+                try await StorageServiceRegistry.routes.deleteRoute(id: id)
                 navHelper.onNavigationAction(deleteAction ?? .popViewController)
             } catch {
                 alert = .error
@@ -197,12 +198,7 @@ struct RouteEditView: View {
     }
     
     private func onAddRoute() async throws {
-        let route = Route(name: name,
-                          description: description,
-                          waypoints: identifiableWaypoints.asRouteWaypoint,
-                          firstWaypointCoordinate: identifiableWaypoints.firstWaypointCoordinate)
-        
-        try await DataContractRegistry.spatialData.addRoute(route)
+        try await StorageServiceRegistry.routes.addRoute(routePersistenceRequest)
     }
     
     private func onUpdateRoute(_ detail: RouteDetail) async throws {
@@ -211,41 +207,11 @@ struct RouteEditView: View {
             throw RouteDataError.doesNotExist
         }
 
-        var updatedRoute = Route(name: name,
-                                 description: description,
-                                 waypoints: identifiableWaypoints.asRouteWaypoint,
-                                 firstWaypointCoordinate: identifiableWaypoints.firstWaypointCoordinate)
-        updatedRoute.id = id
-        
-        try await DataContractRegistry.spatialData.updateRoute(updatedRoute)
+        try await StorageServiceRegistry.routes.updateRoute(id: id, with: routePersistenceRequest)
     }
     
     private func onImportRoute(_ route: Route) async throws {
-        var route = route
-
-        if name != route.name {
-            // If the name has changed from what was imported,
-            // update it
-            route.name = name
-        }
-        
-        if route.routeDescription != description {
-            // Update description
-            route.routeDescription = description
-        }
-
-        let existingMarkerIDs = route.waypoints.ordered.map(\.markerId)
-        let updatedMarkerIDs = identifiableWaypoints.compactMap { $0.locationDetail.markerId }
-
-        if existingMarkerIDs != updatedMarkerIDs {
-            // Update waypoints
-            route.waypoints.removeAll()
-            route.waypoints.append(contentsOf: identifiableWaypoints.asRouteWaypoint)
-            route.firstWaypointLatitude = identifiableWaypoints.firstWaypointCoordinate?.latitude
-            route.firstWaypointLongitude = identifiableWaypoints.firstWaypointCoordinate?.longitude
-        }
-        
-        try await DataContractRegistry.spatialData.addRoute(route)
+        try await StorageServiceRegistry.routes.importRoute(route, with: routePersistenceRequest)
     }
 
     private func refreshImportRouteExists() {
@@ -254,8 +220,15 @@ struct RouteEditView: View {
         }
 
         Task { @MainActor in
-            importRouteExists = await DataContractRegistry.spatialData.route(byKey: route.id) != nil
+            importRouteExists = await StorageServiceRegistry.routes.containsRoute(id: route.id)
         }
+    }
+
+    private var routePersistenceRequest: RoutePersistenceRequest {
+        RoutePersistenceRequest(name: name,
+                                routeDescription: description,
+                                waypoints: identifiableWaypoints.asRouteWaypoint,
+                                firstWaypointCoordinate: identifiableWaypoints.firstWaypointCoordinate?.ssGeoCoordinate)
     }
     
     private var alertView: Alert {

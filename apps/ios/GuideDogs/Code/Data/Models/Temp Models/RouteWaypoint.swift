@@ -23,7 +23,19 @@ typealias RouteWaypoint = SSDataDomain.RouteWaypoint
 
 @MainActor
 extension Array where Element == RouteWaypoint {
+    func locationDetails() async -> [LocationDetail] {
+        await locationDetails { markerID in
+            await StorageServiceRegistry.references.referenceEntity(byID: markerID)
+        }
+    }
+
     func locationDetails(using spatialRead: any SoundscapeIOSData.SpatialReadContract) async -> [LocationDetail] {
+        await locationDetails { markerID in
+            await spatialRead.referenceEntity(byID: markerID)
+        }
+    }
+
+    private func locationDetails(resolvingReferenceEntity resolve: (String) async -> ReferenceEntity?) async -> [LocationDetail] {
         var details: [LocationDetail] = []
 
         for waypoint in self {
@@ -32,7 +44,7 @@ extension Array where Element == RouteWaypoint {
                 continue
             }
 
-            guard let marker = await spatialRead.referenceEntity(byID: waypoint.markerId) else {
+            guard let marker = await resolve(waypoint.markerId) else {
                 continue
             }
 

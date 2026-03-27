@@ -15,7 +15,11 @@ import SoundscapeIOSData
 extension SSDataContracts.RouteParameters {
     @MainActor
     init?(route: SSDataDomain.Route, context: Context) async {
-        await self.init(route: route, context: context, using: DataContractRegistry.spatialData)
+        guard let parameters = await StorageServiceRegistry.routes.routeParameters(for: route, context: context) else {
+            return nil
+        }
+
+        self = parameters
     }
 
     @MainActor

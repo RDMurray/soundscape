@@ -31,7 +31,7 @@ struct RoadDirection {
     @MainActor
     init(_ road: Road, _ bearing: CLLocationDirection, _ direction: Direction) {
         roadKey = road.key
-        roadType = SpatialDataAppRuntime.roadType(forKey: road.key) ?? "road"
+        roadType = road.roadType
         roadName = road.name
         localizedRoadName = road.localizedName
         self.bearing = bearing
@@ -64,7 +64,7 @@ extension RoadDirection {
 @MainActor
 extension Road {
     var roundabout: Bool {
-        SpatialDataAppRuntime.roadIsRoundabout(forKey: key)
+        isRoundabout
     }
 
     func bearing(maxRoadDistance: CLLocationDistance = SSGeoPath.maxDistanceForBearingCalculation,
@@ -77,16 +77,12 @@ extension Road {
         return SSGeoPath.pathBearing(for: path.map(\.ssGeoCoordinate), maxDistance: maxRoadDistance)
     }
 
-    private var roadType: String {
-        SpatialDataAppRuntime.roadType(forKey: key) ?? "road"
-    }
-
     var intersections: [Intersection] {
-        SpatialDataAppRuntime.intersections(forRoadKey: key)
+        StorageServiceRegistry.resolvedIntersections(forRoadKey: key)
     }
 
     var coordinates: [CLLocationCoordinate2D]? {
-        SpatialDataAppRuntime.roadCoordinates(forKey: key)
+        roadCoordinates
     }
 
     func intersection(atCoordinate coordinate: CLLocationCoordinate2D) -> Intersection? {
@@ -110,7 +106,7 @@ extension Road {
 @MainActor
 extension Intersection {
     var roads: [Road] {
-        SpatialDataAppRuntime.roads(forIntersectionKey: key)
+        StorageServiceRegistry.resolvedRoads(forIntersectionKey: key)
     }
 
     public var location: CLLocation {

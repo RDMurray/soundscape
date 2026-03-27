@@ -288,12 +288,11 @@ extension RouteDetailsView {
 
             Task { @MainActor in
                 do {
-                    guard let existingRoute = await DataContractRegistry.spatialData.route(byKey: route.detail.id) else {
+                    guard let existingRoute = await StorageServiceRegistry.routes.route(byID: route.detail.id) else {
                         return
                     }
 
-                    if let reversedRoute = try await Route.createReversedRoute(from: existingRoute,
-                                                                              using: DataContractRegistry.spatialData) {
+                    if let reversedRoute = try await StorageServiceRegistry.createReversedRoute(from: existingRoute) {
                         let targetDetail = RouteDetail(source: .cache(route: reversedRoute))
                         guard let guidance = makeRouteGuidance(targetDetail) else {
                             return

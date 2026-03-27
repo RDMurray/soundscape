@@ -265,13 +265,14 @@ class IntersectionGenerator: AutomaticGenerator, BehaviorEventStreamSubscribing 
             return
         }
         
-        guard let result = reverseGeocoder.reverseGeocode(location) else {
-            return
+        Task { @MainActor [weak self] in
+            guard let self, let result = await self.reverseGeocoder.reverseGeocodeAsync(location) else {
+                return
+            }
+
+            GDLogIntersectionInfo("Generating intersection departure event")
+            self.owner.delegate?.process(IntersectionDepartureEvent(result))
         }
-        
-        GDLogIntersectionInfo("Generating intersection departure event")
-        
-        owner.delegate?.process(IntersectionDepartureEvent(result))
     }
     
     /// We currently support only one primary intersection. When we finish the callout for the

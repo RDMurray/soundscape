@@ -16,6 +16,7 @@ import SoundscapeIOSData
 
 protocol ReverseGeocoder: AnyObject {
     func reverseGeocode(_ location: CLLocation) -> ReverseGeocoderResult?
+    func reverseGeocodeAsync(_ location: CLLocation) async -> ReverseGeocoderResult?
     func reverseGeocode(_ location: CLLocation, data: SpatialDataViewProtocol, heading: Heading) -> ReverseGeocoderResult
 }
 
@@ -82,6 +83,17 @@ class ReverseGeocoderContext: ReverseGeocoder {
         let heading = AppContext.shared.geolocationManager.collectionHeading
         return reverseGeocode(location, data: dataView, heading: heading)
     }
+
+    func reverseGeocodeAsync(_ location: CLLocation) async -> ReverseGeocoderResult? {
+        guard let dataView = await spatialDataContext?.getDataViewAsync(for: location,
+                                                                        searchDistance: SpatialDataContext.initialPOISearchDistance) else {
+            GDLogGeocoderInfo("Unable to get POIs, can't reverse geocode")
+            return nil
+        }
+
+        let heading = AppContext.shared.geolocationManager.collectionHeading
+        return reverseGeocode(location, data: dataView, heading: heading)
+    }
     
     /// Reverse geocodes a location into 1 of 4 possible states (within a POI, alongside a
     /// road, general location, unknown location) using the provided `SpatialDataView` (e.g. the roads
@@ -99,7 +111,11 @@ class ReverseGeocoderContext: ReverseGeocoder {
         // Check to see if the user is inside a building
         for entity in entities where entity.contains(location: location.coordinate) {
             let isDest = isCurrentDestination(key: entity.key)
-            let res = InsideGeocoderResult(location: location, heading: heading, key: entity.key, wasDestination: isDest)
+            let res = InsideGeocoderResult(location: location,
+                                           heading: heading,
+                                           key: entity.key,
+                                           poi: entity,
+                                           wasDestination: isDest)
             logState(res)
             
             // We are indoors, so clear the previous road key (the user can't be stuck to a road if they are indoors)
@@ -111,8 +127,10 @@ class ReverseGeocoderContext: ReverseGeocoder {
         // Save the nearest POI (we aren't sure yet if this is going to be an alongside road location or a generic location)
         var poiKey: String?
         var poiIsDestination: Bool = false
+        var poi: POI?
         if let entity = entities.first {
             poiKey = entity.key
+            poi = entity
             poiIsDestination = isCurrentDestination(key: entity.key)
         }
         
@@ -156,10 +174,13 @@ class ReverseGeocoderContext: ReverseGeocoder {
                 let res = AlongsideGeocoderResult(location: location,
                                                   heading: heading,
                                                   roadKey: selectedRoad.key,
+                                                  road: selectedRoad,
                                                   roadLocation: selectedRoadLocation,
                                                   closestRoadKey: searchResult.closest!.key,
+                                                  closestRoad: searchResult.closest!,
                                                   closestRoadLocation: searchResult.closestLocation!,
-                                                  intersectionKey: intersection?.key)
+                                                  intersectionKey: intersection?.key,
+                                                  intersection: intersection)
                 logState(res)
                 return res
             }
@@ -168,10 +189,13 @@ class ReverseGeocoderContext: ReverseGeocoder {
             let res = GenericGeocoderResult(location: location,
                                             heading: heading,
                                             roadKey: selectedRoad.key,
+                                            road: selectedRoad,
                                             roadLocation: selectedRoadLocation,
                                             closestRoadKey: searchResult.closest!.key,
+                                            closestRoad: searchResult.closest!,
                                             closestRoadLocation: searchResult.closestLocation!,
                                             poiKey: poiKey,
+                                            poi: poi,
                                             wasDestination: poiIsDestination)
             logState(res)
             return res
@@ -181,7 +205,11 @@ class ReverseGeocoderContext: ReverseGeocoder {
         previousRoadKey = nil
         
         // The location isn't alongside a road (and we couldn't find a nearby road), so return a generic result
-        let res = GenericGeocoderResult(location: location, heading: heading, poiKey: poiKey, wasDestination: poiIsDestination)
+        let res = GenericGeocoderResult(location: location,
+                                        heading: heading,
+                                        poiKey: poiKey,
+                                        poi: poi,
+                                        wasDestination: poiIsDestination)
         logState(res)
         return res
     }
@@ -215,7 +243,7 @@ class ReverseGeocoderContext: ReverseGeocoder {
                 return
             }
 
-            guard let referenceEntity = await DataContractRegistry.spatialData.referenceEntity(byID: referenceID),
+            guard let referenceEntity = await StorageServiceRegistry.references.referenceEntity(byID: referenceID),
                   let entityKey = referenceEntity.entityKey else {
                 guard self.destinationReferenceID == referenceID else {
                     return
@@ -239,11 +267,11 @@ class ReverseGeocoderContext: ReverseGeocoder {
         case let inside as InsideGeocoderResult:
             GDLogLocationVerbose("[RG]: state (inside)")
             GDLogLocationVerbose("[RG]:     Coordinate: \(inside.location.description)")
-            GDLogLocationVerbose("[RG]:     POI:        \(inside.poi?.localizedName ?? "unknown")")
+            GDLogLocationVerbose("[RG]:     POI:        \(inside.poi.localizedName)")
         case let alongside as AlongsideGeocoderResult:
             GDLogLocationVerbose("[RG]: state (alongside)")
             GDLogLocationVerbose("[RG]:     Coordinate:   \(alongside.location.description)")
-            GDLogLocationVerbose("[RG]:     Road:         \(alongside.road?.localizedName ?? "unknown")")
+            GDLogLocationVerbose("[RG]:     Road:         \(alongside.road.localizedName)")
             GDLogLocationVerbose("[RG]:     Intersection: \(alongside.intersection?.localizedName ?? "unknown")")
             GDLogLocationVerbose("[RG]:     Address:      \(alongside.estimatedAddress?.streetName ?? "unknown")")
         case let generic as GenericGeocoderResult:
@@ -281,21 +309,36 @@ class ReverseGeocoderContext: ReverseGeocoder {
         guard let dataView = AppContext.shared.spatialDataContext.getDataView(for: detail.location) else {
             return nil
         }
-        
-        let namedRoads = dataView.roads.filter({ !$0.name.isEmpty })
-        let result = ReverseGeocoderContext.findNearestRoads(namedRoads.isEmpty ? dataView.roads : namedRoads, location: detail.location, stickyRoadKey: nil)
-        
+
+        return closestIntersection(for: detail, dataView: dataView)
+    }
+
+    static func closestIntersectionAsync(for detail: LocationDetail) async -> Intersection? {
+        guard let dataView = await AppContext.shared.spatialDataContext.getDataViewAsync(for: detail.location) else {
+            return nil
+        }
+
+        return closestIntersection(for: detail, dataView: dataView)
+    }
+
+    private static func closestIntersection(for detail: LocationDetail,
+                                            dataView: SpatialDataViewProtocol) -> Intersection? {
+        let namedRoads = dataView.roads.filter { !$0.name.isEmpty }
+        let result = ReverseGeocoderContext.findNearestRoads(namedRoads.isEmpty ? dataView.roads : namedRoads,
+                                                             location: detail.location,
+                                                             stickyRoadKey: nil)
+
         guard let closestRoad = result.closest, let closestLocation = result.closestExistingLocation else {
             return nil
         }
-        
+
         // If the closest existing location isn't actually an intersection, then create a synthesized one and return it
         guard let intersection = closestRoad.intersection(atCoordinate: closestLocation.coordinate) else {
             return Intersection.synthesized(key: UUID().uuidString,
                                             coordinate: closestLocation.coordinate,
                                             roadIDs: [closestRoad.key])
         }
-        
+
         return intersection
     }
     

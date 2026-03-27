@@ -14,7 +14,13 @@ import SoundscapeIOSData
 
 @MainActor
 struct RealmSpatialReadContract: SpatialReadContract {
-    init() {}
+    private let mirror = GRDBSpatialCacheMaintenanceService()
+    private let userDataStore: GRDBUserDataStore?
+    private let references = RealmReferenceQueryService()
+
+    init(userDataStore: GRDBUserDataStore? = nil) {
+        self.userDataStore = userDataStore
+    }
 
     func routes() async -> [Route] {
         SpatialDataCache.routes()
@@ -57,11 +63,16 @@ struct RealmSpatialReadContract: SpatialReadContract {
     }
 
     func referenceEntity(byID id: String) async -> ReferenceEntity? {
-        SpatialDataCache.referenceEntityByKey(id)?.domainEntity
+        if let userDataStore,
+           let reference = try? userDataStore.referenceEntity(byID: id) {
+            return reference
+        }
+
+        return references.referenceEntity(byID: id)?.domainEntity
     }
 
     func referenceCallout(byID id: String) async -> SSDataContracts.ReferenceCalloutReadData? {
-        guard let marker = SpatialDataCache.referenceEntityByKey(id) else {
+        guard let marker = await referenceEntity(byID: id) else {
             return nil
         }
 
@@ -69,7 +80,7 @@ struct RealmSpatialReadContract: SpatialReadContract {
     }
 
     func distanceToClosestLocation(forMarkerID id: String, from location: SSGeoLocation) async -> Double? {
-        guard let marker = SpatialDataCache.referenceEntityByKey(id) else {
+        guard let marker = await referenceEntity(byID: id) else {
             return nil
         }
 
@@ -77,7 +88,7 @@ struct RealmSpatialReadContract: SpatialReadContract {
     }
 
     func referenceMetadata(byID id: String) async -> SSDataContracts.ReferenceReadMetadata? {
-        guard let referenceEntity = SpatialDataCache.referenceEntityByKey(id) else {
+        guard let referenceEntity = await referenceEntity(byID: id) else {
             return nil
         }
 
@@ -85,7 +96,7 @@ struct RealmSpatialReadContract: SpatialReadContract {
     }
 
     func referenceMetadata(byEntityKey key: String) async -> SSDataContracts.ReferenceReadMetadata? {
-        guard let referenceEntity = SpatialDataCache.referenceEntityByEntityKey(key) else {
+        guard let referenceEntity = await referenceEntity(byEntityKey: key) else {
             return nil
         }
 
@@ -93,86 +104,77 @@ struct RealmSpatialReadContract: SpatialReadContract {
     }
 
     func markerParameters(byID id: String) async -> MarkerParameters? {
-        guard let marker = SpatialDataCache.referenceEntityByKey(id) else {
+        guard let marker = await referenceEntity(byID: id) else {
             return nil
         }
 
-        let resolvedMarker = SpatialDataCache.referenceEntityByLocation(marker.domainEntity.coordinate.clCoordinate)?.domainEntity
-            ?? marker.domainEntity
+        let resolvedMarker = await referenceEntity(byCoordinate: marker.coordinate) ?? marker
         return MarkerParameters(marker: resolvedMarker, markerID: id)
     }
 
     func markerParameters(byCoordinate coordinate: SSGeoCoordinate) async -> MarkerParameters? {
-        guard let marker = SpatialDataCache.referenceEntityByLocation(coordinate.clCoordinate) else {
+        guard let marker = await referenceEntity(byCoordinate: coordinate) else {
             return nil
         }
 
-        return MarkerParameters(marker: marker.domainEntity)
+        return MarkerParameters(marker: marker)
     }
 
     func markerParameters(byEntityKey key: String) async -> MarkerParameters? {
-        guard let marker = SpatialDataCache.referenceEntityByEntityKey(key) else {
+        guard let marker = await referenceEntity(byEntityKey: key) else {
             return nil
         }
 
-        return MarkerParameters(marker: marker.domainEntity)
+        return MarkerParameters(marker: marker)
     }
 
     func markerParametersForBackup() async -> [MarkerParameters] {
-        SpatialDataCache.referenceEntities().compactMap { MarkerParameters(marker: $0.domainEntity) }
+        await referenceEntities().compactMap { MarkerParameters(marker: $0) }
     }
 
     func referenceEntity(byEntityKey key: String) async -> ReferenceEntity? {
-        SpatialDataCache.referenceEntityByEntityKey(key)?.domainEntity
+        if let userDataStore,
+           let reference = try? userDataStore.referenceEntity(byEntityKey: key) {
+            return reference
+        }
+
+        return references.referenceEntity(byEntityKey: key)?.domainEntity
     }
 
     func referenceEntity(byCoordinate coordinate: SSGeoCoordinate) async -> ReferenceEntity? {
-        SpatialDataCache.referenceEntityByLocation(coordinate.clCoordinate)?.domainEntity
+        if let userDataStore,
+           let reference = try? userDataStore.referenceEntity(byCoordinate: coordinate) {
+            return reference
+        }
+
+        return references.referenceEntity(byLocation: coordinate.clCoordinate)?.domainEntity
     }
 
     func referenceEntity(byGenericLocation location: GenericLocation) async -> ReferenceEntity? {
-        SpatialDataCache.referenceEntityByGenericLocation(location)?.domainEntity
+        if let userDataStore,
+           let reference = try? userDataStore.referenceEntity(byGenericLocation: location) {
+            return reference
+        }
+
+        return references.referenceEntity(byGenericLocation: location)?.domainEntity
     }
 
     func referenceEntities() async -> [ReferenceEntity] {
-        SpatialDataCache.referenceEntities().map(\.domainEntity)
+        let fallbackReferences = references.referenceEntities().map(\.domainEntity)
+        guard let userDataStore,
+              let storeReferences = try? userDataStore.referenceEntities() else {
+            return fallbackReferences
+        }
+
+        return mergedReferences(preferred: storeReferences, fallback: fallbackReferences)
     }
 
     func cachedAddressRecords() async -> [SSDataContracts.AddressCacheRecord] {
-        var records: [SSDataContracts.AddressCacheRecord] = []
-
-        for reference in SpatialDataCache.referenceEntities() {
-            guard let address = reference.getPOI() as? Address else {
-                continue
-            }
-
-            let record = SSDataContracts.AddressCacheRecord(
-                key: address.key,
-                lastSelectedDate: address.lastSelectedDate,
-                name: address.name,
-                estimatedAddress: SSDataContracts.EstimatedAddressReadData(
-                    addressLine: address.addressLine,
-                    streetName: address.streetName,
-                    subThoroughfare: nil
-                ),
-                coordinate: SSGeoCoordinate(latitude: address.latitude, longitude: address.longitude),
-                centroidCoordinate: SSGeoCoordinate(
-                    latitude: address.centroidLatitude,
-                    longitude: address.centroidLongitude
-                ),
-                searchString: address.searchString
-            )
-
-            if records.contains(where: { $0.key == record.key }) == false {
-                records.append(record)
-            }
-        }
-
-        return records
+        mirror.resolvedCachedAddressRecords()
     }
 
     func recentlySelectedPOIs() async -> [POI] {
-        SpatialDataCache.recentlySelectedObjects()
+        mirror.recentlySelectedPointsOfInterest()
     }
 
     func estimatedAddress(near location: SSGeoLocation) async -> SSDataContracts.EstimatedAddressReadData? {
@@ -188,11 +190,45 @@ struct RealmSpatialReadContract: SpatialReadContract {
     }
 
     func referenceEntities(near coordinate: SSGeoCoordinate, rangeMeters: Double) async -> [ReferenceEntity] {
-        SpatialDataCache.referenceEntitiesNear(coordinate.clCoordinate, range: rangeMeters).map(\.domainEntity)
+        let fallbackReferences = references.referenceEntities(near: coordinate.clCoordinate, range: rangeMeters).map(\.domainEntity)
+        guard let userDataStore,
+              let storeReferences = try? userDataStore.referenceEntities(near: coordinate, rangeMeters: rangeMeters, isTemp: false) else {
+            return fallbackReferences
+        }
+
+        return mergedReferences(preferred: storeReferences, fallback: fallbackReferences)
     }
 
     func poi(byKey key: String) async -> POI? {
-        SpatialDataCache.searchByKey(key: key)
+        mirror.resolvedPointOfInterest(byKey: key)
+    }
+
+    func road(byKey key: String) async -> Road? {
+        mirror.resolvedRoad(byKey: key)
+    }
+
+    func roadType(forKey key: String) async -> String? {
+        mirror.resolvedRoadType(forKey: key)
+    }
+
+    func roadIsRoundabout(forKey key: String) async -> Bool {
+        mirror.resolvedRoadIsRoundabout(forKey: key)
+    }
+
+    func roadCoordinates(forKey key: String) async -> [SSGeoCoordinate]? {
+        mirror.resolvedRoadCoordinates(forKey: key)?.map(\.ssGeoCoordinate)
+    }
+
+    func intersections(forRoadKey key: String) async -> [SoundscapeIOSData.Intersection] {
+        mirror.resolvedIntersections(forRoadKey: key)
+    }
+
+    func roads(forIntersectionKey key: String) async -> [Road] {
+        mirror.resolvedRoads(forIntersectionKey: key)
+    }
+
+    func tileSnapshots(around location: SSGeoLocation, radiusMeters: Double, zoomLevel: UInt) async -> [SpatialDataTileSnapshot] {
+        mirror.resolvedTileSnapshots(for: VectorTile.tilesForRegion(location.clLocation, radius: radiusMeters, zoom: zoomLevel))
     }
 
     func tiles(forDestinations: Bool, forReferences: Bool, at zoomLevel: UInt, destination: ReferenceEntity?) async -> Set<VectorTile> {
@@ -203,7 +239,13 @@ struct RealmSpatialReadContract: SpatialReadContract {
     }
 
     func genericLocations(near location: SSGeoLocation, rangeMeters: Double?) async -> [POI] {
-        SpatialDataCache.genericLocationsNear(location.clLocation, range: rangeMeters)
+        let fallbackLocations = references.genericLocations(near: location.clLocation, range: rangeMeters)
+        guard let userDataStore,
+              let storeLocations = try? userDataStore.genericLocations(near: location, rangeMeters: rangeMeters) else {
+            return fallbackLocations
+        }
+
+        return mergedPOIs(preferred: storeLocations, fallback: fallbackLocations)
     }
 }
 
@@ -217,4 +259,34 @@ private extension MarkerParameters {
                   annotation: marker.annotation,
                   lastUpdatedDate: marker.lastUpdatedDate)
     }
+}
+
+private func mergedReferences(preferred: [ReferenceEntity], fallback: [ReferenceEntity]) -> [ReferenceEntity] {
+    var referencesByID: [String: ReferenceEntity] = [:]
+    referencesByID.reserveCapacity(preferred.count + fallback.count)
+
+    for reference in fallback {
+        referencesByID[reference.id] = reference
+    }
+
+    for reference in preferred {
+        referencesByID[reference.id] = reference
+    }
+
+    return Array(referencesByID.values)
+}
+
+private func mergedPOIs(preferred: [POI], fallback: [POI]) -> [POI] {
+    var pointsOfInterestByKey: [String: POI] = [:]
+    pointsOfInterestByKey.reserveCapacity(preferred.count + fallback.count)
+
+    for pointOfInterest in fallback {
+        pointsOfInterestByKey[pointOfInterest.key] = pointOfInterest
+    }
+
+    for pointOfInterest in preferred {
+        pointsOfInterestByKey[pointOfInterest.key] = pointOfInterest
+    }
+
+    return Array(pointsOfInterestByKey.values)
 }

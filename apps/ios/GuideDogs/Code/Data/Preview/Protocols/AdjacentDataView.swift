@@ -21,7 +21,7 @@ protocol AdjacentDataView {
     var isSupported: Bool { get }
     
     /// Constructs a `DecisionPoint` (see associated type) for this edge's `endpoint`
-    func decisionPointForEndpoint() -> DecisionPoint
+    func decisionPointForEndpointAsync() async -> DecisionPoint
     
     /// Generates callouts that should be performed for the items adjacent to
     /// this edge in the rooted graph.

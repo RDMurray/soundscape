@@ -1,3 +1,9 @@
 // Copyright (c) Soundscape Community Contributers.
 
-public protocol Road: POI {}
+import CoreLocation
+
+public protocol Road: POI {
+    var roadType: String { get }
+    var isRoundabout: Bool { get }
+    var roadCoordinates: [CLLocationCoordinate2D]? { get }
+}

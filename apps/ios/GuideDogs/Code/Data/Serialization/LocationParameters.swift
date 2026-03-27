@@ -18,7 +18,7 @@ extension SSDataContracts.LocationParameters {
     func fetchEntity(completion: @escaping Completion) {
         Task { @MainActor in
             do {
-                let entity = try await DataContractRegistry.spatialData
+                let entity = try await StorageServiceRegistry.pointsOfInterest
                     .materializePointOfInterest(from: self)
                 completion(.success(entity))
             } catch {

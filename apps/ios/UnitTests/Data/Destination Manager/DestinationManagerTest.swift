@@ -43,11 +43,7 @@ final class DestinationManagerTest: XCTestCase {
 
     @MainActor
     final class MockDestinationEntityStore: DestinationEntityStore {
-        var destinationPOIForReferenceIDHandler: ((String) -> POI?)?
-        var destinationEntityKeyForReferenceIDHandler: ((String) -> String?)?
-        var destinationIsTemporaryForReferenceIDHandler: ((String) -> Bool)?
-        var destinationNicknameForReferenceIDHandler: ((String) -> String?)?
-        var destinationEstimatedAddressForReferenceIDHandler: ((String) -> String?)?
+        var destinationSnapshotForReferenceIDHandler: ((String) async -> DestinationSnapshot?)?
         var markReferenceEntitySelectedHandler: ((String) async throws -> Void)?
         var setReferenceEntityTemporaryHandler: ((String, Bool) async throws -> Void)?
         var referenceEntityIDForGenericLocationHandler: ((GenericLocation) -> String?)?
@@ -57,24 +53,8 @@ final class DestinationManagerTest: XCTestCase {
         var addTemporaryReferenceEntityForEntityKeyHandler: ((String, String?) throws -> String)?
         var removeAllTemporaryReferenceEntitiesHandler: (() throws -> Void)?
 
-        func destinationPOI(forReferenceID id: String) -> POI? {
-            destinationPOIForReferenceIDHandler?(id)
-        }
-
-        func destinationEntityKey(forReferenceID id: String) -> String? {
-            destinationEntityKeyForReferenceIDHandler?(id)
-        }
-
-        func destinationIsTemporary(forReferenceID id: String) -> Bool {
-            destinationIsTemporaryForReferenceIDHandler?(id) ?? false
-        }
-
-        func destinationNickname(forReferenceID id: String) -> String? {
-            destinationNicknameForReferenceIDHandler?(id)
-        }
-
-        func destinationEstimatedAddress(forReferenceID id: String) -> String? {
-            destinationEstimatedAddressForReferenceIDHandler?(id)
+        func destinationSnapshot(forReferenceID id: String) async -> DestinationSnapshot? {
+            await destinationSnapshotForReferenceIDHandler?(id)
         }
 
         func markReferenceEntitySelected(forReferenceID id: String) async throws {
@@ -205,11 +185,13 @@ final class DestinationManagerTest: XCTestCase {
         let destinationSetExpectation = expectation(description: "destination changed includes destination entity key")
         var receivedDestinationEntityKey: String?
 
-        store.destinationPOIForReferenceIDHandler = { _ in
-            GenericLocation(lat: 42.7290570, lon: -73.6726370, name: "Test Destination")
-        }
-        store.destinationEntityKeyForReferenceIDHandler = { _ in
-            expectedEntityKey
+        store.destinationSnapshotForReferenceIDHandler = { _ in
+            DestinationSnapshot(referenceID: testID,
+                                poi: GenericLocation(lat: 42.7290570, lon: -73.6726370, name: "Test Destination"),
+                                entityKey: expectedEntityKey,
+                                isTemporary: false,
+                                nickname: nil,
+                                estimatedAddress: nil)
         }
         store.markReferenceEntitySelectedHandler = { _ in }
         store.removeAllTemporaryReferenceEntitiesHandler = { }
@@ -268,9 +250,9 @@ final class DestinationManagerTest: XCTestCase {
         var selectedIDs: [String] = []
         var removeAllTemporaryCallCount = 0
 
-        store.destinationPOIForReferenceIDHandler = { id in
+        store.destinationSnapshotForReferenceIDHandler = { id in
             lookedUpPOIIDs.append(id)
-            return SpatialDataDestinationEntityStore().destinationPOI(forReferenceID: id)
+            return await SpatialDataDestinationEntityStore().destinationSnapshot(forReferenceID: id)
         }
         store.markReferenceEntitySelectedHandler = { id in
             selectedIDs.append(id)
@@ -297,14 +279,11 @@ final class DestinationManagerTest: XCTestCase {
                                                                                                               name: "Test Metadata"),
                                                                                     estimatedAddress: nil)
         let store = MockDestinationEntityStore()
-        var temporaryLookupIDs: [String] = []
+        var snapshotLookupIDs: [String] = []
 
-        store.destinationPOIForReferenceIDHandler = { id in
-            SpatialDataDestinationEntityStore().destinationPOI(forReferenceID: id)
-        }
-        store.destinationIsTemporaryForReferenceIDHandler = { id in
-            temporaryLookupIDs.append(id)
-            return true
+        store.destinationSnapshotForReferenceIDHandler = { id in
+            snapshotLookupIDs.append(id)
+            return await SpatialDataDestinationEntityStore().destinationSnapshot(forReferenceID: id)
         }
         store.markReferenceEntitySelectedHandler = { _ in }
         store.removeAllTemporaryReferenceEntitiesHandler = {
@@ -315,7 +294,8 @@ final class DestinationManagerTest: XCTestCase {
         try await dm.setDestinationAsync(referenceID: testID, enableAudio: false, userLocation: nil, logContext: nil)
 
         await dm.clearStartupTemporaryDestinationIfNeeded()
-        XCTAssertEqual(temporaryLookupIDs, [testID])
+        XCTAssertEqual(snapshotLookupIDs, [testID])
+        XCTAssertEqual(dm.destinationKey, testID)
 
         try await dm.clearDestinationAsync(logContext: nil)
     }
@@ -328,8 +308,8 @@ final class DestinationManagerTest: XCTestCase {
         let store = MockDestinationEntityStore()
         var setTemporaryCalls: [(id: String, temporary: Bool)] = []
 
-        store.destinationPOIForReferenceIDHandler = { id in
-            SpatialDataDestinationEntityStore().destinationPOI(forReferenceID: id)
+        store.destinationSnapshotForReferenceIDHandler = { id in
+            await SpatialDataDestinationEntityStore().destinationSnapshot(forReferenceID: id)
         }
         store.setReferenceEntityTemporaryHandler = { id, temporary in
             setTemporaryCalls.append((id: id, temporary: temporary))
@@ -412,9 +392,14 @@ final class DestinationManagerTest: XCTestCase {
             lookedUpLocations.append(location.geoCoordinate)
             return existingID
         }
-        store.destinationPOIForReferenceIDHandler = { id in
+        store.destinationSnapshotForReferenceIDHandler = { id in
             XCTAssertEqual(id, existingID)
-            return GenericLocation(lat: 42.7292000, lon: -73.6727000, name: "Existing Entity Key Destination")
+            return DestinationSnapshot(referenceID: existingID,
+                                       poi: GenericLocation(lat: 42.7292000, lon: -73.6727000, name: "Existing Entity Key Destination"),
+                                       entityKey: nil,
+                                       isTemporary: false,
+                                       nickname: nil,
+                                       estimatedAddress: nil)
         }
         store.addTemporaryReferenceEntityHandler = { _, _ in
             addTemporaryCallCount += 1
@@ -452,9 +437,14 @@ final class DestinationManagerTest: XCTestCase {
             lookedUpLocations.append(location.geoCoordinate)
             return existingID
         }
-        store.destinationPOIForReferenceIDHandler = { id in
+        store.destinationSnapshotForReferenceIDHandler = { id in
             XCTAssertEqual(id, existingID)
-            return GenericLocation(lat: 42.7292000, lon: -73.6727000, name: "Existing Entity Key Destination Async")
+            return DestinationSnapshot(referenceID: existingID,
+                                       poi: GenericLocation(lat: 42.7292000, lon: -73.6727000, name: "Existing Entity Key Destination Async"),
+                                       entityKey: nil,
+                                       isTemporary: false,
+                                       nickname: nil,
+                                       estimatedAddress: nil)
         }
         store.addTemporaryReferenceEntityHandler = { _, _ in
             addTemporaryCallCount += 1
@@ -492,9 +482,14 @@ final class DestinationManagerTest: XCTestCase {
             lookedUpEntityKeys.append(key)
             return existingID
         }
-        store.destinationPOIForReferenceIDHandler = { id in
+        store.destinationSnapshotForReferenceIDHandler = { id in
             XCTAssertEqual(id, existingID)
-            return GenericLocation(lat: 42.7292000, lon: -73.6727000, name: "Existing Entity Key Destination")
+            return DestinationSnapshot(referenceID: existingID,
+                                       poi: GenericLocation(lat: 42.7292000, lon: -73.6727000, name: "Existing Entity Key Destination"),
+                                       entityKey: "entity-key-123",
+                                       isTemporary: false,
+                                       nickname: nil,
+                                       estimatedAddress: nil)
         }
         store.addTemporaryReferenceEntityForEntityKeyHandler = { _, _ in
             addTemporaryCallCount += 1
@@ -531,9 +526,14 @@ final class DestinationManagerTest: XCTestCase {
             lookedUpEntityKeys.append(key)
             return existingID
         }
-        store.destinationPOIForReferenceIDHandler = { id in
+        store.destinationSnapshotForReferenceIDHandler = { id in
             XCTAssertEqual(id, existingID)
-            return GenericLocation(lat: 42.7292000, lon: -73.6727000, name: "Existing Entity Key Destination Async")
+            return DestinationSnapshot(referenceID: existingID,
+                                       poi: GenericLocation(lat: 42.7292000, lon: -73.6727000, name: "Existing Entity Key Destination Async"),
+                                       entityKey: "entity-key-async-123",
+                                       isTemporary: false,
+                                       nickname: nil,
+                                       estimatedAddress: nil)
         }
         store.addTemporaryReferenceEntityForEntityKeyHandler = { _, _ in
             addTemporaryCallCount += 1

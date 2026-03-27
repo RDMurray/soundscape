@@ -59,38 +59,33 @@ struct GenericGeocoderResult: ReverseGeocoderResult {
     /// at the time the location was reverse geocoded. If `poiKey` is nil, this flag has
     /// no meaning.
     let wasDestination: Bool
-    
-    // MARK: Computed Properties
-    
-    var road: Road? {
-        SpatialDataAppRuntime.poi(by: roadKey) as? Road
-    }
-    
-    var closestRoad: Road? {
-        SpatialDataAppRuntime.poi(by: closestRoadKey) as? Road
-    }
-    
-    var poi: POI? {
-        SpatialDataAppRuntime.poi(by: poiKey)
-    }
+    let road: Road?
+    let closestRoad: Road?
+    let poi: POI?
     
     // MARK: Methods
     
     init(location loc: CLLocation,
          heading originalHeading: Heading,
-         roadKey road: String? = nil,
+         roadKey roadKey: String? = nil,
+         road resolvedRoad: Road? = nil,
          roadLocation roadLoc: CLLocation? = nil,
-         closestRoadKey closest: String? = nil,
+         closestRoadKey closestRoadKey: String? = nil,
+         closestRoad resolvedClosestRoad: Road? = nil,
          closestRoadLocation closestLoc: CLLocation? = nil,
-         poiKey poi: String? = nil,
-         wasDestination destination: Bool = false) {
+         poiKey poiKey: String? = nil,
+         poi resolvedPOI: POI? = nil,
+        wasDestination destination: Bool = false) {
         location = loc
         heading = originalHeading
-        roadKey = road
+        self.roadKey = roadKey
+        self.road = resolvedRoad
         roadLocation = roadLoc
-        closestRoadKey = closest
+        self.closestRoadKey = closestRoadKey
+        self.closestRoad = resolvedClosestRoad
         closestRoadLocation = closestLoc
-        poiKey = poi
+        self.poiKey = poiKey
+        self.poi = resolvedPOI
         wasDestination = destination
     }
     
@@ -169,22 +164,19 @@ struct InsideGeocoderResult: ReverseGeocoderResult {
     /// This flag indicates if the POI was the current destination at the time the location
     /// was reverse geocoded.
     let wasDestination: Bool
-    
-    // MARK: Computed Properties
-    
-    var poi: POI? {
-        SpatialDataAppRuntime.poi(by: poiKey)
-    }
+    let poi: POI
     
     // MARK: Methods
     
     init(location loc: CLLocation,
          heading originalHeading: Heading,
          key: String,
+         poi: POI,
          wasDestination destination: Bool = false) {
         location = loc
         heading = originalHeading
         poiKey = key
+        self.poi = poi
         wasDestination = destination
     }
     
@@ -194,10 +186,6 @@ struct InsideGeocoderResult: ReverseGeocoderResult {
     }
     
     func getCalloutComponents() -> LocationCalloutComponents? {
-        guard let poi = poi else {
-            return nil
-        }
-        
         // Note that we always return a distance of 0.0 and no encoded direction since the callout was generated within the location
         return LocationCalloutComponents(name: poi.localizedName,
                                          location: poi.closestLocation(from: location),
@@ -244,49 +232,39 @@ class AlongsideGeocoderResult: ReverseGeocoderResult {
     
     // Estimated address of the user's location
     var estimatedAddress: SSDataContracts.EstimatedAddressReadData?
-    
-    // MARK: Computed Properties
-    
-    var road: Road? {
-        SpatialDataAppRuntime.poi(by: roadKey) as? Road
-    }
-    
-    var closestRoad: Road? {
-        SpatialDataAppRuntime.poi(by: closestRoadKey) as? Road
-    }
-    
-    var intersection: Intersection? {
-        SpatialDataAppRuntime.intersection(by: intersectionKey)
-    }
+    let road: Road
+    let closestRoad: Road
+    let intersection: Intersection?
     
     // MARK: Methods
     
     init(location loc: CLLocation,
          heading originalHeading: Heading,
          roadKey road: String,
+         road resolvedRoad: Road,
          roadLocation roadLoc: CLLocation,
          closestRoadKey closest: String,
+         closestRoad resolvedClosestRoad: Road,
          closestRoadLocation closestLoc: CLLocation,
-         intersectionKey intersection: String?) {
+         intersectionKey intersectionKey: String?,
+         intersection: Intersection?) {
         location = loc
         heading = originalHeading
         roadKey = road
+        self.road = resolvedRoad
         roadLocation = roadLoc
         closestRoadKey  = closest
+        self.closestRoad = resolvedClosestRoad
         closestRoadLocation = closestLoc
-        intersectionKey = intersection
+        self.intersectionKey = intersectionKey
+        self.intersection = intersection
         
         Task { @MainActor [weak self] in
             guard let self = self else {
                 return
             }
-            SpatialDataAppRuntime.fetchEstimatedAddress(for: self.location) { [weak self] address in
-                guard let self = self else {
-                    return
-                }
-                self.estimatedAddress = address
-                NotificationCenter.default.post(name: Notification.Name.estimatedAddressDidComplete, object: self)
-            }
+            self.estimatedAddress = await StorageServiceRegistry.pointsOfInterest.estimatedAddress(near: self.location.ssGeoLocation)
+            NotificationCenter.default.post(name: Notification.Name.estimatedAddressDidComplete, object: self)
         }
     }
     
@@ -297,10 +275,7 @@ class AlongsideGeocoderResult: ReverseGeocoderResult {
     @MainActor
     func getRoadCalloutComponents(fromLocation: CLLocation? = nil, useClosest useClosestRoadIfAvailable: Bool = false, useOriginalHeading: Bool = false) -> LocationCalloutComponents? {
         let location = fromLocation ?? self.location
-        
-        guard let road = useClosestRoadIfAvailable ? closestRoad : road else {
-            return nil
-        }
+        let road = useClosestRoadIfAvailable ? closestRoad : self.road
         
         let roadLocation = useClosestRoadIfAvailable ? closestRoadLocation : self.roadLocation
         
@@ -328,11 +303,8 @@ class AlongsideGeocoderResult: ReverseGeocoderResult {
             LanguageFormatter.encodedDirection(toLocation: intersection.location)
         
         let localizedName: String
-        if let road = useClosestRoadIfAvailable ? closestRoad : road {
-            localizedName = intersection.localizedName(excluding: road.localizedName)
-        } else {
-            localizedName = intersection.localizedName
-        }
+        let road = useClosestRoadIfAvailable ? closestRoad : self.road
+        localizedName = intersection.localizedName(excluding: road.localizedName)
         
         return LocationCalloutComponents(name: localizedName,
                                          location: intersection.location,
@@ -345,13 +317,9 @@ class AlongsideGeocoderResult: ReverseGeocoderResult {
         guard let rhs = rhs as? AlongsideGeocoderResult else {
             return true
         }
-        
-        guard let road = road, let rhsRoad = rhs.road else {
-            return true
-        }
-        
+
         // We use road names to compare different roads, as road IDs are not reliable
         // because a road can be composed of multiple sections with different IDs.
-        return road.localizedName != rhsRoad.localizedName
+        return road.localizedName != rhs.road.localizedName
     }
 }

@@ -39,6 +39,7 @@
 		A1C0D00C2F13000100000001 /* SoundscapeIOSData in Frameworks */ = {isa = PBXBuildFile; productRef = A1C0D00E2F13000100000001 /* SoundscapeIOSData */; };
 		A1C0D6022F14000100000001 /* SoundscapeIOSRealm in Frameworks */ = {isa = PBXBuildFile; productRef = A1C0D6002F14000100000001 /* SoundscapeIOSRealm */; };
 		A1C0D1222F0C000100000001 /* DataContractRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0D1122F0C000100000001 /* DataContractRegistry.swift */; };
+		A1C0D7032F15000100000001 /* StorageServiceRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0D7022F15000100000001 /* StorageServiceRegistry.swift */; };
 		A1C0D1232F0C000100000001 /* RealmSpatialReadContract.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0D1132F0C000100000001 /* RealmSpatialReadContract.swift */; };
 		A1C0D1242F0C000100000001 /* RealmSpatialWriteContract.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0D1142F0C000100000001 /* RealmSpatialWriteContract.swift */; };
 		A1C0D5312F13000100000001 /* RealmBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0D5302F13000100000001 /* RealmBackend.swift */; };
@@ -306,7 +307,6 @@
 		28F0F92C1F86AE4F00B6A64F /* DestinationTutorialInfoPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28F0F92B1F86AE4F00B6A64F /* DestinationTutorialInfoPage.swift */; };
 		28F0F9301F86C38400B6A64F /* DestinationTutorialViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28F0F92F1F86C38400B6A64F /* DestinationTutorialViewController.swift */; };
 		28F0F9321F86CD0600B6A64F /* DestinationTutorialPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28F0F9311F86CD0600B6A64F /* DestinationTutorialPage.swift */; };
-		28F0F9341F86D43B00B6A64F /* GDASpatialDataResult+Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28F0F9331F86D43B00B6A64F /* GDASpatialDataResult+Extensions.swift */; };
 		28F1B48F1F683D37008A4F3B /* HelpPageViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28F1B48E1F683D37008A4F3B /* HelpPageViewController.swift */; };
 		28F1ECE2262505DC00E964C0 /* Realm in Frameworks */ = {isa = PBXBuildFile; productRef = 28F1ECE1262505DC00E964C0 /* Realm */; };
 		28F3AC2023D7640D00C705AF /* BaseAudioPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28F3AC1F23D7640C00C705AF /* BaseAudioPlayer.swift */; };
@@ -1038,7 +1038,6 @@
 		28F0F92B1F86AE4F00B6A64F /* DestinationTutorialInfoPage.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = DestinationTutorialInfoPage.swift; path = "Code/Visual UI/View Controllers/Tutorials/Destination/DestinationTutorialInfoPage.swift"; sourceTree = "<group>"; };
 		28F0F92F1F86C38400B6A64F /* DestinationTutorialViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = DestinationTutorialViewController.swift; path = "Code/Visual UI/View Controllers/Tutorials/Destination/DestinationTutorialViewController.swift"; sourceTree = "<group>"; };
 		28F0F9311F86CD0600B6A64F /* DestinationTutorialPage.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = DestinationTutorialPage.swift; path = "Code/Visual UI/View Controllers/Tutorials/Destination/DestinationTutorialPage.swift"; sourceTree = "<group>"; };
-		28F0F9331F86D43B00B6A64F /* GDASpatialDataResult+Extensions.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = "GDASpatialDataResult+Extensions.swift"; path = "Code/Data/Models/Extensions/OSM Entity/GDASpatialDataResult+Extensions.swift"; sourceTree = "<group>"; };
 		28F1B48E1F683D37008A4F3B /* HelpPageViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = HelpPageViewController.swift; path = "Code/Visual UI/View Controllers/Help/HelpPageViewController.swift"; sourceTree = "<group>"; };
 		28F3AC1F23D7640C00C705AF /* BaseAudioPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BaseAudioPlayer.swift; path = Code/Audio/BaseAudioPlayer.swift; sourceTree = "<group>"; };
 		28F40893215D8A4E00B34E6D /* ReverseGeocoderResultTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ReverseGeocoderResultTypes.swift; path = Code/Generators/Geocoding/ReverseGeocoderResultTypes.swift; sourceTree = "<group>"; };
@@ -1217,6 +1216,7 @@
 		628855452656F98B00EFFB91 /* Route+Realm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Route+Realm.swift"; path = "Code/Data/Infrastructure/Realm/Route+Realm.swift"; sourceTree = "<group>"; };
 		6288555C265721A300EFFB91 /* RouteParameters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RouteParameters.swift; path = Code/Data/Serialization/RouteParameters.swift; sourceTree = "<group>"; };
 		A1C0D1122F0C000100000001 /* DataContractRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideDogs/Code/Data/Contracts/Storage/DataContractRegistry.swift; sourceTree = SOURCE_ROOT; };
+		A1C0D7022F15000100000001 /* StorageServiceRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideDogs/Code/Data/Services/Storage/StorageServiceRegistry.swift; sourceTree = SOURCE_ROOT; };
 		A1C0D1132F0C000100000001 /* RealmSpatialReadContract.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideDogs/Code/Data/Infrastructure/Realm/RealmSpatialReadContract.swift; sourceTree = SOURCE_ROOT; };
 		A1C0D1142F0C000100000001 /* RealmSpatialWriteContract.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideDogs/Code/Data/Infrastructure/Realm/RealmSpatialWriteContract.swift; sourceTree = SOURCE_ROOT; };
 		A1C0D5302F13000100000001 /* RealmBackend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuideDogs/Code/Data/Infrastructure/Realm/RealmBackend.swift; sourceTree = SOURCE_ROOT; };
@@ -3527,7 +3527,6 @@
 		C30DDAE72256849D00104085 /* OSM Entity */ = {
 			isa = PBXGroup;
 			children = (
-				28F0F9331F86D43B00B6A64F /* GDASpatialDataResult+Extensions.swift */,
 				C38841CE2268DDBE00F6DFA5 /* GDASpatialDataResultEntity+Distance.swift */,
 			);
 			name = "OSM Entity";
@@ -5055,6 +5054,7 @@
 				625F8524243BDAD10085AE05 /* UserActivityManager.swift in Sources */,
 				624DF68B27BED80C000A634C /* AuthorizationStatus.swift in Sources */,
 				A1C0D1222F0C000100000001 /* DataContractRegistry.swift in Sources */,
+				A1C0D7032F15000100000001 /* StorageServiceRegistry.swift in Sources */,
 				A1C0D19B2F0F000100000001 /* DataContractRegistry+RealmDefaults.swift in Sources */,
 				3153765521FF1DFB008445AD /* CodeableDirection.swift in Sources */,
 				620BC33F25F2CC98007DBA29 /* HeadphoneMotionManagerStatus.swift in Sources */,
@@ -5078,7 +5078,6 @@
 				B9DD64F51E718F5E00ADFC3F /* MessageUI+Extensions.swift in Sources */,
 				622AB307263768E8006BB729 /* LocationDetailAnnotation.swift in Sources */,
 				622FAB4726DEF85400B92816 /* RouteParameters+Codable.swift in Sources */,
-				28F0F9341F86D43B00B6A64F /* GDASpatialDataResult+Extensions.swift in Sources */,
 				28F40894215D8A4E00B34E6D /* ReverseGeocoderResultTypes.swift in Sources */,
 				31CA500F21715F4F00049ADF /* Angle+Extensions.swift in Sources */,
 				286DC69E21E681C9001CD88A /* ManualGenerator.swift in Sources */,

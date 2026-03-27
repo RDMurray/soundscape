@@ -31,10 +31,10 @@ struct LocationActionHandler {
             let estimatedAddress = locationDetail.estimatedAddress
             let annotation = locationDetail.annotation
             
-            markerId = try? await DataContractRegistry.spatialData.addReferenceEntity(entityKey: id,
-                                                                                        nickname: nickname,
-                                                                                        estimatedAddress: estimatedAddress,
-                                                                                        annotation: annotation)
+            markerId = try? await StorageServiceRegistry.references.addReferenceEntity(entityKey: id,
+                                                                                       nickname: nickname,
+                                                                                       estimatedAddress: estimatedAddress,
+                                                                                       annotation: annotation)
         case .coordinate:
             let latitude = locationDetail.location.coordinate.latitude
             let longitude = locationDetail.location.coordinate.longitude
@@ -44,10 +44,10 @@ struct LocationActionHandler {
             
             let genericLocation = GenericLocation(lat: latitude, lon: longitude)
             
-            markerId = try? await DataContractRegistry.spatialData.addReferenceEntity(location: genericLocation,
-                                                                                        nickname: nickname,
-                                                                                        estimatedAddress: estimatedAddress,
-                                                                                        annotation: annotation)
+            markerId = try? await StorageServiceRegistry.references.addReferenceEntity(location: genericLocation,
+                                                                                       nickname: nickname,
+                                                                                       estimatedAddress: estimatedAddress,
+                                                                                       annotation: annotation)
             
         case .designData:
             markerId = nil
@@ -57,7 +57,7 @@ struct LocationActionHandler {
         }
         
         guard let markerId = markerId,
-              await DataContractRegistry.spatialData.referenceMetadata(byID: markerId) != nil else {
+              await StorageServiceRegistry.references.referenceMetadataExists(id: markerId) else {
             throw LocationActionError.failedToSaveMarker
         }
         
@@ -131,33 +131,38 @@ struct LocationActionHandler {
         }
 
         return spatialDataContext.updateSpatialData(at: locationDetail.location) {
-            guard let intersection = ReverseGeocoderContext.closestIntersection(for: locationDetail) else {
-                GDATelemetry.track("preview.error.closest_intersection_not_found")
-                completion(.failure(.failedToStartPreview))
-                return
-            }
-            
-            let decisionPoint = IntersectionDecisionPoint(node: intersection)
-            
-            guard decisionPoint.edges.count > 0 else {
-                GDATelemetry.track("preview.error.edges_not_found")
-                completion(.failure(.failedToStartPreview))
-                return
-            }
+            Task { @MainActor in
+                guard let intersection = await ReverseGeocoderContext.closestIntersectionAsync(for: locationDetail) else {
+                    GDATelemetry.track("preview.error.closest_intersection_not_found")
+                    completion(.failure(.failedToStartPreview))
+                    return
+                }
 
-            guard let geolocationManager = UIRuntimeProviderRegistry.providers.uiGeolocationManager(),
-                  let audioEngine = UIRuntimeProviderRegistry.providers.uiAudioEngine() else {
-                completion(.failure(.failedToStartPreview))
-                return
+                let decisionPoint = await IntersectionDecisionPoint.make(node: intersection)
+                guard !Task.isCancelled else {
+                    return
+                }
+
+                guard decisionPoint.edges.count > 0 else {
+                    GDATelemetry.track("preview.error.edges_not_found")
+                    completion(.failure(.failedToStartPreview))
+                    return
+                }
+
+                guard let geolocationManager = UIRuntimeProviderRegistry.providers.uiGeolocationManager(),
+                      let audioEngine = UIRuntimeProviderRegistry.providers.uiAudioEngine() else {
+                    completion(.failure(.failedToStartPreview))
+                    return
+                }
+
+                let behavior = PreviewBehavior(at: decisionPoint,
+                                               from: locationDetail,
+                                               geolocationManager: geolocationManager,
+                                               destinationManager: spatialDataContext.destinationManager,
+                                               audioEngine: audioEngine)
+
+                completion(.success(behavior))
             }
-            
-            let behavior = PreviewBehavior(at: decisionPoint,
-                                           from: locationDetail,
-                                           geolocationManager: geolocationManager,
-                                           destinationManager: spatialDataContext.destinationManager,
-                                           audioEngine: audioEngine)
-            
-            completion(.success(behavior))
         }
     }
     
