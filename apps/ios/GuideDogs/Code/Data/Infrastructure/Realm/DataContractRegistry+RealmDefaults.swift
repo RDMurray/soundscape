@@ -55,9 +55,11 @@ extension StorageServiceRegistry {
         spatialMaintenanceWrite: any SpatialMaintenanceWriteContract,
         userDataStore: GRDBUserDataStore
     ) {
+        let cacheService = GRDBSpatialCacheMaintenanceService()
+
         installDefaults(
             spatialGraphReadFactory: {
-                ContractBackedSpatialGraphReadService(spatialRead: spatialRead)
+                GRDBSpatialGraphReadService(store: userDataStore, cacheService: cacheService)
             },
             routeStorageFactory: {
                 GRDBRouteStorageService(store: userDataStore, spatialRead: spatialRead)
@@ -66,7 +68,7 @@ extension StorageServiceRegistry {
                 GRDBReferenceStorageService(store: userDataStore, spatialRead: spatialRead)
             },
             pointOfInterestStorageFactory: {
-                GRDBPointOfInterestStorageService()
+                GRDBPointOfInterestStorageService(cacheService: cacheService)
             },
             reversedRouteFactory: { route in
                 try await GRDBRouteStorageService(store: userDataStore, spatialRead: spatialRead)

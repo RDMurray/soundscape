@@ -761,7 +761,7 @@ final class DataContractRegistryDispatchTests: XCTestCase {
 
         XCTAssertTrue(StorageServiceRegistry.routes is GRDBRouteStorageService)
         XCTAssertTrue(StorageServiceRegistry.references is GRDBReferenceStorageService)
-        XCTAssertTrue(StorageServiceRegistry.spatialGraphRead is ContractBackedSpatialGraphReadService)
+        XCTAssertTrue(StorageServiceRegistry.spatialGraphRead is GRDBSpatialGraphReadService)
         XCTAssertTrue(StorageServiceRegistry.pointsOfInterest is GRDBPointOfInterestStorageService)
     }
 
