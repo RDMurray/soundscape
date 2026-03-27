@@ -717,7 +717,6 @@
 		D1B48D7B2C1E4F2D00D5CF3E /* AudioPlaybackActor.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B48D7A2C1E4F2D00D5CF3E /* AudioPlaybackActor.swift */; };
 		D225D72E1E493A9700289270 /* LocationUpdateFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D225D72D1E493A9700289270 /* LocationUpdateFilter.swift */; };
 		D22A38351E6100ED00C3AA71 /* ReverseGeocoderContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = D22A38341E6100ED00C3AA71 /* ReverseGeocoderContext.swift */; };
-		D235E5091E2709C500D45AE0 /* TileData.swift in Sources */ = {isa = PBXBuildFile; fileRef = D235E5081E2709C500D45AE0 /* TileData.swift */; };
 		D298328C1E4A960300352A5A /* Intersection.swift in Sources */ = {isa = PBXBuildFile; fileRef = D298328B1E4A960300352A5A /* Intersection.swift */; };
 		D29832901E4BF80600352A5A /* GeoJsonFeature.swift in Sources */ = {isa = PBXBuildFile; fileRef = D298328F1E4BF80600352A5A /* GeoJsonFeature.swift */; };
 		D29832921E4CF18100352A5A /* SuperCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = D29832911E4CF18100352A5A /* SuperCategory.swift */; };
@@ -1477,7 +1476,6 @@
 		D1B48D7A2C1E4F2D00D5CF3E /* AudioPlaybackActor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AudioPlaybackActor.swift; path = Code/Audio/AudioPlaybackActor.swift; sourceTree = "<group>"; };
 		D225D72D1E493A9700289270 /* LocationUpdateFilter.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = LocationUpdateFilter.swift; path = Code/Sensors/Geolocation/Filters/LocationUpdateFilter.swift; sourceTree = "<group>"; };
 		D22A38341E6100ED00C3AA71 /* ReverseGeocoderContext.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; lineEnding = 0; name = ReverseGeocoderContext.swift; path = Code/Generators/Geocoding/ReverseGeocoderContext.swift; sourceTree = "<group>"; xcLanguageSpecificationIdentifier = xcode.lang.swift; };
-		D235E5081E2709C500D45AE0 /* TileData.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = TileData.swift; path = Code/Data/Infrastructure/Realm/TileData.swift; sourceTree = "<group>"; };
 		D298328B1E4A960300352A5A /* Intersection.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = Intersection.swift; path = Code/Data/Infrastructure/Realm/Intersection.swift; sourceTree = "<group>"; };
 		D298328F1E4BF80600352A5A /* GeoJsonFeature.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = GeoJsonFeature.swift; path = "Code/Data/Infrastructure/Realm/Support/GeoJsonFeature.swift"; sourceTree = "<group>"; };
 		D29832911E4CF18100352A5A /* SuperCategory.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = SuperCategory.swift; path = Code/Data/Models/Helpers/SuperCategory.swift; sourceTree = "<group>"; };
@@ -2313,7 +2311,6 @@
 			children = (
 				B9BC385A1FD9A6D70037180E /* GDASpatialDataResultEntity.swift */,
 				D298328B1E4A960300352A5A /* Intersection.swift */,
-				D235E5081E2709C500D45AE0 /* TileData.swift */,
 				C3B331232011615A00CD20F9 /* Address.swift */,
 				C30DDAC22252BAF000104085 /* RealmString.swift */,
 				B93C5F8924AA8AB600ED4066 /* IntersectionRoadId.swift */,

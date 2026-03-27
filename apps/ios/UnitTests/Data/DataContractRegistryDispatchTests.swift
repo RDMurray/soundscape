@@ -1347,10 +1347,6 @@ private final class InMemorySpatialContractStore: SpatialReadContract,
         []
     }
 
-    func tileData(for tiles: [VectorTile]) async -> [TileData] {
-        []
-    }
-
     func genericLocations(near location: SSGeoLocation, rangeMeters: Double?) async -> [POI] {
         let maxRange = rangeMeters ?? .greatestFiniteMagnitude
 

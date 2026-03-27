@@ -215,20 +215,6 @@ enum SpatialTileSnapshotBuilder {
             intersections: intersections
         )
     }
-
-    static func snapshot(
-        tile: VectorTile,
-        parsedData json: [String: Any],
-        superCategories: SuperCategories
-    ) -> SpatialDataTileSnapshot {
-        let parsedPayload = parsedPayload(from: json, superCategories: superCategories)
-        return SpatialDataTileSnapshot(
-            tile: tile,
-            pointsOfInterest: parsedPayload.pointsOfInterest,
-            intersections: parsedPayload.intersections.map(\.readModel),
-            roads: parsedPayload.roads
-        )
-    }
 }
 
 public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService {
@@ -339,175 +325,15 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
         return try fallback?.cachedTileETag(for: tile) ?? ""
     }
 
-    func mirroredTileSnapshotsByQuadKey(for tiles: [VectorTile]) throws -> [String: SpatialDataTileSnapshot] {
-        guard !tiles.isEmpty else {
-            return [:]
-        }
-
-        let placeholders = Array(repeating: "?", count: tiles.count).joined(separator: ", ")
-        let quadKeys = tiles.map(\.quadKey)
-        let queue = try databaseQueue()
-
-        return try queue.read { db in
-            let selectionDatesByKey = try pointOfInterestSelectionDatesByKey(db)
-            let rows = try Row.fetchAll(
-                db,
-                sql: """
-                SELECT quadKey, tileX, tileY, zoomLevel, payloadKind, payloadJSON, superCategoriesJSON
-                FROM cached_spatial_tiles
-                WHERE quadKey IN (\(placeholders))
-                """,
-                arguments: StatementArguments(quadKeys)
-            )
-
-            var snapshotsByQuadKey: [String: SpatialDataTileSnapshot] = [:]
-            snapshotsByQuadKey.reserveCapacity(rows.count)
-
-            for row in rows {
-                do {
-                    let quadKey: String = row["quadKey"]
-                    let tileX: Int = row["tileX"]
-                    let tileY: Int = row["tileY"]
-                    let zoomLevel: Int = row["zoomLevel"]
-                    let payload = try decodedPayload(from: row, selectionDatesByKey: selectionDatesByKey)
-                    let tile = VectorTile(tileX: tileX, tileY: tileY, zoom: UInt(zoomLevel))
-                    snapshotsByQuadKey[quadKey] = SpatialDataTileSnapshot(
-                        tile: tile,
-                        pointsOfInterest: payload.pointsOfInterest,
-                        intersections: payload.intersections.map(\.readModel),
-                        roads: payload.roads
-                    )
-                } catch {
-                    RealmBackendSupportRuntime.logAppError("Unable to decode mirrored GRDB tile snapshot: \(error)")
-                }
-            }
-
-            return snapshotsByQuadKey
-        }
-    }
-
-    func mirroredTileFetchStatus(for tile: VectorTile) throws -> SpatialCacheTileFetchStatus? {
-        guard let metadata = try cachedTileMetadata(for: tile) else {
-            return nil
-        }
-
-        return metadata.expiresAt <= Date() ? .stale : .current
-    }
-
-    func mirroredCachedTileETag(for tile: VectorTile) throws -> String? {
-        try cachedTileMetadata(for: tile)?.etag
-    }
-
-    func mirroredPointOfInterest(byKey key: String) throws -> POI? {
-        for payload in try mirroredParsedTilePayloads() {
-            if let pointOfInterest = (payload.pointsOfInterest + payload.roads + payload.paths).first(where: { $0.key == key }) {
-                return pointOfInterest
-            }
-        }
-
-        return nil
-    }
-
-    func mirroredEntities(matching predicate: NSPredicate) throws -> [GDASpatialDataResultEntity] {
-        var entities: [GDASpatialDataResultEntity] = []
-        var seenKeys: Set<String> = []
-
-        for payload in try mirroredParsedTilePayloads() {
-            for entity in payload.pointsOfInterest + payload.roads + payload.paths
-            where predicate.evaluate(with: entity) && seenKeys.insert(entity.key).inserted {
-                entities.append(entity)
-            }
-        }
-
-        return entities
-    }
-
-    func mirroredIntersectionEntity(byKey key: String) throws -> Intersection? {
-        for payload in try mirroredParsedTilePayloads() {
-            if let intersection = payload.intersections.first(where: { $0.key == key }) {
-                return intersection
-            }
-        }
-
-        return nil
-    }
-
-    func mirroredIntersectionEntities(forRoadKey key: String) throws -> [Intersection] {
-        var intersections: [Intersection] = []
-        var seenKeys: Set<String> = []
-
-        for payload in try mirroredParsedTilePayloads() {
-            for intersection in payload.intersections
-            where intersection.roadKeys.contains(key) && seenKeys.insert(intersection.key).inserted {
-                intersections.append(intersection)
-            }
-        }
-
-        return intersections
-    }
-
-    func mirroredRoad(byKey key: String) throws -> Road? {
-        for payload in try mirroredParsedTilePayloads() {
-            if let road = payload.roads.first(where: { $0.key == key }) {
-                return road
-            }
-        }
-
-        return nil
-    }
-
-    func mirroredIntersections(forRoadKey key: String) throws -> [SoundscapeIOSData.Intersection] {
-        var intersectionsByKey: [String: SoundscapeIOSData.Intersection] = [:]
-
-        for payload in try mirroredParsedTilePayloads() {
-            for intersection in payload.intersections where intersection.roadKeys.contains(key) {
-                intersectionsByKey[intersection.key] = intersection.readModel
-            }
-        }
-
-        return Array(intersectionsByKey.values)
-    }
-
-    func mirroredIntersection(byKey key: String) throws -> SoundscapeIOSData.Intersection? {
-        for payload in try mirroredParsedTilePayloads() {
-            if let intersection = payload.intersections.first(where: { $0.key == key }) {
-                return intersection.readModel
-            }
-        }
-
-        return nil
-    }
-
-    func mirroredRoads(forIntersectionKey key: String) throws -> [Road] {
-        let payloads = try mirroredParsedTilePayloads()
-        let roadsByKey = Dictionary(uniqueKeysWithValues: payloads
-            .flatMap(\.roads)
-            .map { ($0.key, $0 as any Road) })
-
-        guard let intersection = payloads
-            .flatMap(\.intersections)
-            .first(where: { $0.key == key }) else {
-            return []
-        }
-
-        return intersection.roadKeys.compactMap { roadsByKey[$0] }
-    }
-
     public func resolvedPointOfInterest(byKey key: String) -> POI? {
-        (try? mirroredPointOfInterest(byKey: key)).flatMap { $0 }
-    }
-
-    func resolvedCachedPointOfInterestEntities(
-        matching predicate: NSPredicate
-    ) -> [GDASpatialDataResultEntity] {
-        (try? mirroredEntities(matching: predicate)) ?? []
+        (try? pointOfInterest(byKey: key)).flatMap { $0 }
     }
 
     func recentlySelectedPointsOfInterest() -> [POI] {
-        resolvedCachedPointOfInterestEntities(
-            matching: NSPredicate(format: "lastSelectedDate != NULL")
-        )
-        .sorted {
+        let predicate = NSPredicate(format: "lastSelectedDate != NULL")
+        let entities = (try? pointOfInterestEntities(matching: predicate)) ?? []
+
+        return entities.sorted {
             ($0.lastSelectedDate ?? .distantPast) > ($1.lastSelectedDate ?? .distantPast)
         }
         .prefix(5)
@@ -515,7 +341,7 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
     }
 
     func resolvedRoad(byKey key: String) -> Road? {
-        return (try? mirroredRoad(byKey: key)).flatMap { $0 }
+        (try? road(byKey: key)).flatMap { $0 }
     }
 
     func resolvedRoadCoordinates(forKey key: String) -> [CLLocationCoordinate2D]? {
@@ -534,32 +360,20 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
         resolvedRoad(byKey: key)?.roadType ?? "road"
     }
 
-    func resolvedIntersection(byKey key: String) -> SoundscapeIOSData.Intersection? {
-        return (try? mirroredIntersection(byKey: key)).flatMap { $0 }
-    }
-
     public func resolvedIntersections(forRoadKey roadKey: String) -> [SoundscapeIOSData.Intersection] {
-        return (try? mirroredIntersections(forRoadKey: roadKey)) ?? []
+        (try? intersections(forRoadKey: roadKey)) ?? []
     }
 
     public func resolvedRoads(forIntersectionKey key: String) -> [Road] {
-        return (try? mirroredRoads(forIntersectionKey: key)) ?? []
-    }
-
-    func resolvedAddress(byKey key: String) -> Address? {
-        (try? mirroredAddress(byKey: key)).flatMap { $0 }
-    }
-
-    func resolvedCachedAddresses(matching predicate: NSPredicate) -> [Address] {
-        (try? mirroredAddresses(matching: predicate)) ?? []
+        (try? roads(forIntersectionKey: key)) ?? []
     }
 
     func resolvedCachedAddressRecords() -> [AddressCacheRecord] {
-        (try? mirroredCachedAddressRecords()) ?? []
+        (try? cachedAddressRecords()) ?? []
     }
 
     func resolvedTileSnapshots(for tiles: [VectorTile]) -> [SpatialDataTileSnapshot] {
-        let snapshotsByQuadKey = (try? mirroredTileSnapshotsByQuadKey(for: tiles)) ?? [:]
+        let snapshotsByQuadKey = (try? tileSnapshotsByQuadKey(for: tiles)) ?? [:]
         return tiles.compactMap { snapshotsByQuadKey[$0.quadKey] }
     }
 
@@ -616,32 +430,7 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
         }
     }
 
-    func mirroredAddress(byKey key: String) throws -> Address? {
-        let queue = try databaseQueue()
-        return try queue.read { db in
-            try Row.fetchOne(
-                db,
-                sql: """
-                SELECT key, lastSelectedDate, name, addressLine, streetName, subThoroughfare,
-                       latitude, longitude, centroidLatitude, centroidLongitude, searchString
-                FROM cached_addresses
-                WHERE key = ?
-                """,
-                arguments: [key]
-            ).map { row in
-                Self.address(from: Self.cachedAddressRecord(from: row))
-            }
-        }
-    }
-
-    func mirroredAddresses(matching predicate: NSPredicate) throws -> [Address] {
-        try mirroredCachedAddressRecords().compactMap { record in
-            let address = Self.address(from: record)
-            return predicate.evaluate(with: address) ? address : nil
-        }
-    }
-
-    func mirroredCachedAddressRecords() throws -> [AddressCacheRecord] {
+    func cachedAddressRecords() throws -> [AddressCacheRecord] {
         let queue = try databaseQueue()
         return try queue.read { db in
             try Row.fetchAll(
@@ -755,7 +544,7 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
         _ date: Date = Date(),
         forKey key: String
     ) throws -> POI? {
-        guard (try mirroredPointOfInterest(byKey: key)) != nil else {
+        guard (try pointOfInterest(byKey: key)) != nil else {
             return nil
         }
 
@@ -1044,6 +833,114 @@ private extension GRDBSpatialCacheMaintenanceService {
         return payload
     }
 
+    func tileSnapshotsByQuadKey(for tiles: [VectorTile]) throws -> [String: SpatialDataTileSnapshot] {
+        guard !tiles.isEmpty else {
+            return [:]
+        }
+
+        let placeholders = Array(repeating: "?", count: tiles.count).joined(separator: ", ")
+        let quadKeys = tiles.map(\.quadKey)
+        let queue = try databaseQueue()
+
+        return try queue.read { db in
+            let selectionDatesByKey = try pointOfInterestSelectionDatesByKey(db)
+            let rows = try Row.fetchAll(
+                db,
+                sql: """
+                SELECT quadKey, tileX, tileY, zoomLevel, payloadKind, payloadJSON, superCategoriesJSON
+                FROM cached_spatial_tiles
+                WHERE quadKey IN (\(placeholders))
+                """,
+                arguments: StatementArguments(quadKeys)
+            )
+
+            var snapshotsByQuadKey: [String: SpatialDataTileSnapshot] = [:]
+            snapshotsByQuadKey.reserveCapacity(rows.count)
+
+            for row in rows {
+                do {
+                    let quadKey: String = row["quadKey"]
+                    let tileX: Int = row["tileX"]
+                    let tileY: Int = row["tileY"]
+                    let zoomLevel: Int = row["zoomLevel"]
+                    let payload = try decodedPayload(from: row, selectionDatesByKey: selectionDatesByKey)
+                    let tile = VectorTile(tileX: tileX, tileY: tileY, zoom: UInt(zoomLevel))
+                    snapshotsByQuadKey[quadKey] = SpatialDataTileSnapshot(
+                        tile: tile,
+                        pointsOfInterest: payload.pointsOfInterest,
+                        intersections: payload.intersections.map(\.readModel),
+                        roads: payload.roads
+                    )
+                } catch {
+                    RealmBackendSupportRuntime.logAppError("Unable to decode mirrored GRDB tile snapshot: \(error)")
+                }
+            }
+
+            return snapshotsByQuadKey
+        }
+    }
+
+    func pointOfInterest(byKey key: String) throws -> POI? {
+        for payload in try mirroredParsedTilePayloads() {
+            if let pointOfInterest = (payload.pointsOfInterest + payload.roads + payload.paths).first(where: { $0.key == key }) {
+                return pointOfInterest
+            }
+        }
+
+        return nil
+    }
+
+    func pointOfInterestEntities(matching predicate: NSPredicate) throws -> [GDASpatialDataResultEntity] {
+        var entities: [GDASpatialDataResultEntity] = []
+        var seenKeys: Set<String> = []
+
+        for payload in try mirroredParsedTilePayloads() {
+            for entity in payload.pointsOfInterest + payload.roads + payload.paths
+            where predicate.evaluate(with: entity) && seenKeys.insert(entity.key).inserted {
+                entities.append(entity)
+            }
+        }
+
+        return entities
+    }
+
+    func road(byKey key: String) throws -> Road? {
+        for payload in try mirroredParsedTilePayloads() {
+            if let road = payload.roads.first(where: { $0.key == key }) {
+                return road
+            }
+        }
+
+        return nil
+    }
+
+    func intersections(forRoadKey key: String) throws -> [SoundscapeIOSData.Intersection] {
+        var intersectionsByKey: [String: SoundscapeIOSData.Intersection] = [:]
+
+        for payload in try mirroredParsedTilePayloads() {
+            for intersection in payload.intersections where intersection.roadKeys.contains(key) {
+                intersectionsByKey[intersection.key] = intersection.readModel
+            }
+        }
+
+        return Array(intersectionsByKey.values)
+    }
+
+    func roads(forIntersectionKey key: String) throws -> [Road] {
+        let payloads = try mirroredParsedTilePayloads()
+        let roadsByKey = Dictionary(uniqueKeysWithValues: payloads
+            .flatMap(\.roads)
+            .map { ($0.key, $0 as any Road) })
+
+        guard let intersection = payloads
+            .flatMap(\.intersections)
+            .first(where: { $0.key == key }) else {
+            return []
+        }
+
+        return intersection.roadKeys.compactMap { roadsByKey[$0] }
+    }
+
     func pointOfInterestSelectionDatesByKey(_ db: Database) throws -> [String: Date] {
         try Row.fetchAll(
             db,
@@ -1089,37 +986,4 @@ private extension GRDBSpatialCacheMaintenanceService {
         )
     }
 
-    static func cachedAddressRecord(from address: Address) -> AddressCacheRecord {
-        AddressCacheRecord(
-            key: address.key,
-            lastSelectedDate: address.lastSelectedDate,
-            name: address.name,
-            estimatedAddress: EstimatedAddressReadData(
-                addressLine: address.addressLine,
-                streetName: address.streetName,
-                subThoroughfare: nil
-            ),
-            coordinate: SSGeoCoordinate(latitude: address.latitude, longitude: address.longitude),
-            centroidCoordinate: SSGeoCoordinate(
-                latitude: address.centroidLatitude,
-                longitude: address.centroidLongitude
-            ),
-            searchString: address.searchString
-        )
-    }
-
-    static func address(from record: AddressCacheRecord) -> Address {
-        let address = Address()
-        address.key = record.key
-        address.lastSelectedDate = record.lastSelectedDate
-        address.name = record.name
-        address.addressLine = record.estimatedAddress?.addressLine
-        address.streetName = record.estimatedAddress?.streetName
-        address.latitude = record.coordinate.latitude
-        address.longitude = record.coordinate.longitude
-        address.centroidLatitude = record.centroidCoordinate.latitude
-        address.centroidLongitude = record.centroidCoordinate.longitude
-        address.searchString = record.searchString
-        return address
-    }
 }

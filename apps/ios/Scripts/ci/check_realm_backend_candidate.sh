@@ -40,7 +40,6 @@ readonly -a BACKEND_READY_FILES=(
   "RealmString.swift"
   "Route+Realm.swift"
   "SpatialDataDefaults.swift"
-  "TileData.swift"
 )
 
 readonly -a RUNTIME_OWNED_FILES=(
@@ -211,7 +210,7 @@ main() {
     exit 1
   fi
 
-  [[ "${#BACKEND_READY_FILES[@]}" -eq 23 ]] || fail "expected 23 backend-ready files, found ${#BACKEND_READY_FILES[@]}"
+  [[ "${#BACKEND_READY_FILES[@]}" -eq 22 ]] || fail "expected 22 backend-ready files, found ${#BACKEND_READY_FILES[@]}"
   [[ "${#RUNTIME_OWNED_FILES[@]}" -eq 3 ]] || fail "expected 3 runtime-owned files, found ${#RUNTIME_OWNED_FILES[@]}"
   [[ "${#PACKAGE_SUPPORT_FILES[@]}" -eq 5 ]] || fail "expected 5 package-support files, found ${#PACKAGE_SUPPORT_FILES[@]}"
 

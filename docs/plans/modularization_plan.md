@@ -41,6 +41,10 @@ Current assessment as of 2026-03-27:
   - `StorageServiceRegistry` no longer imports or constructs `GRDBSpatialCacheMaintenanceService` directly; cache/fallback wiring now installs from `DataContractRegistry+RealmDefaults.swift`
   - the app-owned `ReferenceEntity` / `Intersection` alias hub has been reduced to explicit shared-type extensions/imports
   - the backend boundary checker now fails unexpected app-owned `SoundscapeIOSRealm` imports outside the composition root and approved fallback shim
+- Slice 2 is complete:
+  - deleted the dead `TileData` compatibility model and removed its stale test/project/checker references
+  - trimmed `GRDBSpatialCacheMaintenanceService` down to the smaller production-facing helper surface by deleting dead mirror/address/intersection lookup helpers and folding the remaining mirror scans back into private implementation details
+  - rewrote Realm package tests to validate the public GRDB point-of-interest, graph-read, reference-storage, and cache-maintenance surfaces instead of test-only backend-shaped helpers
 - The current checkpoint is green on:
   - `bash apps/ios/Scripts/ci/check_data_contract_boundaries.sh`
   - `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`
@@ -84,7 +88,7 @@ Exit criteria:
 - the slice lands in one commit after targeted validation
 
 ### Slice 2. Backend Compatibility Cleanup
-This is the next implementation slice.
+Completed 2026-03-27.
 
 Goals:
 - shrink the remaining backend-shaped compatibility helpers without reopening the architecture
@@ -102,7 +106,7 @@ Exit criteria:
 - the slice lands in one commit after targeted validation
 
 ### Slice 3. Rollout-Gated Realm Deletion
-This slice is intentionally deferred until rollout confidence is explicit.
+This is the next slice, but it remains intentionally deferred until rollout confidence is explicit.
 
 Goals:
 - remove the one-time importer
@@ -151,11 +155,12 @@ The cleanup plan is complete when all of the following are true:
 - 2026-03-27: Completed Slice 1 by moving cache/fallback construction out of `StorageServiceRegistry`, removing the app-wide `ReferenceEntity` / `Intersection` aliases in favor of explicit shared-type imports/extensions, tightening `check_realm_backend_candidate.sh` to police app-owned `SoundscapeIOSRealm` imports, and updating the related unit-test support wiring for the new registry installation surface.
 - 2026-03-27: Validated the completed Slice 1 checkpoint with `bash apps/common/Scripts/check_forbidden_imports.sh`, `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`, and `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`.
 - 2026-03-27: Raised the local Swift package minimum iOS deployment target to iOS 15 in `apps/common/Package.swift` and `apps/ios/Package.swift` so Xcode package builds do not fail on newer concurrency availability checks while the tool-only analyzer package remains macOS-only.
+- 2026-03-27: Completed Slice 2 by deleting the dead `TileData` compatibility model, shrinking `GRDBSpatialCacheMaintenanceService` to the remaining production-facing mirror helpers, and updating Realm package tests to assert the public GRDB storage surfaces instead of test-only backend-shaped internals.
 
 ## Next Steps
-1. Commit the completed Slice 1 checkpoint before starting any backend-compat cleanup.
-2. Start Slice 2 by trimming remaining frozen-mirror compatibility helpers in `GRDBSpatialCacheMaintenanceService` and related `TileData`-shaped surfaces.
-3. Keep Slice 2 focused on deletion/shrinking work rather than repackaging backend-shaped helpers under new names.
+1. Commit the completed Slice 2 checkpoint after the targeted validation for this backend-compat cleanup batch is green.
+2. Hold Slice 3 until the team explicitly decides the Realm importer rollout window is closed.
+3. When Slice 3 starts, delete importer/bootstrap hooks and remove the remaining Realm package/runtime infrastructure in one broader cleanup pass.
 
 ## Assumptions
 - The migration base is the current `modular` branch, not `main`.

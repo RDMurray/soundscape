@@ -16,7 +16,6 @@ readonly KNOWN_INFRA_TYPES=(
   IntersectionRoadId
   OsmTag
   RealmReferenceEntity
-  TileData
 )
 
 # Temporary allowlist while contracts are still being migrated to domain/value types.

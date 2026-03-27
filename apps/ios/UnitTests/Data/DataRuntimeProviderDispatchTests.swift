@@ -57,7 +57,6 @@ final class DataRuntimeProviderDispatchTests: XCTestCase {
         var destinationProcessedEventNames: [String] = []
         var spatialTilePresenceByQuadKey: [String: Bool] = [:]
         var spatialTileNeedsFetchByQuadKey: [String: Bool] = [:]
-        var spatialReplacedTiles: [(VectorTile, TileData)] = []
         var spatialExtendedTileExpirations: [VectorTile] = []
         var spatialExpiredAllTilesCount = 0
 

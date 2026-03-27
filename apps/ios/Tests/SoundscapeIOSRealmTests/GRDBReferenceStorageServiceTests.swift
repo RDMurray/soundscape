@@ -114,7 +114,7 @@ struct GRDBReferenceStorageServiceTests {
 
         try await service.restoreCachedAddresses([record])
 
-        let restoredRecord = try #require(try mirror.mirroredCachedAddressRecords().first)
+        let restoredRecord = try #require((await service.cachedAddressRecords()).first)
         #expect(restoredRecord.key == record.key)
         #expect(restoredRecord.estimatedAddress?.addressLine == record.estimatedAddress?.addressLine)
         #expect(restoredRecord.searchString == record.searchString)
