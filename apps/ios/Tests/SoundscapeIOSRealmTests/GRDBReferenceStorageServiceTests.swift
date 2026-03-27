@@ -81,6 +81,42 @@ struct GRDBReferenceStorageServiceTests {
         #expect(updatedRoute.waypoints.isEmpty)
         #expect(try store.referenceEntity(byID: "marker-1") == nil)
     }
+
+    @Test
+    @MainActor
+    func restoresCachedAddressesIntoDirectGRDBCache() async throws {
+        installReferenceRuntimeIntegrations()
+        let store = try makeReferenceStore()
+        let mirror = GRDBSpatialCacheMaintenanceService(
+            databaseURL: makeReferenceCacheDatabaseURL(),
+            fallback: nil
+        )
+        let service = GRDBReferenceStorageService(
+            store: store,
+            mirror: mirror,
+            spatialRead: StubReferenceSpatialRead()
+        )
+        let record = AddressCacheRecord(
+            key: "address-1",
+            lastSelectedDate: Date(timeIntervalSince1970: 10),
+            name: "Space Needle",
+            estimatedAddress: EstimatedAddressReadData(
+                addressLine: "400 Broad St, Seattle, WA 98109",
+                streetName: "Broad St",
+                subThoroughfare: "400"
+            ),
+            coordinate: SSGeoCoordinate(latitude: 47.6205, longitude: -122.3493),
+            centroidCoordinate: SSGeoCoordinate(latitude: 47.6206, longitude: -122.3492),
+            searchString: "Space Needle Seattle"
+        )
+
+        try await service.restoreCachedAddresses([record])
+
+        let restoredRecord = try #require(try mirror.mirroredCachedAddressRecords().first)
+        #expect(restoredRecord.key == record.key)
+        #expect(restoredRecord.estimatedAddress?.addressLine == record.estimatedAddress?.addressLine)
+        #expect(restoredRecord.searchString == record.searchString)
+    }
 }
 
 @MainActor
@@ -124,6 +160,12 @@ private func makeReferenceStore() throws -> GRDBUserDataStore {
             .appendingPathExtension("sqlite"),
         realmUserDataLoader: { ([], []) }
     )
+}
+
+private func makeReferenceCacheDatabaseURL() -> URL {
+    FileManager.default.temporaryDirectory
+        .appendingPathComponent(UUID().uuidString)
+        .appendingPathExtension("sqlite")
 }
 
 @MainActor

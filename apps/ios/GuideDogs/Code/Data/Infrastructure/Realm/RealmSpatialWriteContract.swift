@@ -144,9 +144,14 @@ struct RealmSpatialWriteContract: SpatialWriteContract {
 @MainActor
 struct RealmSpatialMaintenanceWriteContract: SpatialMaintenanceWriteContract {
     private let spatialRead: any SpatialReadContract
+    private let cacheService: GRDBSpatialCacheMaintenanceService
 
-    init(spatialRead: any SpatialReadContract) {
+    init(
+        spatialRead: any SpatialReadContract,
+        cacheService: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService()
+    ) {
         self.spatialRead = spatialRead
+        self.cacheService = cacheService
     }
 
     func importRouteFromCloud(_ route: Route) async throws {
@@ -192,31 +197,11 @@ struct RealmSpatialMaintenanceWriteContract: SpatialMaintenanceWriteContract {
     }
 
     func restoreCachedAddresses(_ addresses: [SSDataContracts.AddressCacheRecord]) async throws {
-        guard let cache = try? RealmHelper.getCacheRealm() else {
-            throw RouteDataError.databaseError
-        }
-
-        try cache.write {
-            for record in addresses {
-                let address = Address()
-                address.key = record.key
-                address.lastSelectedDate = record.lastSelectedDate
-                address.name = record.name
-                address.addressLine = record.estimatedAddress?.addressLine
-                address.streetName = record.estimatedAddress?.streetName
-                address.latitude = record.coordinate.latitude
-                address.longitude = record.coordinate.longitude
-                address.centroidLatitude = record.centroidCoordinate.latitude
-                address.centroidLongitude = record.centroidCoordinate.longitude
-                address.searchString = record.searchString
-                cache.create(Address.self, value: address, update: .modified)
-            }
-        }
-
         do {
-            try GRDBSpatialCacheMaintenanceService().storeCachedAddresses(addresses)
+            try cacheService.storeCachedAddresses(addresses)
         } catch {
-            RealmBackendSupportRuntime.logAppError("Unable to mirror cached addresses into GRDB: \(error)")
+            RealmBackendSupportRuntime.logAppError("Unable to restore cached addresses into GRDB: \(error)")
+            throw RouteDataError.databaseError
         }
     }
 

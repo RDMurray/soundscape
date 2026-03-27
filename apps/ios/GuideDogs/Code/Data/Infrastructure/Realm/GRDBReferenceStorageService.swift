@@ -355,8 +355,7 @@ public struct GRDBReferenceStorageService: ReferenceStorageService {
     }
 
     public func restoreCachedAddresses(_ addresses: [AddressCacheRecord]) async throws {
-        try await RealmSpatialMaintenanceWriteContract(spatialRead: spatialRead)
-            .restoreCachedAddresses(addresses)
+        try mirror.storeCachedAddresses(addresses)
     }
 
     public func cleanCorruptReferenceEntities() async throws {

@@ -2,6 +2,7 @@
 
 import CoreLocation
 import Foundation
+import SSDataContracts
 import SSDataDomain
 import SSGeo
 import Testing
@@ -181,6 +182,39 @@ struct RealmSpatialReadContractTests {
             database.delete(database.objects(RealmRoute.self))
         }
     }
+
+    @Test
+    @MainActor
+    func readsEstimatedAddressThroughDirectGRDBResolver() async throws {
+        let store = try makeSpatialReadStore()
+        let cacheService = GRDBSpatialCacheMaintenanceService(databaseURL: makeEstimatedAddressDatabaseURL(), fallback: nil)
+        var reverseGeocodeCalls = 0
+        let estimatedAddressService = GRDBEstimatedAddressService(
+            cacheService: cacheService,
+            reverseGeocode: { _ in
+                reverseGeocodeCalls += 1
+                return SSDataContracts.EstimatedAddressReadData(
+                    addressLine: "400 Broad St, Seattle, WA 98109",
+                    streetName: "Broad St",
+                    subThoroughfare: "400"
+                )
+            }
+        )
+        let contract = RealmSpatialReadContract(
+            userDataStore: store,
+            estimatedAddressService: estimatedAddressService
+        )
+        let location = SSGeoLocation(coordinate: SSGeoCoordinate(latitude: 47.6205, longitude: -122.3493))
+
+        let firstAddress = await contract.estimatedAddress(near: location)
+        let secondAddress = await contract.estimatedAddress(
+            near: SSGeoLocation(coordinate: SSGeoCoordinate(latitude: 47.62053, longitude: -122.34927))
+        )
+
+        #expect(firstAddress?.addressLine == "400 Broad St, Seattle, WA 98109")
+        #expect(secondAddress?.addressLine == "400 Broad St, Seattle, WA 98109")
+        #expect(reverseGeocodeCalls == 1)
+    }
 }
 
 @MainActor
@@ -191,4 +225,10 @@ private func makeSpatialReadStore() throws -> GRDBUserDataStore {
             .appendingPathExtension("sqlite"),
         realmUserDataLoader: { ([], []) }
     )
+}
+
+private func makeEstimatedAddressDatabaseURL() -> URL {
+    FileManager.default.temporaryDirectory
+        .appendingPathComponent(UUID().uuidString)
+        .appendingPathExtension("sqlite")
 }

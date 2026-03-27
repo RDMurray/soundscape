@@ -959,6 +959,76 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
         }
     }
 
+    func cachedEstimatedAddress(
+        near coordinate: SSGeoCoordinate,
+        maxDistanceMeters: Double
+    ) throws -> EstimatedAddressReadData? {
+        guard maxDistanceMeters >= 0 else {
+            return nil
+        }
+
+        let queue = try databaseQueue()
+        return try queue.read { db in
+            try Row.fetchAll(
+                db,
+                sql: """
+                SELECT latitude, longitude, addressLine, streetName, subThoroughfare
+                FROM estimated_address_cache
+                """
+            )
+            .compactMap { row -> (distance: Double, address: EstimatedAddressReadData)? in
+                let cachedCoordinate = SSGeoCoordinate(
+                    latitude: row["latitude"],
+                    longitude: row["longitude"]
+                )
+                let distance = cachedCoordinate.distance(to: coordinate)
+                guard distance <= maxDistanceMeters else {
+                    return nil
+                }
+
+                return (
+                    distance,
+                    EstimatedAddressReadData(
+                        addressLine: row["addressLine"],
+                        streetName: row["streetName"],
+                        subThoroughfare: row["subThoroughfare"]
+                    )
+                )
+            }
+            .min(by: { $0.distance < $1.distance })?
+            .address
+        }
+    }
+
+    func storeEstimatedAddress(
+        _ estimatedAddress: EstimatedAddressReadData,
+        near coordinate: SSGeoCoordinate
+    ) throws {
+        let queue = try databaseQueue()
+        try queue.write { db in
+            try db.execute(
+                sql: """
+                INSERT INTO estimated_address_cache (
+                    latitude,
+                    longitude,
+                    addressLine,
+                    streetName,
+                    subThoroughfare,
+                    createdAt
+                ) VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                arguments: [
+                    coordinate.latitude,
+                    coordinate.longitude,
+                    estimatedAddress.addressLine,
+                    estimatedAddress.streetName,
+                    estimatedAddress.subThoroughfare,
+                    Date().timeIntervalSince1970,
+                ]
+            )
+        }
+    }
+
     func storePointOfInterestSelectionDate(_ date: Date?, forKey key: String) throws {
         let queue = try databaseQueue()
         try queue.write { db in
@@ -1189,6 +1259,17 @@ private extension GRDBSpatialCacheMaintenanceService {
             try db.create(table: "cache_mirror_metadata", ifNotExists: true) { table in
                 table.column("key", .text).notNull().primaryKey()
                 table.column("value", .text).notNull()
+            }
+        }
+        migrator.registerMigration("createEstimatedAddressCache") { db in
+            try db.create(table: "estimated_address_cache", ifNotExists: true) { table in
+                table.autoIncrementedPrimaryKey("id")
+                table.column("latitude", .double).notNull()
+                table.column("longitude", .double).notNull()
+                table.column("addressLine", .text)
+                table.column("streetName", .text)
+                table.column("subThoroughfare", .text)
+                table.column("createdAt", .double).notNull()
             }
         }
         try migrator.migrate(queue)

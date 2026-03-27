@@ -87,9 +87,21 @@ public struct GRDBSpatialGraphReadService: SpatialGraphReadService {
 @MainActor
 public struct GRDBPointOfInterestStorageService: PointOfInterestStorageService {
     private let cacheService: GRDBSpatialCacheMaintenanceService
+    private let estimatedAddressService: GRDBEstimatedAddressService
 
     public init(cacheService: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService()) {
+        self.init(
+            cacheService: cacheService,
+            estimatedAddressService: GRDBEstimatedAddressService(cacheService: cacheService)
+        )
+    }
+
+    init(
+        cacheService: GRDBSpatialCacheMaintenanceService,
+        estimatedAddressService: GRDBEstimatedAddressService
+    ) {
         self.cacheService = cacheService
+        self.estimatedAddressService = estimatedAddressService
     }
 
     public func pointOfInterest(byKey key: String) async -> POI? {
@@ -101,15 +113,7 @@ public struct GRDBPointOfInterestStorageService: PointOfInterestStorageService {
     }
 
     public func estimatedAddress(near location: SSGeoLocation) async -> EstimatedAddressReadData? {
-        await withCheckedContinuation { continuation in
-            SpatialDataCache.fetchEstimatedAddress(location: location.clLocation) { address in
-                continuation.resume(returning: address.map {
-                    EstimatedAddressReadData(addressLine: $0.addressLine,
-                                             streetName: $0.streetName,
-                                             subThoroughfare: $0.subThoroughfare)
-                })
-            }
-        }
+        await estimatedAddressService.estimatedAddress(near: location)
     }
 
     public func markPointOfInterestSelected(entityKey: String) async throws {

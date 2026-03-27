@@ -92,8 +92,11 @@ public enum SpatialDataCacheRuntime {
                     return mirror.resolvedIntersection(byKey: key)
                 },
                 fetchEstimatedAddress: { location, completion in
-                    SpatialDataCache.fetchEstimatedAddress(location: location) { address in
-                        completion(address?.estimatedAddressReadData)
+                    Task { @MainActor in
+                        let estimatedAddressService = GRDBEstimatedAddressService(cacheService: mirror)
+                        completion(
+                            await estimatedAddressService.estimatedAddress(near: location.ssGeoLocation)
+                        )
                     }
                 },
                 referenceEntityByID: { id in
@@ -1426,27 +1429,6 @@ class SpatialDataCache: NSObject {
         }
     }
     
-    @MainActor
-    static func fetchEstimatedAddress(location: CLLocation, completionHandler: @escaping (GeocodedAddress?) -> Void) {
-        guard let geocoder = geocoder else {
-            RealmBackendSupportRuntime.logSpatialDataError("Geocode Address Error - Geocoder has not been initialized")
-            
-            completionHandler(nil)
-            return
-        }
-        
-        geocoder.geocodeLocation(location: location) { (results) in
-            guard let results = results  else {
-                RealmBackendSupportRuntime.logSpatialDataError("Geocode Address Error - No results returned")
-                
-                completionHandler(nil)
-                return
-            }
-            
-            completionHandler(results.first)
-        }
-    }
-
     nonisolated static func cachedTileETag(for tile: VectorTile) throws -> String {
         try resolvedCachedTileETag(for: tile)
     }

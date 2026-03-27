@@ -88,6 +88,73 @@ struct GRDBPointOfInterestStorageServiceTests {
         #expect(pointOfInterest.addressLine == "Seattle")
         #expect(cachedLookup == nil)
     }
+
+    @Test
+    @MainActor
+    func readsEstimatedAddressFromGRDBCacheWithoutReverseGeocoding() async throws {
+        let cacheService = GRDBSpatialCacheMaintenanceService(databaseURL: makePointOfInterestDatabaseURL(), fallback: nil)
+        try cacheService.storeEstimatedAddress(
+            EstimatedAddressReadData(
+                addressLine: "400 Broad St, Seattle, WA 98109",
+                streetName: "Broad St",
+                subThoroughfare: "400"
+            ),
+            near: SSGeoCoordinate(latitude: 47.6205, longitude: -122.3493)
+        )
+        var reverseGeocodeCalls = 0
+        let estimatedAddressService = GRDBEstimatedAddressService(
+            cacheService: cacheService,
+            reverseGeocode: { _ in
+                reverseGeocodeCalls += 1
+                return nil
+            }
+        )
+        let service = GRDBPointOfInterestStorageService(
+            cacheService: cacheService,
+            estimatedAddressService: estimatedAddressService
+        )
+
+        let estimatedAddress = await service.estimatedAddress(
+            near: SSGeoLocation(coordinate: SSGeoCoordinate(latitude: 47.62055, longitude: -122.34931))
+        )
+
+        #expect(estimatedAddress?.addressLine == "400 Broad St, Seattle, WA 98109")
+        #expect(estimatedAddress?.streetName == "Broad St")
+        #expect(estimatedAddress?.subThoroughfare == "400")
+        #expect(reverseGeocodeCalls == 0)
+    }
+
+    @Test
+    @MainActor
+    func cachesReverseGeocodedEstimatedAddressInGRDBAfterCacheMiss() async throws {
+        let cacheService = GRDBSpatialCacheMaintenanceService(databaseURL: makePointOfInterestDatabaseURL(), fallback: nil)
+        var reverseGeocodeCalls = 0
+        let estimatedAddressService = GRDBEstimatedAddressService(
+            cacheService: cacheService,
+            reverseGeocode: { _ in
+                reverseGeocodeCalls += 1
+                return EstimatedAddressReadData(
+                    addressLine: "400 Broad St, Seattle, WA 98109",
+                    streetName: "Broad St",
+                    subThoroughfare: "400"
+                )
+            }
+        )
+        let service = GRDBPointOfInterestStorageService(
+            cacheService: cacheService,
+            estimatedAddressService: estimatedAddressService
+        )
+        let location = SSGeoLocation(coordinate: SSGeoCoordinate(latitude: 47.6205, longitude: -122.3493))
+
+        let firstAddress = await service.estimatedAddress(near: location)
+        let secondAddress = await service.estimatedAddress(
+            near: SSGeoLocation(coordinate: SSGeoCoordinate(latitude: 47.62054, longitude: -122.34928))
+        )
+
+        #expect(firstAddress?.addressLine == "400 Broad St, Seattle, WA 98109")
+        #expect(secondAddress?.addressLine == "400 Broad St, Seattle, WA 98109")
+        #expect(reverseGeocodeCalls == 1)
+    }
 }
 
 private func makePointOfInterestDatabaseURL() -> URL {

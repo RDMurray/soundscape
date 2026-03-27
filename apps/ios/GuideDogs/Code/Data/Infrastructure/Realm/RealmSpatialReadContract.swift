@@ -16,9 +16,14 @@ import SoundscapeIOSData
 struct RealmSpatialReadContract: SpatialReadContract {
     private let mirror = GRDBSpatialCacheMaintenanceService()
     private let userDataStore: GRDBUserDataStore
+    private let estimatedAddressService: GRDBEstimatedAddressService
 
-    init(userDataStore: GRDBUserDataStore) {
+    init(
+        userDataStore: GRDBUserDataStore,
+        estimatedAddressService: GRDBEstimatedAddressService = GRDBEstimatedAddressService()
+    ) {
         self.userDataStore = userDataStore
+        self.estimatedAddressService = estimatedAddressService
     }
 
     func routes() async -> [Route] {
@@ -191,15 +196,7 @@ struct RealmSpatialReadContract: SpatialReadContract {
     }
 
     func estimatedAddress(near location: SSGeoLocation) async -> SSDataContracts.EstimatedAddressReadData? {
-        await withCheckedContinuation { continuation in
-            SpatialDataCache.fetchEstimatedAddress(location: location.clLocation) { address in
-                continuation.resume(returning: address.map {
-                    SSDataContracts.EstimatedAddressReadData(addressLine: $0.addressLine,
-                                             streetName: $0.streetName,
-                                             subThoroughfare: $0.subThoroughfare)
-                })
-            }
-        }
+        await estimatedAddressService.estimatedAddress(near: location)
     }
 
     func referenceEntities(near coordinate: SSGeoCoordinate, rangeMeters: Double) async -> [ReferenceEntity] {
