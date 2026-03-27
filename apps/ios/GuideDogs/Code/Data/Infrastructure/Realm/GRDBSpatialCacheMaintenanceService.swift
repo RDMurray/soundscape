@@ -27,17 +27,6 @@ private enum GRDBSpatialCacheLegacyFallback {
             return []
         }
     }
-
-    static func allCachedAddresses() -> [Address] {
-        autoreleasepool {
-            guard let cache = try? RealmHelper.getCacheRealm() else {
-                RealmBackendSupportRuntime.logSpatialDataError("Address Object Search Error - Cannot get cache Realm")
-                return []
-            }
-
-            return Array(cache.objects(Address.self))
-        }
-    }
 }
 
 private enum SpatialTilePayloadKind: String {
@@ -773,64 +762,16 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
         return intersection.roadKeys.compactMap { fallbackRoadsByKey[$0] }
     }
 
-    func resolvedAddress(
-        byKey key: String,
-        fallbackAddressesLookup: () -> [Address] = GRDBSpatialCacheLegacyFallback.allCachedAddresses
-    ) -> Address? {
-        if let address = (try? mirroredAddress(byKey: key)).flatMap({ $0 }) {
-            return address
-        }
-
-        let fallbackAddresses = backfillAllFallbackCachedAddressesToMirrorIfNeeded(
-            fallbackAddressesLookup: fallbackAddressesLookup
-        )
-
-        if let mirroredAddress = (try? mirroredAddress(byKey: key)).flatMap({ $0 }) {
-            return mirroredAddress
-        }
-
-        return fallbackAddresses.first(where: { $0.key == key })
+    func resolvedAddress(byKey key: String) -> Address? {
+        (try? mirroredAddress(byKey: key)).flatMap { $0 }
     }
 
-    func resolvedCachedAddresses(
-        matching predicate: NSPredicate,
-        fallbackAddressesLookup: () -> [Address] = GRDBSpatialCacheLegacyFallback.allCachedAddresses
-    ) -> [Address] {
-        let initiallyMirroredAddresses = (try? mirroredAddresses(matching: predicate)) ?? []
-        if !initiallyMirroredAddresses.isEmpty {
-            return initiallyMirroredAddresses
-        }
-
-        let fallbackAddresses = backfillAllFallbackCachedAddressesToMirrorIfNeeded(
-            fallbackAddressesLookup: fallbackAddressesLookup
-        )
-
-        let backfilledMirroredAddresses = (try? self.mirroredAddresses(matching: predicate)) ?? []
-        if !backfilledMirroredAddresses.isEmpty {
-            return backfilledMirroredAddresses
-        }
-
-        return fallbackAddresses.filter { predicate.evaluate(with: $0) }
+    func resolvedCachedAddresses(matching predicate: NSPredicate) -> [Address] {
+        (try? mirroredAddresses(matching: predicate)) ?? []
     }
 
-    func resolvedCachedAddressRecords(
-        fallbackAddressesLookup: () -> [Address] = GRDBSpatialCacheLegacyFallback.allCachedAddresses
-    ) -> [AddressCacheRecord] {
-        let mirroredRecords = (try? mirroredCachedAddressRecords()) ?? []
-        if !mirroredRecords.isEmpty {
-            return mirroredRecords
-        }
-
-        let fallbackAddresses = backfillAllFallbackCachedAddressesToMirrorIfNeeded(
-            fallbackAddressesLookup: fallbackAddressesLookup
-        )
-
-        let backfilledMirroredRecords = (try? mirroredCachedAddressRecords()) ?? []
-        if !backfilledMirroredRecords.isEmpty {
-            return backfilledMirroredRecords
-        }
-
-        return fallbackAddresses.map(Self.cachedAddressRecord(from:))
+    func resolvedCachedAddressRecords() -> [AddressCacheRecord] {
+        (try? mirroredCachedAddressRecords()) ?? []
     }
 
     func resolvedTileData(
@@ -1073,42 +1014,6 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
 
     func markLegacyFallbackTileDataSeeded() throws {
         try storeMetadataFlag(true, forKey: "legacyFallbackTileDataSeeded")
-    }
-
-    func hasSeededLegacyCachedAddresses() throws -> Bool {
-        try metadataFlag(forKey: "legacyCachedAddressesSeeded")
-    }
-
-    func markLegacyCachedAddressesSeeded() throws {
-        try storeMetadataFlag(true, forKey: "legacyCachedAddressesSeeded")
-    }
-
-    @discardableResult
-    private func backfillAllFallbackCachedAddressesToMirrorIfNeeded(
-        fallbackAddressesLookup: () -> [Address] = GRDBSpatialCacheLegacyFallback.allCachedAddresses
-    ) -> [Address] {
-        if (try? hasSeededLegacyCachedAddresses()) == true {
-            return []
-        }
-
-        let fallbackAddresses = fallbackAddressesLookup()
-        guard !fallbackAddresses.isEmpty else {
-            return []
-        }
-
-        do {
-            try storeCachedAddresses(fallbackAddresses.map(Self.cachedAddressRecord(from:)))
-        } catch {
-            RealmBackendSupportRuntime.logAppError("Unable to mirror fallback cached addresses into GRDB: \(error)")
-        }
-
-        do {
-            try markLegacyCachedAddressesSeeded()
-        } catch {
-            RealmBackendSupportRuntime.logAppError("Unable to persist GRDB legacy cached-address seed state: \(error)")
-        }
-
-        return fallbackAddresses
     }
 
     @discardableResult

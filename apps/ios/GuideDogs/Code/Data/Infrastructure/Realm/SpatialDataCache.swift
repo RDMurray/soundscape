@@ -619,28 +619,6 @@ extension AddressSearchProvider {
 }
 
 private enum SpatialDataCacheRealmFallback {
-    static func cachedAddress(byKey key: String) -> Address? {
-        autoreleasepool {
-            guard let cache = try? RealmHelper.getCacheRealm() else {
-                RealmBackendSupportRuntime.logSpatialDataError("Address Search by Key Error - Cannot get cache Realm")
-                return nil
-            }
-
-            return cache.object(ofType: Address.self, forPrimaryKey: key)
-        }
-    }
-
-    static func cachedAddresses(matching predicate: NSPredicate) -> [Address] {
-        autoreleasepool {
-            guard let cache = try? RealmHelper.getCacheRealm() else {
-                RealmBackendSupportRuntime.logSpatialDataError("Address Object Search Error - Cannot get cache Realm")
-                return []
-            }
-
-            return Array(cache.objects(Address.self).filter(predicate))
-        }
-    }
-
     static func allTileData() -> [TileData] {
         do {
             let cache = try RealmHelper.getCacheRealm()
@@ -649,18 +627,6 @@ private enum SpatialDataCacheRealmFallback {
             return []
         }
     }
-
-    static func allCachedAddresses() -> [Address] {
-        autoreleasepool {
-            guard let cache = try? RealmHelper.getCacheRealm() else {
-                RealmBackendSupportRuntime.logSpatialDataError("Address Object Search Error - Cannot get cache Realm")
-                return []
-            }
-
-            return Array(cache.objects(Address.self))
-        }
-    }
-
 }
 
 @MainActor
@@ -736,17 +702,9 @@ class SpatialDataCache: NSObject {
     
     static func resolvedAddress(
         byKey key: String,
-        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService(),
-        fallbackAddressesLookup: () -> [Address] = SpatialDataCacheRealmFallback.allCachedAddresses
+        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService()
     ) -> Address? {
-        let mirroredAddress = try? mirror.mirroredAddress(byKey: key)
-        if let address = mirroredAddress.flatMap({ $0 }) {
-            return address
-        }
-
-        backfillAllFallbackCachedAddressesToMirrorIfNeeded(using: mirror,
-                                                          fallbackAddressesLookup: fallbackAddressesLookup)
-        return (try? mirror.mirroredAddress(byKey: key)).flatMap { $0 }
+        (try? mirror.mirroredAddress(byKey: key)).flatMap { $0 }
     }
 
     static func persistPointOfInterestSelectionDate(
@@ -767,31 +725,15 @@ class SpatialDataCache: NSObject {
 
     static func resolvedCachedAddresses(
         matching predicate: NSPredicate,
-        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService(),
-        fallbackAddressesLookup: () -> [Address] = SpatialDataCacheRealmFallback.allCachedAddresses
+        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService()
     ) -> [Address] {
-        let mirroredAddresses = (try? mirror.mirroredAddresses(matching: predicate)) ?? []
-        if !mirroredAddresses.isEmpty {
-            return mirroredAddresses
-        }
-
-        backfillAllFallbackCachedAddressesToMirrorIfNeeded(using: mirror,
-                                                          fallbackAddressesLookup: fallbackAddressesLookup)
-        return (try? mirror.mirroredAddresses(matching: predicate)) ?? []
+        (try? mirror.mirroredAddresses(matching: predicate)) ?? []
     }
 
     static func resolvedCachedAddressRecords(
-        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService(),
-        fallbackAddressesLookup: () -> [Address] = SpatialDataCacheRealmFallback.allCachedAddresses
+        using mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService()
     ) -> [AddressCacheRecord] {
-        let mirroredRecords = (try? mirror.mirroredCachedAddressRecords()) ?? []
-        if !mirroredRecords.isEmpty {
-            return mirroredRecords
-        }
-
-        backfillAllFallbackCachedAddressesToMirrorIfNeeded(using: mirror,
-                                                          fallbackAddressesLookup: fallbackAddressesLookup)
-        return (try? mirror.mirroredCachedAddressRecords()) ?? []
+        (try? mirror.mirroredCachedAddressRecords()) ?? []
     }
 
     static func resolvedCachedPointOfInterestEntities(
@@ -1467,42 +1409,6 @@ class SpatialDataCache: NSObject {
             .first(where: { $0.key == key })
     }
 
-    private static func backfillCachedAddressesToMirror(
-        _ addresses: [Address],
-        using mirror: GRDBSpatialCacheMaintenanceService
-    ) {
-        guard !addresses.isEmpty else {
-            return
-        }
-
-        do {
-            try mirror.storeCachedAddresses(addresses.map(cachedAddressRecord(from:)))
-        } catch {
-            RealmBackendSupportRuntime.logAppError("Unable to mirror fallback cached addresses into GRDB: \(error)")
-        }
-    }
-
-    @discardableResult
-    private static func backfillAllFallbackCachedAddressesToMirrorIfNeeded(
-        using mirror: GRDBSpatialCacheMaintenanceService,
-        fallbackAddressesLookup: () -> [Address] = SpatialDataCacheRealmFallback.allCachedAddresses
-    ) -> [Address] {
-        if (try? mirror.hasSeededLegacyCachedAddresses()) == true {
-            return []
-        }
-
-        let fallbackAddresses = fallbackAddressesLookup()
-        backfillCachedAddressesToMirror(fallbackAddresses, using: mirror)
-
-        do {
-            try mirror.markLegacyCachedAddressesSeeded()
-        } catch {
-            RealmBackendSupportRuntime.logAppError("Unable to persist GRDB legacy cached-address seed state: \(error)")
-        }
-
-        return fallbackAddresses
-    }
-
     @discardableResult
     nonisolated private static func backfillAllFallbackTileDataToMirrorIfNeeded(
         using mirror: GRDBSpatialCacheMaintenanceService,
@@ -1540,24 +1446,4 @@ class SpatialDataCache: NSObject {
             }
         }
     }
-
-    private static func cachedAddressRecord(from address: Address) -> AddressCacheRecord {
-        AddressCacheRecord(
-            key: address.key,
-            lastSelectedDate: address.lastSelectedDate,
-            name: address.name,
-            estimatedAddress: EstimatedAddressReadData(
-                addressLine: address.addressLine,
-                streetName: address.streetName,
-                subThoroughfare: nil
-            ),
-            coordinate: SSGeoCoordinate(latitude: address.latitude, longitude: address.longitude),
-            centroidCoordinate: SSGeoCoordinate(
-                latitude: address.centroidLatitude,
-                longitude: address.centroidLongitude
-            ),
-            searchString: address.searchString
-        )
-    }
-
 }

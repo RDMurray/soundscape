@@ -358,67 +358,6 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
 
     @Test
     @MainActor
-    func backfillsFallbackAddressesIntoMirrorOnceForRepeatedAddressReads() throws {
-        let service = GRDBSpatialCacheMaintenanceService(databaseURL: makeDatabaseURL(), fallback: nil)
-        let record = sampleCachedAddressRecord()
-        let address = Address()
-        address.key = record.key
-        address.lastSelectedDate = record.lastSelectedDate
-        address.name = record.name
-        address.addressLine = record.estimatedAddress?.addressLine
-        address.streetName = record.estimatedAddress?.streetName
-        address.latitude = record.coordinate.latitude
-        address.longitude = record.coordinate.longitude
-        address.centroidLatitude = record.centroidCoordinate.latitude
-        address.centroidLongitude = record.centroidCoordinate.longitude
-        address.searchString = record.searchString
-        var fallbackAddressesLookupCalls = 0
-
-        let resolvedAddress = try #require(
-            SpatialDataCache.resolvedAddress(
-                byKey: record.key,
-                using: service,
-                fallbackAddressesLookup: {
-                    fallbackAddressesLookupCalls += 1
-                    return [address]
-                }
-            )
-        )
-        let repeatedResolvedAddress = try #require(
-            SpatialDataCache.resolvedAddress(
-                byKey: record.key,
-                using: service,
-                fallbackAddressesLookup: {
-                    fallbackAddressesLookupCalls += 1
-                    return [address]
-                }
-            )
-        )
-        let resolvedAddresses = SpatialDataCache.resolvedCachedAddresses(
-            matching: NSPredicate(format: "key == %@", record.key),
-            using: service,
-            fallbackAddressesLookup: {
-                fallbackAddressesLookupCalls += 1
-                return [address]
-            }
-        )
-        let resolvedRecords = SpatialDataCache.resolvedCachedAddressRecords(
-            using: service,
-            fallbackAddressesLookup: {
-                fallbackAddressesLookupCalls += 1
-                return [address]
-            }
-        )
-
-        #expect(resolvedAddress.key == record.key)
-        #expect(repeatedResolvedAddress.key == record.key)
-        #expect(resolvedAddresses.map { $0.key } == [record.key])
-        #expect(resolvedRecords.map { $0.key } == [record.key])
-        #expect(fallbackAddressesLookupCalls == 1)
-    }
-
-    @Test
-    @MainActor
     func readsSpatialDataCacheResolvedIntersectionEntitiesFromMirrorWithoutRealmIntersectionObjects() throws {
         let service = GRDBSpatialCacheMaintenanceService(databaseURL: makeDatabaseURL(), fallback: nil)
         let tile = VectorTile(tileX: 14, tileY: 15, zoom: 16)
