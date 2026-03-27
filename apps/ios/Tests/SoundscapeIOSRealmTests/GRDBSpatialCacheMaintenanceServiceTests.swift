@@ -573,13 +573,13 @@ struct GRDBSpatialCacheMaintenanceServiceTests {
 
         #expect(status == .stale)
         #expect(etag == "realm-etag")
-        #expect(tracked == fallback.tracked)
+        #expect(tracked.isEmpty)
         #expect(fallback.didStoreTile)
         #expect(fallback.didRefreshTile)
         #expect(fallback.didExpireTiles)
         #expect(fallback.didAskForStatus)
         #expect(fallback.didAskForETag)
-        #expect(fallback.didAskForTrackedTiles)
+        #expect(!fallback.didAskForTrackedTiles)
     }
 }
 

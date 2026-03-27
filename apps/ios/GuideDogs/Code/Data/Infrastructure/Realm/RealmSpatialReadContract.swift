@@ -232,10 +232,37 @@ struct RealmSpatialReadContract: SpatialReadContract {
     }
 
     func tiles(forDestinations: Bool, forReferences: Bool, at zoomLevel: UInt, destination: ReferenceEntity?) async -> Set<VectorTile> {
-        return SpatialDataCache.tiles(forDestinations: forDestinations,
-                                      forReferences: forReferences,
-                                      at: zoomLevel,
-                                      destinationCoordinate: destination?.coordinate.clCoordinate)
+        do {
+            var tiles: Set<VectorTile> = []
+
+            if forReferences {
+                let references = try userDataStore.referenceEntities()
+                tiles.formUnion(
+                    references.map {
+                        VectorTile(
+                            latitude: $0.coordinate.latitude,
+                            longitude: $0.coordinate.longitude,
+                            zoom: zoomLevel
+                        )
+                    }
+                )
+            }
+
+            if forDestinations, let destination {
+                tiles.insert(
+                    VectorTile(
+                        latitude: destination.coordinate.latitude,
+                        longitude: destination.coordinate.longitude,
+                        zoom: zoomLevel
+                    )
+                )
+            }
+
+            return tiles
+        } catch {
+            RealmBackendSupportRuntime.logAppError("Unable to load tracked tiles from GRDB: \(error)")
+            return []
+        }
     }
 
     func genericLocations(near location: SSGeoLocation, rangeMeters: Double?) async -> [POI] {

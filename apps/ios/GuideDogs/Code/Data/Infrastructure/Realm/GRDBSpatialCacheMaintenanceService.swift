@@ -310,8 +310,33 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
         at zoomLevel: UInt,
         destinationCoordinate: CLLocationCoordinate2D? = nil
     ) -> Set<VectorTile> {
-        fallback?.trackedTiles(at: zoomLevel, destinationCoordinate: destinationCoordinate)
-            ?? SpatialDataCache.trackedTiles(at: zoomLevel, destinationCoordinate: destinationCoordinate)
+        do {
+            let references = try GRDBUserDataStore().referenceEntities()
+            var tiles = Set(
+                references.map {
+                    VectorTile(
+                        latitude: $0.coordinate.latitude,
+                        longitude: $0.coordinate.longitude,
+                        zoom: zoomLevel
+                    )
+                }
+            )
+
+            if let destinationCoordinate {
+                tiles.insert(
+                    VectorTile(
+                        latitude: destinationCoordinate.latitude,
+                        longitude: destinationCoordinate.longitude,
+                        zoom: zoomLevel
+                    )
+                )
+            }
+
+            return tiles
+        } catch {
+            RealmBackendSupportRuntime.logAppError("Unable to load tracked reference tiles from GRDB: \(error)")
+            return fallback?.trackedTiles(at: zoomLevel, destinationCoordinate: destinationCoordinate) ?? []
+        }
     }
 
     @MainActor
