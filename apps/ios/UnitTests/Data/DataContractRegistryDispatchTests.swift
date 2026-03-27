@@ -762,7 +762,7 @@ final class DataContractRegistryDispatchTests: XCTestCase {
         XCTAssertTrue(StorageServiceRegistry.routes is GRDBRouteStorageService)
         XCTAssertTrue(StorageServiceRegistry.references is GRDBReferenceStorageService)
         XCTAssertTrue(StorageServiceRegistry.spatialGraphRead is ContractBackedSpatialGraphReadService)
-        XCTAssertTrue(StorageServiceRegistry.pointsOfInterest is ContractBackedPointOfInterestStorageService)
+        XCTAssertTrue(StorageServiceRegistry.pointsOfInterest is GRDBPointOfInterestStorageService)
     }
 
     func testSpatialDataDispatchesToConfiguredUnifiedContract() async throws {

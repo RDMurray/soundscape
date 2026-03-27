@@ -66,11 +66,7 @@ extension StorageServiceRegistry {
                 GRDBReferenceStorageService(store: userDataStore, spatialRead: spatialRead)
             },
             pointOfInterestStorageFactory: {
-                ContractBackedPointOfInterestStorageService(
-                    spatialRead: spatialRead,
-                    spatialWrite: spatialWrite,
-                    spatialMaintenanceWrite: spatialMaintenanceWrite
-                )
+                GRDBPointOfInterestStorageService()
             },
             reversedRouteFactory: { route in
                 try await GRDBRouteStorageService(store: userDataStore, spatialRead: spatialRead)
