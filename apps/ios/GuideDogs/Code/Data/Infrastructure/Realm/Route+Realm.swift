@@ -35,6 +35,15 @@ extension Route {
         }
     }
 
+    private static func requireDirectUserDataStore(logContext: String) throws -> GRDBUserDataStore {
+        guard let store = directUserDataStore() else {
+            RealmBackendSupportRuntime.logAppError("Unable to open GRDB user-data store for \(logContext)")
+            throw RouteDataError.databaseError
+        }
+
+        return store
+    }
+
     private static func syncRoutesToDirectUserStore(routeIDs: [String], deletedRouteIDs: [String] = []) {
         guard let store = directUserDataStore() else {
             return
@@ -368,15 +377,9 @@ extension Route {
     }
     
     static func deleteAll() throws {
-        if let store = directUserDataStore(),
-           let routes = try? store.routes() {
-            try routes.forEach {
-                try delete($0.id)
-            }
-            return
-        }
-
-        try SpatialDataCache.routes().forEach {
+        let store = try requireDirectUserDataStore(logContext: "route deletion")
+        let routes = try store.routes()
+        try routes.forEach {
             try delete($0.id)
         }
     }
@@ -532,13 +535,8 @@ extension Route {
     }
     
     static func updateWaypointInAllRoutes(markerId: String) throws {
-        let routesContainingMarker: [Route]
-        if let store = directUserDataStore(),
-           let directRoutes = try? store.routes(containingMarkerID: markerId) {
-            routesContainingMarker = directRoutes
-        } else {
-            routesContainingMarker = SpatialDataCache.routesContaining(markerId: markerId)
-        }
+        let store = try requireDirectUserDataStore(logContext: "route waypoint refresh for marker \(markerId)")
+        let routesContainingMarker = try store.routes(containingMarkerID: markerId)
 
         try routesContainingMarker.forEach {
             guard let first = $0.waypoints.ordered.first else {
