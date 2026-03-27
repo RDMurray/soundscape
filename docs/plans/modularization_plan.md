@@ -2,7 +2,7 @@
 
 # GRDB Migration Plan
 
-Last updated: 2026-03-26
+Last updated: 2026-03-27
 
 ## Summary
 Replace the current Realm-backed storage path with a direct GRDB-backed storage implementation without making app, feature, or serialization code database-API-shaped.
@@ -12,6 +12,7 @@ The target end state is:
 - Shared public surfaces stay domain/value/service oriented rather than exposing Realm objects, GRDB records, rows, or query builders.
 - App-owned stores/loaders remain the default UI observation boundary.
 - The current app-facing Realm model aliases and `DataContractRegistry.spatialData` ingress are retired from production feature code.
+- Realm is kept only for the one-time user-data migration/import path during rollout and is otherwise removable once upgrade coverage is sufficient.
 - The current GRDB cache mirror stays transitional only. No new live Realm-to-GRDB mirror or read-through backfill layer is part of the destination architecture.
 
 This document is the durable source of truth for the migration target, execution order, validation expectations, and current status.
@@ -33,6 +34,7 @@ Out of scope:
 Current assessment as of 2026-03-27:
 - The migration is still on track, but the execution strategy is now explicitly a direct cutover rather than “keep expanding the mirror.” The app-facing boundary remains `StorageServiceRegistry` plus the package-owned `SoundscapeIOSData` service protocols.
 - A single GRDB durable-data store now exists in backend infrastructure, bootstrap imports Realm routes plus reference entities into it exactly once, and the production route/reference defaults now require that direct GRDB store.
+- Realm’s intended steady-state role during rollout is only that one-time user-data migration/import path. The remaining Realm graph/POI/query services are temporary containment debt on the way to removal, not part of the target architecture.
 - Graph and POI entry points have not completed the same cutover yet. `RealmSpatialGraphReadService`, `RealmPointOfInterestStorageService`, and the transitional `RealmSpatialReadContract` still own those protocol surfaces, even though many tile, road, intersection, and POI reads already flow through the transitional `GRDBSpatialCacheMaintenanceService` mirror and the remaining user-reference read helpers (`RealmSpatialGraphReadService`, `RealmSpatialReadContract`, and `SpatialDataCacheRuntime` nearby/generic-location helpers) now prefer the direct GRDB user-data store when bootstrap has that store.
 - The old centralized sync graph compatibility bridge is gone, and there are no remaining app-owned direct `StorageServiceRegistry.spatialGraph` call sites. App-owned reads should continue to prefer `StorageServiceRegistry.spatialGraphRead` and app-owned cached snapshot assembly.
 - The current cache-side GRDB mirror remains transitional and should be treated as frozen migration debt, not the destination architecture. New GRDB work should go into direct cache/query services in the single GRDB store rather than adding more Realm fallback or backfill behavior.
@@ -40,22 +42,22 @@ Current assessment as of 2026-03-27:
 - The current checkpoint is green on `swift test --package-path apps/ios -q`, `swift build --package-path apps/ios --target SoundscapeIOSRealm`, `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`, and `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`.
 
 ## Transition Inventory
-The remaining production Realm-shaped surfaces are now concentrated in three buckets.
+The remaining production Realm-shaped surfaces are now concentrated in three buckets, all of them scheduled to shrink toward importer-only Realm usage and then deletion.
 
 ### 1. Direct-cutover foundation already in place
 - single GRDB durable-data store
 - one-time Realm user-data importer for routes and reference entities
 - bootstrap integration that prepares the GRDB store before installing service defaults
 
-This bucket should grow only in the direction of direct GRDB services. Do not add a second contract bridge or a second live mirror around it.
+This bucket should grow only in the direction of direct GRDB services. Do not add a second contract bridge or a second live mirror around it. The long-term goal is for Realm to remain only inside this one-time importer path until even that compatibility code can be removed.
 
-### 2. Backend-owned Realm services still in the tree
+### 2. Backend-owned Realm services still in the tree as removal debt
 - `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm/RealmSpatialGraphReadService.swift`
 - `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm/RealmPointOfInterestStorageService.swift`
 - `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm/RealmReferenceQueryService.swift`
 - `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm/RealmSpatialReadContract.swift`
 
-`RealmSpatialGraphReadService`, `RealmPointOfInterestStorageService`, `RealmReferenceQueryService`, and the transitional `RealmSpatialReadContract` still cover the graph/query and remaining contract-backed ingress paths that the direct GRDB store does not own yet.
+`RealmSpatialGraphReadService`, `RealmPointOfInterestStorageService`, `RealmReferenceQueryService`, and the transitional `RealmSpatialReadContract` still cover the graph/query and remaining contract-backed ingress paths that the direct GRDB store does not own yet. Do not extend this bucket except where strictly necessary to keep the app working while those paths are being replaced.
 
 ### 3. Transitional cache mirror and backend-shaped compatibility seams
 - `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm/GRDBSpatialCacheMaintenanceService.swift`
@@ -65,13 +67,13 @@ This bucket should grow only in the direction of direct GRDB services. Do not ad
 - `TileData` compatibility entrypoints still used inside backend cache code
 - `DataContractRegistry.spatialData` still carries the remaining estimated-address / POI materialization ingress that has not moved onto direct GRDB services yet
 
-This bucket is removal work, not growth work. The mirror should not be expanded as part of the direct-cutover plan.
+This bucket is removal work, not growth work. The mirror should not be expanded as part of the direct-cutover plan, and nothing in it should become a long-lived substitute for the importer-only Realm end state.
 
 ### Replacement matrix
 | Current surface | Current role | End-state replacement | Immediate action |
 | --- | --- | --- | --- |
-| single GRDB durable-data store plus one-time importer | direct-cutover foundation for user-owned data | the permanent GRDB storage backend | keep building on this, not on the live mirror |
-| backend-owned Realm services and query helpers behind `StorageServiceRegistry` | current production graph/POI/query implementation plus the remaining contract-backed ingress | GRDB-backed services behind the same protocol surface | finish graph/cache/query replacement, then delete the remaining Realm graph/query helpers |
+| single GRDB durable-data store plus one-time importer | direct-cutover foundation for user-owned data | the permanent GRDB storage backend, with Realm left only in the importer path until final removal | keep building on this, not on the live mirror |
+| backend-owned Realm services and query helpers behind `StorageServiceRegistry` | temporary production graph/POI/query implementation plus the remaining contract-backed ingress | GRDB-backed services behind the same protocol surface | finish graph/cache/query replacement, then delete the remaining Realm graph/query helpers |
 | `ReferenceEntity` alias hub and backend-shaped convenience helpers | residual app-facing Realm compatibility surface | app-owned value/presentation wrappers over protocol-backed services | remove after the GRDB services cover those paths |
 
 ## Architecture Target
@@ -112,7 +114,8 @@ Shared public APIs should not return:
 4. Keep `apps/common/Sources` free of Apple UI/platform framework imports.
 5. Keep current Realm validation/boundary scripts in use while Realm remains in the tree, but do not treat the present Realm package boundary as the end-state architecture.
 6. Any temporary compatibility seam introduced during migration must be explicitly deprecated and removed before completion.
-7. A full UI-wide async rewrite is not a prerequisite for the GRDB swap. Use async first where it improves main-actor safety or removes the deprecated sync graph seam, but allow pragmatic synchronous service surfaces during the backend replacement where that keeps the migration moving.
+7. Do not add new non-importer product responsibilities to Realm. If a change touches Realm code, the default expectation is that it narrows or deletes the Realm surface.
+8. A full UI-wide async rewrite is not a prerequisite for the GRDB swap. Use async first where it improves main-actor safety or removes the deprecated sync graph seam, but allow pragmatic synchronous service surfaces during the backend replacement where that keeps the migration moving.
 
 ## Implementation Sequence
 ### 1. Finish the direct route/reference cutover
@@ -125,9 +128,11 @@ Shared public APIs should not return:
 - Accept cold cache on upgrade; do not add new Realm backfill or read-through behavior.
 - Repoint `SpatialGraphReadService`, `SpatialCacheMaintenanceService`, `PointOfInterestStorageService`, and the remaining nearby/generic-location query helpers to the direct GRDB cache/query path.
 - Move estimated-address and POI materialization reads off the old contract-backed ingress where they are still required only because the direct GRDB cache/query slice is incomplete.
+- After this step, Realm should be confined to the one-time user-data importer plus any short-lived deletion scaffolding needed until rollout safety is acceptable.
 
 ### 3. Remove remaining Realm-specific compatibility surfaces
 - Delete `SpatialDataCache`, `SpatialDataCacheRuntime`, the Realm contract bridge, the cache mirror-specific backfill helpers, and the app-facing backend alias hub once the direct GRDB services fully cover those paths.
+- When rollout safety allows it, delete the remaining one-time Realm importer as the final cleanup step.
 
 ## Validation Strategy
 During migration:
@@ -193,6 +198,7 @@ The migration is complete when all of the following are true:
 - App-owned stores/loaders remain the default UI observation boundary.
 - Transitional adapters are allowed only when they accelerate removal of the current Realm-backed ingress rather than becoming another long-lived compatibility layer.
 - Tile cache, cached addresses, and POI recents/selection state are disposable on upgrade; only user-owned durable route/reference data is imported in the first cutover batch.
+- The rollout endgame is importer-only Realm containment followed by full Realm deletion once the upgrade window is considered complete enough.
 
 ## References
 - Historical boundary/readiness detail: `docs/plans/artifacts/2026-03-11-realm-readiness-audit.md`
