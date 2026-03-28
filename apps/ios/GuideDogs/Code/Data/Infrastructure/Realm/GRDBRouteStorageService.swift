@@ -10,6 +10,7 @@ import Foundation
 import SoundscapeIOSData
 import SSDataContracts
 import SSDataDomain
+import SSGRDB
 import SSGeo
 
 @MainActor
@@ -37,35 +38,20 @@ public struct GRDBRouteStorageService: RouteStorageService {
     }
 
     public func routeIDs(sortedBy sortOrder: StorageListSortOrder, userLocation: SSGeoLocation?) async -> [String] {
-        let routes = await routes()
+        let directSortOrder: GRDBRouteListSortOrder = sortOrder == .distance ? .distance : .alphanumeric
 
-        guard sortOrder == .distance else {
-            return routes.sorted { $0.name < $1.name }.map(\.id)
-        }
-
-        let referenceLocation = userLocation ?? SSGeoLocation(coordinate: SSGeoCoordinate(latitude: 0.0, longitude: 0.0))
-        let routeDistances: [(id: String, distance: Double)] = await withTaskGroup(of: (id: String, distance: Double).self) { group in
-            for route in routes {
-                group.addTask {
-                    guard let start = route.waypoints.ordered.first else {
-                        return (id: route.id, distance: Double.greatestFiniteMagnitude)
-                    }
-
-                    let distance = await distanceToClosestLocation(forMarkerID: start.markerId, from: referenceLocation)
-                        ?? Double.greatestFiniteMagnitude
-
-                    return (id: route.id, distance: distance)
-                }
+        do {
+            return try await store.routeIDs(sortedBy: directSortOrder, userLocation: userLocation) { markerID, location in
+                await store.distanceToClosestLocation(
+                    forMarkerID: markerID,
+                    from: location,
+                    resolvePointOfInterestByKey: resolvePointOfInterestByKey
+                )
             }
-
-            var results: [(id: String, distance: Double)] = []
-            for await routeDistance in group {
-                results.append(routeDistance)
-            }
-            return results
+        } catch {
+            RealmBackendSupportRuntime.logAppError("Unable to load sorted route IDs from GRDB: \(error)")
+            return []
         }
-
-        return routeDistances.sorted { $0.distance < $1.distance }.map(\.id)
     }
 
     public func route(byID id: String) async -> Route? {
@@ -78,85 +64,78 @@ public struct GRDBRouteStorageService: RouteStorageService {
     }
 
     public func routeMetadata(byID id: String) async -> RouteReadMetadata? {
-        guard let route = await route(byID: id) else {
+        do {
+            return try store.routeMetadata(byID: id)
+        } catch {
+            RealmBackendSupportRuntime.logAppError("Unable to load route metadata \(id) from GRDB: \(error)")
             return nil
         }
-
-        return RouteReadMetadata(id: route.id, lastUpdatedDate: route.lastUpdatedDate)
     }
 
     public func routeParameters(byID id: String, context: RouteParameters.Context) async -> RouteParameters? {
-        guard let route = await route(byID: id) else {
-            return nil
-        }
-
-        return await routeParameters(for: route, context: context)
-    }
-
-    public func routeParameters(for route: Route, context: RouteParameters.Context) async -> RouteParameters? {
-        var waypoints: [RouteWaypointParameters] = []
-        waypoints.reserveCapacity(route.waypoints.count)
-
         let referenceService = GRDBReferenceStorageService(
             store: store,
             resolvePointOfInterestByKey: resolvePointOfInterestByKey
         )
-        for waypoint in route.waypoints {
-            let marker = await referenceService.markerParameters(byID: waypoint.markerId)
-            waypoints.append(RouteWaypointParameters(index: waypoint.index, markerId: waypoint.markerId, marker: marker))
-        }
 
-        if context != .backup, waypoints.contains(where: { $0.marker == nil }) {
+        do {
+            return try await store.routeParameters(byID: id, context: context) { markerID in
+                await referenceService.markerParameters(byID: markerID)
+            }
+        } catch {
+            RealmBackendSupportRuntime.logAppError("Unable to load route parameters \(id) from GRDB: \(error)")
             return nil
         }
+    }
 
-        return RouteParameters(
-            id: route.id,
-            name: route.name,
-            routeDescription: route.routeDescription,
-            waypoints: waypoints,
-            createdDate: context == .backup ? route.createdDate : nil,
-            lastUpdatedDate: context == .backup ? route.lastUpdatedDate : nil,
-            lastSelectedDate: context == .backup ? route.lastSelectedDate : nil
+    public func routeParameters(for route: Route, context: RouteParameters.Context) async -> RouteParameters? {
+        let referenceService = GRDBReferenceStorageService(
+            store: store,
+            resolvePointOfInterestByKey: resolvePointOfInterestByKey
         )
+
+        return await store.routeParameters(for: route, context: context) { markerID in
+            await referenceService.markerParameters(byID: markerID)
+        }
     }
 
     public func routeParametersForBackup() async -> [RouteParameters] {
-        let storedRoutes = await routes()
-        var parameters: [RouteParameters] = []
-        parameters.reserveCapacity(storedRoutes.count)
+        let referenceService = GRDBReferenceStorageService(
+            store: store,
+            resolvePointOfInterestByKey: resolvePointOfInterestByKey
+        )
 
-        for route in storedRoutes {
-            if let routeParameters = await routeParameters(for: route, context: .backup) {
-                parameters.append(routeParameters)
+        do {
+            return try await store.routeParametersForBackup { markerID in
+                await referenceService.markerParameters(byID: markerID)
             }
+        } catch {
+            RealmBackendSupportRuntime.logAppError("Unable to load route backup parameters from GRDB: \(error)")
+            return []
         }
-
-        return parameters
     }
 
     public func firstWaypointCoordinate(for waypoints: [RouteWaypointParameters]) async -> CLLocationCoordinate2D? {
-        guard let first = waypoints.min(by: { $0.index < $1.index }) else {
-            return nil
-        }
-
-        if let coordinate = first.marker?.location.coordinate {
-            return CLLocationCoordinate2D(latitude: coordinate.latitude, longitude: coordinate.longitude)
-        }
-
-        guard let marker = try? store.referenceEntity(byID: first.markerId) else {
-            return nil
-        }
-
-        return marker.coordinate.clCoordinate
+        try? store.firstWaypointCoordinate(for: waypoints)?.clCoordinate
     }
 
     public func containsRoute(id: String) async -> Bool {
-        await route(byID: id) != nil
+        do {
+            return try store.containsRoute(id: id)
+        } catch {
+            RealmBackendSupportRuntime.logAppError("Unable to test route existence for \(id) in GRDB: \(error)")
+            return false
+        }
     }
 
     public func addRoute(_ request: RoutePersistenceRequest) async throws {
-        let persistedRoute = try await prepareRouteForPersistence(request.makeRoute(), ensureWaypointReferences: true)
+        let persistedRoute = try await store.prepareRouteForPersistence(
+            request.makeRoute(),
+            preferredCoordinate: request.resolvedFirstWaypointCoordinate,
+            ensureWaypointReferences: true
+        ) { waypoint in
+            try await persistedWaypointMarkerID(for: waypoint)
+        }
         try store.persistRoute(persistedRoute)
         RouteRuntime.didPersistAddedRoute(persistedRoute)
     }
@@ -175,21 +154,37 @@ public struct GRDBRouteStorageService: RouteStorageService {
         existing.firstWaypointLongitude = request.resolvedFirstWaypointCoordinate?.longitude
         existing.lastUpdatedDate = Date()
 
-        let updatedRoute = try await prepareRouteForPersistence(existing, ensureWaypointReferences: false)
-        let finalRoute = try await unlinkReversedRouteIfNeeded(existing: try store.route(byID: id), updated: updatedRoute)
-        try store.persistRoute(finalRoute)
-        RouteRuntime.didPersistUpdatedRoute(finalRoute)
+        let updatedRoute = try await store.prepareRouteForPersistence(
+            existing,
+            preferredCoordinate: request.resolvedFirstWaypointCoordinate,
+            ensureWaypointReferences: false
+        ) { _ in nil }
+        let finalMutation = try store.unlinkReversedRouteIfNeeded(existing: try store.route(byID: id), updated: updatedRoute)
+        if let unlinkedReversedRoute = finalMutation.unlinkedReversedRoute {
+            RouteRuntime.didPersistUpdatedRoute(unlinkedReversedRoute)
+        }
+        try store.persistRoute(finalMutation.updatedRoute)
+        RouteRuntime.didPersistUpdatedRoute(finalMutation.updatedRoute)
     }
 
     public func importRoute(_ route: Route, with request: RoutePersistenceRequest) async throws {
         let candidate = request.applied(to: route)
-        let persistedRoute = try await prepareRouteForPersistence(candidate, ensureWaypointReferences: true)
+        let persistedRoute = try await store.prepareRouteForPersistence(
+            candidate,
+            preferredCoordinate: request.resolvedFirstWaypointCoordinate,
+            ensureWaypointReferences: true
+        ) { waypoint in
+            try await persistedWaypointMarkerID(for: waypoint)
+        }
 
         if try store.route(byID: route.id) != nil {
             RouteRuntime.prepareForRouteMutationIfNeeded(id: route.id)
-            let finalRoute = try await unlinkReversedRouteIfNeeded(existing: try store.route(byID: route.id), updated: persistedRoute)
-            try store.persistRoute(finalRoute)
-            RouteRuntime.didPersistUpdatedRoute(finalRoute)
+            let finalMutation = try store.unlinkReversedRouteIfNeeded(existing: try store.route(byID: route.id), updated: persistedRoute)
+            if let unlinkedReversedRoute = finalMutation.unlinkedReversedRoute {
+                RouteRuntime.didPersistUpdatedRoute(unlinkedReversedRoute)
+            }
+            try store.persistRoute(finalMutation.updatedRoute)
+            RouteRuntime.didPersistUpdatedRoute(finalMutation.updatedRoute)
         } else {
             try store.persistRoute(persistedRoute)
             RouteRuntime.didPersistAddedRoute(persistedRoute)
@@ -197,7 +192,11 @@ public struct GRDBRouteStorageService: RouteStorageService {
     }
 
     public func importRouteFromCloud(_ route: Route) async throws {
-        let persistedRoute = try await prepareRouteForPersistence(route, ensureWaypointReferences: false)
+        let persistedRoute = try await store.prepareRouteForPersistence(
+            route,
+            preferredCoordinate: route.firstWaypointLocation?.coordinate.ssGeoCoordinate,
+            ensureWaypointReferences: false
+        ) { _ in nil }
         try store.persistRoute(persistedRoute)
     }
 
@@ -227,137 +226,41 @@ public struct GRDBRouteStorageService: RouteStorageService {
     }
 
     public func createReversedRoute(from route: Route) async throws -> Route? {
-        if let reversedId = route.reversedRouteId,
-           let existing = try store.route(byID: reversedId) {
-            return existing
-        }
-
-        guard !route.waypoints.isEmpty else {
-            return nil
-        }
-
-        let reversedWaypoints = route.waypoints.ordered.reversed().enumerated().map { index, waypoint -> RouteWaypoint in
-            var reversed = waypoint
-            reversed.index = index
-            return reversed
-        }
-
-        let firstWaypointCoordinate = await resolvedFirstWaypointCoordinate(for: reversedWaypoints)
         let baseName = RealmBackendSupportRuntime.localizedString("routes.reverse_name_format", route.name)
-        var reversedRoute = Route(name: baseName,
-                                  description: route.routeDescription,
-                                  waypoints: reversedWaypoints,
-                                  firstWaypointCoordinate: firstWaypointCoordinate)
-
-        let existingRoutes = try store.routes()
-        var finalName = baseName
-        var suffix = 2
-        while let existing = existingRoutes.first(where: { $0.name == finalName }) {
-            let existingIDs = existing.waypoints.ordered.map(\.markerId)
-            let reversedIDs = reversedRoute.waypoints.ordered.map(\.markerId)
-            if existingIDs == reversedIDs {
-                return existing
-            }
-
-            finalName = "\(baseName) (\(suffix))"
-            suffix += 1
+        switch try store.createReversedRoute(from: route, baseName: baseName) {
+        case .none:
+            return nil
+        case .some(.existing(let existing)):
+            return existing
+        case .some(.created(let addedReversedRoute, let linkedOriginalRoute, let linkedReversedRoute)):
+            RouteRuntime.didPersistAddedRoute(addedReversedRoute)
+            RouteRuntime.didPersistUpdatedRoute(linkedOriginalRoute)
+            RouteRuntime.didPersistUpdatedRoute(linkedReversedRoute)
+            return linkedReversedRoute
         }
-
-        reversedRoute.name = finalName
-
-        try store.persistRoute(reversedRoute)
-        RouteRuntime.didPersistAddedRoute(reversedRoute)
-
-        var original = route
-        original.reversedRouteId = reversedRoute.id
-        reversedRoute.reversedRouteId = original.id
-        original.lastUpdatedDate = Date()
-        reversedRoute.lastUpdatedDate = original.lastUpdatedDate
-
-        try store.persistRoute(original)
-        try store.persistRoute(reversedRoute)
-        RouteRuntime.didPersistUpdatedRoute(original)
-        RouteRuntime.didPersistUpdatedRoute(reversedRoute)
-
-        return try store.route(byID: reversedRoute.id) ?? reversedRoute
     }
 
     func removeWaypointFromAllRoutes(markerId: String) async throws {
-        let routesContainingMarker = try store.routes(containingMarkerID: markerId)
-
-        for route in routesContainingMarker {
-            guard let index = route.waypoints.firstIndex(where: { $0.markerId == markerId }) else {
-                continue
+        for mutation in try store.removeWaypointFromAllRoutes(markerId: markerId) {
+            if let unlinkedReversedRoute = mutation.unlinkedReversedRoute {
+                RouteRuntime.didPersistUpdatedRoute(unlinkedReversedRoute)
             }
-
-            var updatedRoute = route
-            let waypointIndex = updatedRoute.waypoints[index].index
-            updatedRoute.waypoints.remove(at: index)
-            for position in updatedRoute.waypoints.indices where updatedRoute.waypoints[position].index > waypointIndex {
-                updatedRoute.waypoints[position].index -= 1
-            }
-
-            updatedRoute.lastUpdatedDate = Date()
-            let resolvedCoordinate = await resolvedFirstWaypointCoordinate(for: updatedRoute.waypoints)
-            updatedRoute.firstWaypointLatitude = resolvedCoordinate?.latitude
-            updatedRoute.firstWaypointLongitude = resolvedCoordinate?.longitude
-            let finalRoute = try await unlinkReversedRouteIfNeeded(existing: route, updated: updatedRoute)
-            try store.persistRoute(finalRoute)
-            RouteRuntime.didPersistUpdatedRoute(finalRoute)
+            RouteRuntime.didPersistUpdatedRoute(mutation.updatedRoute)
         }
     }
 
     func updateWaypointInAllRoutes(markerId: String) async throws {
-        let routesContainingMarker = try store.routes(containingMarkerID: markerId)
-
-        for route in routesContainingMarker {
-            guard route.waypoints.ordered.first?.markerId == markerId else {
-                continue
-            }
-
-            var updatedRoute = route
-            updatedRoute.lastUpdatedDate = Date()
-            let resolvedCoordinate = await resolvedFirstWaypointCoordinate(for: updatedRoute.waypoints)
-            updatedRoute.firstWaypointLatitude = resolvedCoordinate?.latitude
-            updatedRoute.firstWaypointLongitude = resolvedCoordinate?.longitude
-            try store.persistRoute(updatedRoute)
-            RouteRuntime.didPersistUpdatedRoute(updatedRoute)
+        for mutation in try store.updateWaypointInAllRoutes(markerId: markerId) {
+            RouteRuntime.didPersistUpdatedRoute(mutation.updatedRoute)
         }
     }
 
-    private func prepareRouteForPersistence(_ route: Route, ensureWaypointReferences: Bool) async throws -> Route {
-        var persistedRoute = route
-
-        if ensureWaypointReferences {
-            let referenceService = GRDBReferenceStorageService(
-                store: store,
-                resolvePointOfInterestByKey: resolvePointOfInterestByKey
-            )
-            for index in persistedRoute.waypoints.indices {
-                guard let markerID = try await persistedWaypointMarkerID(
-                    for: persistedRoute.waypoints[index],
-                    using: referenceService
-                ) else {
-                    continue
-                }
-
-                persistedRoute.waypoints[index].markerId = markerID
-            }
-        }
-
-        let coordinate = await resolvedFirstWaypointCoordinate(
-            for: persistedRoute.waypoints,
-            preferredCoordinate: persistedRoute.firstWaypointLocation?.coordinate
+    private func persistedWaypointMarkerID(for waypoint: RouteWaypoint) async throws -> String? {
+        let referenceService = GRDBReferenceStorageService(
+            store: store,
+            resolvePointOfInterestByKey: resolvePointOfInterestByKey
         )
-        persistedRoute.firstWaypointLatitude = coordinate?.latitude
-        persistedRoute.firstWaypointLongitude = coordinate?.longitude
-        return persistedRoute
-    }
 
-    private func persistedWaypointMarkerID(
-        for waypoint: RouteWaypoint,
-        using referenceService: GRDBReferenceStorageService
-    ) async throws -> String? {
         if let existing = try store.referenceEntity(byID: waypoint.markerId) {
             try await referenceService.updateReferenceEntity(
                 id: existing.id,
@@ -393,65 +296,5 @@ public struct GRDBRouteStorageService: RouteStorageService {
             estimatedAddress: importedReferenceEntity.estimatedAddress,
             annotation: importedReferenceEntity.annotation
         )
-    }
-
-    private func resolvedFirstWaypointCoordinate(
-        for waypoints: [RouteWaypoint],
-        preferredCoordinate: CLLocationCoordinate2D? = nil
-    ) async -> CLLocationCoordinate2D? {
-        if let preferredCoordinate {
-            return preferredCoordinate
-        }
-
-        guard let first = waypoints.ordered.first else {
-            return nil
-        }
-
-        if let reference = try? store.referenceEntity(byID: first.markerId) {
-            return reference.coordinate.clCoordinate
-        }
-
-        if let importedReferenceEntity = first.importedReferenceEntity {
-            return importedReferenceEntity.coordinate.clCoordinate
-        }
-
-        return nil
-    }
-
-    private func distanceToClosestLocation(forMarkerID markerID: String, from location: SSGeoLocation) async -> Double? {
-        if let reference = try? store.referenceEntity(byID: markerID) {
-            if let entityKey = reference.entityKey,
-               let poi = await resolvePointOfInterestByKey(entityKey) {
-                return poi.distanceToClosestLocation(from: location, useEntranceIfAvailable: true)
-            }
-
-            return SSGeoMath.distanceMeters(from: location.coordinate, to: reference.coordinate)
-        }
-
-        return nil
-    }
-
-    private func unlinkReversedRouteIfNeeded(existing: Route?, updated: Route) async throws -> Route {
-        guard let existing else {
-            return updated
-        }
-
-        let existingWaypointIDs = existing.waypoints.ordered.map(\.markerId)
-        let updatedWaypointIDs = updated.waypoints.ordered.map(\.markerId)
-        guard existing.reversedRouteId != nil, existingWaypointIDs != updatedWaypointIDs else {
-            return updated
-        }
-
-        if let reversedRouteID = existing.reversedRouteId,
-           var reversedRoute = try store.route(byID: reversedRouteID) {
-            reversedRoute.reversedRouteId = nil
-            reversedRoute.lastUpdatedDate = Date()
-            try store.persistRoute(reversedRoute)
-            RouteRuntime.didPersistUpdatedRoute(reversedRoute)
-        }
-
-        var unlinkedRoute = updated
-        unlinkedRoute.reversedRouteId = nil
-        return unlinkedRoute
     }
 }

@@ -84,41 +84,36 @@ public struct GRDBReferenceStorageService: ReferenceStorageService {
     }
 
     public func markerParameters(byID id: String) async -> MarkerParameters? {
-        guard let reference = await referenceEntity(byID: id) else {
+        do {
+            return try await store.markerParameters(
+                byID: id,
+                resolvePointOfInterestByKey: resolvePointOfInterestByKey
+            )
+        } catch {
+            RealmBackendSupportRuntime.logAppError("Unable to load marker parameters \(id) from GRDB: \(error)")
             return nil
         }
-
-        return await markerParameters(for: reference)
     }
 
     public func markerParameters(for entity: POI) async -> MarkerParameters? {
-        if let location = entity as? GenericLocation {
-            guard let reference = await referenceEntity(byCoordinate: location.geoCoordinate) else {
-                return nil
-            }
-
-            return await markerParameters(for: reference)
-        }
-
-        guard let reference = await referenceEntity(byEntityKey: entity.key) else {
+        do {
+            return try await store.markerParameters(
+                for: entity,
+                resolvePointOfInterestByKey: resolvePointOfInterestByKey
+            )
+        } catch {
+            RealmBackendSupportRuntime.logAppError("Unable to load marker parameters for POI \(entity.key) from GRDB: \(error)")
             return nil
         }
-
-        return await markerParameters(for: reference)
     }
 
     public func markerParametersForBackup() async -> [MarkerParameters] {
-        let references = await referenceEntities()
-        var parameters: [MarkerParameters] = []
-        parameters.reserveCapacity(references.count)
-
-        for reference in references {
-            if let marker = await markerParameters(for: reference) {
-                parameters.append(marker)
-            }
+        do {
+            return try await store.markerParametersForBackup(resolvePointOfInterestByKey: resolvePointOfInterestByKey)
+        } catch {
+            RealmBackendSupportRuntime.logAppError("Unable to load marker backup parameters from GRDB: \(error)")
+            return []
         }
-
-        return parameters
     }
 
     public func cachedAddressRecords() async -> [AddressCacheRecord] {
@@ -126,7 +121,12 @@ public struct GRDBReferenceStorageService: ReferenceStorageService {
     }
 
     public func referenceMetadataExists(id: String) async -> Bool {
-        await referenceMetadata(byID: id) != nil
+        do {
+            return try store.referenceMetadataExists(id: id)
+        } catch {
+            RealmBackendSupportRuntime.logAppError("Unable to test reference metadata existence for \(id) in GRDB: \(error)")
+            return false
+        }
     }
 
     public func routeNames(containingMarkerID markerID: String) async -> [String] {
@@ -258,7 +258,10 @@ public struct GRDBReferenceStorageService: ReferenceStorageService {
                                                                                              forKey: entityKey)
         }
 
-        let markerParameters = await markerParameters(for: updatedReference)
+        let markerParameters = await store.markerParameters(
+            for: updatedReference,
+            resolvePointOfInterestByKey: resolvePointOfInterestByKey
+        )
         ReferenceEntityRuntime.didPersistUpdatedReferenceEntity(
             id: updatedReference.id,
             includesAnnotation: updatedReference.annotation?.isEmpty == false,
@@ -425,7 +428,13 @@ public struct GRDBReferenceStorageService: ReferenceStorageService {
 
         try store.persistReference(reference)
 
-        let markerParameters = !temporary ? await markerParameters(for: reference, resolvedPOI: entity) : nil
+        let markerParameters = !temporary
+            ? await store.markerParameters(
+                for: reference,
+                resolvedPointOfInterest: entity,
+                resolvePointOfInterestByKey: resolvePointOfInterestByKey
+            )
+            : nil
         let telemetryType: ReferenceEntityRuntime.AddedTelemetryType? = temporary ? nil : (entity.isAddress ? .address : .poi)
         ReferenceEntityRuntime.didPersistAddedReferenceEntity(
             id: reference.id,
@@ -482,7 +491,12 @@ public struct GRDBReferenceStorageService: ReferenceStorageService {
 
         try store.persistReference(reference)
 
-        let markerParameters = !temporary ? await markerParameters(for: reference) : nil
+        let markerParameters = !temporary
+            ? await store.markerParameters(
+                for: reference,
+                resolvePointOfInterestByKey: resolvePointOfInterestByKey
+            )
+            : nil
         let telemetryType: ReferenceEntityRuntime.AddedTelemetryType? = temporary ? nil : .genericLocation
         ReferenceEntityRuntime.didPersistAddedReferenceEntity(
             id: reference.id,
@@ -494,26 +508,5 @@ public struct GRDBReferenceStorageService: ReferenceStorageService {
         )
 
         return reference.id
-    }
-
-    private func markerParameters(for reference: ReferenceEntity, resolvedPOI: POI? = nil) async -> MarkerParameters? {
-        let poi: POI
-        if let resolvedPOI {
-            poi = resolvedPOI
-        } else if let entityKey = reference.entityKey,
-                  let resolvedPOI = await resolvePointOfInterestByKey(entityKey) {
-            poi = resolvedPOI
-        } else {
-            poi = GenericLocation(ref: reference)
-        }
-
-        return MarkerParameters(
-            entity: poi,
-            markerId: reference.id,
-            estimatedAddress: reference.estimatedAddress,
-            nickname: reference.nickname,
-            annotation: reference.annotation,
-            lastUpdatedDate: reference.lastUpdatedDate
-        )
     }
 }
