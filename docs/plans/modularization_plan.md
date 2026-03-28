@@ -1,42 +1,47 @@
 <!-- Copyright (c) Soundscape Community Contributers. -->
 
-# GRDB Post-Cutover Cleanup Plan
+# Direct GRDB Simplification Plan
 
 Last updated: 2026-03-27
 
 ## Summary
 The GRDB switchover is complete. Production route, reference, POI, graph-read, and cache-maintenance defaults now install through direct GRDB-backed services, and Realm is no longer part of the live cache path.
 
-The remaining work is cleanup and deletion work, not another migration phase. The goals from here are:
-- keep the app-facing boundary domain/value/service oriented
-- remove app-owned transitional seams that still name backend types directly
-- shrink the remaining `SoundscapeIOSRealm` surface in medium, reviewable slices
-- delete Realm entirely once the rollout window makes the one-time importer unnecessary
+The next phase is not another backend migration. It is a directness cleanup:
+- remove the protocol / contract / DI layers that only existed to keep multiple storage backends alive
+- move the concrete GRDB storage implementation into a shared `apps/common` target named `SSGRDB`
+- keep the app-facing code easy to follow, with a thin concrete bootstrap surface instead of protocol factories
+- keep Realm contained to the iOS migration/import boundary plus the minimum supporting runtime hooks/configuration needed for delayed upgrades
 
-This document is now the source of truth for the post-cutover cleanup sequence, validation expectations, and current status.
+This document is now the source of truth for the direct-GRDB cleanup sequence, shared-boundary direction, containment expectations, validation strategy, and current status.
 
 ## Scope
 In scope:
-- cleaning up app-owned transitional seams left behind by the cutover
-- shrinking backend-shaped compatibility helpers and frozen mirror debt
-- keeping validation and docs aligned with the post-cutover architecture
-- deleting the one-time Realm importer and remaining Realm infrastructure after rollout confidence is explicit
+- removing the storage protocol / contract / adapter layers that are now legacy multi-backend support
+- moving portable GRDB storage code into `apps/common/Sources/SSGRDB`
+- shrinking app-owned transitional seams and dead compatibility helpers left behind by the cutover
+- keeping validation and docs aligned with the direct-GRDB architecture
+- keeping Realm isolated to the migration/import boundary and the minimum supporting runtime hooks/configuration needed for delayed-upgrade handling
 
 Out of scope:
 - Android implementation work
 - UI redesign unrelated to storage cleanup
 - broad feature refactors that are not required to remove backend coupling
 - renaming or reshaping public feature APIs unless that directly removes a cleanup blocker
+- full Realm deletion unless a future plan is created from new product/operational evidence
 
 ## Current Status
 Current assessment as of 2026-03-27:
-- The direct GRDB cutover is done. Production startup installs direct `StorageServiceRegistry` defaults, and the shipped contract bridge is confined to `apps/ios/UnitTests/Support`.
-- The app-facing boundary remains `StorageServiceRegistry` plus the package-owned `SoundscapeIOSData` service protocols.
+- The direct GRDB cutover is done. Production startup installs GRDB-backed defaults, and the shipped contract bridge is confined to `apps/ios/UnitTests/Support`.
+- The largest remaining readability problem is not runtime behavior; it is architecture debt:
+  - app-owned code still goes through `StorageServiceRegistry` plus `SoundscapeIOSData` storage service protocols
+  - the old `Spatial*Contract` bridge is now confined to `apps/ios/UnitTests/Support`, but those tests still preserve a legacy dispatch shape that production no longer ships
+  - more portable GRDB query/mutation and service logic still lives in `SoundscapeIOSRealm` instead of `SSGRDB`
 - The remaining live Realm responsibility is the one-time user-data importer plus the runtime hooks and model/configuration code that still support it.
 - The remaining cleanup debt is concentrated in three buckets:
-  - app-owned transitional seams such as the `Temp Models/ReferenceEntity.swift` alias hub and app files that still name concrete backend services directly
-  - backend-shaped compatibility helpers around the frozen GRDB cache mirror
-  - rollout-gated importer deletion and full Realm removal
+  - contract / protocol / adapter cruft left over from multi-backend support
+  - backend-shaped compatibility helpers and dead code around the frozen GRDB cache mirror
+  - containment hardening so Realm stays narrow, explicit, and non-expanding while delayed upgrades remain possible
 - Slice 1 is complete:
   - `StorageServiceRegistry` no longer imports or constructs `GRDBSpatialCacheMaintenanceService` directly; cache/fallback wiring now installs from `DataContractRegistry+RealmDefaults.swift`
   - the app-owned `ReferenceEntity` / `Intersection` alias hub has been reduced to explicit shared-type extensions/imports
@@ -52,13 +57,14 @@ Current assessment as of 2026-03-27:
   - `bash apps/common/Scripts/check_forbidden_imports.sh`
 
 ## Cleanup Rules
-1. Keep `apps/common` platform-agnostic and keep app-facing surfaces domain/value/service oriented.
+1. Keep `apps/common` platform-agnostic. `SSGRDB` may live there only if its APIs use `SSGeo` / `SSDataDomain` / `SSDataContracts` payloads rather than Apple-only frameworks.
 2. Do not add new production dependencies on Realm object models, app-owned alias shims, or backend-only convenience wrappers.
-3. Do not expand the frozen GRDB cache mirror. If a change touches that area, the default expectation is that it shrinks the surface.
-4. Use medium, coherent slices. Avoid one-helper churn, but do not mix unrelated cleanup just to make a batch look large.
-5. Update this plan in the same change as each cleanup slice.
-6. Commit after each completed slice. Use git history as the safety net instead of stretching one cleanup across many unrelated edits.
-7. Use the smallest validation set that meaningfully covers the slice. Docs-only slices do not need ceremonial code validation.
+3. Do not preserve legacy protocol / contract / adapter layers just to soften the cleanup. The default expectation is direct concrete GRDB code.
+4. Do not expand the frozen GRDB cache mirror. If a change touches that area, the default expectation is that it shrinks the surface.
+5. Use medium, coherent slices. Avoid one-helper churn, but do not mix unrelated cleanup just to make a batch look large.
+6. Update this plan in the same change as each cleanup slice.
+7. Commit after each completed slice. Use git history as the safety net instead of stretching one cleanup across many unrelated edits.
+8. Use the smallest validation set that meaningfully covers the slice. Docs-only slices do not need ceremonial code validation.
 
 ## Cleanup Sequence
 ### Slice 1. App-Surface Cleanup
@@ -105,31 +111,53 @@ Exit criteria:
 - dead compatibility helpers are deleted instead of renamed or repackaged
 - the slice lands in one commit after targeted validation
 
-### Slice 3. Rollout-Gated Realm Deletion
-This is the next slice, but it remains intentionally deferred until rollout confidence is explicit.
+### Slice 3. Shared Direct GRDB Cleanup
+In progress. The production contract-surface removal is complete; the remaining work is to keep evacuating portable GRDB logic from `SoundscapeIOSRealm` into `SSGRDB`.
 
 Goals:
-- remove the one-time importer
-- delete the remaining Realm infrastructure and package dependency cleanly
+- replace the old multi-backend storage abstractions with direct concrete GRDB code
+- move portable GRDB storage implementation into `apps/common/Sources/SSGRDB`
+- keep Realm contained in iOS as importer/migration support rather than the home of the active storage boundary
 
 Expected work:
-- remove `GRDBUserDataStore.importRealmUserDataIfNeeded()` and the remaining startup/bootstrap calls that prepare Realm before GRDB
-- delete Realm object models, configuration, migration helpers, runtime hooks, and the `SoundscapeIOSRealm` package target once nothing production-facing depends on them
-- remove or rewrite the now-obsolete boundary scripts/docs that exist only to police the temporary Realm containment boundary
-
-Gate:
-- only start this slice when the team explicitly decides that upgrade coverage is sufficient and importer retention is no longer required
+- create the shared `SSGRDB` target in `apps/common` for portable GRDB storage code
+- move `GRDBUserDataStore` plus portable GRDB query/mutation and service logic into `SSGRDB`, reshaping any Apple-specific APIs to `SSGeo` / shared-domain payloads on the way
+- keep only thin iOS bootstrap/runtime integration and any required CoreLocation-facing wrappers in `apps/ios`
+- remove `Spatial*Contract` from `apps/common` and `SoundscapeIOSData`
+- remove `ContractBacked*` storage adapters and the protocol-shaped service boundary from `SoundscapeIOSData`
+- shrink `StorageServiceRegistry` into a thin concrete bootstrap surface over the direct GRDB services, with the long-term intent that it should read as concrete app wiring rather than DI infrastructure
+- delete dead bridge support and dead helper code that only existed for the removed contract path
+- replace contract-bridge tests with tests that hit the live direct-GRDB code and the thin bootstrap surface
 
 Exit criteria:
-- production code has no Realm dependency
-- the package manifest no longer depends on `realm-cocoa`
-- the slice lands in one commit after the broader validation appropriate for full backend deletion
+- app-owned code no longer depends on the `Spatial*Contract` family or `ContractBacked*` services
+- direct GRDB storage code lives in `SSGRDB`, not in the Realm-containment target
+- `SoundscapeIOSRealm` is narrower and focused on importer/runtime containment work
+- the slice lands in one commit after targeted validation
+
+### Slice 4. Realm Containment Tightening
+This is follow-on work after Slice 3, not a deletion slice.
+
+Goals:
+- remove dead Realm-era mutation/query helpers that are only still around because the bridge existed
+- leave Realm with the smallest possible importer/runtime surface while delayed-upgrade support remains
+
+Expected work:
+- split importer/model-projection code from legacy Realm write/query helpers so importer code can remain while dead bridge-era behavior is deleted
+- remove dead app-owned files and duplicate helpers once Slice 3 has eliminated their last callsites
+- keep preview/test bootstrap paths on the direct GRDB stack instead of recreating contract-era preview stores
+
+Exit criteria:
+- no production code path depends on the old Realm-backed route/reference mutation helpers
+- obvious dead code and duplicate compatibility helpers from the bridge era are gone
+- Realm remains contained without implying near-term deletion
 
 ## Validation Strategy
 Default checks while Realm remains in the tree:
 - `bash apps/common/Scripts/check_forbidden_imports.sh`
 - `swift test --package-path apps/common -q`
 - `swift test --package-path apps/ios -q`
+- after Slice 3 creates it: `swift build --package-path apps/common --target SSGRDB`
 - `swift build --package-path apps/ios --target SoundscapeIOSRealm`
 - `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`
 - `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`
@@ -138,15 +166,16 @@ Use them selectively:
 - docs-only slice: no code validation required
 - app-surface cleanup: run boundary checks plus targeted iOS validation
 - backend-compat cleanup: run boundary checks, package tests, and targeted modularization tests
-- full Realm deletion: run the broader validation set before handoff
+- shared direct-GRDB cleanup: run common package tests/builds, iOS package tests, boundary checks, and targeted modularization tests
 
 ## Acceptance Criteria
 The cleanup plan is complete when all of the following are true:
-- no production app code depends on Realm object models or app-owned Realm alias hubs
-- no production app code depends on concrete backend package services except in the intentional composition root
+- no production app code depends on the `Spatial*Contract` family, `ContractBacked*` services, or the old contract bridge support
+- the active GRDB storage implementation lives in shared `apps/common` code under `SSGRDB`
+- app-owned storage wiring reads as thin concrete bootstrap code, not protocol/factory DI infrastructure
 - the frozen GRDB cache mirror no longer carries avoidable compatibility growth
-- Realm remains only as long as the rollout window requires the one-time importer
-- once the rollout gate is lifted, Realm can be deleted without redesigning feature/business logic
+- Realm remains contained to the migration/import boundary plus the minimum supporting runtime hooks/configuration needed for delayed upgrades
+- if the product later decides Realm can be deleted, that work can start from a separate plan rather than staying implied in this cleanup sequence
 
 ## Progress Updates
 - 2026-03-24 to 2026-03-27: Completed the direct GRDB cutover, removed the shipped contract bridge from production ownership, deleted the runtime cache shell, and reduced the live Realm responsibility to the one-time importer path.
@@ -156,18 +185,27 @@ The cleanup plan is complete when all of the following are true:
 - 2026-03-27: Validated the completed Slice 1 checkpoint with `bash apps/common/Scripts/check_forbidden_imports.sh`, `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`, and `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`.
 - 2026-03-27: Raised the local Swift package minimum iOS deployment target to iOS 15 in `apps/common/Package.swift` and `apps/ios/Package.swift` so Xcode package builds do not fail on newer concurrency availability checks while the tool-only analyzer package remains macOS-only.
 - 2026-03-27: Completed Slice 2 by deleting the dead `TileData` compatibility model, shrinking `GRDBSpatialCacheMaintenanceService` to the remaining production-facing mirror helpers, and updating Realm package tests to assert the public GRDB storage surfaces instead of test-only backend-shaped internals.
+- 2026-03-27: Removed the previously planned rollout-gated Realm deletion slice from this plan. Realm now remains explicitly scoped to iOS migration/import containment because delayed upgrades are expected and there is no telemetry basis for scheduling full removal.
+- 2026-03-27: Rewrote the next phase around directness cleanup rather than more small backend-compatibility trims. The next active slice is now shared `SSGRDB` extraction plus protocol / contract / DI removal, and the first task in that slice is this plan rewrite.
+- 2026-03-27: Started Slice 3 by creating the shared `SSGRDB` target in `apps/common`, moving `GRDBUserDataStore` plus its direct GRDB tests into that target, and leaving only `GRDBUserDataStore+Realm.swift` as the iOS-specific Realm/bootstrap compatibility layer in `SoundscapeIOSRealm`.
+- 2026-03-27: Simplified `StorageServiceRegistry` by deleting the per-access service factory closures. The registry now installs and reuses concrete service instances directly, which removes one layer of DI churn while the larger contract/protocol cleanup is still in progress.
+- 2026-03-27: Continued Slice 3 by deleting production-only contract serialization helpers from `SoundscapeIOSData` and moving the remaining contract-era route/marker compatibility overloads into `apps/ios/UnitTests/Support/ContractBridgeRealmSupport.swift`, so those overloads are no longer compiled into the app target.
+- 2026-03-27: Continued Slice 3 by deleting the production `Spatial*Contract` files from `apps/common` and `SoundscapeIOSData`, removing the production `ContractBacked*` adapters from `StorageServices.swift`, confining the remaining bridge protocols/adapters to `apps/ios/UnitTests/Support`, and trimming the last contract-only Realm compatibility helpers from the production backend files.
+- 2026-03-27: Validated the current Slice 3 checkpoint with `bash apps/common/Scripts/check_forbidden_imports.sh`, `swift build --package-path apps/common --target SSGRDB`, `swift test --package-path apps/common -q`, `swift build --package-path apps/ios --target SoundscapeIOSRealm`, `swift test --package-path apps/ios -q`, `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`, and `bash apps/ios/Scripts/ci/run_data_modularization_targeted_tests.sh --output quiet`.
 
 ## Next Steps
-1. Commit the completed Slice 2 checkpoint after the targeted validation for this backend-compat cleanup batch is green.
-2. Hold Slice 3 until the team explicitly decides the Realm importer rollout window is closed.
-3. When Slice 3 starts, delete importer/bootstrap hooks and remove the remaining Realm package/runtime infrastructure in one broader cleanup pass.
+1. Continue Slice 3 by moving more portable GRDB query/mutation and service logic out of `SoundscapeIOSRealm` and into `SSGRDB`, starting with code that already talks only in shared-domain / `SSGeo` value types.
+2. Delete the remaining local unit-test contract bridge once dispatch coverage can target the live service surfaces directly.
+3. Keep shrinking `StorageServiceRegistry` toward a thin concrete bootstrap surface as the contract-era test bridge becomes more isolated.
+4. Only after the remaining GRDB code is substantially evacuated, split the iOS-only Realm migration/import code into its own smaller target and rename the surviving non-Realm iOS storage target if that still improves clarity.
 
 ## Assumptions
 - The migration base is the current `modular` branch, not `main`.
 - One GRDB database remains the default unless runtime evidence later justifies splitting cache and durable data.
 - App-owned stores/loaders remain the default UI observation boundary.
-- The route and route-waypoint app alias cleanup is follow-on work only if it still matters after the higher-value app-surface cleanup lands.
-- The rollout endgame is still importer-only Realm containment followed by full Realm deletion once the upgrade window is considered complete enough.
+- `SSGRDB` can live in `apps/common` because its active APIs can be expressed in shared-domain and `SSGeo` payloads without importing Apple UI/platform frameworks.
+- A thin concrete bootstrap surface in app-owned code is acceptable even though the protocol / DI layers are being removed.
+- Delayed upgrades are expected, and there is currently no telemetry basis for scheduling full Realm removal.
 
 ## References
 - Historical boundary/readiness detail: `docs/plans/artifacts/2026-03-11-realm-readiness-audit.md`

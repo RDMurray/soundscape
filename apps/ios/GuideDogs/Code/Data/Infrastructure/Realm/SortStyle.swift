@@ -6,7 +6,3 @@ enum SortStyle: String {
     case alphanumeric
     case distance
 }
-
-typealias SpatialReadContract = SoundscapeIOSData.SpatialReadContract
-typealias SpatialWriteContract = SoundscapeIOSData.SpatialWriteContract
-typealias SpatialMaintenanceWriteContract = SoundscapeIOSData.SpatialMaintenanceWriteContract

@@ -205,42 +205,34 @@ final class CloudSyncContractBridgeTests: XCTestCase {
             resolvedRoadsForIntersectionKey: { key in
                 cacheService.resolvedRoads(forIntersectionKey: key)
             },
-            spatialGraphReadFactory: {
-                ContractBackedSpatialGraphReadService(spatialRead: read)
-            },
-            routeStorageFactory: {
-                ContractBackedRouteStorageService(
-                    spatialRead: read,
-                    spatialWrite: write,
-                    spatialMaintenanceWrite: maintenanceWrite
-                )
-            },
-            referenceStorageFactory: {
-                ContractBackedReferenceStorageService(
-                    spatialRead: read,
-                    spatialWrite: write,
-                    spatialMaintenanceWrite: maintenanceWrite,
-                    cachedAddressRecords: { [] },
-                    restoreCachedAddresses: { _ in }
-                )
-            },
-            pointOfInterestStorageFactory: {
-                ContractBackedPointOfInterestStorageService(
-                    spatialRead: read,
-                    spatialWrite: write,
-                    estimatedAddressResolver: { location in
-                        await GRDBEstimatedAddressService().estimatedAddress(near: location)
-                    },
-                    materializePointOfInterest: { location in
-                        try await PointOfInterestMaterializer.materialize(
-                            from: location,
-                            resolvePointOfInterestByKey: { key in
-                                await read.poi(byKey: key)
-                            }
-                        )
-                    }
-                )
-            },
+            spatialGraphRead: ContractBackedSpatialGraphReadService(spatialRead: read),
+            routeStorage: ContractBackedRouteStorageService(
+                spatialRead: read,
+                spatialWrite: write,
+                spatialMaintenanceWrite: maintenanceWrite
+            ),
+            referenceStorage: ContractBackedReferenceStorageService(
+                spatialRead: read,
+                spatialWrite: write,
+                spatialMaintenanceWrite: maintenanceWrite,
+                cachedAddressRecords: { [] },
+                restoreCachedAddresses: { _ in }
+            ),
+            pointOfInterestStorage: ContractBackedPointOfInterestStorageService(
+                spatialRead: read,
+                spatialWrite: write,
+                estimatedAddressResolver: { location in
+                    await GRDBEstimatedAddressService().estimatedAddress(near: location)
+                },
+                materializePointOfInterest: { location in
+                    try await PointOfInterestMaterializer.materialize(
+                        from: location,
+                        resolvePointOfInterestByKey: { key in
+                            await read.poi(byKey: key)
+                        }
+                    )
+                }
+            ),
             reversedRouteFactory: { route in
                 try await Route.createReversedRoute(
                     from: route,

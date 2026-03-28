@@ -14,10 +14,10 @@ private struct StorageServiceDefaults {
     let resolvedPointOfInterestByKey: (String) -> POI?
     let resolvedIntersectionsForRoadKey: (String) -> [Intersection]
     let resolvedRoadsForIntersectionKey: (String) -> [Road]
-    let spatialGraphReadFactory: () -> any SpatialGraphReadService
-    let routeStorageFactory: () -> any RouteStorageService
-    let referenceStorageFactory: () -> any ReferenceStorageService
-    let pointOfInterestStorageFactory: () -> any PointOfInterestStorageService
+    let spatialGraphRead: any SpatialGraphReadService
+    let routeStorage: any RouteStorageService
+    let referenceStorage: any ReferenceStorageService
+    let pointOfInterestStorage: any PointOfInterestStorageService
     let reversedRouteFactory: (Route) async throws -> Route?
 }
 
@@ -36,10 +36,10 @@ enum StorageServiceRegistry {
         resolvedPointOfInterestByKey: @escaping (String) -> POI?,
         resolvedIntersectionsForRoadKey: @escaping (String) -> [Intersection],
         resolvedRoadsForIntersectionKey: @escaping (String) -> [Road],
-        spatialGraphReadFactory: @escaping () -> any SpatialGraphReadService,
-        routeStorageFactory: @escaping () -> any RouteStorageService,
-        referenceStorageFactory: @escaping () -> any ReferenceStorageService,
-        pointOfInterestStorageFactory: @escaping () -> any PointOfInterestStorageService,
+        spatialGraphRead: any SpatialGraphReadService,
+        routeStorage: any RouteStorageService,
+        referenceStorage: any ReferenceStorageService,
+        pointOfInterestStorage: any PointOfInterestStorageService,
         reversedRouteFactory: @escaping (Route) async throws -> Route?
     ) {
         installedSpatialCache = spatialCache
@@ -47,10 +47,10 @@ enum StorageServiceRegistry {
             resolvedPointOfInterestByKey: resolvedPointOfInterestByKey,
             resolvedIntersectionsForRoadKey: resolvedIntersectionsForRoadKey,
             resolvedRoadsForIntersectionKey: resolvedRoadsForIntersectionKey,
-            spatialGraphReadFactory: spatialGraphReadFactory,
-            routeStorageFactory: routeStorageFactory,
-            referenceStorageFactory: referenceStorageFactory,
-            pointOfInterestStorageFactory: pointOfInterestStorageFactory,
+            spatialGraphRead: spatialGraphRead,
+            routeStorage: routeStorage,
+            referenceStorage: referenceStorage,
+            pointOfInterestStorage: pointOfInterestStorage,
             reversedRouteFactory: reversedRouteFactory
         )
     }
@@ -61,7 +61,7 @@ enum StorageServiceRegistry {
     }
 
     static var spatialGraphRead: any SpatialGraphReadService {
-        requireInstalledDefaults().spatialGraphReadFactory()
+        requireInstalledDefaults().spatialGraphRead
     }
 
     nonisolated static var spatialCache: any SpatialCacheMaintenanceService {
@@ -73,15 +73,15 @@ enum StorageServiceRegistry {
     }
 
     static var routes: any RouteStorageService {
-        requireInstalledDefaults().routeStorageFactory()
+        requireInstalledDefaults().routeStorage
     }
 
     static var references: any ReferenceStorageService {
-        requireInstalledDefaults().referenceStorageFactory()
+        requireInstalledDefaults().referenceStorage
     }
 
     static var pointsOfInterest: any PointOfInterestStorageService {
-        requireInstalledDefaults().pointOfInterestStorageFactory()
+        requireInstalledDefaults().pointOfInterestStorage
     }
 
     static func resolvedPointOfInterest(byKey key: String?) -> POI? {

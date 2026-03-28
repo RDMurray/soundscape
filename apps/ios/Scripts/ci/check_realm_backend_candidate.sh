@@ -25,7 +25,7 @@ readonly -a BACKEND_READY_FILES=(
   "GRDBReferenceStorageService.swift"
   "GRDBRouteStorageService.swift"
   "GRDBSpatialCacheMaintenanceService.swift"
-  "GRDBUserDataStore.swift"
+  "GRDBUserDataStore+Realm.swift"
   "Intersection.swift"
   "IntersectionRoadId.swift"
   "OsmTag.swift"

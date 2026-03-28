@@ -10,7 +10,7 @@
 import Foundation
 import CoreLocation
 import SSDataContracts
-import SoundscapeIOSData
+import SSDataDomain
 import struct SSDataDomain.ReferenceEntity
 
 enum ImportMarkerError: Error {
@@ -53,33 +53,5 @@ extension SSDataContracts.MarkerParameters {
         }
 
         self = marker
-    }
-
-    @MainActor
-    init?(entity: POI, using spatialRead: any SoundscapeIOSData.SpatialReadContract) async {
-        let matchedMarker: ReferenceEntity?
-        if let location = entity as? GenericLocation {
-            matchedMarker = await spatialRead.referenceEntity(byGenericLocation: location)
-        } else {
-            matchedMarker = await spatialRead.referenceEntity(byEntityKey: entity.key)
-        }
-
-        if let matchedMarker {
-            let markerID = matchedMarker.isTemp ? nil : matchedMarker.id
-            self.init(entity: entity,
-                      markerId: markerID,
-                      estimatedAddress: matchedMarker.estimatedAddress,
-                      nickname: matchedMarker.nickname,
-                      annotation: matchedMarker.annotation,
-                      lastUpdatedDate: matchedMarker.lastUpdatedDate)
-            return
-        }
-
-        self.init(entity: entity,
-                  markerId: nil,
-                  estimatedAddress: nil,
-                  nickname: nil,
-                  annotation: nil,
-                  lastUpdatedDate: nil)
     }
 }

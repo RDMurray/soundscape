@@ -13,7 +13,6 @@ import CoreLocation
 import SSDataContracts
 import SSDataDomain
 import SSGeo
-import SoundscapeIOSData
 
 extension Route {
     var realmObject: RealmRoute {
@@ -48,49 +47,13 @@ extension Route {
     }
 
     @MainActor
-    static func firstWaypointCoordinate(for waypoints: [RouteWaypoint], using spatialRead: any SpatialReadContract) async -> CLLocationCoordinate2D? {
-        guard let first = waypoints.ordered.first else {
-            return nil
-        }
-
-        if let markerCoordinate = await markerCoordinate(forMarkerID: first.markerId, using: spatialRead) {
-            return markerCoordinate
-        }
-
-        return first.importedReferenceEntity?.coordinate.clCoordinate
-    }
-
-    @MainActor
-    static func firstWaypointCoordinate(for waypoints: [RouteWaypointParameters], using spatialRead: any SpatialReadContract) async -> CLLocationCoordinate2D? {
-        guard let first = waypoints.min(by: { $0.index < $1.index }) else {
-            return nil
-        }
-
-        if let markerCoordinate = first.marker?.location.coordinate {
-            return CLLocationCoordinate2D(latitude: markerCoordinate.latitude,
-                                          longitude: markerCoordinate.longitude)
-        }
-
-        return await markerCoordinate(forMarkerID: first.markerId, using: spatialRead)
-    }
-
-    @MainActor
     static func markerCoordinate(forMarkerID markerID: String) -> CLLocationCoordinate2D? {
         do {
-            return try GRDBUserDataStore().referenceEntity(byID: markerID)?.coordinate.clCoordinate
+            return try RealmGRDBUserDataStore.openDefaultStore().referenceEntity(byID: markerID)?.coordinate.clCoordinate
         } catch {
             RealmBackendSupportRuntime.logAppError("Unable to load route marker \(markerID) from GRDB: \(error)")
             return nil
         }
-    }
-
-    @MainActor
-    static func markerCoordinate(forMarkerID markerID: String, using spatialRead: any SpatialReadContract) async -> CLLocationCoordinate2D? {
-        guard let marker = await spatialRead.referenceEntity(byID: markerID) else {
-            return nil
-        }
-
-        return marker.coordinate.clCoordinate
     }
 }
 

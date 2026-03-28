@@ -113,10 +113,7 @@ private enum SpatialPreviewFixture {
 }
 
 @MainActor
-private final class PreviewSpatialContractStore: SoundscapeIOSData.SpatialReadContract,
-                                                 SoundscapeIOSData.SpatialWriteContract,
-                                                 SoundscapeIOSData.SpatialMaintenanceWriteContract,
-                                                 RouteStorageService,
+private final class PreviewSpatialContractStore: RouteStorageService,
                                                  ReferenceStorageService,
                                                  PointOfInterestStorageService,
                                                  SpatialGraphReadService {
@@ -677,10 +674,10 @@ extension RealmPreviewSamples {
             resolvedRoadsForIntersectionKey: { key in
                 store.syncRoads(forIntersectionKey: key)
             },
-            spatialGraphReadFactory: { store },
-            routeStorageFactory: { store },
-            referenceStorageFactory: { store },
-            pointOfInterestStorageFactory: { store },
+            spatialGraphRead: store,
+            routeStorage: store,
+            referenceStorage: store,
+            pointOfInterestStorage: store,
             reversedRouteFactory: { route in
                 try await store.createReversedRoute(from: route)
             }

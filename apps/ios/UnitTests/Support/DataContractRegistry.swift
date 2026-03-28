@@ -14,21 +14,148 @@ import struct SSDataDomain.ReferenceEntity
 @testable import Soundscape
 
 @MainActor
-private struct DataContractDefaults {
-    let spatialRead: any SoundscapeIOSData.SpatialReadContract
-    let spatialWriteFactory: (any SoundscapeIOSData.SpatialReadContract) -> any SoundscapeIOSData.SpatialWriteContract
-    let spatialMaintenanceWriteFactory: (any SoundscapeIOSData.SpatialReadContract) -> any SoundscapeIOSData.SpatialMaintenanceWriteContract
+protocol SpatialGraphReadContract {
+    func road(byKey key: String) async -> Road?
+    func roadType(forKey key: String) async -> String?
+    func roadIsRoundabout(forKey key: String) async -> Bool
+    func roadCoordinates(forKey key: String) async -> [SSGeoCoordinate]?
+    func intersections(forRoadKey key: String) async -> [SoundscapeIOSData.Intersection]
+    func roads(forIntersectionKey key: String) async -> [Road]
+    func tileSnapshots(around location: SSGeoLocation, radiusMeters: Double, zoomLevel: UInt) async -> [SpatialDataTileSnapshot]
 }
 
 @MainActor
-struct CompositeSpatialDataContract: SoundscapeIOSData.SpatialDataContract {
-    private let spatialRead: any SoundscapeIOSData.SpatialReadContract
-    private let spatialWrite: any SoundscapeIOSData.SpatialWriteContract
-    private let spatialMaintenanceWrite: any SoundscapeIOSData.SpatialMaintenanceWriteContract
+protocol SpatialRouteReadContract {
+    func routes() async -> [Route]
+    func route(byKey key: String) async -> Route?
+    func routeMetadata(byKey key: String) async -> RouteReadMetadata?
+    func routes(containingMarkerID markerID: String) async -> [Route]
+    func routeParameters(byKey key: String, context: RouteParameters.Context) async -> RouteParameters?
+    func routeParametersForBackup() async -> [RouteParameters]
+}
 
-    init(spatialRead: any SoundscapeIOSData.SpatialReadContract,
-         spatialWrite: any SoundscapeIOSData.SpatialWriteContract,
-         spatialMaintenanceWrite: any SoundscapeIOSData.SpatialMaintenanceWriteContract) {
+@MainActor
+protocol SpatialReferenceReadContract {
+    func referenceEntity(byID id: String) async -> ReferenceEntity?
+    func referenceCallout(byID id: String) async -> ReferenceCalloutReadData?
+    func distanceToClosestLocation(forMarkerID id: String, from location: SSGeoLocation) async -> Double?
+    func referenceMetadata(byID id: String) async -> ReferenceReadMetadata?
+    func referenceMetadata(byEntityKey key: String) async -> ReferenceReadMetadata?
+    func referenceEntity(byEntityKey key: String) async -> ReferenceEntity?
+    func referenceEntity(byCoordinate coordinate: SSGeoCoordinate) async -> ReferenceEntity?
+    func referenceEntities() async -> [ReferenceEntity]
+    func referenceEntities(near coordinate: SSGeoCoordinate, rangeMeters: Double) async -> [ReferenceEntity]
+}
+
+@MainActor
+protocol SpatialReferenceMarkerReadContract {
+    func markerParameters(byID id: String) async -> MarkerParameters?
+    func markerParameters(byCoordinate coordinate: SSGeoCoordinate) async -> MarkerParameters?
+    func markerParameters(byEntityKey key: String) async -> MarkerParameters?
+    func markerParametersForBackup() async -> [MarkerParameters]
+}
+
+@MainActor
+protocol SpatialPointOfInterestReadContract {
+    func referenceEntity(byGenericLocation location: GenericLocation) async -> ReferenceEntity?
+    func recentlySelectedPOIs() async -> [POI]
+    func poi(byKey key: String) async -> POI?
+}
+
+@MainActor
+protocol SpatialTileReadContract {
+    func tiles(forDestinations: Bool,
+               forReferences: Bool,
+               at zoomLevel: UInt,
+               destination: ReferenceEntity?) async -> Set<VectorTile>
+    func genericLocations(near location: SSGeoLocation, rangeMeters: Double?) async -> [POI]
+}
+
+@MainActor
+protocol SpatialReadContract: SpatialRouteReadContract,
+                              SpatialReferenceReadContract,
+                              SpatialReferenceMarkerReadContract,
+                              SpatialPointOfInterestReadContract,
+                              SpatialTileReadContract,
+                              SpatialGraphReadContract {}
+
+@MainActor
+protocol SpatialRouteWriteContract {
+    func addRoute(_ route: Route) async throws
+    func markRouteSelected(id: String) async throws
+    func deleteRoute(id: String) async throws
+    func updateRoute(_ route: Route) async throws
+}
+
+@MainActor
+protocol SpatialReferenceWriteContract {
+    func addReferenceEntity(entityKey: String,
+                            nickname: String?,
+                            estimatedAddress: String?,
+                            annotation: String?) async throws -> String
+    func addReferenceEntity(location: GenericLocation,
+                            nickname: String?,
+                            estimatedAddress: String?,
+                            annotation: String?) async throws -> String
+    func addTemporaryReferenceEntity(entityKey: String,
+                                     estimatedAddress: String?) async throws -> String
+    func addTemporaryReferenceEntity(location: GenericLocation,
+                                     nickname: String?,
+                                     estimatedAddress: String?) async throws -> String
+    func updateReferenceEntity(id: String,
+                               location: SSGeoCoordinate?,
+                               nickname: String?,
+                               estimatedAddress: String?,
+                               annotation: String?) async throws
+    func markReferenceEntitySelected(id: String) async throws
+    func setReferenceEntityTemporary(id: String, temporary: Bool) async throws
+    func markPointOfInterestSelected(entityKey: String) async throws
+    func removeReferenceEntity(id: String) async throws
+}
+
+@MainActor
+protocol SpatialWriteContract: SpatialRouteWriteContract, SpatialReferenceWriteContract {}
+
+@MainActor
+protocol SpatialRouteMaintenanceWriteContract {
+    func importRouteFromCloud(_ route: Route) async throws
+    func removeAllRoutes() async throws
+}
+
+@MainActor
+protocol SpatialReferenceMaintenanceWriteContract {
+    func importReferenceEntityFromCloud(markerParameters: MarkerParameters, entity: POI) async throws
+    func removeTemporaryReferenceEntities() async throws
+    func removeAllReferenceEntities() async throws
+    func clearNewReferenceEntitiesAndRoutes() async throws
+    func cleanCorruptReferenceEntities() async throws
+}
+
+@MainActor
+protocol SpatialMaintenanceWriteContract: SpatialRouteMaintenanceWriteContract,
+                                          SpatialReferenceMaintenanceWriteContract {}
+
+@MainActor
+protocol SpatialDataContract: SpatialReadContract,
+                              SpatialWriteContract,
+                              SpatialMaintenanceWriteContract {}
+
+@MainActor
+private struct DataContractDefaults {
+    let spatialRead: any SpatialReadContract
+    let spatialWriteFactory: (any SpatialReadContract) -> any SpatialWriteContract
+    let spatialMaintenanceWriteFactory: (any SpatialReadContract) -> any SpatialMaintenanceWriteContract
+}
+
+@MainActor
+struct CompositeSpatialDataContract: SpatialDataContract {
+    private let spatialRead: any SpatialReadContract
+    private let spatialWrite: any SpatialWriteContract
+    private let spatialMaintenanceWrite: any SpatialMaintenanceWriteContract
+
+    init(spatialRead: any SpatialReadContract,
+         spatialWrite: any SpatialWriteContract,
+         spatialMaintenanceWrite: any SpatialMaintenanceWriteContract) {
         self.spatialRead = spatialRead
         self.spatialWrite = spatialWrite
         self.spatialMaintenanceWrite = spatialMaintenanceWrite
@@ -108,16 +235,16 @@ struct CompositeSpatialDataContract: SoundscapeIOSData.SpatialDataContract {
 @MainActor
 enum DataContractRegistry {
     private static var installedDefaults: DataContractDefaults?
-    private static var configuredSpatialData: (any SoundscapeIOSData.SpatialDataContract)?
+    private static var configuredSpatialData: (any SpatialDataContract)?
 
-    static var spatialData: any SoundscapeIOSData.SpatialDataContract {
+    static var spatialData: any SpatialDataContract {
         configuredSpatialData ?? makeDefaultSpatialData()
     }
 
     static func installDefaults(
-        spatialRead: any SoundscapeIOSData.SpatialReadContract,
-        spatialWriteFactory: @escaping (any SoundscapeIOSData.SpatialReadContract) -> any SoundscapeIOSData.SpatialWriteContract,
-        spatialMaintenanceWriteFactory: @escaping (any SoundscapeIOSData.SpatialReadContract) -> any SoundscapeIOSData.SpatialMaintenanceWriteContract
+        spatialRead: any SpatialReadContract,
+        spatialWriteFactory: @escaping (any SpatialReadContract) -> any SpatialWriteContract,
+        spatialMaintenanceWriteFactory: @escaping (any SpatialReadContract) -> any SpatialMaintenanceWriteContract
     ) {
         installedDefaults = DataContractDefaults(
             spatialRead: spatialRead,
@@ -127,7 +254,7 @@ enum DataContractRegistry {
         configuredSpatialData = nil
     }
 
-    static func configure(spatialData: any SoundscapeIOSData.SpatialDataContract) {
+    static func configure(spatialData: any SpatialDataContract) {
         configuredSpatialData = spatialData
     }
 
@@ -149,7 +276,7 @@ enum DataContractRegistry {
         StorageServiceRegistry.configureWithRealmDefaults(userDataStore: userDataStore)
     }
 
-    private static func makeDefaultSpatialData() -> any SoundscapeIOSData.SpatialDataContract {
+    private static func makeDefaultSpatialData() -> any SpatialDataContract {
         let defaults = requireInstalledDefaults()
         let spatialRead = defaults.spatialRead
         let spatialWrite = defaults.spatialWriteFactory(spatialRead)
@@ -174,8 +301,8 @@ enum DataContractRegistry {
 @MainActor
 private func requireUserDataStore() -> GRDBUserDataStore {
     do {
-        let preparedUserDataStore = try GRDBUserDataStore()
-        _ = try preparedUserDataStore.importRealmUserDataIfNeeded()
+        let preparedUserDataStore = try RealmGRDBUserDataStore.openDefaultStore()
+        _ = try RealmGRDBUserDataStore.importRealmUserDataIfNeeded(into: preparedUserDataStore)
         return preparedUserDataStore
     } catch {
         preconditionFailure("Unable to prepare required GRDB user-data store: \(error)")

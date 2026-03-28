@@ -211,42 +211,34 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
             resolvedRoadsForIntersectionKey: { key in
                 cacheService.resolvedRoads(forIntersectionKey: key)
             },
-            spatialGraphReadFactory: {
-                ContractBackedSpatialGraphReadService(spatialRead: spatialRead)
-            },
-            routeStorageFactory: {
-                ContractBackedRouteStorageService(
-                    spatialRead: spatialRead,
-                    spatialWrite: resolvedWrite,
-                    spatialMaintenanceWrite: resolvedMaintenanceWrite
-                )
-            },
-            referenceStorageFactory: {
-                ContractBackedReferenceStorageService(
-                    spatialRead: spatialRead,
-                    spatialWrite: resolvedWrite,
-                    spatialMaintenanceWrite: resolvedMaintenanceWrite,
-                    cachedAddressRecords: { [] },
-                    restoreCachedAddresses: { _ in }
-                )
-            },
-            pointOfInterestStorageFactory: {
-                ContractBackedPointOfInterestStorageService(
-                    spatialRead: spatialRead,
-                    spatialWrite: resolvedWrite,
-                    estimatedAddressResolver: { location in
-                        await GRDBEstimatedAddressService().estimatedAddress(near: location)
-                    },
-                    materializePointOfInterest: { location in
-                        try await PointOfInterestMaterializer.materialize(
-                            from: location,
-                            resolvePointOfInterestByKey: { key in
-                                await spatialRead.poi(byKey: key)
-                            }
-                        )
-                    }
-                )
-            },
+            spatialGraphRead: ContractBackedSpatialGraphReadService(spatialRead: spatialRead),
+            routeStorage: ContractBackedRouteStorageService(
+                spatialRead: spatialRead,
+                spatialWrite: resolvedWrite,
+                spatialMaintenanceWrite: resolvedMaintenanceWrite
+            ),
+            referenceStorage: ContractBackedReferenceStorageService(
+                spatialRead: spatialRead,
+                spatialWrite: resolvedWrite,
+                spatialMaintenanceWrite: resolvedMaintenanceWrite,
+                cachedAddressRecords: { [] },
+                restoreCachedAddresses: { _ in }
+            ),
+            pointOfInterestStorage: ContractBackedPointOfInterestStorageService(
+                spatialRead: spatialRead,
+                spatialWrite: resolvedWrite,
+                estimatedAddressResolver: { location in
+                    await GRDBEstimatedAddressService().estimatedAddress(near: location)
+                },
+                materializePointOfInterest: { location in
+                    try await PointOfInterestMaterializer.materialize(
+                        from: location,
+                        resolvePointOfInterestByKey: { key in
+                            await spatialRead.poi(byKey: key)
+                        }
+                    )
+                }
+            ),
             reversedRouteFactory: { route in
                 try await Route.createReversedRoute(
                     from: route,
@@ -1755,7 +1747,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
             database.add(route.realmObject, update: .modified)
         }
 
-        let store = try GRDBUserDataStore()
+        let store = try RealmGRDBUserDataStore.openDefaultStore()
         try store.persistRoute(route)
 
         return route
@@ -1785,7 +1777,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
             database.add(route.realmObject, update: .modified)
         }
 
-        let store = try GRDBUserDataStore()
+        let store = try RealmGRDBUserDataStore.openDefaultStore()
         try store.persistRoute(route)
 
         return route
@@ -1802,7 +1794,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
             database.add(marker, update: .modified)
         }
 
-        let store = try GRDBUserDataStore()
+        let store = try RealmGRDBUserDataStore.openDefaultStore()
         try store.persistReference(
             ReferenceEntity(
                 id: id,
@@ -1851,7 +1843,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
     private func persistDirectStoreReference(id: String,
                                              coordinate: CLLocationCoordinate2D,
                                              nickname: String) throws -> ReferenceEntity {
-        let store = try GRDBUserDataStore()
+        let store = try RealmGRDBUserDataStore.openDefaultStore()
         let reference = ReferenceEntity(
             id: id,
             entityKey: nil,
@@ -1869,12 +1861,12 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
     }
 
     private func removeDirectStoreReference(id: String) throws {
-        let store = try GRDBUserDataStore()
+        let store = try RealmGRDBUserDataStore.openDefaultStore()
         _ = try store.deleteReference(id: id)
     }
 
     private func directStoreReference(id: String) throws -> ReferenceEntity? {
-        let store = try GRDBUserDataStore()
+        let store = try RealmGRDBUserDataStore.openDefaultStore()
         return try store.referenceEntity(byID: id)
     }
 
@@ -1884,7 +1876,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
     }
 
     private func directStoreRoute(id: String) throws -> Route? {
-        let store = try GRDBUserDataStore()
+        let store = try RealmGRDBUserDataStore.openDefaultStore()
         return try store.route(byID: id)
     }
 
@@ -1907,13 +1899,13 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                           lastUpdatedDate: Date(),
                           lastSelectedDate: Date(),
                           reversedRouteId: nil)
-        let store = try GRDBUserDataStore()
+        let store = try RealmGRDBUserDataStore.openDefaultStore()
         try store.persistRoute(route)
         return route
     }
 
     private func removeDirectStoreRoute(id: String) throws {
-        let store = try GRDBUserDataStore()
+        let store = try RealmGRDBUserDataStore.openDefaultStore()
         _ = try store.deleteRoute(id: id)
     }
 
@@ -1952,7 +1944,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         let routes = database.objects(RealmRoute.self)
 
         guard !routes.isEmpty else {
-            let store = try GRDBUserDataStore()
+            let store = try RealmGRDBUserDataStore.openDefaultStore()
             for route in try store.routes() {
                 _ = try store.deleteRoute(id: route.id)
             }
@@ -1963,7 +1955,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
             database.delete(routes)
         }
 
-        let store = try GRDBUserDataStore()
+        let store = try RealmGRDBUserDataStore.openDefaultStore()
         for route in try store.routes() {
             _ = try store.deleteRoute(id: route.id)
         }

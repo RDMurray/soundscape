@@ -45,25 +45,17 @@ extension StorageServiceRegistry {
             resolvedRoadsForIntersectionKey: { key in
                 cacheService.resolvedRoads(forIntersectionKey: key)
             },
-            spatialGraphReadFactory: {
-                GRDBSpatialGraphReadService(store: userDataStore, cacheService: cacheService)
-            },
-            routeStorageFactory: {
-                GRDBRouteStorageService(
-                    store: userDataStore,
-                    resolvePointOfInterestByKey: resolvePointOfInterestByKey
-                )
-            },
-            referenceStorageFactory: {
-                GRDBReferenceStorageService(
-                    store: userDataStore,
-                    mirror: cacheService,
-                    resolvePointOfInterestByKey: resolvePointOfInterestByKey
-                )
-            },
-            pointOfInterestStorageFactory: {
-                pointOfInterestService
-            },
+            spatialGraphRead: GRDBSpatialGraphReadService(store: userDataStore, cacheService: cacheService),
+            routeStorage: GRDBRouteStorageService(
+                store: userDataStore,
+                resolvePointOfInterestByKey: resolvePointOfInterestByKey
+            ),
+            referenceStorage: GRDBReferenceStorageService(
+                store: userDataStore,
+                mirror: cacheService,
+                resolvePointOfInterestByKey: resolvePointOfInterestByKey
+            ),
+            pointOfInterestStorage: pointOfInterestService,
             reversedRouteFactory: { route in
                 try await GRDBRouteStorageService(
                     store: userDataStore,
@@ -78,8 +70,8 @@ extension StorageServiceRegistry {
 @MainActor
 private func requireUserDataStore() -> GRDBUserDataStore {
     do {
-        let preparedUserDataStore = try GRDBUserDataStore()
-        _ = try preparedUserDataStore.importRealmUserDataIfNeeded()
+        let preparedUserDataStore = try RealmGRDBUserDataStore.openDefaultStore()
+        _ = try RealmGRDBUserDataStore.importRealmUserDataIfNeeded(into: preparedUserDataStore)
         return preparedUserDataStore
     } catch {
         let message = "Unable to prepare required GRDB user-data store: \(error)"

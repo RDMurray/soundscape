@@ -37,6 +37,7 @@ let package = Package(
             name: "SoundscapeIOSRealm",
             dependencies: [
                 .product(name: "GRDB", package: "GRDB.swift"),
+                .product(name: "SSGRDB", package: "common"),
                 "SoundscapeIOSData",
                 .product(name: "RealmSwift", package: "realm-cocoa"),
                 .product(name: "SSDataContracts", package: "common"),

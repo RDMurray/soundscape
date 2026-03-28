@@ -267,7 +267,7 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
         destinationCoordinate: CLLocationCoordinate2D? = nil
     ) -> Set<VectorTile> {
         do {
-            let references = try GRDBUserDataStore().referenceEntities()
+            let references = try RealmGRDBUserDataStore.openDefaultStore().referenceEntities()
             var tiles = Set(
                 references.map {
                     VectorTile(
@@ -555,7 +555,7 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
 
 private extension GRDBSpatialCacheMaintenanceService {
     static func defaultDatabaseURL() -> URL {
-        GRDBUserDataStore.defaultDatabaseURL()
+        RealmGRDBUserDataStore.defaultDatabaseURL()
             .deletingLastPathComponent()
             .appendingPathComponent(SpatialCacheDefaults.databaseFileName)
     }

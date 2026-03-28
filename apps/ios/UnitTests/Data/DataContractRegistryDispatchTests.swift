@@ -60,42 +60,34 @@ private func configureSpatialData(
         resolvedRoadsForIntersectionKey: { key in
             cacheService.resolvedRoads(forIntersectionKey: key)
         },
-        spatialGraphReadFactory: {
-            ContractBackedSpatialGraphReadService(spatialRead: spatialRead)
-        },
-        routeStorageFactory: {
-            ContractBackedRouteStorageService(
-                spatialRead: spatialRead,
-                spatialWrite: resolvedWrite,
-                spatialMaintenanceWrite: resolvedMaintenanceWrite
-            )
-        },
-        referenceStorageFactory: {
-            ContractBackedReferenceStorageService(
-                spatialRead: spatialRead,
-                spatialWrite: resolvedWrite,
-                spatialMaintenanceWrite: resolvedMaintenanceWrite,
-                cachedAddressRecords: cachedAddressRecords ?? { [] },
-                restoreCachedAddresses: restoreCachedAddresses ?? { _ in }
-            )
-        },
-        pointOfInterestStorageFactory: {
-            ContractBackedPointOfInterestStorageService(
-                spatialRead: spatialRead,
-                spatialWrite: resolvedWrite,
-                estimatedAddressResolver: { location in
-                    await GRDBEstimatedAddressService().estimatedAddress(near: location)
-                },
-                materializePointOfInterest: { location in
-                    try await PointOfInterestMaterializer.materialize(
-                        from: location,
-                        resolvePointOfInterestByKey: { key in
-                            await spatialRead.poi(byKey: key)
-                        }
-                    )
-                }
-            )
-        },
+        spatialGraphRead: ContractBackedSpatialGraphReadService(spatialRead: spatialRead),
+        routeStorage: ContractBackedRouteStorageService(
+            spatialRead: spatialRead,
+            spatialWrite: resolvedWrite,
+            spatialMaintenanceWrite: resolvedMaintenanceWrite
+        ),
+        referenceStorage: ContractBackedReferenceStorageService(
+            spatialRead: spatialRead,
+            spatialWrite: resolvedWrite,
+            spatialMaintenanceWrite: resolvedMaintenanceWrite,
+            cachedAddressRecords: cachedAddressRecords ?? { [] },
+            restoreCachedAddresses: restoreCachedAddresses ?? { _ in }
+        ),
+        pointOfInterestStorage: ContractBackedPointOfInterestStorageService(
+            spatialRead: spatialRead,
+            spatialWrite: resolvedWrite,
+            estimatedAddressResolver: { location in
+                await GRDBEstimatedAddressService().estimatedAddress(near: location)
+            },
+            materializePointOfInterest: { location in
+                try await PointOfInterestMaterializer.materialize(
+                    from: location,
+                    resolvePointOfInterestByKey: { key in
+                        await spatialRead.poi(byKey: key)
+                    }
+                )
+            }
+        ),
         reversedRouteFactory: { route in
             try await Route.createReversedRoute(
                 from: route,

@@ -9,7 +9,6 @@ import Foundation
 import SSDataContracts
 import SSDataDomain
 import SSGeo
-import SoundscapeIOSData
 
 /*
  Represents the waypoints belonging to a route.
@@ -26,12 +25,6 @@ extension Array where Element == RouteWaypoint {
     func locationDetails() async -> [LocationDetail] {
         await locationDetails { markerID in
             await StorageServiceRegistry.references.referenceEntity(byID: markerID)
-        }
-    }
-
-    func locationDetails(using spatialRead: any SoundscapeIOSData.SpatialReadContract) async -> [LocationDetail] {
-        await locationDetails { markerID in
-            await spatialRead.referenceEntity(byID: markerID)
         }
     }
 

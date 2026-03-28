@@ -1,9 +1,4 @@
-//
-//  GRDBUserDataStore.swift
-//  Soundscape
-//
-//  Copyright (c) Soundscape Community Contributers.
-//
+// Copyright (c) Soundscape Community Contributers.
 
 import Foundation
 import GRDB
@@ -12,50 +7,45 @@ import SSDataDomain
 import SSGeo
 
 public final class GRDBUserDataStore {
-    private enum MetadataKey {
-        static let realmUserDataImported = "realm_user_data_imported"
-    }
+    public typealias ImportedUserData = (references: [ReferenceEntity], routes: [Route])
 
-    let databaseURL: URL
+    private static let defaultGenericLocationSearchRangeMeters = 1_000.0
+
+    public let databaseURL: URL
     private let queue: DatabaseQueue
-    private let realmUserDataLoader: () throws -> (references: [ReferenceEntity], routes: [Route])
+    private let importMetadataKey: String
+    private let userDataLoader: () throws -> ImportedUserData
 
-    @MainActor
-    public convenience init(databaseURL: URL? = nil) throws {
-        try self.init(databaseURL: databaseURL, realmUserDataLoader: Self.loadRealmUserData)
-    }
-
-    init(
+    public init(
         databaseURL: URL? = nil,
-        realmUserDataLoader: @escaping () throws -> (references: [ReferenceEntity], routes: [Route])
+        importMetadataKey: String = "imported_user_data",
+        userDataLoader: @escaping () throws -> ImportedUserData = { (references: [], routes: []) }
     ) throws {
-        self.databaseURL = databaseURL ?? Self.defaultDatabaseURL()
-        self.realmUserDataLoader = realmUserDataLoader
+        self.databaseURL = databaseURL ?? Self.fallbackDatabaseURL()
+        self.importMetadataKey = importMetadataKey
+        self.userDataLoader = userDataLoader
+
         try FileManager.default.createDirectory(
             at: self.databaseURL.deletingLastPathComponent(),
             withIntermediateDirectories: true,
             attributes: nil
         )
+
         queue = try DatabaseQueue(path: self.databaseURL.path)
         try Self.migrator.migrate(queue)
     }
 
-    static func defaultDatabaseURL() -> URL {
-        guard let databaseURL = RealmHelper.databaseConfig.fileURL else {
-            return FileManager.default.temporaryDirectory.appendingPathComponent("soundscape.sqlite")
-        }
-
-        return databaseURL.deletingPathExtension().appendingPathExtension("sqlite")
+    public static func fallbackDatabaseURL() -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("soundscape.sqlite")
     }
 
     @discardableResult
-    @MainActor
-    public func importRealmUserDataIfNeeded() throws -> Bool {
-        guard try metadataValue(forKey: MetadataKey.realmUserDataImported) != "1" else {
+    public func importUserDataIfNeeded() throws -> Bool {
+        guard try metadataValue(forKey: importMetadataKey) != "1" else {
             return false
         }
 
-        let loadedUserData = try realmUserDataLoader()
+        let loadedUserData = try userDataLoader()
 
         try queue.write { db in
             for reference in loadedUserData.references {
@@ -66,13 +56,13 @@ public final class GRDBUserDataStore {
                 try persistRoute(route, in: db)
             }
 
-            try setMetadataValue("1", forKey: MetadataKey.realmUserDataImported, in: db)
+            try setMetadataValue("1", forKey: importMetadataKey, in: db)
         }
 
         return true
     }
 
-    func routes() throws -> [Route] {
+    public func routes() throws -> [Route] {
         try queue.read { db in
             let rows = try Row.fetchAll(
                 db,
@@ -93,7 +83,7 @@ public final class GRDBUserDataStore {
         }
     }
 
-    func route(byID id: String) throws -> Route? {
+    public func route(byID id: String) throws -> Route? {
         try queue.read { db in
             guard let row = try Row.fetchOne(
                 db,
@@ -113,28 +103,7 @@ public final class GRDBUserDataStore {
         }
     }
 
-    func route(named name: String) throws -> Route? {
-        try queue.read { db in
-            guard let row = try Row.fetchOne(
-                db,
-                sql: """
-                SELECT id, name, routeDescription, firstWaypointLatitude, firstWaypointLongitude,
-                       isNew, createdDate, lastUpdatedDate, lastSelectedDate, reversedRouteId
-                FROM routes
-                WHERE name = ?
-                LIMIT 1
-                """,
-                arguments: [name]
-            ) else {
-                return nil
-            }
-
-            let routeID: String = row["id"]
-            return try route(from: row, waypoints: fetchWaypoints(routeID: routeID, from: db))
-        }
-    }
-
-    func routes(containingMarkerID markerID: String) throws -> [Route] {
+    public func routes(containingMarkerID markerID: String) throws -> [Route] {
         try queue.read { db in
             let rows = try Row.fetchAll(
                 db,
@@ -156,7 +125,7 @@ public final class GRDBUserDataStore {
         }
     }
 
-    func routeNames(containingMarkerID markerID: String) throws -> [String] {
+    public func routeNames(containingMarkerID markerID: String) throws -> [String] {
         try queue.read { db in
             try String.fetchAll(
                 db,
@@ -172,13 +141,13 @@ public final class GRDBUserDataStore {
         }
     }
 
-    func persistRoute(_ route: Route) throws {
+    public func persistRoute(_ route: Route) throws {
         try queue.write { db in
             try persistRoute(route, in: db)
         }
     }
 
-    func deleteRoute(id: String) throws -> Route? {
+    public func deleteRoute(id: String) throws -> Route? {
         try queue.write { db in
             guard let existing = try routeRow(byID: id, from: db) else {
                 return nil
@@ -203,7 +172,7 @@ public final class GRDBUserDataStore {
         }
     }
 
-    func markRouteSelected(id: String, at date: Date) throws -> Route? {
+    public func markRouteSelected(id: String, at date: Date) throws -> Route? {
         try queue.write { db in
             try db.execute(
                 sql: "UPDATE routes SET lastSelectedDate = ? WHERE id = ?",
@@ -218,13 +187,13 @@ public final class GRDBUserDataStore {
         }
     }
 
-    func clearNewRoutes() throws {
+    public func clearNewRoutes() throws {
         try queue.write { db in
             try db.execute(sql: "UPDATE routes SET isNew = 0 WHERE isNew = 1")
         }
     }
 
-    func referenceEntities() throws -> [ReferenceEntity] {
+    public func referenceEntities() throws -> [ReferenceEntity] {
         try queue.read { db in
             let rows = try Row.fetchAll(
                 db,
@@ -239,13 +208,13 @@ public final class GRDBUserDataStore {
         }
     }
 
-    func referenceEntity(byID id: String) throws -> ReferenceEntity? {
+    public func referenceEntity(byID id: String) throws -> ReferenceEntity? {
         try queue.read { db in
             try referenceEntityRow(byID: id, from: db).map(referenceEntity(from:))
         }
     }
 
-    func referenceEntity(byEntityKey key: String) throws -> ReferenceEntity? {
+    public func referenceEntity(byEntityKey key: String) throws -> ReferenceEntity? {
         try queue.read { db in
             try Row.fetchOne(
                 db,
@@ -261,7 +230,7 @@ public final class GRDBUserDataStore {
         }
     }
 
-    func referenceEntity(byCoordinate coordinate: SSGeoCoordinate) throws -> ReferenceEntity? {
+    public func referenceEntity(byCoordinate coordinate: SSGeoCoordinate) throws -> ReferenceEntity? {
         try queue.read { db in
             try Row.fetchOne(
                 db,
@@ -277,7 +246,7 @@ public final class GRDBUserDataStore {
         }
     }
 
-    func referenceEntity(byGenericLocation location: GenericLocation) throws -> ReferenceEntity? {
+    public func referenceEntity(byGenericLocation location: GenericLocation) throws -> ReferenceEntity? {
         try queue.read { db in
             try Row.fetchOne(
                 db,
@@ -293,7 +262,7 @@ public final class GRDBUserDataStore {
         }
     }
 
-    func referenceEntities(
+    public func referenceEntities(
         near coordinate: SSGeoCoordinate,
         rangeMeters: Double,
         isTemp: Bool? = false
@@ -354,17 +323,17 @@ public final class GRDBUserDataStore {
         }
     }
 
-    func genericLocations(
+    public func genericLocations(
         near location: SSGeoLocation,
         rangeMeters: Double?
     ) throws -> [POI] {
-        let searchRange = rangeMeters ?? SpatialDataDefaults.cacheDistance
+        let searchRange = rangeMeters ?? Self.defaultGenericLocationSearchRangeMeters
         return try referenceEntities(near: location.coordinate, rangeMeters: searchRange, isTemp: false)
             .filter { !$0.isTemp && $0.entityKey == nil }
             .map(GenericLocation.init(ref:))
     }
 
-    func referenceMetadata(byID id: String) throws -> ReferenceReadMetadata? {
+    public func referenceMetadata(byID id: String) throws -> ReferenceReadMetadata? {
         try queue.read { db in
             guard let row = try Row.fetchOne(
                 db,
@@ -387,13 +356,13 @@ public final class GRDBUserDataStore {
         }
     }
 
-    func persistReference(_ reference: ReferenceEntity) throws {
+    public func persistReference(_ reference: ReferenceEntity) throws {
         try queue.write { db in
             try persistReference(reference, in: db)
         }
     }
 
-    func deleteReference(id: String) throws -> ReferenceEntity? {
+    public func deleteReference(id: String) throws -> ReferenceEntity? {
         try queue.write { db in
             guard let row = try referenceEntityRow(byID: id, from: db) else {
                 return nil
@@ -405,7 +374,7 @@ public final class GRDBUserDataStore {
         }
     }
 
-    func markReferenceSelected(id: String, at date: Date) throws -> ReferenceEntity? {
+    public func markReferenceSelected(id: String, at date: Date) throws -> ReferenceEntity? {
         try queue.write { db in
             try db.execute(
                 sql: "UPDATE reference_entities SET lastSelectedDate = ? WHERE id = ?",
@@ -420,7 +389,7 @@ public final class GRDBUserDataStore {
         }
     }
 
-    func setReferenceTemporary(id: String, temporary: Bool) throws -> ReferenceEntity? {
+    public func setReferenceTemporary(id: String, temporary: Bool) throws -> ReferenceEntity? {
         try queue.write { db in
             guard let existing = try referenceEntityRow(byID: id, from: db) else {
                 return nil
@@ -446,7 +415,7 @@ public final class GRDBUserDataStore {
         }
     }
 
-    func removeAllReferenceEntities() throws -> [String] {
+    public func removeAllReferenceEntities() throws -> [String] {
         try queue.write { db in
             let ids = try String.fetchAll(db, sql: "SELECT id FROM reference_entities")
             try db.execute(sql: "DELETE FROM reference_entities")
@@ -454,19 +423,19 @@ public final class GRDBUserDataStore {
         }
     }
 
-    func removeTemporaryReferenceEntities() throws {
+    public func removeTemporaryReferenceEntities() throws {
         try queue.write { db in
             try db.execute(sql: "DELETE FROM reference_entities WHERE isTemp = 1")
         }
     }
 
-    func clearNewReferences() throws {
+    public func clearNewReferences() throws {
         try queue.write { db in
             try db.execute(sql: "UPDATE reference_entities SET isNew = 0 WHERE isNew = 1")
         }
     }
 
-    func metadataValue(forKey key: String) throws -> String? {
+    private func metadataValue(forKey key: String) throws -> String? {
         try queue.read { db in
             try String.fetchOne(
                 db,
@@ -525,22 +494,15 @@ public final class GRDBUserDataStore {
                 table.column("annotation", .text)
             }
 
-            try db.create(index: "reference_entities_coordinate_idx",
-                          on: "reference_entities",
-                          columns: ["latitude", "longitude"],
-                          ifNotExists: true)
+            try db.create(
+                index: "reference_entities_coordinate_idx",
+                on: "reference_entities",
+                columns: ["latitude", "longitude"],
+                ifNotExists: true
+            )
         }
 
         return migrator
-    }
-
-    @MainActor
-    private static func loadRealmUserData() throws -> (references: [ReferenceEntity], routes: [Route]) {
-        let database = try RealmHelper.getDatabaseRealm()
-        return (
-            references: database.objects(RealmReferenceEntity.self).map { $0.domainEntity },
-            routes: database.objects(RealmRoute.self).map { $0.domainModel }
-        )
     }
 
     private func routeRow(byID id: String, from db: Database) throws -> Row? {

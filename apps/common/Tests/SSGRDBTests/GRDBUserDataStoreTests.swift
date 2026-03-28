@@ -2,15 +2,13 @@
 
 import Foundation
 import SSDataDomain
+import SSGRDB
 import SSGeo
 import Testing
 
-@testable import SoundscapeIOSRealm
-
 struct GRDBUserDataStoreTests {
     @Test
-    @MainActor
-    func importsRealmUserDataIntoSingleGRDBStore() throws {
+    func importsUserDataIntoSingleGRDBStore() throws {
         let reference = ReferenceEntity(
             id: "marker-1",
             entityKey: "poi-1",
@@ -39,12 +37,12 @@ struct GRDBUserDataStoreTests {
 
         let store = try GRDBUserDataStore(
             databaseURL: makeDatabaseURL(),
-            realmUserDataLoader: {
+            userDataLoader: {
                 (references: [reference], routes: [route])
             }
         )
 
-        let imported = try store.importRealmUserDataIfNeeded()
+        let imported = try store.importUserDataIfNeeded()
         let importedReference = try #require(try store.referenceEntity(byID: "marker-1"))
         let importedRoute = try #require(try store.route(byID: "route-1"))
 
@@ -56,12 +54,11 @@ struct GRDBUserDataStoreTests {
     }
 
     @Test
-    @MainActor
     func importIsIdempotent() throws {
         var loadCount = 0
         let store = try GRDBUserDataStore(
             databaseURL: makeDatabaseURL(),
-            realmUserDataLoader: {
+            userDataLoader: {
                 loadCount += 1
                 return (
                     references: [
@@ -83,8 +80,8 @@ struct GRDBUserDataStoreTests {
             }
         )
 
-        let firstImport = try store.importRealmUserDataIfNeeded()
-        let secondImport = try store.importRealmUserDataIfNeeded()
+        let firstImport = try store.importUserDataIfNeeded()
+        let secondImport = try store.importUserDataIfNeeded()
         let references = try store.referenceEntities()
 
         #expect(firstImport == true)

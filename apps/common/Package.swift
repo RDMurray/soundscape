@@ -31,6 +31,13 @@ let package = Package(
             name: "SSDataContracts",
             targets: ["SSDataContracts"]
         ),
+        .library(
+            name: "SSGRDB",
+            targets: ["SSGRDB"]
+        ),
+    ],
+    dependencies: [
+        .package(url: "https://github.com/groue/GRDB.swift.git", exact: "7.10.0"),
     ],
     targets: [
         .target(
@@ -52,6 +59,15 @@ let package = Package(
             name: "SSDataContracts",
             dependencies: ["SSDataDomain", "SSGeo"]
         ),
+        .target(
+            name: "SSGRDB",
+            dependencies: [
+                .product(name: "GRDB", package: "GRDB.swift"),
+                "SSDataContracts",
+                "SSDataDomain",
+                "SSGeo",
+            ]
+        ),
         .testTarget(
             name: "SSDataStructuresTests",
             dependencies: ["SSDataStructures"]
@@ -71,6 +87,10 @@ let package = Package(
         .testTarget(
             name: "SSDataContractsTests",
             dependencies: ["SSDataContracts"]
+        ),
+        .testTarget(
+            name: "SSGRDBTests",
+            dependencies: ["SSGRDB"]
         ),
     ]
 )

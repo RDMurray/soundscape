@@ -13,7 +13,6 @@ import RealmSwift
 import SSDataContracts
 import SSDataDomain
 import SSGeo
-import SoundscapeIOSData
 
 extension ReferenceEntity {
     @MainActor
@@ -413,7 +412,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
 
     private static func directUserDataStore() -> GRDBUserDataStore? {
         do {
-            return try GRDBUserDataStore()
+            return try RealmGRDBUserDataStore.openDefaultStore()
         } catch {
             RealmBackendSupportRuntime.logAppError("Unable to open GRDB user-data store for transitional reference sync: \(error)")
             return nil
@@ -462,28 +461,6 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
         try entity.updateLastSelectedDate()
     }
 
-    static func importFromCloud(markerParameters: MarkerParameters,
-                                entity: POI,
-                                using spatialRead: any SpatialReadContract) async throws {
-        guard let referenceEntity = RealmReferenceEntity(markerParameters: markerParameters, entity: entity) else {
-            throw ReferenceEntityError.cannotAddMarker
-        }
-
-        let markerID = referenceEntity.id
-
-        try autoreleasepool {
-            let database = try RealmHelper.getDatabaseRealm()
-
-            try database.write {
-                database.add(referenceEntity, update: .modified)
-            }
-
-            syncToDirectUserStore(referenceIDs: [referenceEntity.id])
-        }
-
-        try await Route.updateWaypointInAllRoutes(markerId: markerID, using: spatialRead)
-    }
-    
     /// Constructs and saves a reference point with the POI referred to by the supplied
     /// entity key. A nickname can optionally be set for the new reference entity. If the
     /// entityKey parameter corresponds to an Address entity, the estimatedAddress property
@@ -560,56 +537,6 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
                                                      notify: notify)
     }
 
-    static func add(entityKey: String,
-                    nickname: String? = nil,
-                    estimatedAddress: String? = nil,
-                    annotation: String? = nil,
-                    temporary: Bool = false,
-                    context: String? = nil,
-                    notify: Bool = true,
-                    using spatialRead: any SpatialReadContract) async throws -> String {
-        if let existingMarker = await spatialRead.referenceEntity(byEntityKey: entityKey) {
-            try await update(id: existingMarker.id,
-                             nickname: nickname,
-                             address: estimatedAddress,
-                             annotation: annotation,
-                             context: context,
-                             isTemp: temporary,
-                             using: spatialRead)
-            return existingMarker.id
-        }
-
-        guard let entity = await spatialRead.poi(byKey: entityKey) else {
-            throw ReferenceEntityError.entityDoesNotExist
-        }
-
-        let markerID = try addNewReferenceEntity(for: entity,
-                                                 entityKey: entityKey,
-                                                 nickname: nickname,
-                                                 estimatedAddress: estimatedAddress,
-                                                 annotation: annotation,
-                                                 temporary: temporary,
-                                                 context: context,
-                                                 notify: notify,
-                                                 updateCloudSynchronously: false,
-                                                 dispatchRuntimeSynchronously: false)
-
-        let markerParameters = !temporary
-        ? try markerParametersForCloudStore(markerID: markerID, entity: entity)
-        : nil
-        let telemetryType: ReferenceEntityRuntime.AddedTelemetryType? = temporary
-        ? nil
-        : (entity is Address ? .address : .poi)
-        ReferenceEntityRuntime.didPersistAddedReferenceEntity(id: markerID,
-                                                              type: telemetryType,
-                                                              includesAnnotation: annotation?.isEmpty == false,
-                                                              context: context,
-                                                              notify: notify,
-                                                              markerParameters: markerParameters)
-
-        return markerID
-    }
-    
     /// Updates the given reference entity
     ///
     /// - Parameters:
@@ -717,149 +644,6 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
         }
     }
 
-    static func update(entity: RealmReferenceEntity,
-                       location: CLLocationCoordinate2D? = nil,
-                       nickname: String?,
-                       address: String?,
-                       annotation: String?,
-                       context: String? = nil,
-                       isTemp: Bool,
-                       using spatialRead: any SpatialReadContract) async throws {
-        var locChanged: Bool = false
-        if let loc = location, !loc.approximatelyEquals(entity.coordinate) {
-            locChanged = true
-        }
-
-        if entity.nickname == nickname,
-           entity.estimatedAddress == address,
-           entity.annotation == annotation,
-           entity.isTemp == isTemp,
-           !locChanged {
-            return
-        }
-
-        let originalEntityKey = entity.entityKey
-        let updateDate = Date()
-
-        var resolvedNickname = nickname
-        var resolvedPOI: POI?
-        if locChanged,
-           nickname == nil,
-           let entityKey = entity.entityKey {
-            resolvedPOI = await spatialRead.poi(byKey: entityKey)
-            resolvedNickname = resolvedPOI?.localizedName
-        }
-
-        try update(entity: entity,
-                   location: location,
-                   nickname: resolvedNickname,
-                   address: address,
-                   annotation: annotation,
-                   context: context,
-                   isTemp: isTemp,
-                   updateRoutesSynchronously: false,
-                   preservePOINameOnLocationChange: false,
-                   updateDate: updateDate,
-                   updatePOILastSelectedViaStore: false,
-                   updateCloudSynchronously: false,
-                   dispatchRuntimeUpdateSynchronously: false)
-
-        if !locChanged,
-           let entityKey = originalEntityKey {
-            resolvedPOI = try await updatePOILastSelectedDate(forEntityKey: entityKey,
-                                                              to: updateDate,
-                                                              using: spatialRead)
-        }
-
-        let markerParameters = !isTemp
-        ? await markerParametersForCloudUpdate(entity: entity,
-                                               resolvedPOI: resolvedPOI,
-                                               using: spatialRead)
-        : nil
-        ReferenceEntityRuntime.didPersistUpdatedReferenceEntity(id: entity.id,
-                                                                includesAnnotation: entity.annotation?.isEmpty == false,
-                                                                context: context,
-                                                                markerParameters: markerParameters)
-
-        syncToDirectUserStore(referenceIDs: [entity.id])
-
-        if locChanged {
-            try await Route.updateWaypointInAllRoutes(markerId: entity.id, using: spatialRead)
-        }
-    }
-
-    private static func updatePOILastSelectedDate(forEntityKey entityKey: String,
-                                                  to date: Date,
-                                                  using spatialRead: any SpatialReadContract) async throws -> POI? {
-        _ = spatialRead
-        return try GRDBSpatialCacheMaintenanceService().persistPointOfInterestSelectionDate(date,
-                                                                                            forKey: entityKey)
-    }
-
-    private static func markerParametersForCloudUpdate(entity: RealmReferenceEntity,
-                                                       resolvedPOI: POI?,
-                                                       using spatialRead: any SpatialReadContract) async -> MarkerParameters? {
-        let cloudPOI: POI?
-        if let resolvedPOI {
-            cloudPOI = resolvedPOI
-        } else {
-            cloudPOI = await resolvedCloudPOI(for: entity, using: spatialRead)
-        }
-
-        if let poi = cloudPOI {
-            return MarkerParameters(entity: poi,
-                                    markerId: entity.id,
-                                    estimatedAddress: entity.estimatedAddress,
-                                    nickname: entity.nickname,
-                                    annotation: entity.annotation,
-                                    lastUpdatedDate: entity.lastUpdatedDate)
-        }
-
-        let fallbackName = entity.nickname ?? entity.estimatedAddress ?? ""
-        let fallbackPOI = GenericLocation(coordinate: entity.geoCoordinate,
-                                          name: fallbackName,
-                                          address: entity.estimatedAddress)
-        return MarkerParameters(entity: fallbackPOI,
-                                markerId: entity.id,
-                                estimatedAddress: entity.estimatedAddress,
-                                nickname: entity.nickname,
-                                annotation: entity.annotation,
-                                lastUpdatedDate: entity.lastUpdatedDate)
-    }
-
-    private static func resolvedCloudPOI(for entity: RealmReferenceEntity,
-                                         using spatialRead: any SpatialReadContract) async -> POI? {
-        guard let entityKey = entity.entityKey else {
-            return nil
-        }
-
-        return await spatialRead.poi(byKey: entityKey)
-    }
-
-    static func update(id: String,
-                       location: CLLocationCoordinate2D? = nil,
-                       nickname: String?,
-                       address: String?,
-                       annotation: String?,
-                       context: String? = nil,
-                       isTemp: Bool,
-                       using spatialRead: any SpatialReadContract) async throws {
-        let database = try RealmHelper.getDatabaseRealm()
-
-        guard let entity = database.object(ofType: RealmReferenceEntity.self, forPrimaryKey: id) else {
-            return
-        }
-
-        try await update(entity: entity,
-                         location: location,
-                         nickname: nickname,
-                         address: address,
-                         annotation: annotation,
-                         context: context,
-                         isTemp: isTemp,
-                         using: spatialRead)
-    }
-    
     /// Constructs and saves a reference point for the generic location described by the
     /// provided coordinate and nickname.
     ///
@@ -901,43 +685,6 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
                            annotation: annotation,
                            context: context,
                            isTemp: temporary)
-            }
-
-            return existingMarker.id
-        }
-
-        return try addNewReferenceEntityForLocation(location,
-                                                    nickname: nickname,
-                                                    estimatedAddress: estimatedAddress,
-                                                    annotation: annotation,
-                                                    temporary: temporary,
-                                                    context: context,
-                                                    notify: notify)
-    }
-
-    static func add(location: GenericLocation,
-                    nickname: String? = nil,
-                    estimatedAddress: String? = nil,
-                    annotation: String? = nil,
-                    temporary: Bool = false,
-                    context: String? = nil,
-                    notify: Bool = true,
-                    using spatialRead: any SpatialReadContract) async throws -> String {
-        if let existingMarker = await spatialRead.referenceEntity(byGenericLocation: location) {
-            let tempStatusMatches = existingMarker.isTemp == temporary
-            let propertiesMatch = existingMarker.nickname == nickname &&
-                                  existingMarker.estimatedAddress == estimatedAddress &&
-                                  existingMarker.annotation == annotation
-            let shouldDowngradeMarker = !existingMarker.isTemp && temporary && propertiesMatch
-
-            if tempStatusMatches || shouldDowngradeMarker {
-                try await update(id: existingMarker.id,
-                                 nickname: nickname,
-                                 address: estimatedAddress,
-                                 annotation: annotation,
-                                 context: context,
-                                 isTemp: temporary,
-                                 using: spatialRead)
             }
 
             return existingMarker.id
@@ -1112,31 +859,6 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
     ///
     /// - Parameter id: ID of the reference entity to remove
     /// - Throws: If the database/cache cannot be accessed or no reference entity exists for the provided ID
-    static func remove(id: String, using spatialRead: any SpatialReadContract) async throws {
-        let database = try RealmHelper.getDatabaseRealm()
-        let persistedEntity = database.object(ofType: RealmReferenceEntity.self, forPrimaryKey: id)
-
-        if try await ReferenceEntityRuntime.prepareToRemoveReferenceEntity(id: id,
-                                                                           entityKey: persistedEntity.map(\.entityKey)) == .retainedAsTemporaryDestination {
-            return
-        }
-
-        guard let entity = persistedEntity else {
-            return
-        }
-
-        try await Route.removeWaypointFromAllRoutes(markerId: id, using: spatialRead)
-
-        ReferenceEntityRuntime.willDeletePersistedReferenceEntity(id: entity.id)
-
-        try database.write {
-            database.delete(entity)
-        }
-
-        syncToDirectUserStore(deletedReferenceIDs: [id])
-        ReferenceEntityRuntime.didDeletePersistedReferenceEntity(id: id)
-    }
-
     static func removeAllForCacheReset() async throws {
         try await ReferenceEntityRuntime.prepareForCacheReset()
 
@@ -1202,30 +924,6 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
         syncToDirectUserStore(referenceIDs: Array(newEntities.map(\.id)))
     }
 
-    static func cleanCorruptEntities(using spatialRead: any SpatialReadContract) async throws {
-        let entities = try RealmHelper.getDatabaseRealm().objects(RealmReferenceEntity.self).filter("isTemp == false")
-        let candidates = entities.map { entity in
-            (id: entity.id, entityKey: entity.entityKey, nickname: entity.nickname)
-        }
-        var corruptIDs: [String] = []
-
-        for candidate in candidates {
-            guard candidate.nickname == nil else {
-                continue
-            }
-
-            if let entityKey = candidate.entityKey,
-               await spatialRead.poi(byKey: entityKey) != nil {
-                continue
-            }
-
-            corruptIDs.append(candidate.id)
-        }
-
-        for id in corruptIDs {
-            try await RealmReferenceEntity.remove(id: id, using: spatialRead)
-        }
-    }
 }
 
 extension RealmReferenceEntity {

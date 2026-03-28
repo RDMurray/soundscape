@@ -157,6 +157,6 @@ private func makeUserDataStore() throws -> GRDBUserDataStore {
         databaseURL: FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString)
             .appendingPathExtension("sqlite"),
-        realmUserDataLoader: { ([], []) }
+        userDataLoader: { ([], []) }
     )
 }

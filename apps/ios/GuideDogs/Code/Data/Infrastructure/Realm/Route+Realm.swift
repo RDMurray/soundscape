@@ -12,7 +12,6 @@ import RealmSwift
 import CoreLocation
 import SSDataContracts
 import SSDataDomain
-import SoundscapeIOSData
 
 @MainActor
 extension Route {
@@ -28,7 +27,7 @@ extension Route {
 
     private static func directUserDataStore() -> GRDBUserDataStore? {
         do {
-            return try GRDBUserDataStore()
+            return try RealmGRDBUserDataStore.openDefaultStore()
         } catch {
             RealmBackendSupportRuntime.logAppError("Unable to open GRDB user-data store for transitional route sync: \(error)")
             return nil
@@ -80,49 +79,6 @@ extension Route {
         }
 
         return firstWaypointCoordinate(for: route.waypoints)
-    }
-
-    private static func addReferenceEntity(for waypoint: RouteWaypoint,
-                                           telemetryContext: String?,
-                                           notify: Bool,
-                                           using spatialRead: any SpatialReadContract) async throws -> String? {
-        if let marker = await spatialRead.referenceEntity(byID: waypoint.markerId) {
-            try await RealmReferenceEntity.update(id: marker.id,
-                                                  location: marker.coordinate.clCoordinate,
-                                                  nickname: marker.nickname,
-                                                  address: marker.estimatedAddress,
-                                                  annotation: marker.annotation,
-                                                  context: telemetryContext,
-                                                  isTemp: false,
-                                                  using: spatialRead)
-            return marker.id
-        }
-
-        guard let importedReferenceEntity = waypoint.importedReferenceEntity else {
-            return nil
-        }
-
-        if let entityKey = importedReferenceEntity.entityKey {
-            return try await RealmReferenceEntity.add(entityKey: entityKey,
-                                                      nickname: importedReferenceEntity.nickname,
-                                                      estimatedAddress: importedReferenceEntity.estimatedAddress,
-                                                      annotation: importedReferenceEntity.annotation,
-                                                      context: telemetryContext,
-                                                      notify: notify,
-                                                      using: spatialRead)
-        }
-
-        let location = GenericLocation(coordinate: importedReferenceEntity.coordinate,
-                                       name: importedReferenceEntity.nickname ?? "",
-                                       address: importedReferenceEntity.estimatedAddress)
-        return try await RealmReferenceEntity.add(location: location,
-                                                  nickname: importedReferenceEntity.nickname,
-                                                  estimatedAddress: importedReferenceEntity.estimatedAddress,
-                                                  annotation: importedReferenceEntity.annotation,
-                                                  temporary: false,
-                                                  context: telemetryContext,
-                                                  notify: notify,
-                                                  using: spatialRead)
     }
 
     private static func persistAddedRoute(_ route: Route,
@@ -208,46 +164,6 @@ extension Route {
         return routeIDs(from: routes, sortedBy: sortedBy, using: store)
     }
     
-    /// Async version of objectKeys for background sorting/filtering without blocking main actor
-    private static func asyncObjectKeys(sortedBy: SortStyle, using spatialRead: any SpatialReadContract) async -> [String] {
-        if sortedBy == .distance {
-            return await distanceSortedRouteIDs(using: spatialRead)
-        }
-
-        return await spatialRead.routes()
-            .sorted { $0.name < $1.name }
-            .map(\.id)
-    }
-
-    private static func distanceSortedRouteIDs(using spatialRead: any SpatialReadContract) async -> [String] {
-        let userLocation = RouteRuntime.currentUserLocation() ?? CLLocation(latitude: 0.0, longitude: 0.0)
-        let routes = await spatialRead.routes()
-
-        let routeDistances: [(id: String, distance: CLLocationDistance)] = await withTaskGroup(of: (id: String, distance: CLLocationDistance).self) { group in
-            for route in routes {
-                group.addTask {
-                    guard let start = route.waypoints.ordered.first else {
-                        return (id: route.id, distance: CLLocationDistance.greatestFiniteMagnitude)
-                    }
-
-                    let distance = await spatialRead.distanceToClosestLocation(forMarkerID: start.markerId,
-                                                                               from: userLocation.ssGeoLocation)
-                        ?? CLLocationDistance.greatestFiniteMagnitude
-
-                    return (id: route.id, distance: distance)
-                }
-            }
-
-            return await group.reduce(into: []) { results, routeDistance in
-                results.append(routeDistance)
-            }
-        }
-
-        return routeDistances
-            .sorted { $0.distance < $1.distance }
-            .map(\.id)
-    }
-    
     // MARK: Add or Delete Routes
 
     /// Imports a route payload from cloud sync without route mutation side effects
@@ -269,32 +185,6 @@ extension Route {
 
             syncRoutesToDirectUserStore(routeIDs: [persistedRoute.id])
         }
-    }
-    
-    static func add(_ route: Route,
-                    firstWaypointCoordinate: CLLocationCoordinate2D? = nil,
-                    using spatialRead: any SpatialReadContract) async throws {
-        var route = route
-
-        for index in route.waypoints.indices {
-            guard let markerId = try await addReferenceEntity(for: route.waypoints[index],
-                                                              telemetryContext: "add_route",
-                                                              notify: false,
-                                                              using: spatialRead) else {
-                continue
-            }
-
-            route.waypoints[index].markerId = markerId
-        }
-
-        let resolvedFirstWaypointCoordinate: CLLocationCoordinate2D?
-        if let firstWaypointCoordinate {
-            resolvedFirstWaypointCoordinate = firstWaypointCoordinate
-        } else {
-            resolvedFirstWaypointCoordinate = await self.firstWaypointCoordinate(for: route.waypoints, using: spatialRead)
-        }
-
-        try persistAddedRoute(route, firstWaypointCoordinate: resolvedFirstWaypointCoordinate)
     }
     
     static func delete(_ id: String) throws {
@@ -425,67 +315,6 @@ extension Route {
         }
     }
 
-    static func update(id: String,
-                       name: String,
-                       description: String?,
-                       waypoints: [RouteWaypoint],
-                       firstWaypointCoordinate: CLLocationCoordinate2D? = nil,
-                       reversedRouteId: String? = nil,
-                       using spatialRead: any SpatialReadContract) async throws {
-        let resolvedFirstWaypointCoordinate: CLLocationCoordinate2D?
-        if let firstWaypointCoordinate {
-            resolvedFirstWaypointCoordinate = firstWaypointCoordinate
-        } else {
-            resolvedFirstWaypointCoordinate = await self.firstWaypointCoordinate(for: waypoints, using: spatialRead)
-        }
-
-        try update(id: id,
-                   name: name,
-                   description: description,
-                   waypoints: waypoints,
-                   firstWaypointCoordinate: resolvedFirstWaypointCoordinate,
-                   reversedRouteId: reversedRouteId)
-    }
-    
-    // MARK: Add, Delete or Update Route Waypoints
-    
-    static func removeWaypoint(from route: Route,
-                               markerId: String,
-                               using spatialRead: any SpatialReadContract) async throws {
-        guard let index = route.waypoints.firstIndex(where: { $0.markerId == markerId }) else {
-            return
-        }
-
-        var waypoints = route.waypoints
-        let waypointIndex = waypoints[index].index
-        waypoints.remove(at: index)
-
-        for i in waypoints.indices where waypoints[i].index > waypointIndex {
-            waypoints[i].index -= 1
-        }
-
-        try await update(id: route.id,
-                         name: route.name,
-                         description: route.routeDescription,
-                         waypoints: waypoints,
-                         using: spatialRead)
-    }
-
-    private static func routesContaining(markerId: String,
-                                         using spatialRead: any SpatialReadContract) async throws -> [Route] {
-        await spatialRead.routes(containingMarkerID: markerId)
-    }
-
-    static func removeWaypointFromAllRoutes(markerId: String,
-                                            using spatialRead: any SpatialReadContract) async throws {
-        let routesContainingMarker = try await routesContaining(markerId: markerId,
-                                                                using: spatialRead)
-
-        for route in routesContainingMarker {
-            try await removeWaypoint(from: route, markerId: markerId, using: spatialRead)
-        }
-    }
-    
     static func updateWaypointInAllRoutes(markerId: String) throws {
         let store = try requireDirectUserDataStore(logContext: "route waypoint refresh for marker \(markerId)")
         let routesContainingMarker = try store.routes(containingMarkerID: markerId)
@@ -502,50 +331,6 @@ extension Route {
             // Update the first waypoint
             try update(id: $0.id, name: $0.name, description: $0.routeDescription, waypoints: $0.waypoints)
         }
-    }
-
-    static func updateWaypointInAllRoutes(markerId: String,
-                                          using spatialRead: any SpatialReadContract) async throws {
-        let routesContainingMarker = try await routesContaining(markerId: markerId,
-                                                                using: spatialRead)
-
-        for route in routesContainingMarker {
-            guard let first = route.waypoints.ordered.first else {
-                continue
-            }
-
-            guard first.markerId == markerId else {
-                continue
-            }
-
-            try await update(id: route.id,
-                             name: route.name,
-                             description: route.routeDescription,
-                             waypoints: route.waypoints,
-                             using: spatialRead)
-        }
-    }
-    
-    // MARK: Reverse a route
-    
-    /// Async-first reversed-route construction that hydrates first-waypoint coordinates
-    /// through the read contract before route persistence.
-    static func reversedRoute(from route: Route, using spatialRead: any SpatialReadContract) async -> Route? {
-        guard !route.waypoints.isEmpty else { return nil }
-
-        let orderedWaypoints = route.waypoints.ordered
-        let reversedWaypoints = orderedWaypoints.reversed().enumerated().map { index, waypoint -> RouteWaypoint in
-            var reversed = waypoint
-            reversed.index = index
-            return reversed
-        }
-
-        let firstWaypointCoordinate = await firstWaypointCoordinate(for: reversedWaypoints, using: spatialRead)
-        let newName = RealmBackendSupportRuntime.localizedString("routes.reverse_name_format", route.name)
-        return Route(name: newName,
-                     description: route.routeDescription,
-                     waypoints: reversedWaypoints,
-                     firstWaypointCoordinate: firstWaypointCoordinate)
     }
 
     /// Checks whether two routes have the same ordered waypoints.
