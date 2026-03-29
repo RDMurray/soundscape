@@ -21,66 +21,44 @@ extension ReferenceEntity {
         return await StorageServiceRegistry.pointsOfInterest.pointOfInterest(byKey: entityKey)
     }
 
-    private var poi: POI? {
+    private var resolvedPointOfInterest: POI? {
         StorageServiceRegistry.resolvedPointOfInterest(byKey: entityKey)
     }
 
     var name: String {
-        nickname ?? getPOI().localizedName
+        preferredName(resolvedPointOfInterest: resolvedPointOfInterest)
     }
 
     var address: String {
-        let estimated = estimatedAddress.map { GDLocalizedString("directions.near_name", $0) }
-            ?? GDLocalizedString("directions.unknown_address")
-
-        guard entityKey != nil else {
-            return estimated
-        }
-
-        guard let entity = poi else {
-            return estimatedAddress ?? GDLocalizedString("directions.unknown_address")
-        }
-
-        return entity.addressLine ?? estimated
+        formattedAddress(
+            resolvedPointOfInterest: resolvedPointOfInterest,
+            nearName: { GDLocalizedString("directions.near_name", $0) },
+            unknownAddress: GDLocalizedString("directions.unknown_address")
+        )
     }
 
     var displayAddress: String {
-        let localizedName = getPOI().localizedName
-
-        if name != localizedName
-            && !address.localizedCaseInsensitiveContains(localizedName)
-            && !(poi?.isAddress ?? false) {
-            return "\(localizedName)\n\(address)"
-        }
-
-        return address
+        formattedDisplayAddress(
+            resolvedPointOfInterest: resolvedPointOfInterest,
+            nearName: { GDLocalizedString("directions.near_name", $0) },
+            unknownAddress: GDLocalizedString("directions.unknown_address"),
+            isResolvedPointOfInterestAddress: resolvedPointOfInterest?.isAddress ?? false
+        )
     }
 
     func distanceToClosestLocation(from location: CLLocation) -> CLLocationDistance {
-        if let poi {
-            return poi.distanceToClosestLocation(from: location)
-        }
-
-        return SSGeoMath.distanceMeters(from: coordinate, to: location.coordinate.ssGeoCoordinate)
+        distanceToClosestLocation(from: location, resolvedPointOfInterest: resolvedPointOfInterest)
     }
 
     func bearingToClosestLocation(from location: CLLocation) -> CLLocationDirection {
-        if let poi {
-            return poi.bearingToClosestLocation(from: location)
-        }
-
-        return SSGeoMath.initialBearingDegrees(from: location.coordinate.ssGeoCoordinate, to: coordinate)
+        bearingToClosestLocation(from: location, resolvedPointOfInterest: resolvedPointOfInterest)
     }
 
     func closestLocation(from location: CLLocation) -> CLLocation {
-        if let poi {
-            return poi.closestLocation(from: location, useEntranceIfAvailable: true)
-        }
-
-        return coordinate.clLocation
+        closestLocation(from: location, resolvedPointOfInterest: resolvedPointOfInterest)
     }
 
     func getPOI() -> POI {
-        poi ?? GenericLocation(ref: self)
+        pointOfInterest(resolvedPointOfInterest: resolvedPointOfInterest)
     }
 }

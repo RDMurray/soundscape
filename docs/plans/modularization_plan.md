@@ -179,9 +179,10 @@ Use them selectively:
 - 2026-03-29: completed the concrete app data-surface slice by changing `StorageServiceRegistry` to expose concrete route/reference/POI/graph/cache entrypoints while keeping protocol-backed installation seams underneath for tests and Realm bootstrap.
 - 2026-03-29: completed the graph/cache cleanup slice by moving `GRDBSpatialGraphReadService` into its own file, grouping registry fallback lookups into one explicit spatial-lookup object, and deleting the dead fallback-backend behavior from `GRDBSpatialCacheMaintenanceService`.
 - 2026-03-29: completed the route/reference/POI dependency cleanup slice by moving waypoint-reference persistence onto `GRDBReferenceStorageService`, wiring route/reference collaborator closures once in the Realm bootstrap, and removing the remaining production method-local route/reference/cache service construction.
+- 2026-03-29: started Slice 6 by moving shared `ReferenceEntity` presentation/distance logic into `SoundscapeIOSData`, deleting the duplicate `ReferenceEntity` extension from `RealmReferenceEntity.swift`, and collapsing the app-side and Realm-side wrappers onto the shared helper surface. The remaining Slice 6 work is the broader `Route` / `RouteWaypoint` alias cleanup, which still needs a deliberate import-churn pass.
 
 ## Next Steps
-1. Start Slice 6 to collapse the remaining app-side alias and helper duplication.
+1. Finish Slice 6 by deciding whether to remove the app-local `Route` / `RouteWaypoint` aliases outright or consolidate them into a smaller explicit app bridge with the necessary `SSDataDomain` import cleanup.
 2. Follow with Slice 7 as the containment-trim pass once the higher-level API cleanup has settled.
 3. Revisit whether the package-side protocol seams in `SoundscapeIOSData` are still earning their keep after Slice 6 removes more migration residue.
 

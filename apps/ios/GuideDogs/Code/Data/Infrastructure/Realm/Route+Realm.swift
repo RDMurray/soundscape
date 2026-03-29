@@ -145,7 +145,7 @@ extension Route {
 
                     let distance = store
                         .flatMap { try? $0.referenceEntity(byID: start.markerId) }?
-                        .distanceToClosestLocation(from: userLocation)
+                        .distanceToClosestLocation(from: userLocation, resolvedPointOfInterest: nil)
                         ?? CLLocationDistance.greatestFiniteMagnitude
 
                     return (id: route.id, distance: distance)

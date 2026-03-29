@@ -30,79 +30,6 @@ extension ReferenceEntity {
     }
 }
 
-@MainActor
-extension ReferenceEntity {
-    private var poi: POI? {
-        guard let entityKey else {
-            return nil
-        }
-
-        return GRDBSpatialCacheMaintenanceService().resolvedPointOfInterest(byKey: entityKey)
-    }
-
-    var name: String {
-        nickname ?? givenLocalizedName
-    }
-
-    internal var givenLocalizedName: String {
-        getPOI().localizedName
-    }
-
-    var address: String {
-        let estimated = estimatedAddress != nil
-        ? RealmBackendSupportRuntime.localizedString("directions.near_name", estimatedAddress!)
-        : RealmBackendSupportRuntime.localizedString("directions.unknown_address")
-
-        guard entityKey != nil else {
-            return estimated
-        }
-
-        guard let entity = poi else {
-            return estimatedAddress ?? RealmBackendSupportRuntime.localizedString("directions.unknown_address")
-        }
-
-        return entity.addressLine ?? estimated
-    }
-
-    var displayAddress: String {
-        if name != givenLocalizedName
-            && !address.localizedCaseInsensitiveContains(givenLocalizedName)
-            && !(getPOI() is Address) {
-            return "\(givenLocalizedName)\n\(address)"
-        }
-
-        return address
-    }
-
-    func distanceToClosestLocation(from location: CLLocation) -> CLLocationDistance {
-        if let poi {
-            return poi.distanceToClosestLocation(from: location)
-        }
-
-        return SSGeoMath.distanceMeters(from: coordinate, to: location.coordinate.ssGeoCoordinate)
-    }
-
-    func bearingToClosestLocation(from location: CLLocation) -> CLLocationDirection {
-        if let poi {
-            return poi.bearingToClosestLocation(from: location)
-        }
-
-        return SSGeoMath.initialBearingDegrees(from: location.coordinate.ssGeoCoordinate, to: coordinate)
-    }
-
-    func closestLocation(from location: CLLocation) -> CLLocation {
-        if let poi {
-            return poi.closestLocation(from: location, useEntranceIfAvailable: true)
-        }
-
-        return coordinate.clLocation
-    }
-
-    func getPOI() -> POI {
-        poi ?? GenericLocation(ref: self)
-    }
-}
-
 enum ReferenceEntityError: Error {
     case entityKeyDoesNotExist
     case entityDoesNotExist
@@ -164,46 +91,32 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
     /// has a nickname, that will be returned, otherwise the given name of the entity
     /// will be returned
     var name: String {
-        if let nickname = nickname {
-            return nickname
-        }
-        
-        return givenLocalizedName
+        domainEntity.preferredName(resolvedPointOfInterest: _poi)
     }
     
     /// The "given" name of an entity is the name attached to the underlying POI object
     var givenLocalizedName: String {
-        return getPOI().localizedName
+        domainEntity.localizedName(resolvedPointOfInterest: _poi)
     }
     
     /// The address of an entity returns the known address of the underlying POI if
     /// it exists, or the estimated address of the reference otherwise.
     var address: String {
-        let estimated = estimatedAddress != nil
-            ? RealmBackendSupportRuntime.localizedString("directions.near_name", estimatedAddress!)
-            : RealmBackendSupportRuntime.localizedString("directions.unknown_address")
-        
-        if entityKey == nil {
-            return estimated
-        }
-        
-        // If the reference entity has an entity key, but we can't find that entity, it is most likely an address
-        // object that was somehow deleted. In that case, return the estimated address as if it were the actual address...
-        guard let entity = _poi else {
-            return estimatedAddress != nil ? estimatedAddress! : RealmBackendSupportRuntime.localizedString("directions.unknown_address")
-        }
-        
-        return entity.addressLine ?? estimated
+        domainEntity.formattedAddress(
+            resolvedPointOfInterest: _poi,
+            nearName: { RealmBackendSupportRuntime.localizedString("directions.near_name", $0) },
+            unknownAddress: RealmBackendSupportRuntime.localizedString("directions.unknown_address")
+        )
     }
     
     /// Address string that should be used when displaying this reference entity on screen
     var displayAddress: String {
-        // If the nickname is different from the given name (and the underlying POI isn't an Address), prepend the address with the given name.
-        if name != givenLocalizedName && !address.localizedCaseInsensitiveContains(givenLocalizedName) && !(getPOI() is Address) {
-            return "\(givenLocalizedName)\n\(address)"
-        }
-        
-        return address
+        domainEntity.formattedDisplayAddress(
+            resolvedPointOfInterest: _poi,
+            nearName: { RealmBackendSupportRuntime.localizedString("directions.near_name", $0) },
+            unknownAddress: RealmBackendSupportRuntime.localizedString("directions.unknown_address"),
+            isResolvedPointOfInterestAddress: _poi?.isAddress ?? false
+        )
     }
     
     // MARK: Initialization
@@ -335,11 +248,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
     /// - Parameter from: The other location
     /// - Returns: Distance to the other location
     func distanceToClosestLocation(from location: CLLocation) -> CLLocationDistance {
-        if let poi = _poi {
-            return poi.distanceToClosestLocation(from: location)
-        }
-        
-        return SSGeoMath.distanceMeters(from: geoCoordinate, to: location.coordinate.ssGeoCoordinate)
+        domainEntity.distanceToClosestLocation(from: location, resolvedPointOfInterest: _poi)
     }
     
     /// Bearing from the entity to the user's location
@@ -347,11 +256,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
     /// - Parameter to: The user's location
     /// - Returns: Bearing from the entity to the user's location
     func bearingToClosestLocation(from location: CLLocation) -> CLLocationDirection {
-        if let poi = _poi {
-            return poi.bearingToClosestLocation(from: location)
-        }
-        
-        return SSGeoMath.initialBearingDegrees(from: location.coordinate.ssGeoCoordinate, to: geoCoordinate)
+        domainEntity.bearingToClosestLocation(from: location, resolvedPointOfInterest: _poi)
     }
     
     /// Helper method for calculating the closest location on the underlying POI for this
@@ -360,18 +265,14 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
     /// - Parameter location: The user's location
     /// - Returns: Closest location on the RealmReferenceEntity
     func closestLocation(from location: CLLocation) -> CLLocation {
-        if let poi = _poi {
-            return poi.closestLocation(from: location, useEntranceIfAvailable: true)
-        }
-        
-        return geoCoordinate.clLocation
+        domainEntity.closestLocation(from: location, resolvedPointOfInterest: _poi)
     }
     
     /// Gets the POI for the reference entity.
     ///
     /// - Returns: A POI referenced by this RealmReferenceEntity
     func getPOI() -> POI {
-        return _poi ?? GenericLocation(ref: domainEntity)
+        domainEntity.pointOfInterest(resolvedPointOfInterest: _poi)
     }
     
     /// Updates the lastSelectedDate of the reference entity and, if the reference entity is not a
