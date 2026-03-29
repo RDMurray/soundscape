@@ -34,8 +34,8 @@ Current assessment as of 2026-03-29:
 - direct GRDB is the production storage path
 - `SSGRDB` is the shared home for the portable GRDB storage logic
 - the main remaining readability problem is app-surface architecture debt:
-  - production app code still goes through `StorageServiceRegistry`, but its app-facing members now store app-owned callback bundles instead of existential services
-  - `SoundscapeIOSData` still exposes protocol-shaped storage APIs at install time as temporary seams for tests and containment bootstrap
+  - production app code still goes through `StorageServiceRegistry`, but both the app-facing surface and install/bootstrap now use app-owned callback bundles instead of existential services
+  - `SoundscapeIOSData` no longer carries a package-side storage protocol layer; it is back to bridge/value types while the concrete app registry owns composition
   - graph/cache reads now have an explicit registry lookup composition point and a dedicated graph-read type, but cache mirror reads still live too close to maintenance/write concerns
   - production route/reference/POI bootstrap now wires concrete collaborators once, but isolated package defaults still keep local fallback closures for direct construction and tests
 - Realm remains intentional long-lived containment debt:
@@ -160,6 +160,22 @@ Exit criteria:
 - remaining Realm code is smaller and clearly importer/runtime-scoped
 - this plan does not imply or schedule full Realm deletion
 
+### Slice 8. Install-Time Protocol Seam Removal
+Completed 2026-03-29.
+
+Goals:
+- remove the last package-side storage-service protocols now that the registry stores only callback bundles
+- keep production bootstrap and test bridge wiring concrete and local
+
+Expected work:
+- delete the storage-service protocol definitions from `SoundscapeIOSData`
+- make `StorageServiceRegistry.installDefaults(...)` accept concrete storage wrapper bundles directly
+- move any remaining test bridge adaptation into unit-test support instead of package interfaces
+
+Exit criteria:
+- `SoundscapeIOSData` no longer defines `RouteStorageService`, `ReferenceStorageService`, `PointOfInterestStorageService`, `SpatialGraphReadService`, or `SpatialCacheMaintenanceService`
+- production and test installation both use explicit `StorageServiceRegistry` wrapper values rather than a leftover protocol seam
+
 ## Validation Strategy
 Default validation while Realm remains in the tree:
 - `bash apps/common/Scripts/check_forbidden_imports.sh`
@@ -186,11 +202,12 @@ Use them selectively:
 - 2026-03-29: completed Slice 6 by moving shared `ReferenceEntity` presentation/distance logic into `SoundscapeIOSData`, deleting the duplicate `ReferenceEntity` extension from `RealmReferenceEntity.swift`, removing the app-local `Route` / `RouteWaypoint` re-export aliases, and importing `SSDataDomain` directly at the remaining app and test call sites that still used those shared domain types.
 - 2026-03-29: completed Slice 7 by moving the old `Route+Realm` compatibility surface out of production and into `UnitTests/Support`, leaving only a narrow runtime waypoint-refresh helper in the backend file, and by moving the remaining sync `RealmReferenceEntity` compatibility APIs into `UnitTests/Support/RealmReferenceEntityCompatibility.swift` so the production Realm file now keeps only the Realm object/model surface plus presentation conveniences.
 - 2026-03-29: completed a follow-on app-surface cleanup after Slice 7 by changing `StorageServiceRegistry` to capture callback bundles instead of storing `any ...Service` existentials internally, leaving the package-side storage protocols only at the install/bootstrap seam for now.
+- 2026-03-29: completed Slice 8 by deleting the package-side storage-service protocols from `SoundscapeIOSData`, changing `StorageServiceRegistry.installDefaults(...)` to accept concrete wrapper bundles directly, and moving the remaining test-bridge adaptation into unit-test support helpers.
 
 ## Next Steps
-1. Revisit whether the package-side protocol seams in `SoundscapeIOSData` are still earning their keep now that the app-facing route/reference/POI/graph/cache surface is concrete and the registry no longer stores existential services internally.
-2. Decide whether that protocol-seam cleanup belongs as a follow-on slice in this plan or a separate focused plan now that the Realm containment trim is complete.
-3. After that architecture decision, decide whether the pre-existing `MarkerParameters+POISerialization.swift` build failure belongs in this plan or a separate common-module fix.
+1. Reassess whether `StorageServiceRegistry` itself should stay as the app-wide composition surface or shrink further into a smaller concrete app data container.
+2. Decide whether the remaining cache-mirror read helpers should be split further away from cache-maintenance responsibilities while Realm containment persists.
+3. Keep the unrelated `MarkerParameters+POISerialization.swift` build failure as a separate fix unless common-module work is explicitly in scope.
 
 ## Assumptions
 - The active work continues on the current `modular` branch.

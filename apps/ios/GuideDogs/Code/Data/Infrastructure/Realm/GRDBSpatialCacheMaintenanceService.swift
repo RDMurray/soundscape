@@ -217,7 +217,7 @@ enum SpatialTileSnapshotBuilder {
     }
 }
 
-public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService {
+public struct GRDBSpatialCacheMaintenanceService {
     private let databaseURL: URL
 
     public init(databaseURL: URL? = nil) {

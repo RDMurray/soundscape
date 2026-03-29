@@ -12,7 +12,7 @@ import SSGeo
 import SoundscapeIOSData
 
 @MainActor
-public struct GRDBReferenceStorageService: ReferenceStorageService {
+public struct GRDBReferenceStorageService {
     private let store: GRDBUserDataStore
     private let mirror: GRDBSpatialCacheMaintenanceService
     private let resolvePointOfInterestByKey: @MainActor (String) async -> POI?

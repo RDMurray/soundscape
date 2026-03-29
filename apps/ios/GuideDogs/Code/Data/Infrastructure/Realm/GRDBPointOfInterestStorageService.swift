@@ -13,7 +13,7 @@ import SSGeo
 import SoundscapeIOSData
 
 @MainActor
-public struct GRDBPointOfInterestStorageService: PointOfInterestStorageService {
+public struct GRDBPointOfInterestStorageService {
     private let cacheService: GRDBSpatialCacheMaintenanceService
     private let estimatedAddressService: GRDBEstimatedAddressService
 

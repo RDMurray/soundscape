@@ -201,8 +201,45 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                 spatialMaintenanceWrite: resolvedMaintenanceWrite
             )
         )
+        let spatialGraphRead = ContractBackedSpatialGraphReadService(spatialRead: spatialRead)
+        let routeStorage = ContractBackedRouteStorageService(
+            spatialRead: spatialRead,
+            spatialWrite: resolvedWrite,
+            spatialMaintenanceWrite: resolvedMaintenanceWrite
+        )
+        let referenceStorage = ContractBackedReferenceStorageService(
+            spatialRead: spatialRead,
+            spatialWrite: resolvedWrite,
+            spatialMaintenanceWrite: resolvedMaintenanceWrite,
+            cachedAddressRecords: { [] },
+            restoreCachedAddresses: { _ in }
+        )
+        let pointOfInterestStorage = ContractBackedPointOfInterestStorageService(
+            spatialRead: spatialRead,
+            spatialWrite: resolvedWrite,
+            estimatedAddressResolver: { location in
+                await GRDBEstimatedAddressService().estimatedAddress(near: location)
+            },
+            materializePointOfInterest: { location in
+                try await PointOfInterestMaterializer.materialize(
+                    from: location,
+                    resolvePointOfInterestByKey: { key in
+                        await spatialRead.poi(byKey: key)
+                    }
+                )
+            }
+        )
         StorageServiceRegistry.installDefaults(
-            spatialCache: cacheService,
+            spatialCache: StorageSpatialCache(
+                backingServiceType: GRDBSpatialCacheMaintenanceService.self,
+                clearCacheFiles: cacheService.clearCacheFiles,
+                tileFetchStatus: cacheService.tileFetchStatus(for:),
+                storeFetchedTile: cacheService.storeFetchedTile(_:parsedData:etag:superCategories:),
+                trackedTiles: cacheService.trackedTiles(at:destinationCoordinate:),
+                refreshCachedTile: cacheService.refreshCachedTile(_:),
+                expireCachedTiles: cacheService.expireCachedTiles,
+                cachedTileETag: cacheService.cachedTileETag(for:)
+            ),
             spatialLookup: StorageResolvedSpatialLookup(
                 pointOfInterestByKey: { key in
                     cacheService.resolvedPointOfInterest(byKey: key)
@@ -214,41 +251,16 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                     cacheService.resolvedRoads(forIntersectionKey: key)
                 }
             ),
-            spatialGraphRead: ContractBackedSpatialGraphReadService(spatialRead: spatialRead),
-            routeStorage: ContractBackedRouteStorageService(
-                spatialRead: spatialRead,
-                spatialWrite: resolvedWrite,
-                spatialMaintenanceWrite: resolvedMaintenanceWrite
-            ),
-            referenceStorage: ContractBackedReferenceStorageService(
-                spatialRead: spatialRead,
-                spatialWrite: resolvedWrite,
-                spatialMaintenanceWrite: resolvedMaintenanceWrite,
-                cachedAddressRecords: { [] },
-                restoreCachedAddresses: { _ in }
-            ),
-            pointOfInterestStorage: ContractBackedPointOfInterestStorageService(
-                spatialRead: spatialRead,
-                spatialWrite: resolvedWrite,
-                estimatedAddressResolver: { location in
-                    await GRDBEstimatedAddressService().estimatedAddress(near: location)
-                },
-                materializePointOfInterest: { location in
-                    try await PointOfInterestMaterializer.materialize(
-                        from: location,
-                        resolvePointOfInterestByKey: { key in
-                            await spatialRead.poi(byKey: key)
-                        }
-                    )
-                }
-            ),
-            reversedRouteFactory: { route in
+            spatialGraphRead: spatialGraphRead.storageSpatialGraph(),
+            routeStorage: routeStorage.storageRoutes(reversedRouteFactory: { route in
                 try await Route.createReversedRoute(
                     from: route,
                     using: spatialRead,
                     spatialWrite: resolvedWrite
                 )
-            }
+            }),
+            referenceStorage: referenceStorage.storageReferences(),
+            pointOfInterestStorage: pointOfInterestStorage.storagePointsOfInterest()
         )
     }
 

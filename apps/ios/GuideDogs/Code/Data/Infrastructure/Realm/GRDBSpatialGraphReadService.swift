@@ -13,7 +13,7 @@ import SSGeo
 import SoundscapeIOSData
 
 @MainActor
-public struct GRDBSpatialGraphReadService: SpatialGraphReadService {
+public struct GRDBSpatialGraphReadService {
     private let store: GRDBUserDataStore
     private let cacheService: GRDBSpatialCacheMaintenanceService
 

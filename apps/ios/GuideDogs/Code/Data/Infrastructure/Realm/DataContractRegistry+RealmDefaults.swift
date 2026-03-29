@@ -30,6 +30,7 @@ extension StorageServiceRegistry {
     ) {
         let cacheService = GRDBSpatialCacheMaintenanceService()
         let pointOfInterestService = GRDBPointOfInterestStorageService(cacheService: cacheService)
+        let graphReadService = GRDBSpatialGraphReadService(store: userDataStore, cacheService: cacheService)
         let resolvePointOfInterestByKey: @MainActor (String) async -> POI? = { key in
             await pointOfInterestService.pointOfInterest(byKey: key)
         }
@@ -59,7 +60,16 @@ extension StorageServiceRegistry {
         )
 
         installDefaults(
-            spatialCache: cacheService,
+            spatialCache: StorageSpatialCache(
+                backingServiceType: GRDBSpatialCacheMaintenanceService.self,
+                clearCacheFiles: cacheService.clearCacheFiles,
+                tileFetchStatus: cacheService.tileFetchStatus(for:),
+                storeFetchedTile: cacheService.storeFetchedTile(_:parsedData:etag:superCategories:),
+                trackedTiles: cacheService.trackedTiles(at:destinationCoordinate:),
+                refreshCachedTile: cacheService.refreshCachedTile(_:),
+                expireCachedTiles: cacheService.expireCachedTiles,
+                cachedTileETag: cacheService.cachedTileETag(for:)
+            ),
             spatialLookup: StorageResolvedSpatialLookup(
                 pointOfInterestByKey: { key in
                     cacheService.resolvedPointOfInterest(byKey: key)
@@ -71,13 +81,76 @@ extension StorageServiceRegistry {
                     cacheService.resolvedRoads(forIntersectionKey: key)
                 }
             ),
-            spatialGraphRead: GRDBSpatialGraphReadService(store: userDataStore, cacheService: cacheService),
-            routeStorage: routeService,
-            referenceStorage: referenceService,
-            pointOfInterestStorage: pointOfInterestService,
-            reversedRouteFactory: { route in
-                try await routeService.createReversedRoute(from: route)
-            }
+            spatialGraphRead: StorageSpatialGraph(
+                backingServiceType: GRDBSpatialGraphReadService.self,
+                pointOfInterestByKey: graphReadService.pointOfInterest(byKey:),
+                roadByKey: graphReadService.road(byKey:),
+                roadTypeForKey: graphReadService.roadType(forKey:),
+                roadIsRoundaboutForKey: graphReadService.roadIsRoundabout(forKey:),
+                intersectionsForRoadKey: graphReadService.intersections(forRoadKey:),
+                roadsForIntersectionKey: graphReadService.roads(forIntersectionKey:),
+                roadCoordinatesForKey: graphReadService.roadCoordinates(forKey:),
+                markersNearCoordinate: graphReadService.markersNear(_:range:),
+                tileSnapshotsAroundLocation: graphReadService.tileSnapshots(around:radius:zoomLevel:),
+                genericLocationsNearLocation: graphReadService.genericLocations(near:range:)
+            ),
+            routeStorage: StorageRoutes(
+                backingServiceType: GRDBRouteStorageService.self,
+                routes: routeService.routes,
+                routeIDs: routeService.routeIDs(sortedBy:userLocation:),
+                routeByID: routeService.route(byID:),
+                routeMetadataByID: routeService.routeMetadata(byID:),
+                routeParametersByID: routeService.routeParameters(byID:context:),
+                routeParametersForRoute: routeService.routeParameters(for:context:),
+                routeParametersForBackup: routeService.routeParametersForBackup,
+                firstWaypointCoordinate: routeService.firstWaypointCoordinate(for:),
+                containsRoute: routeService.containsRoute(id:),
+                addRoute: routeService.addRoute(_:),
+                updateRoute: routeService.updateRoute(id:with:),
+                importRoute: routeService.importRoute(_:with:),
+                importRouteFromCloud: routeService.importRouteFromCloud(_:),
+                markRouteSelected: routeService.markRouteSelected(id:),
+                deleteRoute: routeService.deleteRoute(id:),
+                removeAllRoutes: routeService.removeAllRoutes,
+                reversedRouteFactory: routeService.createReversedRoute(from:)
+            ),
+            referenceStorage: StorageReferences(
+                backingServiceType: GRDBReferenceStorageService.self,
+                referenceEntities: referenceService.referenceEntities,
+                referenceEntityByID: referenceService.referenceEntity(byID:),
+                referenceEntityByEntityKey: referenceService.referenceEntity(byEntityKey:),
+                referenceEntityByCoordinate: referenceService.referenceEntity(byCoordinate:),
+                referenceEntityByGenericLocation: referenceService.referenceEntity(byGenericLocation:),
+                referenceMetadataByID: referenceService.referenceMetadata(byID:),
+                markerParametersByID: referenceService.markerParameters(byID:),
+                markerParametersForEntity: referenceService.markerParameters(for:),
+                markerParametersForBackup: referenceService.markerParametersForBackup,
+                cachedAddressRecords: referenceService.cachedAddressRecords,
+                referenceMetadataExists: referenceService.referenceMetadataExists(id:),
+                routeNamesContainingMarkerID: referenceService.routeNames(containingMarkerID:),
+                addReferenceEntityByKey: referenceService.addReferenceEntity(entityKey:nickname:estimatedAddress:annotation:),
+                addReferenceEntityLocation: referenceService.addReferenceEntity(location:nickname:estimatedAddress:annotation:),
+                addTemporaryReferenceEntityByKey: referenceService.addTemporaryReferenceEntity(entityKey:estimatedAddress:),
+                addTemporaryReferenceEntityLocation: referenceService.addTemporaryReferenceEntity(location:nickname:estimatedAddress:),
+                updateReferenceEntity: referenceService.updateReferenceEntity(id:location:nickname:estimatedAddress:annotation:),
+                importReferenceEntityFromCloud: referenceService.importReferenceEntityFromCloud(markerParameters:entity:),
+                markReferenceEntitySelected: referenceService.markReferenceEntitySelected(id:),
+                setReferenceEntityTemporary: referenceService.setReferenceEntityTemporary(id:temporary:),
+                removeReferenceEntity: referenceService.removeReferenceEntity(id:),
+                removeTemporaryReferenceEntities: referenceService.removeTemporaryReferenceEntities,
+                removeAllReferenceEntities: referenceService.removeAllReferenceEntities,
+                restoreCachedAddresses: referenceService.restoreCachedAddresses(_:),
+                cleanCorruptReferenceEntities: referenceService.cleanCorruptReferenceEntities,
+                clearNewReferenceEntitiesAndRoutes: referenceService.clearNewReferenceEntitiesAndRoutes
+            ),
+            pointOfInterestStorage: StoragePointsOfInterest(
+                backingServiceType: GRDBPointOfInterestStorageService.self,
+                pointOfInterestByKey: pointOfInterestService.pointOfInterest(byKey:),
+                recentlySelectedPointsOfInterest: pointOfInterestService.recentlySelectedPointsOfInterest,
+                estimatedAddressNearLocation: pointOfInterestService.estimatedAddress(near:),
+                markPointOfInterestSelected: pointOfInterestService.markPointOfInterestSelected(entityKey:),
+                materializePointOfInterest: pointOfInterestService.materializePointOfInterest(from:)
+            )
         )
     }
 }

@@ -211,7 +211,7 @@ struct GRDBSpatialReadContract: SpatialReadContract {
 }
 
 @MainActor
-struct ContractBackedSpatialGraphReadService: SpatialGraphReadService {
+struct ContractBackedSpatialGraphReadService {
     private let spatialRead: any SpatialReadContract
 
     init(spatialRead: any SpatialReadContract) {
@@ -266,7 +266,7 @@ struct ContractBackedSpatialGraphReadService: SpatialGraphReadService {
 }
 
 @MainActor
-struct ContractBackedRouteStorageService: RouteStorageService {
+struct ContractBackedRouteStorageService {
     private let spatialRead: any SpatialReadContract
     private let spatialWrite: any SpatialWriteContract
     private let spatialMaintenanceWrite: any SpatialMaintenanceWriteContract
@@ -378,7 +378,7 @@ struct ContractBackedRouteStorageService: RouteStorageService {
 }
 
 @MainActor
-struct ContractBackedReferenceStorageService: ReferenceStorageService {
+struct ContractBackedReferenceStorageService {
     private let spatialRead: any SpatialReadContract
     private let spatialWrite: any SpatialWriteContract
     private let spatialMaintenanceWrite: any SpatialMaintenanceWriteContract
@@ -535,7 +535,7 @@ struct ContractBackedReferenceStorageService: ReferenceStorageService {
 }
 
 @MainActor
-struct ContractBackedPointOfInterestStorageService: PointOfInterestStorageService {
+struct ContractBackedPointOfInterestStorageService {
     private let spatialRead: any SpatialReadContract
     private let spatialWrite: any SpatialWriteContract
     private let estimatedAddressResolver: (SSGeoLocation) async -> EstimatedAddressReadData?
@@ -571,6 +571,102 @@ struct ContractBackedPointOfInterestStorageService: PointOfInterestStorageServic
 
     func materializePointOfInterest(from location: LocationParameters) async throws -> POI {
         try await materializePointOfInterestHandler(location)
+    }
+}
+
+@MainActor
+extension ContractBackedSpatialGraphReadService {
+    func storageSpatialGraph() -> StorageSpatialGraph {
+        StorageSpatialGraph(
+            backingServiceType: Self.self,
+            pointOfInterestByKey: pointOfInterest(byKey:),
+            roadByKey: road(byKey:),
+            roadTypeForKey: roadType(forKey:),
+            roadIsRoundaboutForKey: roadIsRoundabout(forKey:),
+            intersectionsForRoadKey: intersections(forRoadKey:),
+            roadsForIntersectionKey: roads(forIntersectionKey:),
+            roadCoordinatesForKey: roadCoordinates(forKey:),
+            markersNearCoordinate: markersNear(_:range:),
+            tileSnapshotsAroundLocation: tileSnapshots(around:radius:zoomLevel:),
+            genericLocationsNearLocation: genericLocations(near:range:)
+        )
+    }
+}
+
+@MainActor
+extension ContractBackedRouteStorageService {
+    func storageRoutes(
+        reversedRouteFactory: @escaping (Route) async throws -> Route?
+    ) -> StorageRoutes {
+        StorageRoutes(
+            backingServiceType: Self.self,
+            routes: routes,
+            routeIDs: routeIDs(sortedBy:userLocation:),
+            routeByID: route(byID:),
+            routeMetadataByID: routeMetadata(byID:),
+            routeParametersByID: routeParameters(byID:context:),
+            routeParametersForRoute: routeParameters(for:context:),
+            routeParametersForBackup: routeParametersForBackup,
+            firstWaypointCoordinate: firstWaypointCoordinate(for:),
+            containsRoute: containsRoute(id:),
+            addRoute: addRoute(_:),
+            updateRoute: updateRoute(id:with:),
+            importRoute: importRoute(_:with:),
+            importRouteFromCloud: importRouteFromCloud(_:),
+            markRouteSelected: markRouteSelected(id:),
+            deleteRoute: deleteRoute(id:),
+            removeAllRoutes: removeAllRoutes,
+            reversedRouteFactory: reversedRouteFactory
+        )
+    }
+}
+
+@MainActor
+extension ContractBackedReferenceStorageService {
+    func storageReferences() -> StorageReferences {
+        StorageReferences(
+            backingServiceType: Self.self,
+            referenceEntities: referenceEntities,
+            referenceEntityByID: referenceEntity(byID:),
+            referenceEntityByEntityKey: referenceEntity(byEntityKey:),
+            referenceEntityByCoordinate: referenceEntity(byCoordinate:),
+            referenceEntityByGenericLocation: referenceEntity(byGenericLocation:),
+            referenceMetadataByID: referenceMetadata(byID:),
+            markerParametersByID: markerParameters(byID:),
+            markerParametersForEntity: markerParameters(for:),
+            markerParametersForBackup: markerParametersForBackup,
+            cachedAddressRecords: cachedAddressRecords,
+            referenceMetadataExists: referenceMetadataExists(id:),
+            routeNamesContainingMarkerID: routeNames(containingMarkerID:),
+            addReferenceEntityByKey: addReferenceEntity(entityKey:nickname:estimatedAddress:annotation:),
+            addReferenceEntityLocation: addReferenceEntity(location:nickname:estimatedAddress:annotation:),
+            addTemporaryReferenceEntityByKey: addTemporaryReferenceEntity(entityKey:estimatedAddress:),
+            addTemporaryReferenceEntityLocation: addTemporaryReferenceEntity(location:nickname:estimatedAddress:),
+            updateReferenceEntity: updateReferenceEntity(id:location:nickname:estimatedAddress:annotation:),
+            importReferenceEntityFromCloud: importReferenceEntityFromCloud(markerParameters:entity:),
+            markReferenceEntitySelected: markReferenceEntitySelected(id:),
+            setReferenceEntityTemporary: setReferenceEntityTemporary(id:temporary:),
+            removeReferenceEntity: removeReferenceEntity(id:),
+            removeTemporaryReferenceEntities: removeTemporaryReferenceEntities,
+            removeAllReferenceEntities: removeAllReferenceEntities,
+            restoreCachedAddresses: restoreCachedAddresses(_:),
+            cleanCorruptReferenceEntities: cleanCorruptReferenceEntities,
+            clearNewReferenceEntitiesAndRoutes: clearNewReferenceEntitiesAndRoutes
+        )
+    }
+}
+
+@MainActor
+extension ContractBackedPointOfInterestStorageService {
+    func storagePointsOfInterest() -> StoragePointsOfInterest {
+        StoragePointsOfInterest(
+            backingServiceType: Self.self,
+            pointOfInterestByKey: pointOfInterest(byKey:),
+            recentlySelectedPointsOfInterest: recentlySelectedPointsOfInterest,
+            estimatedAddressNearLocation: estimatedAddress(near:),
+            markPointOfInterestSelected: markPointOfInterestSelected(entityKey:),
+            materializePointOfInterest: materializePointOfInterest(from:)
+        )
     }
 }
 

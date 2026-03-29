@@ -14,7 +14,7 @@ import SSGRDB
 import SSGeo
 
 @MainActor
-public struct GRDBRouteStorageService: RouteStorageService {
+public struct GRDBRouteStorageService {
     private let store: GRDBUserDataStore
     private let resolvePointOfInterestByKey: @MainActor (String) async -> POI?
     private let markerParametersByID: @MainActor (String) async -> MarkerParameters?

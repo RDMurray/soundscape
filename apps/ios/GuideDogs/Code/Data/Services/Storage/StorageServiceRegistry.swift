@@ -24,38 +24,30 @@ struct StorageSpatialGraph {
     private let tileSnapshotsAroundLocation: (CLLocation, CLLocationDistance, UInt) async -> [SpatialDataTileSnapshot]
     private let genericLocationsNearLocation: (CLLocation, CLLocationDistance?) async -> [POI]
 
-    init(service: any SpatialGraphReadService) {
-        backingServiceTypeValue = type(of: service)
-        pointOfInterestByKey = { key in
-            await service.pointOfInterest(byKey: key)
-        }
-        roadByKey = { key in
-            await service.road(byKey: key)
-        }
-        roadTypeForKey = { key in
-            await service.roadType(forKey: key)
-        }
-        roadIsRoundaboutForKey = { key in
-            await service.roadIsRoundabout(forKey: key)
-        }
-        intersectionsForRoadKey = { key in
-            await service.intersections(forRoadKey: key)
-        }
-        roadsForIntersectionKey = { key in
-            await service.roads(forIntersectionKey: key)
-        }
-        roadCoordinatesForKey = { key in
-            await service.roadCoordinates(forKey: key)
-        }
-        markersNearCoordinate = { coordinate, range in
-            await service.markersNear(coordinate, range: range)
-        }
-        tileSnapshotsAroundLocation = { location, radius, zoomLevel in
-            await service.tileSnapshots(around: location, radius: radius, zoomLevel: zoomLevel)
-        }
-        genericLocationsNearLocation = { location, range in
-            await service.genericLocations(near: location, range: range)
-        }
+    init(
+        backingServiceType: Any.Type,
+        pointOfInterestByKey: @escaping (String?) async -> POI?,
+        roadByKey: @escaping (String) async -> Road?,
+        roadTypeForKey: @escaping (String) async -> String?,
+        roadIsRoundaboutForKey: @escaping (String) async -> Bool,
+        intersectionsForRoadKey: @escaping (String) async -> [Intersection],
+        roadsForIntersectionKey: @escaping (String) async -> [Road],
+        roadCoordinatesForKey: @escaping (String) async -> [CLLocationCoordinate2D]?,
+        markersNearCoordinate: @escaping (CLLocationCoordinate2D, CLLocationDistance) async -> [ReferenceEntity],
+        tileSnapshotsAroundLocation: @escaping (CLLocation, CLLocationDistance, UInt) async -> [SpatialDataTileSnapshot],
+        genericLocationsNearLocation: @escaping (CLLocation, CLLocationDistance?) async -> [POI]
+    ) {
+        backingServiceTypeValue = backingServiceType
+        self.pointOfInterestByKey = pointOfInterestByKey
+        self.roadByKey = roadByKey
+        self.roadTypeForKey = roadTypeForKey
+        self.roadIsRoundaboutForKey = roadIsRoundaboutForKey
+        self.intersectionsForRoadKey = intersectionsForRoadKey
+        self.roadsForIntersectionKey = roadsForIntersectionKey
+        self.roadCoordinatesForKey = roadCoordinatesForKey
+        self.markersNearCoordinate = markersNearCoordinate
+        self.tileSnapshotsAroundLocation = tileSnapshotsAroundLocation
+        self.genericLocationsNearLocation = genericLocationsNearLocation
     }
 
     var backingServiceType: Any.Type {
@@ -113,29 +105,24 @@ struct StorageSpatialCache: @unchecked Sendable {
     private let expireCachedTilesBlock: @MainActor () throws -> Void
     private let cachedTileETagBlock: (VectorTile) throws -> String
 
-    init(service: any SpatialCacheMaintenanceService) {
-        backingServiceTypeValue = type(of: service)
-        clearCacheFilesBlock = {
-            service.clearCacheFiles()
-        }
-        tileFetchStatusBlock = { tile in
-            try service.tileFetchStatus(for: tile)
-        }
-        storeFetchedTileBlock = { tile, json, etag, superCategories in
-            try service.storeFetchedTile(tile, parsedData: json, etag: etag, superCategories: superCategories)
-        }
-        trackedTilesBlock = { zoomLevel, destinationCoordinate in
-            service.trackedTiles(at: zoomLevel, destinationCoordinate: destinationCoordinate)
-        }
-        refreshCachedTileBlock = { tile in
-            try service.refreshCachedTile(tile)
-        }
-        expireCachedTilesBlock = {
-            try service.expireCachedTiles()
-        }
-        cachedTileETagBlock = { tile in
-            try service.cachedTileETag(for: tile)
-        }
+    init(
+        backingServiceType: Any.Type,
+        clearCacheFiles: @escaping @MainActor () -> Bool,
+        tileFetchStatus: @escaping @MainActor (VectorTile) throws -> SpatialCacheTileFetchStatus,
+        storeFetchedTile: @escaping @MainActor (VectorTile, [String: Any], String, SuperCategories) throws -> Void,
+        trackedTiles: @escaping @MainActor (UInt, CLLocationCoordinate2D?) -> Set<VectorTile>,
+        refreshCachedTile: @escaping @MainActor (VectorTile) throws -> Void,
+        expireCachedTiles: @escaping @MainActor () throws -> Void,
+        cachedTileETag: @escaping (VectorTile) throws -> String
+    ) {
+        backingServiceTypeValue = backingServiceType
+        clearCacheFilesBlock = clearCacheFiles
+        tileFetchStatusBlock = tileFetchStatus
+        storeFetchedTileBlock = storeFetchedTile
+        trackedTilesBlock = trackedTiles
+        refreshCachedTileBlock = refreshCachedTile
+        expireCachedTilesBlock = expireCachedTiles
+        cachedTileETagBlock = cachedTileETag
     }
 
     var backingServiceType: Any.Type {
@@ -204,58 +191,42 @@ struct StorageRoutes {
     private let reversedRouteFactory: (Route) async throws -> Route?
 
     init(
-        service: any RouteStorageService,
+        backingServiceType: Any.Type,
+        routes: @escaping () async -> [Route],
+        routeIDs: @escaping (StorageListSortOrder, SSGeoLocation?) async -> [String],
+        routeByID: @escaping (String) async -> Route?,
+        routeMetadataByID: @escaping (String) async -> RouteReadMetadata?,
+        routeParametersByID: @escaping (String, RouteParameters.Context) async -> RouteParameters?,
+        routeParametersForRoute: @escaping (Route, RouteParameters.Context) async -> RouteParameters?,
+        routeParametersForBackup: @escaping () async -> [RouteParameters],
+        firstWaypointCoordinate: @escaping ([RouteWaypointParameters]) async -> CLLocationCoordinate2D?,
+        containsRoute: @escaping (String) async -> Bool,
+        addRoute: @escaping (RoutePersistenceRequest) async throws -> Void,
+        updateRoute: @escaping (String, RoutePersistenceRequest) async throws -> Void,
+        importRoute: @escaping (Route, RoutePersistenceRequest) async throws -> Void,
+        importRouteFromCloud: @escaping (Route) async throws -> Void,
+        markRouteSelected: @escaping (String) async throws -> Void,
+        deleteRoute: @escaping (String) async throws -> Void,
+        removeAllRoutes: @escaping () async throws -> Void,
         reversedRouteFactory: @escaping (Route) async throws -> Route?
     ) {
-        backingServiceTypeValue = type(of: service)
-        routesBlock = {
-            await service.routes()
-        }
-        routeIDsBlock = { sortOrder, userLocation in
-            await service.routeIDs(sortedBy: sortOrder, userLocation: userLocation)
-        }
-        routeByIDBlock = { id in
-            await service.route(byID: id)
-        }
-        routeMetadataByIDBlock = { id in
-            await service.routeMetadata(byID: id)
-        }
-        routeParametersByIDBlock = { id, context in
-            await service.routeParameters(byID: id, context: context)
-        }
-        routeParametersForRouteBlock = { route, context in
-            await service.routeParameters(for: route, context: context)
-        }
-        routeParametersForBackupBlock = {
-            await service.routeParametersForBackup()
-        }
-        firstWaypointCoordinateBlock = { waypoints in
-            await service.firstWaypointCoordinate(for: waypoints)
-        }
-        containsRouteBlock = { id in
-            await service.containsRoute(id: id)
-        }
-        addRouteBlock = { request in
-            try await service.addRoute(request)
-        }
-        updateRouteBlock = { id, request in
-            try await service.updateRoute(id: id, with: request)
-        }
-        importRouteBlock = { route, request in
-            try await service.importRoute(route, with: request)
-        }
-        importRouteFromCloudBlock = { route in
-            try await service.importRouteFromCloud(route)
-        }
-        markRouteSelectedBlock = { id in
-            try await service.markRouteSelected(id: id)
-        }
-        deleteRouteBlock = { id in
-            try await service.deleteRoute(id: id)
-        }
-        removeAllRoutesBlock = {
-            try await service.removeAllRoutes()
-        }
+        backingServiceTypeValue = backingServiceType
+        routesBlock = routes
+        routeIDsBlock = routeIDs
+        routeByIDBlock = routeByID
+        routeMetadataByIDBlock = routeMetadataByID
+        routeParametersByIDBlock = routeParametersByID
+        routeParametersForRouteBlock = routeParametersForRoute
+        routeParametersForBackupBlock = routeParametersForBackup
+        firstWaypointCoordinateBlock = firstWaypointCoordinate
+        containsRouteBlock = containsRoute
+        addRouteBlock = addRoute
+        updateRouteBlock = updateRoute
+        importRouteBlock = importRoute
+        importRouteFromCloudBlock = importRouteFromCloud
+        markRouteSelectedBlock = markRouteSelected
+        deleteRouteBlock = deleteRoute
+        removeAllRoutesBlock = removeAllRoutes
         self.reversedRouteFactory = reversedRouteFactory
     }
 
@@ -362,106 +333,62 @@ struct StorageReferences {
     private let cleanCorruptReferenceEntitiesBlock: () async throws -> Void
     private let clearNewReferenceEntitiesAndRoutesBlock: () async throws -> Void
 
-    init(service: any ReferenceStorageService) {
-        backingServiceTypeValue = type(of: service)
-        referenceEntitiesBlock = {
-            await service.referenceEntities()
-        }
-        referenceEntityByIDBlock = { id in
-            await service.referenceEntity(byID: id)
-        }
-        referenceEntityByEntityKeyBlock = { key in
-            await service.referenceEntity(byEntityKey: key)
-        }
-        referenceEntityByCoordinateBlock = { coordinate in
-            await service.referenceEntity(byCoordinate: coordinate)
-        }
-        referenceEntityByGenericLocationBlock = { location in
-            await service.referenceEntity(byGenericLocation: location)
-        }
-        referenceMetadataByIDBlock = { id in
-            await service.referenceMetadata(byID: id)
-        }
-        markerParametersByIDBlock = { id in
-            await service.markerParameters(byID: id)
-        }
-        markerParametersForEntityBlock = { entity in
-            await service.markerParameters(for: entity)
-        }
-        markerParametersForBackupBlock = {
-            await service.markerParametersForBackup()
-        }
-        cachedAddressRecordsBlock = {
-            await service.cachedAddressRecords()
-        }
-        referenceMetadataExistsBlock = { id in
-            await service.referenceMetadataExists(id: id)
-        }
-        routeNamesContainingMarkerIDBlock = { markerID in
-            await service.routeNames(containingMarkerID: markerID)
-        }
-        addReferenceEntityByKeyBlock = { entityKey, nickname, estimatedAddress, annotation in
-            try await service.addReferenceEntity(
-                entityKey: entityKey,
-                nickname: nickname,
-                estimatedAddress: estimatedAddress,
-                annotation: annotation
-            )
-        }
-        addReferenceEntityLocationBlock = { location, nickname, estimatedAddress, annotation in
-            try await service.addReferenceEntity(
-                location: location,
-                nickname: nickname,
-                estimatedAddress: estimatedAddress,
-                annotation: annotation
-            )
-        }
-        addTemporaryReferenceEntityByKeyBlock = { entityKey, estimatedAddress in
-            try await service.addTemporaryReferenceEntity(entityKey: entityKey, estimatedAddress: estimatedAddress)
-        }
-        addTemporaryReferenceEntityLocationBlock = { location, nickname, estimatedAddress in
-            try await service.addTemporaryReferenceEntity(
-                location: location,
-                nickname: nickname,
-                estimatedAddress: estimatedAddress
-            )
-        }
-        updateReferenceEntityBlock = { id, location, nickname, estimatedAddress, annotation in
-            try await service.updateReferenceEntity(
-                id: id,
-                location: location,
-                nickname: nickname,
-                estimatedAddress: estimatedAddress,
-                annotation: annotation
-            )
-        }
-        importReferenceEntityFromCloudBlock = { markerParameters, entity in
-            try await service.importReferenceEntityFromCloud(markerParameters: markerParameters, entity: entity)
-        }
-        markReferenceEntitySelectedBlock = { id in
-            try await service.markReferenceEntitySelected(id: id)
-        }
-        setReferenceEntityTemporaryBlock = { id, temporary in
-            try await service.setReferenceEntityTemporary(id: id, temporary: temporary)
-        }
-        removeReferenceEntityBlock = { id in
-            try await service.removeReferenceEntity(id: id)
-        }
-        removeTemporaryReferenceEntitiesBlock = {
-            try await service.removeTemporaryReferenceEntities()
-        }
-        removeAllReferenceEntitiesBlock = {
-            try await service.removeAllReferenceEntities()
-        }
-        restoreCachedAddressesBlock = { addresses in
-            try await service.restoreCachedAddresses(addresses)
-        }
-        cleanCorruptReferenceEntitiesBlock = {
-            try await service.cleanCorruptReferenceEntities()
-        }
-        clearNewReferenceEntitiesAndRoutesBlock = {
-            try await service.clearNewReferenceEntitiesAndRoutes()
-        }
+    init(
+        backingServiceType: Any.Type,
+        referenceEntities: @escaping () async -> [ReferenceEntity],
+        referenceEntityByID: @escaping (String) async -> ReferenceEntity?,
+        referenceEntityByEntityKey: @escaping (String) async -> ReferenceEntity?,
+        referenceEntityByCoordinate: @escaping (SSGeoCoordinate) async -> ReferenceEntity?,
+        referenceEntityByGenericLocation: @escaping (GenericLocation) async -> ReferenceEntity?,
+        referenceMetadataByID: @escaping (String) async -> ReferenceReadMetadata?,
+        markerParametersByID: @escaping (String) async -> MarkerParameters?,
+        markerParametersForEntity: @escaping (POI) async -> MarkerParameters?,
+        markerParametersForBackup: @escaping () async -> [MarkerParameters],
+        cachedAddressRecords: @escaping () async -> [AddressCacheRecord],
+        referenceMetadataExists: @escaping (String) async -> Bool,
+        routeNamesContainingMarkerID: @escaping (String) async -> [String],
+        addReferenceEntityByKey: @escaping (String, String?, String?, String?) async throws -> String,
+        addReferenceEntityLocation: @escaping (GenericLocation, String?, String?, String?) async throws -> String,
+        addTemporaryReferenceEntityByKey: @escaping (String, String?) async throws -> String,
+        addTemporaryReferenceEntityLocation: @escaping (GenericLocation, String?, String?) async throws -> String,
+        updateReferenceEntity: @escaping (String, SSGeoCoordinate?, String?, String?, String?) async throws -> Void,
+        importReferenceEntityFromCloud: @escaping (MarkerParameters, POI) async throws -> Void,
+        markReferenceEntitySelected: @escaping (String) async throws -> Void,
+        setReferenceEntityTemporary: @escaping (String, Bool) async throws -> Void,
+        removeReferenceEntity: @escaping (String) async throws -> Void,
+        removeTemporaryReferenceEntities: @escaping () async throws -> Void,
+        removeAllReferenceEntities: @escaping () async throws -> Void,
+        restoreCachedAddresses: @escaping ([AddressCacheRecord]) async throws -> Void,
+        cleanCorruptReferenceEntities: @escaping () async throws -> Void,
+        clearNewReferenceEntitiesAndRoutes: @escaping () async throws -> Void
+    ) {
+        backingServiceTypeValue = backingServiceType
+        referenceEntitiesBlock = referenceEntities
+        referenceEntityByIDBlock = referenceEntityByID
+        referenceEntityByEntityKeyBlock = referenceEntityByEntityKey
+        referenceEntityByCoordinateBlock = referenceEntityByCoordinate
+        referenceEntityByGenericLocationBlock = referenceEntityByGenericLocation
+        referenceMetadataByIDBlock = referenceMetadataByID
+        markerParametersByIDBlock = markerParametersByID
+        markerParametersForEntityBlock = markerParametersForEntity
+        markerParametersForBackupBlock = markerParametersForBackup
+        cachedAddressRecordsBlock = cachedAddressRecords
+        referenceMetadataExistsBlock = referenceMetadataExists
+        routeNamesContainingMarkerIDBlock = routeNamesContainingMarkerID
+        addReferenceEntityByKeyBlock = addReferenceEntityByKey
+        addReferenceEntityLocationBlock = addReferenceEntityLocation
+        addTemporaryReferenceEntityByKeyBlock = addTemporaryReferenceEntityByKey
+        addTemporaryReferenceEntityLocationBlock = addTemporaryReferenceEntityLocation
+        updateReferenceEntityBlock = updateReferenceEntity
+        importReferenceEntityFromCloudBlock = importReferenceEntityFromCloud
+        markReferenceEntitySelectedBlock = markReferenceEntitySelected
+        setReferenceEntityTemporaryBlock = setReferenceEntityTemporary
+        removeReferenceEntityBlock = removeReferenceEntity
+        removeTemporaryReferenceEntitiesBlock = removeTemporaryReferenceEntities
+        removeAllReferenceEntitiesBlock = removeAllReferenceEntities
+        restoreCachedAddressesBlock = restoreCachedAddresses
+        cleanCorruptReferenceEntitiesBlock = cleanCorruptReferenceEntities
+        clearNewReferenceEntitiesAndRoutesBlock = clearNewReferenceEntitiesAndRoutes
     }
 
     var backingServiceType: Any.Type {
@@ -588,23 +515,20 @@ struct StoragePointsOfInterest {
     private let markPointOfInterestSelectedBlock: (String) async throws -> Void
     private let materializePointOfInterestBlock: (LocationParameters) async throws -> POI
 
-    init(service: any PointOfInterestStorageService) {
-        backingServiceTypeValue = type(of: service)
-        pointOfInterestByKey = { key in
-            await service.pointOfInterest(byKey: key)
-        }
-        recentlySelectedPointsOfInterestBlock = {
-            await service.recentlySelectedPointsOfInterest()
-        }
-        estimatedAddressNearLocation = { location in
-            await service.estimatedAddress(near: location)
-        }
-        markPointOfInterestSelectedBlock = { entityKey in
-            try await service.markPointOfInterestSelected(entityKey: entityKey)
-        }
-        materializePointOfInterestBlock = { location in
-            try await service.materializePointOfInterest(from: location)
-        }
+    init(
+        backingServiceType: Any.Type,
+        pointOfInterestByKey: @escaping (String) async -> POI?,
+        recentlySelectedPointsOfInterest: @escaping () async -> [POI],
+        estimatedAddressNearLocation: @escaping (SSGeoLocation) async -> EstimatedAddressReadData?,
+        markPointOfInterestSelected: @escaping (String) async throws -> Void,
+        materializePointOfInterest: @escaping (LocationParameters) async throws -> POI
+    ) {
+        backingServiceTypeValue = backingServiceType
+        self.pointOfInterestByKey = pointOfInterestByKey
+        recentlySelectedPointsOfInterestBlock = recentlySelectedPointsOfInterest
+        self.estimatedAddressNearLocation = estimatedAddressNearLocation
+        markPointOfInterestSelectedBlock = markPointOfInterestSelected
+        materializePointOfInterestBlock = materializePointOfInterest
     }
 
     var backingServiceType: Any.Type {
@@ -681,21 +605,20 @@ enum StorageServiceRegistry {
     private static var installedDefaults: StorageServiceDefaults?
 
     static func installDefaults(
-        spatialCache: any SpatialCacheMaintenanceService,
+        spatialCache: StorageSpatialCache,
         spatialLookup: StorageResolvedSpatialLookup,
-        spatialGraphRead: any SpatialGraphReadService,
-        routeStorage: any RouteStorageService,
-        referenceStorage: any ReferenceStorageService,
-        pointOfInterestStorage: any PointOfInterestStorageService,
-        reversedRouteFactory: @escaping (Route) async throws -> Route?
+        spatialGraphRead: StorageSpatialGraph,
+        routeStorage: StorageRoutes,
+        referenceStorage: StorageReferences,
+        pointOfInterestStorage: StoragePointsOfInterest
     ) {
-        installedSpatialCache = StorageSpatialCache(service: spatialCache)
+        installedSpatialCache = spatialCache
         installedDefaults = StorageServiceDefaults(
             spatialLookup: spatialLookup,
-            spatialGraphRead: StorageSpatialGraph(service: spatialGraphRead),
-            routes: StorageRoutes(service: routeStorage, reversedRouteFactory: reversedRouteFactory),
-            references: StorageReferences(service: referenceStorage),
-            pointsOfInterest: StoragePointsOfInterest(service: pointOfInterestStorage)
+            spatialGraphRead: spatialGraphRead,
+            routes: routeStorage,
+            references: referenceStorage,
+            pointsOfInterest: pointOfInterestStorage
         )
     }
 
