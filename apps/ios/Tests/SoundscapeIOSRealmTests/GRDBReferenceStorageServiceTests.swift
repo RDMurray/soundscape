@@ -89,10 +89,7 @@ struct GRDBReferenceStorageServiceTests {
     func restoresCachedAddressesIntoDirectGRDBCache() async throws {
         installReferenceRuntimeIntegrations()
         let store = try makeReferenceStore()
-        let mirror = GRDBSpatialCacheMaintenanceService(
-            databaseURL: makeReferenceCacheDatabaseURL(),
-            fallback: nil
-        )
+        let mirror = GRDBSpatialCacheMaintenanceService(databaseURL: makeReferenceCacheDatabaseURL())
         let service = GRDBReferenceStorageService(
             store: store,
             mirror: mirror,

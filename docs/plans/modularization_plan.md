@@ -36,7 +36,7 @@ Current assessment as of 2026-03-29:
 - the main remaining readability problem is app-surface architecture debt:
   - production app code still goes through `StorageServiceRegistry`, but its app-facing members should now stay concrete rather than existential
   - `SoundscapeIOSData` still exposes protocol-shaped storage APIs underneath the registry as temporary installation seams for tests and containment bootstrap
-  - graph/cache reads still have multiple overlapping layers
+  - graph/cache reads now have an explicit registry lookup composition point and a dedicated graph-read type, but cache mirror reads still live too close to maintenance/write concerns
   - some route/reference/POI internals still create collaborators ad hoc
 - Realm remains intentional long-lived containment debt:
   - keep the migration/import/runtime boundary
@@ -98,6 +98,8 @@ Exit criteria:
 - the active app-facing data path is concrete and easy to follow even if package-side protocols still exist underneath
 
 ### Slice 4. Graph/Cache Single-Path Cleanup
+Completed 2026-03-29.
+
 Goals:
 - make the graph/cache read path obvious
 - keep the frozen GRDB mirror internal while it still exists
@@ -173,11 +175,12 @@ Use them selectively:
 - 2026-03-29: replaced the previous post-cutover plan with this directness cleanup plan and made preview simplification a first-class cleanup target.
 - 2026-03-29: completed the zero-database preview cleanup by deleting preview-only fake storage bootstrap and replacing the affected preview call sites with lighter fixture-backed previews or by removing heavyweight previews that recreated runtime data infrastructure.
 - 2026-03-29: completed the concrete app data-surface slice by changing `StorageServiceRegistry` to expose concrete route/reference/POI/graph/cache entrypoints while keeping protocol-backed installation seams underneath for tests and Realm bootstrap.
+- 2026-03-29: completed the graph/cache cleanup slice by moving `GRDBSpatialGraphReadService` into its own file, grouping registry fallback lookups into one explicit spatial-lookup object, and deleting the dead fallback-backend behavior from `GRDBSpatialCacheMaintenanceService`.
 
 ## Next Steps
-1. Start Slice 4 by making the graph/cache read path single-path and explicit.
-2. Follow with Slice 5 so route/reference/POI collaborators stop constructing each other ad hoc once the graph boundary is clearer.
-3. Then take Slice 6 and Slice 7 as the follow-on consolidation/containment trim batch.
+1. Start Slice 5 so route/reference/POI collaborators stop constructing each other ad hoc now that the graph/cache boundary is clearer.
+2. Follow with Slice 6 to collapse the remaining app-side alias and helper duplication.
+3. Then take Slice 7 as the containment-trim pass once the higher-level API cleanup has settled.
 
 ## Assumptions
 - The active work continues on the current `modular` branch.

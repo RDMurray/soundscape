@@ -219,21 +219,14 @@ enum SpatialTileSnapshotBuilder {
 
 public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService {
     private let databaseURL: URL
-    private let fallback: (any SpatialCacheMaintenanceService)?
 
-    public init(
-        databaseURL: URL? = nil,
-        fallback: (any SpatialCacheMaintenanceService)? = nil
-    ) {
+    public init(databaseURL: URL? = nil) {
         self.databaseURL = databaseURL ?? Self.defaultDatabaseURL()
-        self.fallback = fallback
     }
 
     @MainActor
     public func clearCacheFiles() -> Bool {
-        let fallbackCleared = fallback?.clearCacheFiles() ?? true
-        let grdbCleared = clearGRDBCacheFiles()
-        return fallbackCleared && grdbCleared
+        clearGRDBCacheFiles()
     }
 
     @MainActor
@@ -242,7 +235,7 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
             return metadata.expiresAt <= Date() ? .stale : .current
         }
 
-        return try fallback?.tileFetchStatus(for: tile) ?? .missing
+        return .missing
     }
 
     @MainActor
@@ -252,8 +245,6 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
         etag: String,
         superCategories: SuperCategories
     ) throws {
-        try fallback?.storeFetchedTile(tile, parsedData: json, etag: etag, superCategories: superCategories)
-
         do {
             try storeGRDBTile(tile, parsedData: json, etag: etag, superCategories: superCategories)
         } catch {
@@ -291,14 +282,12 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
             return tiles
         } catch {
             RealmBackendSupportRuntime.logAppError("Unable to load tracked reference tiles from GRDB: \(error)")
-            return fallback?.trackedTiles(at: zoomLevel, destinationCoordinate: destinationCoordinate) ?? []
+            return []
         }
     }
 
     @MainActor
     public func refreshCachedTile(_ tile: VectorTile) throws {
-        try fallback?.refreshCachedTile(tile)
-
         do {
             try updateGRDBTileExpiration(for: tile, expiresAt: Date(timeIntervalSinceNow: SpatialCacheDefaults.tileTTL))
         } catch {
@@ -308,8 +297,6 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
 
     @MainActor
     public func expireCachedTiles() throws {
-        try fallback?.expireCachedTiles()
-
         do {
             try expireAllGRDBTiles()
         } catch {
@@ -322,7 +309,7 @@ public struct GRDBSpatialCacheMaintenanceService: SpatialCacheMaintenanceService
             return metadata.etag
         }
 
-        return try fallback?.cachedTileETag(for: tile) ?? ""
+        return ""
     }
 
     public func resolvedPointOfInterest(byKey key: String) -> POI? {

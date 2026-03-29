@@ -51,15 +51,17 @@ private func configureSpatialData(
     )
     StorageServiceRegistry.installDefaults(
         spatialCache: cacheService,
-        resolvedPointOfInterestByKey: { key in
-            cacheService.resolvedPointOfInterest(byKey: key)
-        },
-        resolvedIntersectionsForRoadKey: { key in
-            cacheService.resolvedIntersections(forRoadKey: key)
-        },
-        resolvedRoadsForIntersectionKey: { key in
-            cacheService.resolvedRoads(forIntersectionKey: key)
-        },
+        spatialLookup: StorageResolvedSpatialLookup(
+            pointOfInterestByKey: { key in
+                cacheService.resolvedPointOfInterest(byKey: key)
+            },
+            intersectionsForRoadKey: { key in
+                cacheService.resolvedIntersections(forRoadKey: key)
+            },
+            roadsForIntersectionKey: { key in
+                cacheService.resolvedRoads(forIntersectionKey: key)
+            }
+        ),
         spatialGraphRead: ContractBackedSpatialGraphReadService(spatialRead: spatialRead),
         routeStorage: ContractBackedRouteStorageService(
             spatialRead: spatialRead,

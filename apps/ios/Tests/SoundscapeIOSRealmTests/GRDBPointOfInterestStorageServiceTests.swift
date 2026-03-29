@@ -13,7 +13,7 @@ struct GRDBPointOfInterestStorageServiceTests {
     @Test
     @MainActor
     func readsMirroredPointOfInterestByKey() async throws {
-        let cacheService = GRDBSpatialCacheMaintenanceService(databaseURL: makePointOfInterestDatabaseURL(), fallback: nil)
+        let cacheService = GRDBSpatialCacheMaintenanceService(databaseURL: makePointOfInterestDatabaseURL())
         try cacheService.storeFetchedTile(
             VectorTile(tileX: 18, tileY: 19, zoom: 16),
             parsedData: samplePointOfInterestTilePayload(),
@@ -30,7 +30,7 @@ struct GRDBPointOfInterestStorageServiceTests {
     @Test
     @MainActor
     func marksPointOfInterestSelectedInMirrorBackedRecents() async throws {
-        let cacheService = GRDBSpatialCacheMaintenanceService(databaseURL: makePointOfInterestDatabaseURL(), fallback: nil)
+        let cacheService = GRDBSpatialCacheMaintenanceService(databaseURL: makePointOfInterestDatabaseURL())
         try cacheService.storeFetchedTile(
             VectorTile(tileX: 20, tileY: 21, zoom: 16),
             parsedData: samplePointOfInterestTilePayload(),
@@ -48,7 +48,7 @@ struct GRDBPointOfInterestStorageServiceTests {
     @Test
     @MainActor
     func materializesExistingMirroredPointOfInterestWithoutContractBridge() async throws {
-        let cacheService = GRDBSpatialCacheMaintenanceService(databaseURL: makePointOfInterestDatabaseURL(), fallback: nil)
+        let cacheService = GRDBSpatialCacheMaintenanceService(databaseURL: makePointOfInterestDatabaseURL())
         try cacheService.storeFetchedTile(
             VectorTile(tileX: 22, tileY: 23, zoom: 16),
             parsedData: samplePointOfInterestTilePayload(),
@@ -71,7 +71,7 @@ struct GRDBPointOfInterestStorageServiceTests {
     @Test
     @MainActor
     func materializesMissingOSMPointOfInterestWithoutWritingRealmCacheFallback() async throws {
-        let cacheService = GRDBSpatialCacheMaintenanceService(databaseURL: makePointOfInterestDatabaseURL(), fallback: nil)
+        let cacheService = GRDBSpatialCacheMaintenanceService(databaseURL: makePointOfInterestDatabaseURL())
         let service = GRDBPointOfInterestStorageService(cacheService: cacheService)
         let location = LocationParameters(
             name: "Imported Cafe",
@@ -92,7 +92,7 @@ struct GRDBPointOfInterestStorageServiceTests {
     @Test
     @MainActor
     func readsEstimatedAddressFromGRDBCacheWithoutReverseGeocoding() async throws {
-        let cacheService = GRDBSpatialCacheMaintenanceService(databaseURL: makePointOfInterestDatabaseURL(), fallback: nil)
+        let cacheService = GRDBSpatialCacheMaintenanceService(databaseURL: makePointOfInterestDatabaseURL())
         try cacheService.storeEstimatedAddress(
             EstimatedAddressReadData(
                 addressLine: "400 Broad St, Seattle, WA 98109",
@@ -127,7 +127,7 @@ struct GRDBPointOfInterestStorageServiceTests {
     @Test
     @MainActor
     func cachesReverseGeocodedEstimatedAddressInGRDBAfterCacheMiss() async throws {
-        let cacheService = GRDBSpatialCacheMaintenanceService(databaseURL: makePointOfInterestDatabaseURL(), fallback: nil)
+        let cacheService = GRDBSpatialCacheMaintenanceService(databaseURL: makePointOfInterestDatabaseURL())
         var reverseGeocodeCalls = 0
         let estimatedAddressService = GRDBEstimatedAddressService(
             cacheService: cacheService,

@@ -8,7 +8,7 @@ Date: 2026-03-13
 This document defines the first concrete backend target/package candidate now that the Realm infrastructure audit has no mixed files.
 
 The candidate is intentionally narrow:
-- include the `19` backend-ready Realm infrastructure files
+- include the `23` backend-ready Realm infrastructure files
 - exclude the `3` runtime-owned iOS composition/preview files
 - keep the remaining non-backend production caller surface to the startup-only `RealmBackend` entrypoints
 
@@ -43,7 +43,7 @@ The first physical `SoundscapeIOSRealm` package target now also uses a small pac
 - `SortStyle.swift`
 - `SpatialDataEntityDebugRuntime.swift`
 
-These files are package-support helpers, not part of the audited `19` backend-ready file count and not part of the `3` runtime-owned exclusions. The specialized iOS storage contract family plus the contract-backed route/marker parameter helper surface now live in `apps/ios/Sources/SoundscapeIOSData`, so the Realm helper layer no longer owns that package-facing protocol surface; it now keeps only backend-local POI helpers plus the small internal `SortStyle.swift` shim that the standalone package build still expects from the monolithic app target. Roundabout synthesis now lives app-owned in `apps/ios/GuideDogs/Code/Data/Models/Helpers/Roundabout.swift` instead of the package-support slice.
+These files are package-support helpers, not part of the audited `23` backend-ready file count and not part of the `3` runtime-owned exclusions. The specialized iOS storage contract family plus the contract-backed route/marker parameter helper surface now live in `apps/ios/Sources/SoundscapeIOSData`, so the Realm helper layer no longer owns that package-facing protocol surface; it now keeps only backend-local POI helpers plus the small internal `SortStyle.swift` shim that the standalone package build still expects from the monolithic app target. Roundabout synthesis now lives app-owned in `apps/ios/GuideDogs/Code/Data/Models/Helpers/Roundabout.swift` instead of the package-support slice.
 
 ## Candidate Files
 `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm/**`
@@ -51,9 +51,17 @@ These files are package-support helpers, not part of the audited `19` backend-re
 Backend-ready files:
 - `Address.swift`
 - `GDASpatialDataResultEntity.swift`
+- `GRDBEstimatedAddressService.swift`
+- `GRDBPointOfInterestStorageService.swift`
+- `GRDBReferenceStorageService.swift`
+- `GRDBRouteStorageService.swift`
+- `GRDBSpatialCacheMaintenanceService.swift`
+- `GRDBSpatialGraphReadService.swift`
+- `GRDBUserDataStore+Realm.swift`
 - `Intersection.swift`
 - `IntersectionRoadId.swift`
 - `OsmTag.swift`
+- `PointOfInterestMaterializer.swift`
 - `RealmBackend.swift`
 - `RealmBackendHooks.swift`
 - `RealmHelper.swift`
@@ -61,13 +69,9 @@ Backend-ready files:
 - `RealmReferenceEntity.swift`
 - `RealmRoute.swift`
 - `RealmRouteWaypoint.swift`
-- `GRDBSpatialReadContract.swift`
-- `RealmSpatialWriteContract.swift`
 - `RealmString.swift`
 - `Route+Realm.swift`
 - `SpatialDataDefaults.swift`
-- `SpatialDataCache.swift`
-- `TileData.swift`
 
 Runtime-owned exclusions:
 - `DataContractRegistry+RealmDefaults.swift`
@@ -90,7 +94,7 @@ Current compile-time usage:
 ## Prototype Boundary Rule
 The first backend target/package candidate should therefore be modeled as:
 
-1. The `19` backend-ready Realm files above.
+1. The `23` backend-ready Realm files above.
 2. The backend-owned runtime hooks in `RealmBackendHooks.swift`.
 3. No inclusion of `SpatialDataContext.swift`, `Samplable.swift`, or `DataContractRegistry+RealmDefaults.swift`, and no backend-ready file references to `SpatialDataContextRuntime`, `DataRuntimeProviderRegistry`, `UIRuntimeProviderRegistry`, or `AppContext`.
 
@@ -104,7 +108,7 @@ bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh
 This checker verifies:
 - every Swift file under `Data/Infrastructure/Realm` is classified as either backend-ready or runtime-owned
 - package-support helper files are explicitly classified and accounted for separately
-- the file counts still match the audited boundary (`19` backend-ready, `3` runtime-owned, `5` package-support)
+- the file counts still match the audited boundary (`23` backend-ready, `3` runtime-owned, `5` package-support)
 - the required backend-owned runtime-hook declarations still exist in `RealmBackendHooks.swift`
 - only `RealmBackend.swift`, `Route+Realm.swift`, and `RealmReferenceEntity.swift` consume the runtime-hook declarations
 - backend-ready files do not reach unrelated runtime globals such as `SpatialDataContextRuntime`, `DataRuntimeProviderRegistry`, `UIRuntimeProviderRegistry`, or `AppContext`

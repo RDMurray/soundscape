@@ -376,10 +376,37 @@ struct StoragePointsOfInterest {
 }
 
 @MainActor
+struct StorageResolvedSpatialLookup {
+    private let pointOfInterestByKey: (String) -> POI?
+    private let intersectionsForRoadKey: (String) -> [Intersection]
+    private let roadsForIntersectionKey: (String) -> [Road]
+
+    init(
+        pointOfInterestByKey: @escaping (String) -> POI?,
+        intersectionsForRoadKey: @escaping (String) -> [Intersection],
+        roadsForIntersectionKey: @escaping (String) -> [Road]
+    ) {
+        self.pointOfInterestByKey = pointOfInterestByKey
+        self.intersectionsForRoadKey = intersectionsForRoadKey
+        self.roadsForIntersectionKey = roadsForIntersectionKey
+    }
+
+    func pointOfInterest(byKey key: String) -> POI? {
+        pointOfInterestByKey(key)
+    }
+
+    func intersections(forRoadKey key: String) -> [Intersection] {
+        intersectionsForRoadKey(key)
+    }
+
+    func roads(forIntersectionKey key: String) -> [Road] {
+        roadsForIntersectionKey(key)
+    }
+}
+
+@MainActor
 private struct StorageServiceDefaults {
-    let resolvedPointOfInterestByKey: (String) -> POI?
-    let resolvedIntersectionsForRoadKey: (String) -> [Intersection]
-    let resolvedRoadsForIntersectionKey: (String) -> [Road]
+    let spatialLookup: StorageResolvedSpatialLookup
     let spatialGraphRead: StorageSpatialGraph
     let routes: StorageRoutes
     let references: StorageReferences
@@ -398,9 +425,7 @@ enum StorageServiceRegistry {
 
     static func installDefaults(
         spatialCache: any SpatialCacheMaintenanceService,
-        resolvedPointOfInterestByKey: @escaping (String) -> POI?,
-        resolvedIntersectionsForRoadKey: @escaping (String) -> [Intersection],
-        resolvedRoadsForIntersectionKey: @escaping (String) -> [Road],
+        spatialLookup: StorageResolvedSpatialLookup,
         spatialGraphRead: any SpatialGraphReadService,
         routeStorage: any RouteStorageService,
         referenceStorage: any ReferenceStorageService,
@@ -409,9 +434,7 @@ enum StorageServiceRegistry {
     ) {
         installedSpatialCache = StorageSpatialCache(service: spatialCache)
         installedDefaults = StorageServiceDefaults(
-            resolvedPointOfInterestByKey: resolvedPointOfInterestByKey,
-            resolvedIntersectionsForRoadKey: resolvedIntersectionsForRoadKey,
-            resolvedRoadsForIntersectionKey: resolvedRoadsForIntersectionKey,
+            spatialLookup: spatialLookup,
             spatialGraphRead: StorageSpatialGraph(service: spatialGraphRead),
             routes: StorageRoutes(service: routeStorage, reversedRouteFactory: reversedRouteFactory),
             references: StorageReferences(service: referenceStorage),
@@ -454,20 +477,20 @@ enum StorageServiceRegistry {
         }
 
         return loadedSpatialContext?.loadedPointOfInterest(byKey: key)
-            ?? requireInstalledDefaults().resolvedPointOfInterestByKey(key)
+            ?? requireInstalledDefaults().spatialLookup.pointOfInterest(byKey: key)
     }
 
     static func resolvedIntersections(forRoadKey key: String) -> [Intersection] {
         let loadedIntersections = loadedSpatialContext?.loadedIntersections(forRoadKey: key) ?? []
         return loadedIntersections.isEmpty
-            ? requireInstalledDefaults().resolvedIntersectionsForRoadKey(key)
+            ? requireInstalledDefaults().spatialLookup.intersections(forRoadKey: key)
             : loadedIntersections
     }
 
     static func resolvedRoads(forIntersectionKey key: String) -> [Road] {
         let loadedRoads = loadedSpatialContext?.loadedRoads(forIntersectionKey: key) ?? []
         return loadedRoads.isEmpty
-            ? requireInstalledDefaults().resolvedRoadsForIntersectionKey(key)
+            ? requireInstalledDefaults().spatialLookup.roads(forIntersectionKey: key)
             : loadedRoads
     }
 
