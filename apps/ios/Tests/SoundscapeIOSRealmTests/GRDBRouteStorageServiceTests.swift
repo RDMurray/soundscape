@@ -16,7 +16,11 @@ struct GRDBRouteStorageServiceTests {
     func addsRoutesAndReadsParametersFromDirectStore() async throws {
         installNoOpRuntimeIntegrations()
         let store = try makeUserDataStore()
-        let service = GRDBRouteStorageService(store: store)
+        let services = makeGRDBStorageServiceTestSupport(
+            store: store,
+            cacheService: GRDBSpatialCacheMaintenanceService(databaseURL: makeIsolatedCacheDatabaseURL())
+        )
+        let service = services.routeStorage
         let waypointReference = ReferenceEntity(
             id: "imported-marker",
             entityKey: nil,
@@ -90,7 +94,11 @@ struct GRDBRouteStorageServiceTests {
         try store.persistRoute(makeRoute(id: "route-far", name: "Far", markerID: "marker-far"))
         try store.persistRoute(makeRoute(id: "route-near", name: "Near", markerID: "marker-near"))
 
-        let ids = await GRDBRouteStorageService(store: store).routeIDs(
+        let services = makeGRDBStorageServiceTestSupport(
+            store: store,
+            cacheService: GRDBSpatialCacheMaintenanceService(databaseURL: makeIsolatedCacheDatabaseURL())
+        )
+        let ids = await services.routeStorage.routeIDs(
             sortedBy: .distance,
             userLocation: SSGeoLocation(coordinate: SSGeoCoordinate(latitude: 47.6205, longitude: -122.3493))
         )

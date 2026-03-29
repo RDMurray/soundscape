@@ -31,7 +31,7 @@ extension StorageServiceRegistry {
         let cacheService = GRDBSpatialCacheMaintenanceService()
         let cacheReadService = GRDBSpatialCacheReadService(cacheService: cacheService)
         let pointOfInterestService = GRDBPointOfInterestStorageService(cacheService: cacheService)
-        let graphReadService = GRDBSpatialGraphReadService(store: userDataStore, cacheService: cacheService)
+        let graphReadService = GRDBSpatialGraphReadService(store: userDataStore, cacheReadService: cacheReadService)
         let resolvePointOfInterestByKey: @MainActor (String) async -> POI? = { key in
             await pointOfInterestService.pointOfInterest(byKey: key)
         }
@@ -50,7 +50,8 @@ extension StorageServiceRegistry {
         )
         referenceService = GRDBReferenceStorageService(
             store: userDataStore,
-            mirror: cacheService,
+            cacheReadService: cacheReadService,
+            cacheService: cacheService,
             resolvePointOfInterestByKey: resolvePointOfInterestByKey,
             updateWaypointInAllRoutesForMarkerID: { markerID in
                 try await routeService.updateWaypointInAllRoutes(markerId: markerID)

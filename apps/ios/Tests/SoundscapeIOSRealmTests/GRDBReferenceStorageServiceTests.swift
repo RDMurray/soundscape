@@ -19,12 +19,14 @@ struct GRDBReferenceStorageServiceTests {
             name: "Coffee Shop",
             coordinate: SSGeoCoordinate(latitude: 47.6206, longitude: -122.3490)
         )
-        let service = GRDBReferenceStorageService(
+        let services = makeGRDBStorageServiceTestSupport(
             store: store,
-            resolvePointOfInterestByKey: { key in
+            cacheService: GRDBSpatialCacheMaintenanceService(databaseURL: makeIsolatedCacheDatabaseURL()),
+            resolvePointOfInterestByKeyOverride: { key in
                 key == "osm-1" ? poi : nil
             }
         )
+        let service = services.referenceStorage
 
         let id = try await service.addReferenceEntity(
             entityKey: "osm-1",
@@ -76,7 +78,10 @@ struct GRDBReferenceStorageServiceTests {
             )
         )
 
-        let service = GRDBReferenceStorageService(store: store)
+        let service = makeGRDBStorageServiceTestSupport(
+            store: store,
+            cacheService: GRDBSpatialCacheMaintenanceService(databaseURL: makeIsolatedCacheDatabaseURL())
+        ).referenceStorage
         try await service.removeReferenceEntity(id: "marker-1")
 
         let updatedRoute = try #require(try store.route(byID: "route-1"))
@@ -89,12 +94,11 @@ struct GRDBReferenceStorageServiceTests {
     func restoresCachedAddressesIntoDirectGRDBCache() async throws {
         installReferenceRuntimeIntegrations()
         let store = try makeReferenceStore()
-        let mirror = GRDBSpatialCacheMaintenanceService(databaseURL: makeReferenceCacheDatabaseURL())
-        let service = GRDBReferenceStorageService(
+        let mirror = GRDBSpatialCacheMaintenanceService(databaseURL: makeIsolatedCacheDatabaseURL())
+        let service = makeGRDBStorageServiceTestSupport(
             store: store,
-            mirror: mirror,
-            resolvePointOfInterestByKey: { _ in nil }
-        )
+            cacheService: mirror
+        ).referenceStorage
         let record = AddressCacheRecord(
             key: "address-1",
             lastSelectedDate: Date(timeIntervalSince1970: 10),
@@ -160,13 +164,6 @@ private func makeReferenceStore() throws -> GRDBUserDataStore {
         userDataLoader: { ([], []) }
     )
 }
-
-private func makeReferenceCacheDatabaseURL() -> URL {
-    FileManager.default.temporaryDirectory
-        .appendingPathComponent(UUID().uuidString)
-        .appendingPathExtension("sqlite")
-}
-
 
 private struct TestPOI: POI, EntityParameterRepresentablePOI {
     let key: String

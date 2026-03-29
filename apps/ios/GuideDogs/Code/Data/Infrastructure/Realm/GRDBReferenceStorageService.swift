@@ -22,31 +22,18 @@ public struct GRDBReferenceStorageService {
 
     public init(
         store: GRDBUserDataStore,
-        mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService(),
-        resolvePointOfInterestByKey: (@MainActor (String) async -> POI?)? = nil,
-        updateWaypointInAllRoutesForMarkerID: (@MainActor (String) async throws -> Void)? = nil,
-        removeWaypointFromAllRoutesForMarkerID: (@MainActor (String) async throws -> Void)? = nil
+        cacheReadService: GRDBSpatialCacheReadService,
+        cacheService: GRDBSpatialCacheMaintenanceService,
+        resolvePointOfInterestByKey: @escaping @MainActor (String) async -> POI?,
+        updateWaypointInAllRoutesForMarkerID: @escaping @MainActor (String) async throws -> Void,
+        removeWaypointFromAllRoutesForMarkerID: @escaping @MainActor (String) async throws -> Void
     ) {
         self.store = store
-        self.cacheReadService = GRDBSpatialCacheReadService(cacheService: mirror)
-        self.cacheService = mirror
-        self.resolvePointOfInterestByKey = resolvePointOfInterestByKey ?? { key in
-            await GRDBPointOfInterestStorageService(cacheService: mirror).pointOfInterest(byKey: key)
-        }
-        self.updateWaypointInAllRoutesForMarkerID = updateWaypointInAllRoutesForMarkerID ?? { markerID in
-            try await GRDBRouteStorageService(
-                store: store,
-                resolvePointOfInterestByKey: resolvePointOfInterestByKey
-            )
-            .updateWaypointInAllRoutes(markerId: markerID)
-        }
-        self.removeWaypointFromAllRoutesForMarkerID = removeWaypointFromAllRoutesForMarkerID ?? { markerID in
-            try await GRDBRouteStorageService(
-                store: store,
-                resolvePointOfInterestByKey: resolvePointOfInterestByKey
-            )
-            .removeWaypointFromAllRoutes(markerId: markerID)
-        }
+        self.cacheReadService = cacheReadService
+        self.cacheService = cacheService
+        self.resolvePointOfInterestByKey = resolvePointOfInterestByKey
+        self.updateWaypointInAllRoutesForMarkerID = updateWaypointInAllRoutesForMarkerID
+        self.removeWaypointFromAllRoutesForMarkerID = removeWaypointFromAllRoutesForMarkerID
     }
 
     public func referenceEntities() async -> [ReferenceEntity] {

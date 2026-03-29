@@ -37,7 +37,7 @@ Current assessment as of 2026-03-29:
   - production app code still goes through `StorageServiceRegistry`, but both the app-facing surface and install/bootstrap now use app-owned callback bundles instead of existential services
   - `SoundscapeIOSData` no longer carries a package-side storage protocol layer; it is back to bridge/value types while the concrete app registry owns composition
   - graph/cache reads now have an explicit registry lookup composition point, a dedicated graph-read type, and a dedicated cache-read helper, but the mirror itself is still long-lived containment debt
-  - production route/reference/POI bootstrap now wires concrete collaborators once, but isolated package defaults still keep local fallback closures for direct construction and tests
+  - production route/reference/POI/bootstrap and isolated backend tests now wire concrete collaborators explicitly, so GRDB service constructors no longer hide cross-service fallback construction
 - Realm remains intentional long-lived containment debt:
   - keep the migration/import/runtime boundary
   - do not schedule deletion here
@@ -192,6 +192,22 @@ Exit criteria:
 - higher-level graph/POI/reference/address services no longer depend on the maintenance service for cache reads
 - the remaining maintenance surface is visibly about cache lifecycle work rather than mixed read/write responsibilities
 
+### Slice 10. Explicit Isolated GRDB Wiring
+Completed 2026-03-29.
+
+Goals:
+- remove the remaining hidden cross-service fallback construction from isolated GRDB service initializers
+- make backend tests and bootstrap follow the same explicit wiring story
+
+Expected work:
+- require explicit collaborator closures on route/reference services and explicit cache-read injection on graph reads
+- move isolated test wiring into small backend-test helpers rather than leaving convenience magic in production constructors
+- keep point-of-interest/address convenience initializers only where they derive directly from the same cache inputs instead of building a second service graph
+
+Exit criteria:
+- route/reference/graph GRDB services no longer construct other services internally when dependencies are omitted
+- bootstrap and isolated backend tests both compose the same explicit collaborator graph
+
 ## Validation Strategy
 Default validation while Realm remains in the tree:
 - `bash apps/common/Scripts/check_forbidden_imports.sh`
@@ -220,10 +236,11 @@ Use them selectively:
 - 2026-03-29: completed a follow-on app-surface cleanup after Slice 7 by changing `StorageServiceRegistry` to capture callback bundles instead of storing `any ...Service` existentials internally, leaving the package-side storage protocols only at the install/bootstrap seam for now.
 - 2026-03-29: completed Slice 8 by deleting the package-side storage-service protocols from `SoundscapeIOSData`, changing `StorageServiceRegistry.installDefaults(...)` to accept concrete wrapper bundles directly, and moving the remaining test-bridge adaptation into unit-test support helpers.
 - 2026-03-29: completed Slice 9 by introducing `GRDBSpatialCacheReadService`, moving mirror-backed POI/road/intersection/tile/address reads onto that dedicated helper, and leaving `GRDBSpatialCacheMaintenanceService` focused on cache lifecycle and write-side responsibilities.
+- 2026-03-29: completed Slice 10 by removing hidden cross-service fallback construction from `GRDBRouteStorageService`, `GRDBReferenceStorageService`, and `GRDBSpatialGraphReadService`, wiring those collaborators explicitly in production bootstrap and unit-test support, and adding a small backend-test helper so isolated package tests build the same explicit local service graph.
 
 ## Next Steps
 1. Reassess whether `StorageServiceRegistry` itself should stay as the app-wide composition surface or shrink further into a smaller concrete app data container.
-2. Decide whether the next simplification slice should target `StorageServiceRegistry` global installation or the remaining direct-construction fallbacks inside isolated GRDB service defaults.
+2. Decide whether the next simplification slice should target `StorageServiceRegistry` global installation or the remaining convenience initializers around cache-only helper composition.
 3. Keep the unrelated `MarkerParameters+POISerialization.swift` build failure as a separate fix unless common-module work is explicitly in scope.
 
 ## Assumptions

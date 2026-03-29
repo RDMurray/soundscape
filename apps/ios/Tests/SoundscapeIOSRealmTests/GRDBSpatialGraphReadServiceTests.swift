@@ -15,7 +15,10 @@ struct GRDBSpatialGraphReadServiceTests {
     func readsGraphQueriesFromDirectStoreAndGRDBCache() async throws {
         let store = try makeGraphStore()
         let cacheService = GRDBSpatialCacheMaintenanceService(databaseURL: makeGraphCacheDatabaseURL())
-        let service = GRDBSpatialGraphReadService(store: store, cacheService: cacheService)
+        let service = makeGRDBStorageServiceTestSupport(
+            store: store,
+            cacheService: cacheService
+        ).spatialGraphRead
         let markerCoordinate = SSGeoCoordinate(latitude: 47.6205, longitude: -122.3493)
         let genericCoordinate = SSGeoCoordinate(latitude: 47.62055, longitude: -122.34925)
         let tile = VectorTile(coordinate: markerCoordinate, zoom: 16)

@@ -19,11 +19,10 @@ public struct GRDBSpatialGraphReadService {
 
     public init(
         store: GRDBUserDataStore,
-        cacheService: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService(),
-        cacheReadService: GRDBSpatialCacheReadService? = nil
+        cacheReadService: GRDBSpatialCacheReadService
     ) {
         self.store = store
-        self.cacheReadService = cacheReadService ?? GRDBSpatialCacheReadService(cacheService: cacheService)
+        self.cacheReadService = cacheReadService
     }
 
     public func pointOfInterest(byKey key: String?) async -> POI? {

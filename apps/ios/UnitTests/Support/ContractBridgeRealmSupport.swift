@@ -28,18 +28,35 @@ struct GRDBSpatialReadContract: SpatialReadContract {
         let resolvePointOfInterestByKey: @MainActor (String) async -> POI? = { key in
             cacheReadService.resolvedPointOfInterest(byKey: key)
         }
+        var routeStorage: GRDBRouteStorageService!
+        var referenceStorage: GRDBReferenceStorageService!
 
-        self.routeStorage = GRDBRouteStorageService(
+        routeStorage = GRDBRouteStorageService(
             store: userDataStore,
-            resolvePointOfInterestByKey: resolvePointOfInterestByKey
+            resolvePointOfInterestByKey: resolvePointOfInterestByKey,
+            markerParametersByID: { markerID in
+                await referenceStorage.markerParameters(byID: markerID)
+            },
+            persistedWaypointMarkerID: { waypoint in
+                try await referenceStorage.persistedWaypointMarkerID(for: waypoint)
+            }
         )
-        self.referenceStorage = GRDBReferenceStorageService(
+        referenceStorage = GRDBReferenceStorageService(
             store: userDataStore,
-            mirror: cacheService,
-            resolvePointOfInterestByKey: resolvePointOfInterestByKey
+            cacheReadService: cacheReadService,
+            cacheService: cacheService,
+            resolvePointOfInterestByKey: resolvePointOfInterestByKey,
+            updateWaypointInAllRoutesForMarkerID: { markerID in
+                try await routeStorage.updateWaypointInAllRoutes(markerId: markerID)
+            },
+            removeWaypointFromAllRoutesForMarkerID: { markerID in
+                try await routeStorage.removeWaypointFromAllRoutes(markerId: markerID)
+            }
         )
+        self.routeStorage = routeStorage
+        self.referenceStorage = referenceStorage
         self.pointOfInterestStorage = GRDBPointOfInterestStorageService(cacheService: cacheService)
-        self.spatialGraphRead = GRDBSpatialGraphReadService(store: userDataStore, cacheService: cacheService)
+        self.spatialGraphRead = GRDBSpatialGraphReadService(store: userDataStore, cacheReadService: cacheReadService)
         self.cacheService = cacheService
     }
 

@@ -22,28 +22,14 @@ public struct GRDBRouteStorageService {
 
     public init(
         store: GRDBUserDataStore,
-        resolvePointOfInterestByKey: (@MainActor (String) async -> POI?)? = nil,
-        markerParametersByID: (@MainActor (String) async -> MarkerParameters?)? = nil,
-        persistedWaypointMarkerID: (@MainActor (RouteWaypoint) async throws -> String?)? = nil
+        resolvePointOfInterestByKey: @escaping @MainActor (String) async -> POI?,
+        markerParametersByID: @escaping @MainActor (String) async -> MarkerParameters?,
+        persistedWaypointMarkerID: @escaping @MainActor (RouteWaypoint) async throws -> String?
     ) {
         self.store = store
-        self.resolvePointOfInterestByKey = resolvePointOfInterestByKey ?? { key in
-            await GRDBPointOfInterestStorageService().pointOfInterest(byKey: key)
-        }
-        self.markerParametersByID = markerParametersByID ?? { markerID in
-            await GRDBReferenceStorageService(
-                store: store,
-                resolvePointOfInterestByKey: resolvePointOfInterestByKey
-            )
-            .markerParameters(byID: markerID)
-        }
-        self.persistedWaypointMarkerID = persistedWaypointMarkerID ?? { waypoint in
-            try await GRDBReferenceStorageService(
-                store: store,
-                resolvePointOfInterestByKey: resolvePointOfInterestByKey
-            )
-            .persistedWaypointMarkerID(for: waypoint)
-        }
+        self.resolvePointOfInterestByKey = resolvePointOfInterestByKey
+        self.markerParametersByID = markerParametersByID
+        self.persistedWaypointMarkerID = persistedWaypointMarkerID
     }
 
     public func routes() async -> [Route] {
