@@ -8,6 +8,7 @@
 
 import Foundation
 import SSDataContracts
+import SSDataDomain
 
 extension Notification.Name {
     static let didImportRoute = Notification.Name("DidImportRoute")

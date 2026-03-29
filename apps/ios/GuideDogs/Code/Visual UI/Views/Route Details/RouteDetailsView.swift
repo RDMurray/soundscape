@@ -9,6 +9,7 @@
 
 import SwiftUI
 import CoreLocation
+import SSDataDomain
 import SSGeo
 
 struct RouteActionView: View {

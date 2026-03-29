@@ -8,6 +8,7 @@
 
 import SwiftUI
 import CoreLocation
+import SSDataDomain
 import SSGeo
 
 struct WaypointDetailView: View {

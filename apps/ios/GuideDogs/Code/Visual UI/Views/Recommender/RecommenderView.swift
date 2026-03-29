@@ -8,6 +8,7 @@
 
 import SwiftUI
 import Combine
+import SSDataDomain
 
 struct RecommenderView: View {
     

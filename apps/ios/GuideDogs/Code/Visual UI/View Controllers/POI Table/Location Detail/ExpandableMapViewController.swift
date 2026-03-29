@@ -10,6 +10,7 @@ import Foundation
 import MapKit
 import SwiftUI
 import Combine
+import SSDataDomain
 
 struct ExpandableMapView: UIViewControllerRepresentable {
     class Coordinator: EditableMapViewControllerDelegate {

@@ -9,6 +9,7 @@
 
 import Foundation
 import SSDataContracts
+import SSDataDomain
 import UIKit
 
 // MARK: Storing Routes

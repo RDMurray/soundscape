@@ -9,6 +9,7 @@
 import Foundation
 import Combine
 import SSDataContracts
+import SSDataDomain
 
 /*
  Delegates URL resources to the appropriate handler after the resource is opened by the app.

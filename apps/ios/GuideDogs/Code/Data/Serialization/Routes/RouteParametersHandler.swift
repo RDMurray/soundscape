@@ -10,6 +10,7 @@
 import Foundation
 import CoreLocation
 import SSDataContracts
+import SSDataDomain
 import SSGeo
 import struct SSDataDomain.ReferenceEntity
 

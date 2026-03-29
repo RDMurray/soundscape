@@ -11,6 +11,7 @@ import Foundation
 import Combine
 import SwiftUI
 import CoreLocation
+import SSDataDomain
 import SSGeo
 
 /*

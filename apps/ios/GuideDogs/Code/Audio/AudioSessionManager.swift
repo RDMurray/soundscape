@@ -9,6 +9,7 @@
 import UIKit
 import AVFoundation
 import MediaPlayer
+import SSDataDomain
 
 @MainActor protocol AudioSessionManagerDelegate: AnyObject {
     func sessionDidActivate()

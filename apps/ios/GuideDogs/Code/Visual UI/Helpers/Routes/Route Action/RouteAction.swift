@@ -7,6 +7,7 @@
 //
 
 import UIKit
+import SSDataDomain
 
 @MainActor
 protocol Action {

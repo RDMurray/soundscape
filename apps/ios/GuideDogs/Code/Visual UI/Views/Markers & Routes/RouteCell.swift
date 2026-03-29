@@ -9,6 +9,7 @@
 
 import SwiftUI
 import Combine
+import SSDataDomain
 
 @MainActor
 class RouteModel: ObservableObject {

@@ -8,6 +8,7 @@
 //
 
 import Foundation
+import SSDataDomain
 
 class ShareRouteAlertObserver: NotificationObserver {
     

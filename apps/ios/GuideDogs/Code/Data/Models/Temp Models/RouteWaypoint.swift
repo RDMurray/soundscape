@@ -18,8 +18,6 @@ import SSGeo
  index that reflects the waypoint's ordering within the
  route.
  */
-typealias RouteWaypoint = SSDataDomain.RouteWaypoint
-
 @MainActor
 extension Array where Element == RouteWaypoint {
     func locationDetails() async -> [LocationDetail] {

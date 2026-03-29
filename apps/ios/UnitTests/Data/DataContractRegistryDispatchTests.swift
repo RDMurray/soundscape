@@ -18,6 +18,7 @@ import struct SSDataContracts.ReferenceReadMetadata
 import struct SSDataContracts.RouteReadMetadata
 import struct SSDataContracts.RouteParameters
 import struct SSDataContracts.RouteWaypointParameters
+import SSDataDomain
 import struct SSDataContracts.SpatialIntersectionRegion
 import enum SSDataContracts.RouteDataError
 import SSGeo

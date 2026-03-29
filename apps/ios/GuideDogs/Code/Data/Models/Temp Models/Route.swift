@@ -10,8 +10,6 @@ import CoreLocation
 import SSDataContracts
 import SSDataDomain
 
-typealias Route = SSDataDomain.Route
-
 @MainActor
 extension Route {
     init(from parameters: RouteParameters, firstWaypointCoordinate: CLLocationCoordinate2D?) {

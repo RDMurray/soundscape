@@ -18,6 +18,7 @@ import struct SSDataContracts.RouteReadMetadata
 import struct SSDataContracts.RouteParameters
 import struct SSDataContracts.RouteWaypointParameters
 import struct SSDataContracts.SpatialIntersectionRegion
+import SSDataDomain
 import SSGeo
 import SoundscapeIOSData
 import struct SSDataDomain.ReferenceEntity

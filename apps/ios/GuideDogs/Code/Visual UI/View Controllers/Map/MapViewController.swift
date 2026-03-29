@@ -9,6 +9,7 @@
 import Foundation
 import MapKit
 import Combine
+import SSDataDomain
 
 protocol MapViewControllerDelegate: AnyObject {
     func didSelectAnnotation(_ annotation: MKAnnotation)

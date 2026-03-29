@@ -8,6 +8,7 @@
 
 import CoreLocation
 import Combine
+import SSDataDomain
 
 @MainActor
 class TourDetail: RouteDetailProtocol {

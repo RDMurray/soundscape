@@ -9,6 +9,7 @@
 
 import Foundation
 import SSDataContracts
+import SSDataDomain
 
 @MainActor
 struct SoundscapeDocumentAlert: ShareAlertFactory {

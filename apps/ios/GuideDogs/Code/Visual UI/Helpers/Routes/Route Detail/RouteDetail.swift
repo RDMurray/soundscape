@@ -9,6 +9,7 @@
 
 import CoreLocation
 import Combine
+import SSDataDomain
 
 @MainActor
 class RouteDetail: ObservableObject, RouteDetailProtocol {

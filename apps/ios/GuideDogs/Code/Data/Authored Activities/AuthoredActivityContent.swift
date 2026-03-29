@@ -10,6 +10,7 @@
 import Foundation
 import CoreLocation
 import CoreGPX
+import SSDataDomain
 import SSGeo
 import SoundscapeIOSData
 

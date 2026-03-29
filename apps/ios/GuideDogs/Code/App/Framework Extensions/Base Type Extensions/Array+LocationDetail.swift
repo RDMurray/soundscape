@@ -9,6 +9,7 @@
 
 import Foundation
 import CoreLocation
+import SSDataDomain
 
 @MainActor
 extension Array where Element == LocationDetail {

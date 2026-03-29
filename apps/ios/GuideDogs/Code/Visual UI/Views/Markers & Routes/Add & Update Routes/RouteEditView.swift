@@ -11,6 +11,7 @@ import Combine
 import SwiftUI
 import CoreLocation
 import enum SSDataContracts.RouteDataError
+import SSDataDomain
 import SSGeo
 import SoundscapeIOSData
 

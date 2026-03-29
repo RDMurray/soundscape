@@ -11,6 +11,7 @@ import SwiftUI
 import Combine
 import CoreLocation
 import SSGeo
+import SSDataDomain
 import SoundscapeIOSData
 import struct SSDataDomain.ReferenceEntity
 

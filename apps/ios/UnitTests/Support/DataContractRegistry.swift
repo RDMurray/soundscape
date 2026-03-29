@@ -7,6 +7,7 @@
 
 import Foundation
 import SSDataContracts
+import SSDataDomain
 import SSGeo
 import SoundscapeIOSData
 import struct SSDataDomain.ReferenceEntity

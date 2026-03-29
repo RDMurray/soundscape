@@ -23,6 +23,7 @@ import struct SSDataContracts.RouteParameters
 import struct SSDataContracts.RouteWaypointParameters
 import struct SSDataContracts.SpatialIntersectionRegion
 import enum SSDataContracts.RouteDataError
+import SSDataDomain
 @testable import SoundscapeIOSRealm
 import SSGeo
 import SoundscapeIOSData
