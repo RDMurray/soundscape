@@ -68,7 +68,6 @@ readonly -a ISOLATED_HOOK_USAGES=(
   "Route+Realm.swift:RouteRuntime"
   "RealmBackend.swift:ReferenceEntityRuntime"
   "GRDBReferenceStorageService.swift:ReferenceEntityRuntime"
-  "RealmReferenceEntity.swift:ReferenceEntityRuntime"
 )
 
 readonly -a FORBIDDEN_BACKEND_PATTERNS=(

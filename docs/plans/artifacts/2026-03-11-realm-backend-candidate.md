@@ -88,7 +88,7 @@ Current compile-time usage:
 - `RealmBackend.swift` configures `RouteRuntime` and `ReferenceEntityRuntime`
 - `GRDBRouteStorageService.swift` uses `RouteRuntime`
 - `Route+Realm.swift` uses `RouteRuntime`
-- `RealmReferenceEntity.swift` uses `ReferenceEntityRuntime`
+- `GRDBReferenceStorageService.swift` uses `ReferenceEntityRuntime`
 
 `SecondaryRoadsContext` now lives in [SecondaryRoadsContext.swift](/Users/robbie/src/soundscape/apps/common/Sources/SSDataDomain/SecondaryRoadsContext.swift), so the backend candidate no longer depends on any app-side support file.
 
@@ -111,7 +111,7 @@ This checker verifies:
 - package-support helper files are explicitly classified and accounted for separately
 - the file counts still match the audited boundary (`23` backend-ready, `3` runtime-owned, `5` package-support)
 - the required backend-owned runtime-hook declarations still exist in `RealmBackendHooks.swift`
-- only `RealmBackend.swift`, `GRDBRouteStorageService.swift`, `Route+Realm.swift`, `GRDBReferenceStorageService.swift`, and `RealmReferenceEntity.swift` consume the runtime-hook declarations
+- only `RealmBackend.swift`, `GRDBRouteStorageService.swift`, `Route+Realm.swift`, and `GRDBReferenceStorageService.swift` consume the runtime-hook declarations
 - backend-ready files do not reach unrelated runtime globals such as `SpatialDataContextRuntime`, `DataRuntimeProviderRegistry`, `UIRuntimeProviderRegistry`, or `AppContext`
 - the `Soundscape` Xcode target keeps explicit `SoundscapeIOSData` / `SoundscapeIOSRealm` package-product dependencies and framework links
 - app-owned `#if !canImport(SoundscapeIOSRealm)` compatibility wrappers stay confined to the current audited fallback file list
