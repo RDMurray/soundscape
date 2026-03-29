@@ -195,6 +195,7 @@ final class CloudSyncContractBridgeTests: XCTestCase {
         maintenanceWrite: SpatialMaintenanceWriteContract
     ) {
         let cacheService = GRDBSpatialCacheMaintenanceService()
+        let cacheReadService = GRDBSpatialCacheReadService(cacheService: cacheService)
         let spatialGraphRead = ContractBackedSpatialGraphReadService(spatialRead: read)
         let routeStorage = ContractBackedRouteStorageService(
             spatialRead: read,
@@ -236,13 +237,13 @@ final class CloudSyncContractBridgeTests: XCTestCase {
             ),
             spatialLookup: StorageResolvedSpatialLookup(
                 pointOfInterestByKey: { key in
-                    cacheService.resolvedPointOfInterest(byKey: key)
+                    cacheReadService.resolvedPointOfInterest(byKey: key)
                 },
                 intersectionsForRoadKey: { key in
-                    cacheService.resolvedIntersections(forRoadKey: key)
+                    cacheReadService.resolvedIntersections(forRoadKey: key)
                 },
                 roadsForIntersectionKey: { key in
-                    cacheService.resolvedRoads(forIntersectionKey: key)
+                    cacheReadService.resolvedRoads(forIntersectionKey: key)
                 }
             ),
             spatialGraphRead: spatialGraphRead.storageSpatialGraph(),

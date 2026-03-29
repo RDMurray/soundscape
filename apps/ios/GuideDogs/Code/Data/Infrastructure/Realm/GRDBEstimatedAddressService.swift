@@ -14,23 +14,41 @@ import SSGeo
 public struct GRDBEstimatedAddressService {
     private static let cacheReuseDistanceMeters = 25.0
 
+    private let cacheReadService: GRDBSpatialCacheReadService
     private let cacheService: GRDBSpatialCacheMaintenanceService
     private let reverseGeocode: (CLLocation) async -> EstimatedAddressReadData?
 
     public init(cacheService: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService()) {
-        self.init(cacheService: cacheService, reverseGeocode: GRDBEstimatedAddressService.liveReverseGeocode)
+        self.init(
+            cacheReadService: GRDBSpatialCacheReadService(cacheService: cacheService),
+            cacheService: cacheService,
+            reverseGeocode: GRDBEstimatedAddressService.liveReverseGeocode
+        )
+    }
+
+    public init(
+        cacheReadService: GRDBSpatialCacheReadService,
+        cacheService: GRDBSpatialCacheMaintenanceService,
+        reverseGeocode: @escaping (CLLocation) async -> EstimatedAddressReadData?
+    ) {
+        self.cacheReadService = cacheReadService
+        self.cacheService = cacheService
+        self.reverseGeocode = reverseGeocode
     }
 
     public init(
         cacheService: GRDBSpatialCacheMaintenanceService,
         reverseGeocode: @escaping (CLLocation) async -> EstimatedAddressReadData?
     ) {
-        self.cacheService = cacheService
-        self.reverseGeocode = reverseGeocode
+        self.init(
+            cacheReadService: GRDBSpatialCacheReadService(cacheService: cacheService),
+            cacheService: cacheService,
+            reverseGeocode: reverseGeocode
+        )
     }
 
     public func estimatedAddress(near location: SSGeoLocation) async -> EstimatedAddressReadData? {
-        if let cachedAddress = try? cacheService.cachedEstimatedAddress(
+        if let cachedAddress = try? cacheReadService.cachedEstimatedAddress(
             near: location.coordinate,
             maxDistanceMeters: Self.cacheReuseDistanceMeters
         ) {

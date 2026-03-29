@@ -315,7 +315,7 @@ extension RealmReferenceEntity {
         notify: Bool
     ) throws -> String {
         try autoreleasepool {
-            guard let entity = GRDBSpatialCacheMaintenanceService().resolvedPointOfInterest(byKey: entityKey) else {
+            guard let entity = GRDBSpatialCacheReadService().resolvedPointOfInterest(byKey: entityKey) else {
                 throw ReferenceEntityError.entityDoesNotExist
             }
 

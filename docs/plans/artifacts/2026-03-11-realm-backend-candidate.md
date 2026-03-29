@@ -43,7 +43,7 @@ The first physical `SoundscapeIOSRealm` package target now also uses a small pac
 - `SortStyle.swift`
 - `SpatialDataEntityDebugRuntime.swift`
 
-These files are package-support helpers, not part of the audited `23` backend-ready file count and not part of the `3` runtime-owned exclusions. The specialized iOS storage contract family plus the contract-backed route/marker parameter helper surface now live in `apps/ios/Sources/SoundscapeIOSData`, so the Realm helper layer no longer owns that package-facing protocol surface; it now keeps only backend-local POI helpers plus the small internal `SortStyle.swift` shim that the standalone package build still expects from the monolithic app target. Roundabout synthesis now lives app-owned in `apps/ios/GuideDogs/Code/Data/Models/Helpers/Roundabout.swift` instead of the package-support slice.
+These files are package-support helpers, not part of the audited `24` backend-ready file count and not part of the `3` runtime-owned exclusions. The specialized iOS storage contract family plus the contract-backed route/marker parameter helper surface now live in `apps/ios/Sources/SoundscapeIOSData`, so the Realm helper layer no longer owns that package-facing protocol surface; it now keeps only backend-local POI helpers plus the small internal `SortStyle.swift` shim that the standalone package build still expects from the monolithic app target. Roundabout synthesis now lives app-owned in `apps/ios/GuideDogs/Code/Data/Models/Helpers/Roundabout.swift` instead of the package-support slice.
 
 ## Candidate Files
 `apps/ios/GuideDogs/Code/Data/Infrastructure/Realm/**`
@@ -52,6 +52,7 @@ Backend-ready files:
 - `Address.swift`
 - `GDASpatialDataResultEntity.swift`
 - `GRDBEstimatedAddressService.swift`
+- `GRDBSpatialCacheReadService.swift`
 - `GRDBPointOfInterestStorageService.swift`
 - `GRDBReferenceStorageService.swift`
 - `GRDBRouteStorageService.swift`

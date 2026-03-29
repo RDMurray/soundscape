@@ -70,7 +70,7 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
             return nil
         }
 
-        return GRDBSpatialCacheMaintenanceService().resolvedPointOfInterest(byKey: key)
+        return GRDBSpatialCacheReadService().resolvedPointOfInterest(byKey: key)
     }()
     
     // MARK: Computed Properties

@@ -122,7 +122,7 @@ public final class GDASpatialDataResultEntity: NSObject {
         
         var entranceObjects: [POI] = []
         for entranceID in entranceIDs {
-            if let entrance = GRDBSpatialCacheMaintenanceService().resolvedPointOfInterest(byKey: entranceID) {
+            if let entrance = GRDBSpatialCacheReadService().resolvedPointOfInterest(byKey: entranceID) {
                 entranceObjects.append(entrance)
             }
         }

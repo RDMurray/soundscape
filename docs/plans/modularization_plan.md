@@ -36,7 +36,7 @@ Current assessment as of 2026-03-29:
 - the main remaining readability problem is app-surface architecture debt:
   - production app code still goes through `StorageServiceRegistry`, but both the app-facing surface and install/bootstrap now use app-owned callback bundles instead of existential services
   - `SoundscapeIOSData` no longer carries a package-side storage protocol layer; it is back to bridge/value types while the concrete app registry owns composition
-  - graph/cache reads now have an explicit registry lookup composition point and a dedicated graph-read type, but cache mirror reads still live too close to maintenance/write concerns
+  - graph/cache reads now have an explicit registry lookup composition point, a dedicated graph-read type, and a dedicated cache-read helper, but the mirror itself is still long-lived containment debt
   - production route/reference/POI bootstrap now wires concrete collaborators once, but isolated package defaults still keep local fallback closures for direct construction and tests
 - Realm remains intentional long-lived containment debt:
   - keep the migration/import/runtime boundary
@@ -176,6 +176,22 @@ Exit criteria:
 - `SoundscapeIOSData` no longer defines `RouteStorageService`, `ReferenceStorageService`, `PointOfInterestStorageService`, `SpatialGraphReadService`, or `SpatialCacheMaintenanceService`
 - production and test installation both use explicit `StorageServiceRegistry` wrapper values rather than a leftover protocol seam
 
+### Slice 9. Cache Read Surface Split
+Completed 2026-03-29.
+
+Goals:
+- separate mirror-backed cache reads from tile/file lifecycle maintenance
+- make higher-level services depend on a read-focused cache helper instead of a write/maintenance type
+
+Expected work:
+- add a dedicated `GRDBSpatialCacheReadService` for mirror-backed POI/road/intersection/tile/address reads
+- update graph/POI/reference/address services and bootstrap wiring to use the read helper for queries
+- leave tile fetch status, cache file clearing, tile storage, tracked tiles, refresh, and expiry on `GRDBSpatialCacheMaintenanceService`
+
+Exit criteria:
+- higher-level graph/POI/reference/address services no longer depend on the maintenance service for cache reads
+- the remaining maintenance surface is visibly about cache lifecycle work rather than mixed read/write responsibilities
+
 ## Validation Strategy
 Default validation while Realm remains in the tree:
 - `bash apps/common/Scripts/check_forbidden_imports.sh`
@@ -203,10 +219,11 @@ Use them selectively:
 - 2026-03-29: completed Slice 7 by moving the old `Route+Realm` compatibility surface out of production and into `UnitTests/Support`, leaving only a narrow runtime waypoint-refresh helper in the backend file, and by moving the remaining sync `RealmReferenceEntity` compatibility APIs into `UnitTests/Support/RealmReferenceEntityCompatibility.swift` so the production Realm file now keeps only the Realm object/model surface plus presentation conveniences.
 - 2026-03-29: completed a follow-on app-surface cleanup after Slice 7 by changing `StorageServiceRegistry` to capture callback bundles instead of storing `any ...Service` existentials internally, leaving the package-side storage protocols only at the install/bootstrap seam for now.
 - 2026-03-29: completed Slice 8 by deleting the package-side storage-service protocols from `SoundscapeIOSData`, changing `StorageServiceRegistry.installDefaults(...)` to accept concrete wrapper bundles directly, and moving the remaining test-bridge adaptation into unit-test support helpers.
+- 2026-03-29: completed Slice 9 by introducing `GRDBSpatialCacheReadService`, moving mirror-backed POI/road/intersection/tile/address reads onto that dedicated helper, and leaving `GRDBSpatialCacheMaintenanceService` focused on cache lifecycle and write-side responsibilities.
 
 ## Next Steps
 1. Reassess whether `StorageServiceRegistry` itself should stay as the app-wide composition surface or shrink further into a smaller concrete app data container.
-2. Decide whether the remaining cache-mirror read helpers should be split further away from cache-maintenance responsibilities while Realm containment persists.
+2. Decide whether the next simplification slice should target `StorageServiceRegistry` global installation or the remaining direct-construction fallbacks inside isolated GRDB service defaults.
 3. Keep the unrelated `MarkerParameters+POISerialization.swift` build failure as a separate fix unless common-module work is explicitly in scope.
 
 ## Assumptions

@@ -14,30 +14,45 @@ import SoundscapeIOSData
 
 @MainActor
 public struct GRDBPointOfInterestStorageService {
+    private let cacheReadService: GRDBSpatialCacheReadService
     private let cacheService: GRDBSpatialCacheMaintenanceService
     private let estimatedAddressService: GRDBEstimatedAddressService
 
     public init(cacheService: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService()) {
         self.init(
+            cacheReadService: GRDBSpatialCacheReadService(cacheService: cacheService),
             cacheService: cacheService,
             estimatedAddressService: GRDBEstimatedAddressService(cacheService: cacheService)
         )
     }
 
     init(
+        cacheReadService: GRDBSpatialCacheReadService,
         cacheService: GRDBSpatialCacheMaintenanceService,
         estimatedAddressService: GRDBEstimatedAddressService
     ) {
+        self.cacheReadService = cacheReadService
         self.cacheService = cacheService
         self.estimatedAddressService = estimatedAddressService
     }
 
+    init(
+        cacheService: GRDBSpatialCacheMaintenanceService,
+        estimatedAddressService: GRDBEstimatedAddressService
+    ) {
+        self.init(
+            cacheReadService: GRDBSpatialCacheReadService(cacheService: cacheService),
+            cacheService: cacheService,
+            estimatedAddressService: estimatedAddressService
+        )
+    }
+
     public func pointOfInterest(byKey key: String) async -> POI? {
-        cacheService.resolvedPointOfInterest(byKey: key)
+        cacheReadService.resolvedPointOfInterest(byKey: key)
     }
 
     public func recentlySelectedPointsOfInterest() async -> [POI] {
-        cacheService.recentlySelectedPointsOfInterest()
+        cacheReadService.recentlySelectedPointsOfInterest()
     }
 
     public func estimatedAddress(near location: SSGeoLocation) async -> EstimatedAddressReadData? {
@@ -52,7 +67,7 @@ public struct GRDBPointOfInterestStorageService {
         try await PointOfInterestMaterializer.materialize(
             from: location,
             resolvePointOfInterestByKey: { key in
-                cacheService.resolvedPointOfInterest(byKey: key)
+                cacheReadService.resolvedPointOfInterest(byKey: key)
             }
         )
     }

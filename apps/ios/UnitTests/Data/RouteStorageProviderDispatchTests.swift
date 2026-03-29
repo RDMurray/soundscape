@@ -193,6 +193,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         let resolvedWrite = spatialWrite ?? RealmSpatialWriteContract(spatialRead: spatialRead)
         let resolvedMaintenanceWrite = spatialMaintenanceWrite ?? RealmSpatialMaintenanceWriteContract(spatialRead: spatialRead)
         let cacheService = GRDBSpatialCacheMaintenanceService()
+        let cacheReadService = GRDBSpatialCacheReadService(cacheService: cacheService)
 
         DataContractRegistry.configure(
             spatialData: CompositeSpatialDataContract(
@@ -242,13 +243,13 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
             ),
             spatialLookup: StorageResolvedSpatialLookup(
                 pointOfInterestByKey: { key in
-                    cacheService.resolvedPointOfInterest(byKey: key)
+                    cacheReadService.resolvedPointOfInterest(byKey: key)
                 },
                 intersectionsForRoadKey: { key in
-                    cacheService.resolvedIntersections(forRoadKey: key)
+                    cacheReadService.resolvedIntersections(forRoadKey: key)
                 },
                 roadsForIntersectionKey: { key in
-                    cacheService.resolvedRoads(forIntersectionKey: key)
+                    cacheReadService.resolvedRoads(forIntersectionKey: key)
                 }
             ),
             spatialGraphRead: spatialGraphRead.storageSpatialGraph(),

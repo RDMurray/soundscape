@@ -14,7 +14,8 @@ import SoundscapeIOSData
 @MainActor
 public struct GRDBReferenceStorageService {
     private let store: GRDBUserDataStore
-    private let mirror: GRDBSpatialCacheMaintenanceService
+    private let cacheReadService: GRDBSpatialCacheReadService
+    private let cacheService: GRDBSpatialCacheMaintenanceService
     private let resolvePointOfInterestByKey: @MainActor (String) async -> POI?
     private let updateWaypointInAllRoutesForMarkerID: @MainActor (String) async throws -> Void
     private let removeWaypointFromAllRoutesForMarkerID: @MainActor (String) async throws -> Void
@@ -27,7 +28,8 @@ public struct GRDBReferenceStorageService {
         removeWaypointFromAllRoutesForMarkerID: (@MainActor (String) async throws -> Void)? = nil
     ) {
         self.store = store
-        self.mirror = mirror
+        self.cacheReadService = GRDBSpatialCacheReadService(cacheService: mirror)
+        self.cacheService = mirror
         self.resolvePointOfInterestByKey = resolvePointOfInterestByKey ?? { key in
             await GRDBPointOfInterestStorageService(cacheService: mirror).pointOfInterest(byKey: key)
         }
@@ -135,7 +137,7 @@ public struct GRDBReferenceStorageService {
     }
 
     public func cachedAddressRecords() async -> [AddressCacheRecord] {
-        mirror.resolvedCachedAddressRecords()
+        cacheReadService.resolvedCachedAddressRecords()
     }
 
     public func referenceMetadataExists(id: String) async -> Bool {
@@ -272,7 +274,7 @@ public struct GRDBReferenceStorageService {
         try store.persistReference(updatedReference)
 
         if !locationChanged, let entityKey = updatedReference.entityKey {
-            _ = try mirror.persistPointOfInterestSelectionDate(now, forKey: entityKey)
+            _ = try cacheService.persistPointOfInterestSelectionDate(now, forKey: entityKey)
         }
 
         let markerParameters = await store.markerParameters(
@@ -323,7 +325,7 @@ public struct GRDBReferenceStorageService {
         }
 
         if let entityKey = reference.entityKey {
-            _ = try mirror.persistPointOfInterestSelectionDate(date, forKey: entityKey)
+            _ = try cacheService.persistPointOfInterestSelectionDate(date, forKey: entityKey)
         }
 
         ReferenceEntityRuntime.didPersistReferenceEntitySelection(id: id)
@@ -373,7 +375,7 @@ public struct GRDBReferenceStorageService {
     }
 
     public func restoreCachedAddresses(_ addresses: [AddressCacheRecord]) async throws {
-        try mirror.storeCachedAddresses(addresses)
+        try cacheService.storeCachedAddresses(addresses)
     }
 
     public func cleanCorruptReferenceEntities() async throws {

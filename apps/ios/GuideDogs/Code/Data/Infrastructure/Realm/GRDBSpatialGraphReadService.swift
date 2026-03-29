@@ -15,14 +15,15 @@ import SoundscapeIOSData
 @MainActor
 public struct GRDBSpatialGraphReadService {
     private let store: GRDBUserDataStore
-    private let cacheService: GRDBSpatialCacheMaintenanceService
+    private let cacheReadService: GRDBSpatialCacheReadService
 
     public init(
         store: GRDBUserDataStore,
-        cacheService: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService()
+        cacheService: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService(),
+        cacheReadService: GRDBSpatialCacheReadService? = nil
     ) {
         self.store = store
-        self.cacheService = cacheService
+        self.cacheReadService = cacheReadService ?? GRDBSpatialCacheReadService(cacheService: cacheService)
     }
 
     public func pointOfInterest(byKey key: String?) async -> POI? {
@@ -30,31 +31,31 @@ public struct GRDBSpatialGraphReadService {
             return nil
         }
 
-        return cacheService.resolvedPointOfInterest(byKey: key)
+        return cacheReadService.resolvedPointOfInterest(byKey: key)
     }
 
     public func road(byKey key: String) async -> Road? {
-        cacheService.resolvedRoad(byKey: key)
+        cacheReadService.resolvedRoad(byKey: key)
     }
 
     public func roadType(forKey key: String) async -> String? {
-        cacheService.resolvedRoadType(forKey: key)
+        cacheReadService.resolvedRoadType(forKey: key)
     }
 
     public func roadIsRoundabout(forKey key: String) async -> Bool {
-        cacheService.resolvedRoadIsRoundabout(forKey: key)
+        cacheReadService.resolvedRoadIsRoundabout(forKey: key)
     }
 
     public func intersections(forRoadKey key: String) async -> [SoundscapeIOSData.Intersection] {
-        cacheService.resolvedIntersections(forRoadKey: key)
+        cacheReadService.resolvedIntersections(forRoadKey: key)
     }
 
     public func roads(forIntersectionKey key: String) async -> [Road] {
-        cacheService.resolvedRoads(forIntersectionKey: key)
+        cacheReadService.resolvedRoads(forIntersectionKey: key)
     }
 
     public func roadCoordinates(forKey key: String) async -> [CLLocationCoordinate2D]? {
-        cacheService.resolvedRoadCoordinates(forKey: key)
+        cacheReadService.resolvedRoadCoordinates(forKey: key)
     }
 
     public func markersNear(_ coordinate: CLLocationCoordinate2D, range: CLLocationDistance) async -> [ReferenceEntity] {
@@ -71,7 +72,7 @@ public struct GRDBSpatialGraphReadService {
         radius: CLLocationDistance,
         zoomLevel: UInt
     ) async -> [SpatialDataTileSnapshot] {
-        cacheService.resolvedTileSnapshots(for: VectorTile.tilesForRegion(location, radius: radius, zoom: zoomLevel))
+        cacheReadService.resolvedTileSnapshots(for: VectorTile.tilesForRegion(location, radius: radius, zoom: zoomLevel))
     }
 
     public func genericLocations(near location: CLLocation, range: CLLocationDistance?) async -> [POI] {
