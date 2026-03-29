@@ -802,13 +802,13 @@ final class DataContractRegistryDispatchTests: XCTestCase {
         XCTAssertEqual(mock.poiByKeyCalls, ["poi-1"])
     }
 
-    func testRealmDefaultsInstallDirectRouteAndReferenceServices() {
+    func testRealmDefaultsInstallConcreteStorageRegistryEntryPoints() {
         DataContractRegistry.configureWithRealmDefaults()
 
-        XCTAssertTrue(StorageServiceRegistry.routes is GRDBRouteStorageService)
-        XCTAssertTrue(StorageServiceRegistry.references is GRDBReferenceStorageService)
-        XCTAssertTrue(StorageServiceRegistry.spatialGraphRead is GRDBSpatialGraphReadService)
-        XCTAssertTrue(StorageServiceRegistry.pointsOfInterest is GRDBPointOfInterestStorageService)
+        XCTAssertTrue(StorageServiceRegistry.routes.backingServiceType == GRDBRouteStorageService.self)
+        XCTAssertTrue(StorageServiceRegistry.references.backingServiceType == GRDBReferenceStorageService.self)
+        XCTAssertTrue(StorageServiceRegistry.spatialGraphRead.backingServiceType == GRDBSpatialGraphReadService.self)
+        XCTAssertTrue(StorageServiceRegistry.pointsOfInterest.backingServiceType == GRDBPointOfInterestStorageService.self)
     }
 
     func testSpatialDataDispatchesToConfiguredUnifiedContract() async throws {

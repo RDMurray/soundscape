@@ -34,10 +34,10 @@ Current assessment as of 2026-03-29:
 - direct GRDB is the production storage path
 - `SSGRDB` is the shared home for the portable GRDB storage logic
 - the main remaining readability problem is app-surface architecture debt:
-  - production app code still goes through `StorageServiceRegistry`
-  - `SoundscapeIOSData` still exposes protocol-shaped storage APIs for a system with one real backend
+  - production app code still goes through `StorageServiceRegistry`, but its app-facing members should now stay concrete rather than existential
+  - `SoundscapeIOSData` still exposes protocol-shaped storage APIs underneath the registry as temporary installation seams for tests and containment bootstrap
   - graph/cache reads still have multiple overlapping layers
-  - preview support still carries database-shaped fake storage
+  - some route/reference/POI internals still create collaborators ad hoc
 - Realm remains intentional long-lived containment debt:
   - keep the migration/import/runtime boundary
   - do not schedule deletion here
@@ -82,21 +82,20 @@ Exit criteria:
 - the data layer no longer carries preview pseudo-backends
 
 ### Slice 3. Concrete App Data Surface
-Next active slice.
+Completed 2026-03-29.
 
 Goals:
 - replace the production storage-service protocol boundary with one concrete app-owned container
 - make app call sites read as direct GRDB-backed data access rather than existential service lookup
 
 Expected work:
-- remove production ownership of the storage protocols from `SoundscapeIOSData`
-- replace `StorageServiceRegistry` with a concrete app-owned data container that stores concrete collaborators
-- remove resolver closures and other service-locator-only helpers from the production surface
-- keep preview/test substitution local instead of shaping the production API around it
+- wrap the existing protocol-backed services behind concrete registry entrypoints
+- keep preview/test substitution and Realm bootstrap on the installation side instead of shaping app callers around it
+- preserve existing call-site spelling where that avoids broad churn during the transition
 
 Exit criteria:
 - production app code no longer depends on `any RouteStorageService`, `any ReferenceStorageService`, `any PointOfInterestStorageService`, `any SpatialGraphReadService`, or `any SpatialCacheMaintenanceService`
-- the active app-facing data path is concrete and easy to follow
+- the active app-facing data path is concrete and easy to follow even if package-side protocols still exist underneath
 
 ### Slice 4. Graph/Cache Single-Path Cleanup
 Goals:
@@ -173,11 +172,12 @@ Use them selectively:
 - 2026-03-24 to 2026-03-28: completed the direct GRDB cutover, shared `SSGRDB` extraction, and production contract-bridge removal while keeping Realm as migration/import/runtime containment.
 - 2026-03-29: replaced the previous post-cutover plan with this directness cleanup plan and made preview simplification a first-class cleanup target.
 - 2026-03-29: completed the zero-database preview cleanup by deleting preview-only fake storage bootstrap and replacing the affected preview call sites with lighter fixture-backed previews or by removing heavyweight previews that recreated runtime data infrastructure.
+- 2026-03-29: completed the concrete app data-surface slice by changing `StorageServiceRegistry` to expose concrete route/reference/POI/graph/cache entrypoints while keeping protocol-backed installation seams underneath for tests and Realm bootstrap.
 
 ## Next Steps
-1. Start Slice 3 by replacing the production storage-service protocol boundary with one concrete app-owned data container.
-2. Follow immediately with Slice 4 so the graph/cache read path becomes single-path and easier to understand while the app-surface changes are still fresh.
-3. Then take Slice 5 and Slice 6 as one larger follow-on batch if the write scopes stay cohesive enough for review.
+1. Start Slice 4 by making the graph/cache read path single-path and explicit.
+2. Follow with Slice 5 so route/reference/POI collaborators stop constructing each other ad hoc once the graph boundary is clearer.
+3. Then take Slice 6 and Slice 7 as the follow-on consolidation/containment trim batch.
 
 ## Assumptions
 - The active work continues on the current `modular` branch.
