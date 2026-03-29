@@ -8,10 +8,7 @@
 //
 
 import SwiftUI
-import CoreLocation
-import SSDataDomain
 import SSGeo
-import SoundscapeIOSData
 
 struct WaypointAddList: View {
     
@@ -88,40 +85,6 @@ struct WaypointAddList: View {
         .onAppear {
             GDATelemetry.trackScreenView("waypoint_add")
         }
-    }
-    
-}
-
-struct WaypointAddList_Previews: PreviewProvider {
-    
-    static var userLocation: CLLocation {
-        return CLLocation(latitude: 47.640179, longitude: -122.111320)
-    }
-    
-    static var previews: some View {
-        
-        RealmPreviewSamples.bootstrap()
-        
-        let waypoints: [IdentifiableLocationDetail]
-
-        var details = RouteDetailsView_Previews.testOMRoute.waypoints
-        details.append(
-            LocationDetail(
-                entity: GenericLocation(
-                    lat: 47.622918,
-                    lon: -122.338521,
-                    name: "Republic"
-                )
-            )
-        )
-        waypoints = details.asIdenfifiable
-        
-        return Group {
-            WaypointAddList(waypoints: .constant(waypoints), userLocation: userLocation.ssGeoLocation)
-            
-            WaypointAddList(waypoints: .constant([]), userLocation: userLocation.ssGeoLocation)
-        }
-        
     }
     
 }

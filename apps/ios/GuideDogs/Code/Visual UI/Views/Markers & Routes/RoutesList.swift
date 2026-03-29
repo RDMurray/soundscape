@@ -197,10 +197,3 @@ struct RoutesList: View {
         }
     }
 }
-
-struct RoutesList_Previews: PreviewProvider {
-    static var previews: some View {
-        RoutesList(sort: .constant(.alphanumeric))
-            .environmentObject(MarkersAndRoutesListNavigationHelper())
-    }
-}

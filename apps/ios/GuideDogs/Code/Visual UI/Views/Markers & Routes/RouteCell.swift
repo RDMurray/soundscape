@@ -35,6 +35,20 @@ class RouteModel: ObservableObject {
         
         update()
     }
+
+    init(
+        previewID: String = UUID().uuidString,
+        isNew: Bool,
+        isActive: Bool,
+        name: String,
+        description: String?
+    ) {
+        self.id = previewID
+        self.isNew = isNew
+        self.isActive = isActive
+        self.name = name
+        self.description = description
+    }
     
     deinit {
         tokens.cancelAndRemoveAll()
@@ -127,10 +141,23 @@ struct RouteCell: View {
 
 struct RouteCell_Previews: PreviewProvider {
     static var previews: some View {
-        RealmPreviewSamples.bootstrap()
-        
         return Group {
-            RouteCell(model: RouteModel(id: RealmPreviewSamples.sampleRoute().id))
+            RouteCell(
+                model: RouteModel(
+                    isNew: true,
+                    isActive: false,
+                    name: "Seattle Sightseeing Tour",
+                    description: "A short walk through South Lake Union"
+                )
+            )
+            RouteCell(
+                model: RouteModel(
+                    isNew: false,
+                    isActive: true,
+                    name: "Home To Store",
+                    description: "Current active route"
+                )
+            )
         }
     }
 }

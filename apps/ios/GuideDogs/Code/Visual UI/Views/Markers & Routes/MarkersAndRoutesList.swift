@@ -9,7 +9,6 @@
 
 import UIKit
 import SwiftUI
-import CoreLocation
 
 struct MarkerRouteTabButton: View {
     let name: String
@@ -153,19 +152,5 @@ struct MarkersAndRoutesList: View {
                 }
             }
         }
-    }
-}
-
-struct MarkersAndRoutesList_Previews: PreviewProvider {
-    static let previewUserLocationStore = UserLocationStore(designValue: CLLocation.sample.ssGeoLocation)
-    
-    static var previews: some View {
-        RealmPreviewSamples.bootstrap()
-        
-        return NavigationView {
-            MarkersAndRoutesList().navigationBarTitleDisplayMode(.inline)
-        }
-        .environmentObject(previewUserLocationStore)
-        .environmentObject(MarkersAndRoutesListNavigationHelper())
     }
 }

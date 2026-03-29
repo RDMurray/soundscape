@@ -45,6 +45,23 @@ class MarkerModel: ObservableObject {
         
         update()
     }
+
+    init(
+        previewID: String = UUID().uuidString,
+        isNew: Bool,
+        name: String,
+        address: String,
+        distance: String,
+        distanceAccessibilityLabel: String
+    ) {
+        self.id = previewID
+        self.location = nil
+        self.isNew = isNew
+        self.name = name
+        self.address = address
+        self.distance = distance
+        self.distanceAccessibilityLabel = distanceAccessibilityLabel
+    }
     
     deinit {
         tokens.cancelAndRemoveAll()
@@ -152,11 +169,25 @@ struct MarkerCell: View {
 
 struct MarkerCell_Previews: PreviewProvider {
     static var previews: some View {
-        RealmPreviewSamples.bootstrap()
-        
         return Group {
-            MarkerCell(model: MarkerModel(id: RealmPreviewSamples.sampleMarkerID()))
-            MarkerCell(model: MarkerModel(id: RealmPreviewSamples.secondarySampleMarkerID()))
+            MarkerCell(
+                model: MarkerModel(
+                    isNew: true,
+                    name: "Republic",
+                    address: "429 Westlake Ave N, Seattle, WA 98109",
+                    distance: "30 m・NW",
+                    distanceAccessibilityLabel: "30 meters northwest"
+                )
+            )
+            MarkerCell(
+                model: MarkerModel(
+                    isNew: false,
+                    name: "Space Needle",
+                    address: "400 Broad St, Seattle, WA 98109",
+                    distance: "1.2 km",
+                    distanceAccessibilityLabel: "1.2 kilometers"
+                )
+            )
         }
     }
 }

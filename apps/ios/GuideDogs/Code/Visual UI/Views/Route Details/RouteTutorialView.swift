@@ -7,7 +7,6 @@
 //
 
 import SwiftUI
-import CoreLocation
 
 struct RouteTutorialView: View {
     
@@ -101,9 +100,7 @@ struct RouteTutorialView: View {
 
 struct RouteTutorialView_Previews: PreviewProvider {
     static var previews: some View {
-        RealmPreviewSamples.bootstrap()
-
-        return RouteTutorialView(detail: RouteDetail(source: .cache(route: RealmPreviewSamples.sampleRoute())),
-                                 isShown: .constant(true))
+        RouteTutorialView(detail: RouteDetailsView_Previews.testOMRoute,
+                          isShown: .constant(true))
     }
 }

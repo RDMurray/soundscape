@@ -182,15 +182,3 @@ struct MarkersList: View {
         }
     }
 }
-
-struct MarkersList_Previews: PreviewProvider {
-    static var previews: some View {
-        RealmPreviewSamples.bootstrap()
-        
-        return Group {
-            MarkersList(sort: .constant(.distance))
-            MarkersList(sort: .constant(.alphanumeric))
-        }
-        .environmentObject(MarkersAndRoutesListNavigationHelper())
-    }
-}
