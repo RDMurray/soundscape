@@ -33,6 +33,30 @@ extension StorageServiceRegistry {
         let resolvePointOfInterestByKey: @MainActor (String) async -> POI? = { key in
             await pointOfInterestService.pointOfInterest(byKey: key)
         }
+        var routeService: GRDBRouteStorageService!
+        var referenceService: GRDBReferenceStorageService!
+
+        routeService = GRDBRouteStorageService(
+            store: userDataStore,
+            resolvePointOfInterestByKey: resolvePointOfInterestByKey,
+            markerParametersByID: { markerID in
+                await referenceService.markerParameters(byID: markerID)
+            },
+            persistedWaypointMarkerID: { waypoint in
+                try await referenceService.persistedWaypointMarkerID(for: waypoint)
+            }
+        )
+        referenceService = GRDBReferenceStorageService(
+            store: userDataStore,
+            mirror: cacheService,
+            resolvePointOfInterestByKey: resolvePointOfInterestByKey,
+            updateWaypointInAllRoutesForMarkerID: { markerID in
+                try await routeService.updateWaypointInAllRoutes(markerId: markerID)
+            },
+            removeWaypointFromAllRoutesForMarkerID: { markerID in
+                try await routeService.removeWaypointFromAllRoutes(markerId: markerID)
+            }
+        )
 
         installDefaults(
             spatialCache: cacheService,
@@ -48,22 +72,11 @@ extension StorageServiceRegistry {
                 }
             ),
             spatialGraphRead: GRDBSpatialGraphReadService(store: userDataStore, cacheService: cacheService),
-            routeStorage: GRDBRouteStorageService(
-                store: userDataStore,
-                resolvePointOfInterestByKey: resolvePointOfInterestByKey
-            ),
-            referenceStorage: GRDBReferenceStorageService(
-                store: userDataStore,
-                mirror: cacheService,
-                resolvePointOfInterestByKey: resolvePointOfInterestByKey
-            ),
+            routeStorage: routeService,
+            referenceStorage: referenceService,
             pointOfInterestStorage: pointOfInterestService,
             reversedRouteFactory: { route in
-                try await GRDBRouteStorageService(
-                    store: userDataStore,
-                    resolvePointOfInterestByKey: resolvePointOfInterestByKey
-                )
-                    .createReversedRoute(from: route)
+                try await routeService.createReversedRoute(from: route)
             }
         )
     }

@@ -17,14 +17,32 @@ import SSGeo
 public struct GRDBRouteStorageService: RouteStorageService {
     private let store: GRDBUserDataStore
     private let resolvePointOfInterestByKey: @MainActor (String) async -> POI?
+    private let markerParametersByID: @MainActor (String) async -> MarkerParameters?
+    private let persistedWaypointMarkerID: @MainActor (RouteWaypoint) async throws -> String?
 
     public init(
         store: GRDBUserDataStore,
-        resolvePointOfInterestByKey: (@MainActor (String) async -> POI?)? = nil
+        resolvePointOfInterestByKey: (@MainActor (String) async -> POI?)? = nil,
+        markerParametersByID: (@MainActor (String) async -> MarkerParameters?)? = nil,
+        persistedWaypointMarkerID: (@MainActor (RouteWaypoint) async throws -> String?)? = nil
     ) {
         self.store = store
         self.resolvePointOfInterestByKey = resolvePointOfInterestByKey ?? { key in
             await GRDBPointOfInterestStorageService().pointOfInterest(byKey: key)
+        }
+        self.markerParametersByID = markerParametersByID ?? { markerID in
+            await GRDBReferenceStorageService(
+                store: store,
+                resolvePointOfInterestByKey: resolvePointOfInterestByKey
+            )
+            .markerParameters(byID: markerID)
+        }
+        self.persistedWaypointMarkerID = persistedWaypointMarkerID ?? { waypoint in
+            try await GRDBReferenceStorageService(
+                store: store,
+                resolvePointOfInterestByKey: resolvePointOfInterestByKey
+            )
+            .persistedWaypointMarkerID(for: waypoint)
         }
     }
 
@@ -73,14 +91,9 @@ public struct GRDBRouteStorageService: RouteStorageService {
     }
 
     public func routeParameters(byID id: String, context: RouteParameters.Context) async -> RouteParameters? {
-        let referenceService = GRDBReferenceStorageService(
-            store: store,
-            resolvePointOfInterestByKey: resolvePointOfInterestByKey
-        )
-
         do {
             return try await store.routeParameters(byID: id, context: context) { markerID in
-                await referenceService.markerParameters(byID: markerID)
+                await markerParametersByID(markerID)
             }
         } catch {
             RealmBackendSupportRuntime.logAppError("Unable to load route parameters \(id) from GRDB: \(error)")
@@ -89,25 +102,15 @@ public struct GRDBRouteStorageService: RouteStorageService {
     }
 
     public func routeParameters(for route: Route, context: RouteParameters.Context) async -> RouteParameters? {
-        let referenceService = GRDBReferenceStorageService(
-            store: store,
-            resolvePointOfInterestByKey: resolvePointOfInterestByKey
-        )
-
         return await store.routeParameters(for: route, context: context) { markerID in
-            await referenceService.markerParameters(byID: markerID)
+            await markerParametersByID(markerID)
         }
     }
 
     public func routeParametersForBackup() async -> [RouteParameters] {
-        let referenceService = GRDBReferenceStorageService(
-            store: store,
-            resolvePointOfInterestByKey: resolvePointOfInterestByKey
-        )
-
         do {
             return try await store.routeParametersForBackup { markerID in
-                await referenceService.markerParameters(byID: markerID)
+                await markerParametersByID(markerID)
             }
         } catch {
             RealmBackendSupportRuntime.logAppError("Unable to load route backup parameters from GRDB: \(error)")
@@ -134,7 +137,7 @@ public struct GRDBRouteStorageService: RouteStorageService {
             preferredCoordinate: request.resolvedFirstWaypointCoordinate,
             ensureWaypointReferences: true
         ) { waypoint in
-            try await persistedWaypointMarkerID(for: waypoint)
+            try await persistedWaypointMarkerID(waypoint)
         }
         try store.persistRoute(persistedRoute)
         RouteRuntime.didPersistAddedRoute(persistedRoute)
@@ -174,7 +177,7 @@ public struct GRDBRouteStorageService: RouteStorageService {
             preferredCoordinate: request.resolvedFirstWaypointCoordinate,
             ensureWaypointReferences: true
         ) { waypoint in
-            try await persistedWaypointMarkerID(for: waypoint)
+            try await persistedWaypointMarkerID(waypoint)
         }
 
         if try store.route(byID: route.id) != nil {
@@ -253,48 +256,5 @@ public struct GRDBRouteStorageService: RouteStorageService {
         for mutation in try store.updateWaypointInAllRoutes(markerId: markerId) {
             RouteRuntime.didPersistUpdatedRoute(mutation.updatedRoute)
         }
-    }
-
-    private func persistedWaypointMarkerID(for waypoint: RouteWaypoint) async throws -> String? {
-        let referenceService = GRDBReferenceStorageService(
-            store: store,
-            resolvePointOfInterestByKey: resolvePointOfInterestByKey
-        )
-
-        if let existing = try store.referenceEntity(byID: waypoint.markerId) {
-            try await referenceService.updateReferenceEntity(
-                id: existing.id,
-                location: existing.coordinate,
-                nickname: existing.nickname,
-                estimatedAddress: existing.estimatedAddress,
-                annotation: existing.annotation
-            )
-            return existing.id
-        }
-
-        guard let importedReferenceEntity = waypoint.importedReferenceEntity else {
-            return nil
-        }
-
-        if let entityKey = importedReferenceEntity.entityKey {
-            return try await referenceService.addReferenceEntity(
-                entityKey: entityKey,
-                nickname: importedReferenceEntity.nickname,
-                estimatedAddress: importedReferenceEntity.estimatedAddress,
-                annotation: importedReferenceEntity.annotation
-            )
-        }
-
-        let location = GenericLocation(
-            coordinate: importedReferenceEntity.coordinate,
-            name: importedReferenceEntity.nickname ?? "",
-            address: importedReferenceEntity.estimatedAddress
-        )
-        return try await referenceService.addReferenceEntity(
-            location: location,
-            nickname: importedReferenceEntity.nickname,
-            estimatedAddress: importedReferenceEntity.estimatedAddress,
-            annotation: importedReferenceEntity.annotation
-        )
     }
 }

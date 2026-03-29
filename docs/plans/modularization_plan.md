@@ -37,7 +37,7 @@ Current assessment as of 2026-03-29:
   - production app code still goes through `StorageServiceRegistry`, but its app-facing members should now stay concrete rather than existential
   - `SoundscapeIOSData` still exposes protocol-shaped storage APIs underneath the registry as temporary installation seams for tests and containment bootstrap
   - graph/cache reads now have an explicit registry lookup composition point and a dedicated graph-read type, but cache mirror reads still live too close to maintenance/write concerns
-  - some route/reference/POI internals still create collaborators ad hoc
+  - production route/reference/POI bootstrap now wires concrete collaborators once, but isolated package defaults still keep local fallback closures for direct construction and tests
 - Realm remains intentional long-lived containment debt:
   - keep the migration/import/runtime boundary
   - do not schedule deletion here
@@ -114,6 +114,8 @@ Exit criteria:
 - the mirror remains implementation detail rather than caller-facing architecture
 
 ### Slice 5. Concrete Route / Reference / POI Dependency Cleanup
+Completed 2026-03-29.
+
 Goals:
 - make data-layer dependencies visible from bootstrap instead of being created ad hoc inside methods
 - keep portable GRDB logic in `SSGRDB` and app/runtime side effects in thin iOS wrappers
@@ -176,11 +178,12 @@ Use them selectively:
 - 2026-03-29: completed the zero-database preview cleanup by deleting preview-only fake storage bootstrap and replacing the affected preview call sites with lighter fixture-backed previews or by removing heavyweight previews that recreated runtime data infrastructure.
 - 2026-03-29: completed the concrete app data-surface slice by changing `StorageServiceRegistry` to expose concrete route/reference/POI/graph/cache entrypoints while keeping protocol-backed installation seams underneath for tests and Realm bootstrap.
 - 2026-03-29: completed the graph/cache cleanup slice by moving `GRDBSpatialGraphReadService` into its own file, grouping registry fallback lookups into one explicit spatial-lookup object, and deleting the dead fallback-backend behavior from `GRDBSpatialCacheMaintenanceService`.
+- 2026-03-29: completed the route/reference/POI dependency cleanup slice by moving waypoint-reference persistence onto `GRDBReferenceStorageService`, wiring route/reference collaborator closures once in the Realm bootstrap, and removing the remaining production method-local route/reference/cache service construction.
 
 ## Next Steps
-1. Start Slice 5 so route/reference/POI collaborators stop constructing each other ad hoc now that the graph/cache boundary is clearer.
-2. Follow with Slice 6 to collapse the remaining app-side alias and helper duplication.
-3. Then take Slice 7 as the containment-trim pass once the higher-level API cleanup has settled.
+1. Start Slice 6 to collapse the remaining app-side alias and helper duplication.
+2. Follow with Slice 7 as the containment-trim pass once the higher-level API cleanup has settled.
+3. Revisit whether the package-side protocol seams in `SoundscapeIOSData` are still earning their keep after Slice 6 removes more migration residue.
 
 ## Assumptions
 - The active work continues on the current `modular` branch.

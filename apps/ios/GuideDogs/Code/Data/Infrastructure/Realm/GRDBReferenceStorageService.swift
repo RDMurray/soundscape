@@ -16,16 +16,34 @@ public struct GRDBReferenceStorageService: ReferenceStorageService {
     private let store: GRDBUserDataStore
     private let mirror: GRDBSpatialCacheMaintenanceService
     private let resolvePointOfInterestByKey: @MainActor (String) async -> POI?
+    private let updateWaypointInAllRoutesForMarkerID: @MainActor (String) async throws -> Void
+    private let removeWaypointFromAllRoutesForMarkerID: @MainActor (String) async throws -> Void
 
     public init(
         store: GRDBUserDataStore,
         mirror: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService(),
-        resolvePointOfInterestByKey: (@MainActor (String) async -> POI?)? = nil
+        resolvePointOfInterestByKey: (@MainActor (String) async -> POI?)? = nil,
+        updateWaypointInAllRoutesForMarkerID: (@MainActor (String) async throws -> Void)? = nil,
+        removeWaypointFromAllRoutesForMarkerID: (@MainActor (String) async throws -> Void)? = nil
     ) {
         self.store = store
         self.mirror = mirror
         self.resolvePointOfInterestByKey = resolvePointOfInterestByKey ?? { key in
             await GRDBPointOfInterestStorageService(cacheService: mirror).pointOfInterest(byKey: key)
+        }
+        self.updateWaypointInAllRoutesForMarkerID = updateWaypointInAllRoutesForMarkerID ?? { markerID in
+            try await GRDBRouteStorageService(
+                store: store,
+                resolvePointOfInterestByKey: resolvePointOfInterestByKey
+            )
+            .updateWaypointInAllRoutes(markerId: markerID)
+        }
+        self.removeWaypointFromAllRoutesForMarkerID = removeWaypointFromAllRoutesForMarkerID ?? { markerID in
+            try await GRDBRouteStorageService(
+                store: store,
+                resolvePointOfInterestByKey: resolvePointOfInterestByKey
+            )
+            .removeWaypointFromAllRoutes(markerId: markerID)
         }
     }
 
@@ -254,8 +272,7 @@ public struct GRDBReferenceStorageService: ReferenceStorageService {
         try store.persistReference(updatedReference)
 
         if !locationChanged, let entityKey = updatedReference.entityKey {
-            _ = try GRDBSpatialCacheMaintenanceService().persistPointOfInterestSelectionDate(now,
-                                                                                             forKey: entityKey)
+            _ = try mirror.persistPointOfInterestSelectionDate(now, forKey: entityKey)
         }
 
         let markerParameters = await store.markerParameters(
@@ -270,11 +287,7 @@ public struct GRDBReferenceStorageService: ReferenceStorageService {
         )
 
         if locationChanged {
-            try await GRDBRouteStorageService(
-                store: store,
-                resolvePointOfInterestByKey: resolvePointOfInterestByKey
-            )
-                .updateWaypointInAllRoutes(markerId: updatedReference.id)
+            try await updateWaypointInAllRoutesForMarkerID(updatedReference.id)
         }
     }
 
@@ -300,11 +313,7 @@ public struct GRDBReferenceStorageService: ReferenceStorageService {
         )
 
         try store.persistReference(reference)
-        try await GRDBRouteStorageService(
-            store: store,
-            resolvePointOfInterestByKey: resolvePointOfInterestByKey
-        )
-            .updateWaypointInAllRoutes(markerId: reference.id)
+        try await updateWaypointInAllRoutesForMarkerID(reference.id)
     }
 
     public func markReferenceEntitySelected(id: String) async throws {
@@ -314,8 +323,7 @@ public struct GRDBReferenceStorageService: ReferenceStorageService {
         }
 
         if let entityKey = reference.entityKey {
-            _ = try GRDBSpatialCacheMaintenanceService().persistPointOfInterestSelectionDate(date,
-                                                                                             forKey: entityKey)
+            _ = try mirror.persistPointOfInterestSelectionDate(date, forKey: entityKey)
         }
 
         ReferenceEntityRuntime.didPersistReferenceEntitySelection(id: id)
@@ -342,11 +350,7 @@ public struct GRDBReferenceStorageService: ReferenceStorageService {
             return
         }
 
-        try await GRDBRouteStorageService(
-            store: store,
-            resolvePointOfInterestByKey: resolvePointOfInterestByKey
-        )
-            .removeWaypointFromAllRoutes(markerId: id)
+        try await removeWaypointFromAllRoutesForMarkerID(id)
 
         ReferenceEntityRuntime.willDeletePersistedReferenceEntity(id: reference.id)
         _ = try store.deleteReference(id: id)
@@ -388,6 +392,44 @@ public struct GRDBReferenceStorageService: ReferenceStorageService {
     public func clearNewReferenceEntitiesAndRoutes() async throws {
         try store.clearNewReferences()
         try store.clearNewRoutes()
+    }
+
+    func persistedWaypointMarkerID(for waypoint: RouteWaypoint) async throws -> String? {
+        if let existing = try store.referenceEntity(byID: waypoint.markerId) {
+            try await updateReferenceEntity(
+                id: existing.id,
+                location: existing.coordinate,
+                nickname: existing.nickname,
+                estimatedAddress: existing.estimatedAddress,
+                annotation: existing.annotation
+            )
+            return existing.id
+        }
+
+        guard let importedReferenceEntity = waypoint.importedReferenceEntity else {
+            return nil
+        }
+
+        if let entityKey = importedReferenceEntity.entityKey {
+            return try await addReferenceEntity(
+                entityKey: entityKey,
+                nickname: importedReferenceEntity.nickname,
+                estimatedAddress: importedReferenceEntity.estimatedAddress,
+                annotation: importedReferenceEntity.annotation
+            )
+        }
+
+        let location = GenericLocation(
+            coordinate: importedReferenceEntity.coordinate,
+            name: importedReferenceEntity.nickname ?? "",
+            address: importedReferenceEntity.estimatedAddress
+        )
+        return try await addReferenceEntity(
+            location: location,
+            nickname: importedReferenceEntity.nickname,
+            estimatedAddress: importedReferenceEntity.estimatedAddress,
+            annotation: importedReferenceEntity.annotation
+        )
     }
 
     private func addReferenceEntity(
