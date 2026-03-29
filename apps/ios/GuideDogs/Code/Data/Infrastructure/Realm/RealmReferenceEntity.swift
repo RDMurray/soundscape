@@ -31,9 +31,7 @@ extension ReferenceEntity {
 }
 
 enum ReferenceEntityError: Error {
-    case entityKeyDoesNotExist
     case entityDoesNotExist
-    case cannotCacheEntity
     case cannotAddMarker
 }
 
@@ -678,18 +676,6 @@ class RealmReferenceEntity: Object, ObjectKeyIdentifiable {
         }
 
         return reference.id
-    }
-
-    private static func markerParametersForCloudStore(markerID: String,
-                                                      entity: POI) throws -> MarkerParameters? {
-        let database = try RealmHelper.getDatabaseRealm()
-        guard let persistedMarker = database.object(ofType: RealmReferenceEntity.self,
-                                                    forPrimaryKey: markerID) else {
-            return nil
-        }
-
-        return markerParametersForCloudStore(marker: persistedMarker,
-                                             entity: entity)
     }
 
     private static func markerParametersForCloudStore(marker: RealmReferenceEntity,

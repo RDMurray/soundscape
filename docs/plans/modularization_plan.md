@@ -182,9 +182,10 @@ Use them selectively:
 - 2026-03-29: completed the graph/cache cleanup slice by moving `GRDBSpatialGraphReadService` into its own file, grouping registry fallback lookups into one explicit spatial-lookup object, and deleting the dead fallback-backend behavior from `GRDBSpatialCacheMaintenanceService`.
 - 2026-03-29: completed the route/reference/POI dependency cleanup slice by moving waypoint-reference persistence onto `GRDBReferenceStorageService`, wiring route/reference collaborator closures once in the Realm bootstrap, and removing the remaining production method-local route/reference/cache service construction.
 - 2026-03-29: completed Slice 6 by moving shared `ReferenceEntity` presentation/distance logic into `SoundscapeIOSData`, deleting the duplicate `ReferenceEntity` extension from `RealmReferenceEntity.swift`, removing the app-local `Route` / `RouteWaypoint` re-export aliases, and importing `SSDataDomain` directly at the remaining app and test call sites that still used those shared domain types.
+- 2026-03-29: started Slice 7 by moving the old `Route+Realm` compatibility surface out of production and into `UnitTests/Support`, leaving only a narrow runtime waypoint-refresh helper in the backend file, and trimming the dead `ReferenceEntityError` cases plus the unused `markerParametersForCloudStore(markerID:entity:)` helper from `RealmReferenceEntity.swift`.
 
 ## Next Steps
-1. Start Slice 7 and delete any Realm-contained bridge/query helpers whose last production callers disappeared during the registry, graph/cache, and shared-model cleanup.
+1. Continue Slice 7 by extracting or deleting the remaining `RealmReferenceEntity` entrypoints that are still only used by unit-test bridge code.
 2. Revisit whether the package-side protocol seams in `SoundscapeIOSData` are still earning their keep now that the app-facing route/reference/POI/graph/cache surface is concrete and the model alias layer is gone.
 3. After the remaining containment trim settles, decide whether the pre-existing `MarkerParameters+POISerialization.swift` build failure belongs in this plan or a separate common-module fix.
 
