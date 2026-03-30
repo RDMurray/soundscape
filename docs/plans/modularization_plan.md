@@ -37,7 +37,7 @@ Current assessment as of 2026-03-29:
   - production app code still goes through `StorageServiceRegistry`, but both the app-facing surface and install/bootstrap now use app-owned callback bundles instead of existential services
   - `SoundscapeIOSData` no longer carries a package-side storage protocol layer; it is back to bridge/value types while the concrete app registry owns composition
   - graph/cache reads now have an explicit registry lookup composition point, a dedicated graph-read type, a dedicated cache-read helper, and an explicit sync resolved-spatial surface; the mirror itself is still long-lived containment debt
-  - production route/reference/POI/bootstrap and isolated backend tests now wire concrete collaborators explicitly, so the GRDB service layer no longer hides cross-service or cache-helper fallback construction in its public initializers
+  - production route/reference/POI/bootstrap and isolated backend tests now wire concrete collaborators explicitly, and the registry wrapper surfaces no longer carry test-only backend-type metadata
 - Realm remains intentional long-lived containment debt:
   - keep the migration/import/runtime boundary
   - do not schedule deletion here
@@ -240,6 +240,22 @@ Exit criteria:
 - sync POI/intersection/road fallback reads route through `StorageServiceRegistry.resolvedSpatialData`
 - the registry no longer carries special-case static resolved-lookup helper methods
 
+### Slice 13. Drop Wrapper Type Introspection
+Completed 2026-03-30.
+
+Goals:
+- remove backend-type inspection metadata from the app-owned registry wrapper surfaces
+- keep the production API about operations, not test-only implementation identity
+
+Expected work:
+- delete `backingServiceType` storage from the route/reference/POI/graph/cache wrapper values
+- remove bootstrap/test construction parameters that only existed to populate that metadata
+- drop the unit tests that only asserted wrapper type identity instead of behavior
+
+Exit criteria:
+- registry wrapper values no longer carry backend-type metadata
+- bootstrap and unit-test support construct wrappers from operations only
+
 ## Validation Strategy
 Default validation while Realm remains in the tree:
 - `bash apps/common/Scripts/check_forbidden_imports.sh`
@@ -271,6 +287,7 @@ Use them selectively:
 - 2026-03-29: completed Slice 10 by removing hidden cross-service fallback construction from `GRDBRouteStorageService`, `GRDBReferenceStorageService`, and `GRDBSpatialGraphReadService`, wiring those collaborators explicitly in production bootstrap and unit-test support, and adding a small backend-test helper so isolated package tests build the same explicit local service graph.
 - 2026-03-30: completed Slice 11 by removing the remaining `cacheService`-only convenience construction from `GRDBEstimatedAddressService` and `GRDBPointOfInterestStorageService`, wiring cache-read/address helpers explicitly in production bootstrap and unit-test support, and updating the backend package tests to construct the same explicit cache-only service graph.
 - 2026-03-30: completed Slice 12 by replacing the registry's ad hoc `resolvedPointOfInterest` / `resolvedIntersections` / `resolvedRoads` helpers with an explicit `StorageResolvedSpatialData` surface, moving the loaded-context fallback behavior into installed composition, and updating the remaining sync app/test call sites to use that bundle directly.
+- 2026-03-30: completed Slice 13 by deleting `backingServiceType` metadata from the registry wrapper values, removing the corresponding bootstrap and test wiring parameters, and dropping the unit-test assertions that only inspected backend type identity.
 
 ## Next Steps
 1. Reassess whether `StorageServiceRegistry` itself should stay as the app-wide composition surface or shrink further into a smaller concrete app data container.

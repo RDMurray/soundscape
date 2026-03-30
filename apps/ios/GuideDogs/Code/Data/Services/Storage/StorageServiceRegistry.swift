@@ -12,7 +12,6 @@ import SoundscapeIOSData
 
 @MainActor
 struct StorageSpatialGraph {
-    private let backingServiceTypeValue: Any.Type
     private let pointOfInterestByKey: (String?) async -> POI?
     private let roadByKey: (String) async -> Road?
     private let roadTypeForKey: (String) async -> String?
@@ -25,7 +24,6 @@ struct StorageSpatialGraph {
     private let genericLocationsNearLocation: (CLLocation, CLLocationDistance?) async -> [POI]
 
     init(
-        backingServiceType: Any.Type,
         pointOfInterestByKey: @escaping (String?) async -> POI?,
         roadByKey: @escaping (String) async -> Road?,
         roadTypeForKey: @escaping (String) async -> String?,
@@ -37,7 +35,6 @@ struct StorageSpatialGraph {
         tileSnapshotsAroundLocation: @escaping (CLLocation, CLLocationDistance, UInt) async -> [SpatialDataTileSnapshot],
         genericLocationsNearLocation: @escaping (CLLocation, CLLocationDistance?) async -> [POI]
     ) {
-        backingServiceTypeValue = backingServiceType
         self.pointOfInterestByKey = pointOfInterestByKey
         self.roadByKey = roadByKey
         self.roadTypeForKey = roadTypeForKey
@@ -48,10 +45,6 @@ struct StorageSpatialGraph {
         self.markersNearCoordinate = markersNearCoordinate
         self.tileSnapshotsAroundLocation = tileSnapshotsAroundLocation
         self.genericLocationsNearLocation = genericLocationsNearLocation
-    }
-
-    var backingServiceType: Any.Type {
-        backingServiceTypeValue
     }
 
     func pointOfInterest(byKey key: String?) async -> POI? {
@@ -96,7 +89,6 @@ struct StorageSpatialGraph {
 }
 
 struct StorageSpatialCache: @unchecked Sendable {
-    private let backingServiceTypeValue: Any.Type
     private let clearCacheFilesBlock: @MainActor () -> Bool
     private let tileFetchStatusBlock: @MainActor (VectorTile) throws -> SpatialCacheTileFetchStatus
     private let storeFetchedTileBlock: @MainActor (VectorTile, [String: Any], String, SuperCategories) throws -> Void
@@ -106,7 +98,6 @@ struct StorageSpatialCache: @unchecked Sendable {
     private let cachedTileETagBlock: (VectorTile) throws -> String
 
     init(
-        backingServiceType: Any.Type,
         clearCacheFiles: @escaping @MainActor () -> Bool,
         tileFetchStatus: @escaping @MainActor (VectorTile) throws -> SpatialCacheTileFetchStatus,
         storeFetchedTile: @escaping @MainActor (VectorTile, [String: Any], String, SuperCategories) throws -> Void,
@@ -115,7 +106,6 @@ struct StorageSpatialCache: @unchecked Sendable {
         expireCachedTiles: @escaping @MainActor () throws -> Void,
         cachedTileETag: @escaping (VectorTile) throws -> String
     ) {
-        backingServiceTypeValue = backingServiceType
         clearCacheFilesBlock = clearCacheFiles
         tileFetchStatusBlock = tileFetchStatus
         storeFetchedTileBlock = storeFetchedTile
@@ -123,10 +113,6 @@ struct StorageSpatialCache: @unchecked Sendable {
         refreshCachedTileBlock = refreshCachedTile
         expireCachedTilesBlock = expireCachedTiles
         cachedTileETagBlock = cachedTileETag
-    }
-
-    var backingServiceType: Any.Type {
-        backingServiceTypeValue
     }
 
     @MainActor
@@ -171,7 +157,6 @@ struct StorageSpatialCache: @unchecked Sendable {
 
 @MainActor
 struct StorageRoutes {
-    private let backingServiceTypeValue: Any.Type
     private let routesBlock: () async -> [Route]
     private let routeIDsBlock: (StorageListSortOrder, SSGeoLocation?) async -> [String]
     private let routeByIDBlock: (String) async -> Route?
@@ -191,7 +176,6 @@ struct StorageRoutes {
     private let reversedRouteFactory: (Route) async throws -> Route?
 
     init(
-        backingServiceType: Any.Type,
         routes: @escaping () async -> [Route],
         routeIDs: @escaping (StorageListSortOrder, SSGeoLocation?) async -> [String],
         routeByID: @escaping (String) async -> Route?,
@@ -210,7 +194,6 @@ struct StorageRoutes {
         removeAllRoutes: @escaping () async throws -> Void,
         reversedRouteFactory: @escaping (Route) async throws -> Route?
     ) {
-        backingServiceTypeValue = backingServiceType
         routesBlock = routes
         routeIDsBlock = routeIDs
         routeByIDBlock = routeByID
@@ -228,10 +211,6 @@ struct StorageRoutes {
         deleteRouteBlock = deleteRoute
         removeAllRoutesBlock = removeAllRoutes
         self.reversedRouteFactory = reversedRouteFactory
-    }
-
-    var backingServiceType: Any.Type {
-        backingServiceTypeValue
     }
 
     func routes() async -> [Route] {
@@ -305,7 +284,6 @@ struct StorageRoutes {
 
 @MainActor
 struct StorageReferences {
-    private let backingServiceTypeValue: Any.Type
     private let referenceEntitiesBlock: () async -> [ReferenceEntity]
     private let referenceEntityByIDBlock: (String) async -> ReferenceEntity?
     private let referenceEntityByEntityKeyBlock: (String) async -> ReferenceEntity?
@@ -334,7 +312,6 @@ struct StorageReferences {
     private let clearNewReferenceEntitiesAndRoutesBlock: () async throws -> Void
 
     init(
-        backingServiceType: Any.Type,
         referenceEntities: @escaping () async -> [ReferenceEntity],
         referenceEntityByID: @escaping (String) async -> ReferenceEntity?,
         referenceEntityByEntityKey: @escaping (String) async -> ReferenceEntity?,
@@ -362,7 +339,6 @@ struct StorageReferences {
         cleanCorruptReferenceEntities: @escaping () async throws -> Void,
         clearNewReferenceEntitiesAndRoutes: @escaping () async throws -> Void
     ) {
-        backingServiceTypeValue = backingServiceType
         referenceEntitiesBlock = referenceEntities
         referenceEntityByIDBlock = referenceEntityByID
         referenceEntityByEntityKeyBlock = referenceEntityByEntityKey
@@ -389,10 +365,6 @@ struct StorageReferences {
         restoreCachedAddressesBlock = restoreCachedAddresses
         cleanCorruptReferenceEntitiesBlock = cleanCorruptReferenceEntities
         clearNewReferenceEntitiesAndRoutesBlock = clearNewReferenceEntitiesAndRoutes
-    }
-
-    var backingServiceType: Any.Type {
-        backingServiceTypeValue
     }
 
     func referenceEntities() async -> [ReferenceEntity] {
@@ -508,7 +480,6 @@ struct StorageReferences {
 
 @MainActor
 struct StoragePointsOfInterest {
-    private let backingServiceTypeValue: Any.Type
     private let pointOfInterestByKey: (String) async -> POI?
     private let recentlySelectedPointsOfInterestBlock: () async -> [POI]
     private let estimatedAddressNearLocation: (SSGeoLocation) async -> EstimatedAddressReadData?
@@ -516,23 +487,17 @@ struct StoragePointsOfInterest {
     private let materializePointOfInterestBlock: (LocationParameters) async throws -> POI
 
     init(
-        backingServiceType: Any.Type,
         pointOfInterestByKey: @escaping (String) async -> POI?,
         recentlySelectedPointsOfInterest: @escaping () async -> [POI],
         estimatedAddressNearLocation: @escaping (SSGeoLocation) async -> EstimatedAddressReadData?,
         markPointOfInterestSelected: @escaping (String) async throws -> Void,
         materializePointOfInterest: @escaping (LocationParameters) async throws -> POI
     ) {
-        backingServiceTypeValue = backingServiceType
         self.pointOfInterestByKey = pointOfInterestByKey
         recentlySelectedPointsOfInterestBlock = recentlySelectedPointsOfInterest
         self.estimatedAddressNearLocation = estimatedAddressNearLocation
         markPointOfInterestSelectedBlock = markPointOfInterestSelected
         materializePointOfInterestBlock = materializePointOfInterest
-    }
-
-    var backingServiceType: Any.Type {
-        backingServiceTypeValue
     }
 
     func pointOfInterest(byKey key: String) async -> POI? {

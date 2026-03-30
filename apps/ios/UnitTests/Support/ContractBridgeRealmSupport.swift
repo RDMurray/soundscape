@@ -605,7 +605,6 @@ struct ContractBackedPointOfInterestStorageService {
 extension ContractBackedSpatialGraphReadService {
     func storageSpatialGraph() -> StorageSpatialGraph {
         StorageSpatialGraph(
-            backingServiceType: Self.self,
             pointOfInterestByKey: pointOfInterest(byKey:),
             roadByKey: road(byKey:),
             roadTypeForKey: roadType(forKey:),
@@ -626,7 +625,6 @@ extension ContractBackedRouteStorageService {
         reversedRouteFactory: @escaping (Route) async throws -> Route?
     ) -> StorageRoutes {
         StorageRoutes(
-            backingServiceType: Self.self,
             routes: routes,
             routeIDs: routeIDs(sortedBy:userLocation:),
             routeByID: route(byID:),
@@ -652,7 +650,6 @@ extension ContractBackedRouteStorageService {
 extension ContractBackedReferenceStorageService {
     func storageReferences() -> StorageReferences {
         StorageReferences(
-            backingServiceType: Self.self,
             referenceEntities: referenceEntities,
             referenceEntityByID: referenceEntity(byID:),
             referenceEntityByEntityKey: referenceEntity(byEntityKey:),
@@ -687,7 +684,6 @@ extension ContractBackedReferenceStorageService {
 extension ContractBackedPointOfInterestStorageService {
     func storagePointsOfInterest() -> StoragePointsOfInterest {
         StoragePointsOfInterest(
-            backingServiceType: Self.self,
             pointOfInterestByKey: pointOfInterest(byKey:),
             recentlySelectedPointsOfInterest: recentlySelectedPointsOfInterest,
             estimatedAddressNearLocation: estimatedAddress(near:),

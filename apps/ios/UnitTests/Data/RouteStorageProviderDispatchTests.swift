@@ -237,7 +237,6 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         )
         StorageServiceRegistry.installDefaults(
             spatialCache: StorageSpatialCache(
-                backingServiceType: GRDBSpatialCacheMaintenanceService.self,
                 clearCacheFiles: cacheService.clearCacheFiles,
                 tileFetchStatus: cacheService.tileFetchStatus(for:),
                 storeFetchedTile: cacheService.storeFetchedTile(_:parsedData:etag:superCategories:),

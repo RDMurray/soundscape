@@ -86,7 +86,6 @@ private func configureSpatialData(
     )
     StorageServiceRegistry.installDefaults(
         spatialCache: StorageSpatialCache(
-            backingServiceType: GRDBSpatialCacheMaintenanceService.self,
             clearCacheFiles: cacheService.clearCacheFiles,
             tileFetchStatus: cacheService.tileFetchStatus(for:),
             storeFetchedTile: cacheService.storeFetchedTile(_:parsedData:etag:superCategories:),
@@ -824,15 +823,6 @@ final class DataContractRegistryDispatchTests: XCTestCase {
         XCTAssertEqual(mock.routeByKeyCalls, [route.id])
         XCTAssertEqual(mock.referenceByIDCalls, [reference.id])
         XCTAssertEqual(mock.poiByKeyCalls, ["poi-1"])
-    }
-
-    func testRealmDefaultsInstallConcreteStorageRegistryEntryPoints() {
-        DataContractRegistry.configureWithRealmDefaults()
-
-        XCTAssertTrue(StorageServiceRegistry.routes.backingServiceType == GRDBRouteStorageService.self)
-        XCTAssertTrue(StorageServiceRegistry.references.backingServiceType == GRDBReferenceStorageService.self)
-        XCTAssertTrue(StorageServiceRegistry.spatialGraphRead.backingServiceType == GRDBSpatialGraphReadService.self)
-        XCTAssertTrue(StorageServiceRegistry.pointsOfInterest.backingServiceType == GRDBPointOfInterestStorageService.self)
     }
 
     func testSpatialDataDispatchesToConfiguredUnifiedContract() async throws {

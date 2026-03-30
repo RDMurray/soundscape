@@ -75,7 +75,6 @@ extension StorageServiceRegistry {
 
         installDefaults(
             spatialCache: StorageSpatialCache(
-                backingServiceType: GRDBSpatialCacheMaintenanceService.self,
                 clearCacheFiles: cacheService.clearCacheFiles,
                 tileFetchStatus: cacheService.tileFetchStatus(for:),
                 storeFetchedTile: cacheService.storeFetchedTile(_:parsedData:etag:superCategories:),
@@ -107,7 +106,6 @@ extension StorageServiceRegistry {
                 }
             ),
             spatialGraphRead: StorageSpatialGraph(
-                backingServiceType: GRDBSpatialGraphReadService.self,
                 pointOfInterestByKey: graphReadService.pointOfInterest(byKey:),
                 roadByKey: graphReadService.road(byKey:),
                 roadTypeForKey: graphReadService.roadType(forKey:),
@@ -120,7 +118,6 @@ extension StorageServiceRegistry {
                 genericLocationsNearLocation: graphReadService.genericLocations(near:range:)
             ),
             routeStorage: StorageRoutes(
-                backingServiceType: GRDBRouteStorageService.self,
                 routes: routeService.routes,
                 routeIDs: routeService.routeIDs(sortedBy:userLocation:),
                 routeByID: routeService.route(byID:),
@@ -140,7 +137,6 @@ extension StorageServiceRegistry {
                 reversedRouteFactory: routeService.createReversedRoute(from:)
             ),
             referenceStorage: StorageReferences(
-                backingServiceType: GRDBReferenceStorageService.self,
                 referenceEntities: referenceService.referenceEntities,
                 referenceEntityByID: referenceService.referenceEntity(byID:),
                 referenceEntityByEntityKey: referenceService.referenceEntity(byEntityKey:),
@@ -169,7 +165,6 @@ extension StorageServiceRegistry {
                 clearNewReferenceEntitiesAndRoutes: referenceService.clearNewReferenceEntitiesAndRoutes
             ),
             pointOfInterestStorage: StoragePointsOfInterest(
-                backingServiceType: GRDBPointOfInterestStorageService.self,
                 pointOfInterestByKey: pointOfInterestService.pointOfInterest(byKey:),
                 recentlySelectedPointsOfInterest: pointOfInterestService.recentlySelectedPointsOfInterest,
                 estimatedAddressNearLocation: pointOfInterestService.estimatedAddress(near:),
