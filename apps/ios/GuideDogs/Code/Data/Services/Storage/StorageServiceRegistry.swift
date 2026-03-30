@@ -551,7 +551,8 @@ struct StorageResolvedSpatialData {
 }
 
 @MainActor
-private struct StorageServiceDefaults {
+private struct InstalledStorageServices {
+    let spatialCache: StorageSpatialCache
     let resolvedSpatialData: StorageResolvedSpatialData
     let spatialGraphRead: StorageSpatialGraph
     let routes: StorageRoutes
@@ -561,11 +562,9 @@ private struct StorageServiceDefaults {
 
 @MainActor
 enum StorageServiceRegistry {
-    nonisolated(unsafe) private static var installedSpatialCache: StorageSpatialCache?
+    nonisolated(unsafe) private static var installedServices: InstalledStorageServices?
 
-    private static var installedDefaults: StorageServiceDefaults?
-
-    static func installDefaults(
+    static func install(
         spatialCache: StorageSpatialCache,
         resolvedSpatialData: StorageResolvedSpatialData,
         spatialGraphRead: StorageSpatialGraph,
@@ -573,8 +572,8 @@ enum StorageServiceRegistry {
         referenceStorage: StorageReferences,
         pointOfInterestStorage: StoragePointsOfInterest
     ) {
-        installedSpatialCache = spatialCache
-        installedDefaults = StorageServiceDefaults(
+        installedServices = InstalledStorageServices(
+            spatialCache: spatialCache,
             resolvedSpatialData: resolvedSpatialData,
             spatialGraphRead: spatialGraphRead,
             routes: routeStorage,
@@ -584,48 +583,43 @@ enum StorageServiceRegistry {
     }
 
     static func resetForTesting() {
-        installedDefaults = nil
-        installedSpatialCache = nil
+        installedServices = nil
     }
 
     static var spatialGraphRead: StorageSpatialGraph {
-        requireInstalledDefaults().spatialGraphRead
+        requireInstalledServices().spatialGraphRead
     }
 
     nonisolated static var spatialCache: StorageSpatialCache {
-        guard let installedSpatialCache else {
+        guard let installedServices else {
             preconditionFailure("StorageServiceRegistry spatial cache was used before installation")
         }
 
-        return installedSpatialCache
+        return installedServices.spatialCache
     }
 
     static var routes: StorageRoutes {
-        requireInstalledDefaults().routes
+        requireInstalledServices().routes
     }
 
     static var references: StorageReferences {
-        requireInstalledDefaults().references
+        requireInstalledServices().references
     }
 
     static var pointsOfInterest: StoragePointsOfInterest {
-        requireInstalledDefaults().pointsOfInterest
+        requireInstalledServices().pointsOfInterest
     }
 
     static var resolvedSpatialData: StorageResolvedSpatialData {
-        requireInstalledDefaults().resolvedSpatialData
+        requireInstalledServices().resolvedSpatialData
     }
 
-    static func createReversedRoute(from route: Route) async throws -> Route? {
-        try await routes.createReversedRoute(from: route)
-    }
-
-    private static func requireInstalledDefaults() -> StorageServiceDefaults {
-        guard let installedDefaults else {
-            preconditionFailure("StorageServiceRegistry defaults were used before installation")
+    private static func requireInstalledServices() -> InstalledStorageServices {
+        guard let installedServices else {
+            preconditionFailure("StorageServiceRegistry services were used before installation")
         }
 
-        return installedDefaults
+        return installedServices
     }
 }
 

@@ -34,7 +34,7 @@ Current assessment as of 2026-03-29:
 - direct GRDB is the production storage path
 - `SSGRDB` is the shared home for the portable GRDB storage logic
 - the main remaining readability problem is app-surface architecture debt:
-  - production app code still goes through `StorageServiceRegistry`, but both the app-facing surface and install/bootstrap now use app-owned callback bundles instead of existential services
+  - production app code still goes through `StorageServiceRegistry`, but both the app-facing surface and install/bootstrap now use app-owned callback bundles inside one installed concrete-services bundle instead of existential services
   - `SoundscapeIOSData` no longer carries a package-side storage protocol layer; it is back to bridge/value types while the concrete app registry owns composition
   - graph/cache reads now have an explicit registry lookup composition point, a dedicated graph-read type, a dedicated cache-read helper, and an explicit sync resolved-spatial surface; the mirror itself is still long-lived containment debt
   - production route/reference/POI/bootstrap and isolated backend tests now wire concrete collaborators explicitly, and the registry wrapper surfaces no longer carry test-only backend-type metadata
@@ -169,7 +169,7 @@ Goals:
 
 Expected work:
 - delete the storage-service protocol definitions from `SoundscapeIOSData`
-- make `StorageServiceRegistry.installDefaults(...)` accept concrete storage wrapper bundles directly
+- make `StorageServiceRegistry.install(...)` accept concrete storage wrapper bundles directly
 - move any remaining test bridge adaptation into unit-test support instead of package interfaces
 
 Exit criteria:
@@ -256,6 +256,22 @@ Exit criteria:
 - registry wrapper values no longer carry backend-type metadata
 - bootstrap and unit-test support construct wrappers from operations only
 
+### Slice 14. Collapse Installed Registry State
+Completed 2026-03-30.
+
+Goals:
+- reduce the registry's remaining internal service-locator shape
+- keep installation and retrieval centered on one installed concrete-services bundle instead of split state plus extra convenience helpers
+
+Expected work:
+- replace the split installed cache/defaults storage with one installed-services container
+- rename `installDefaults(...)` to `install(...)` so the registry reads like active composition rather than fallback defaults
+- remove registry convenience that only wraps `routes.createReversedRoute(...)`
+
+Exit criteria:
+- `StorageServiceRegistry` stores one installed concrete-services bundle internally
+- route reversal goes through `StorageServiceRegistry.routes` directly rather than another registry helper
+
 ## Validation Strategy
 Default validation while Realm remains in the tree:
 - `bash apps/common/Scripts/check_forbidden_imports.sh`
@@ -282,12 +298,13 @@ Use them selectively:
 - 2026-03-29: completed Slice 6 by moving shared `ReferenceEntity` presentation/distance logic into `SoundscapeIOSData`, deleting the duplicate `ReferenceEntity` extension from `RealmReferenceEntity.swift`, removing the app-local `Route` / `RouteWaypoint` re-export aliases, and importing `SSDataDomain` directly at the remaining app and test call sites that still used those shared domain types.
 - 2026-03-29: completed Slice 7 by moving the old `Route+Realm` compatibility surface out of production and into `UnitTests/Support`, leaving only a narrow runtime waypoint-refresh helper in the backend file, and by moving the remaining sync `RealmReferenceEntity` compatibility APIs into `UnitTests/Support/RealmReferenceEntityCompatibility.swift` so the production Realm file now keeps only the Realm object/model surface plus presentation conveniences.
 - 2026-03-29: completed a follow-on app-surface cleanup after Slice 7 by changing `StorageServiceRegistry` to capture callback bundles instead of storing `any ...Service` existentials internally, leaving the package-side storage protocols only at the install/bootstrap seam for now.
-- 2026-03-29: completed Slice 8 by deleting the package-side storage-service protocols from `SoundscapeIOSData`, changing `StorageServiceRegistry.installDefaults(...)` to accept concrete wrapper bundles directly, and moving the remaining test-bridge adaptation into unit-test support helpers.
+- 2026-03-29: completed Slice 8 by deleting the package-side storage-service protocols from `SoundscapeIOSData`, changing `StorageServiceRegistry.install(...)` to accept concrete wrapper bundles directly, and moving the remaining test-bridge adaptation into unit-test support helpers.
 - 2026-03-29: completed Slice 9 by introducing `GRDBSpatialCacheReadService`, moving mirror-backed POI/road/intersection/tile/address reads onto that dedicated helper, and leaving `GRDBSpatialCacheMaintenanceService` focused on cache lifecycle and write-side responsibilities.
 - 2026-03-29: completed Slice 10 by removing hidden cross-service fallback construction from `GRDBRouteStorageService`, `GRDBReferenceStorageService`, and `GRDBSpatialGraphReadService`, wiring those collaborators explicitly in production bootstrap and unit-test support, and adding a small backend-test helper so isolated package tests build the same explicit local service graph.
 - 2026-03-30: completed Slice 11 by removing the remaining `cacheService`-only convenience construction from `GRDBEstimatedAddressService` and `GRDBPointOfInterestStorageService`, wiring cache-read/address helpers explicitly in production bootstrap and unit-test support, and updating the backend package tests to construct the same explicit cache-only service graph.
 - 2026-03-30: completed Slice 12 by replacing the registry's ad hoc `resolvedPointOfInterest` / `resolvedIntersections` / `resolvedRoads` helpers with an explicit `StorageResolvedSpatialData` surface, moving the loaded-context fallback behavior into installed composition, and updating the remaining sync app/test call sites to use that bundle directly.
 - 2026-03-30: completed Slice 13 by deleting `backingServiceType` metadata from the registry wrapper values, removing the corresponding bootstrap and test wiring parameters, and dropping the unit-test assertions that only inspected backend type identity.
+- 2026-03-30: completed Slice 14 by collapsing the registry's split installed state into one installed concrete-services bundle, renaming `installDefaults(...)` to `install(...)`, and removing the extra registry helper that only wrapped route reversal.
 
 ## Next Steps
 1. Reassess whether `StorageServiceRegistry` itself should stay as the app-wide composition surface or shrink further into a smaller concrete app data container.

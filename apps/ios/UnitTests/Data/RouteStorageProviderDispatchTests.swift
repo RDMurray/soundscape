@@ -235,7 +235,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                 )
             }
         )
-        StorageServiceRegistry.installDefaults(
+        StorageServiceRegistry.install(
             spatialCache: StorageSpatialCache(
                 clearCacheFiles: cacheService.clearCacheFiles,
                 tileFetchStatus: cacheService.tileFetchStatus(for:),

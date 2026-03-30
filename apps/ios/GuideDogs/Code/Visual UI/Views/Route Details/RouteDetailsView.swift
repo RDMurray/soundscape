@@ -293,7 +293,7 @@ extension RouteDetailsView {
                         return
                     }
 
-                    if let reversedRoute = try await StorageServiceRegistry.createReversedRoute(from: existingRoute) {
+                    if let reversedRoute = try await StorageServiceRegistry.routes.createReversedRoute(from: existingRoute) {
                         let targetDetail = RouteDetail(source: .cache(route: reversedRoute))
                         guard let guidance = makeRouteGuidance(targetDetail) else {
                             return

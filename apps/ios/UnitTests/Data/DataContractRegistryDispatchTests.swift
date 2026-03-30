@@ -84,7 +84,7 @@ private func configureSpatialData(
             )
         }
     )
-    StorageServiceRegistry.installDefaults(
+    StorageServiceRegistry.install(
         spatialCache: StorageSpatialCache(
             clearCacheFiles: cacheService.clearCacheFiles,
             tileFetchStatus: cacheService.tileFetchStatus(for:),
