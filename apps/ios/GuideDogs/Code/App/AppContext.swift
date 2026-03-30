@@ -1147,7 +1147,7 @@ class AppContext {
     private(set) var deviceManager: DeviceManager
     private(set) var cloudKeyValueStore: CloudKeyValueStore
     private var installedDataServices: AppDataServices?
-    nonisolated(unsafe) private static var installedSpatialCache: StorageSpatialCache?
+    nonisolated(unsafe) private static var installedSpatialCache: SpatialCache?
 
     private(set) var isFirstLaunch = false
     
@@ -1224,7 +1224,7 @@ class AppContext {
         return .standard
     }
 
-    nonisolated static var spatialCache: StorageSpatialCache {
+    nonisolated static var spatialCache: SpatialCache {
         guard let installedSpatialCache else {
             preconditionFailure("AppContext spatial cache was used before installation")
         }
@@ -1353,21 +1353,21 @@ class AppContext {
     }
 
     func installDataServices(
-        spatialCache: StorageSpatialCache,
-        resolvedSpatialData: StorageResolvedSpatialData,
-        spatialGraphRead: StorageSpatialGraph,
-        routeStorage: StorageRoutes,
-        referenceStorage: StorageReferences,
-        pointOfInterestStorage: StoragePointsOfInterest
+        spatialCache: SpatialCache,
+        resolvedSpatialData: ResolvedSpatialData,
+        spatialGraph: SpatialGraph,
+        routes: Routes,
+        references: References,
+        pointsOfInterest: PointsOfInterest
     ) {
         installDataServices(
             AppDataServices(
                 spatialCache: spatialCache,
                 resolvedSpatialData: resolvedSpatialData,
-                spatialGraphRead: spatialGraphRead,
-                routeStorage: routeStorage,
-                referenceStorage: referenceStorage,
-                pointOfInterestStorage: pointOfInterestStorage
+                spatialGraph: spatialGraph,
+                routes: routes,
+                references: references,
+                pointsOfInterest: pointsOfInterest
             )
         )
     }

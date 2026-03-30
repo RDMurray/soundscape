@@ -15,7 +15,7 @@ The target end state is:
 
 ## Scope
 In scope:
-- replacing `StorageServiceRegistry` with an app-owned concrete data container
+- replacing the old storage-registry seam with an app-owned concrete data container
 - converting production callers in large feature batches
 - deleting misleading `Temp Models` and alias residue
 - moving backend-specific helpers out of app-owned model code
@@ -61,7 +61,7 @@ Exit criteria:
 Completed 2026-03-30.
 
 Goals:
-- replace `StorageServiceRegistry` with a concrete app-owned `AppDataServices` container
+- replace the old storage-registry seam with a concrete app-owned `AppDataServices` container
 - make `AppContext` own the installed data services
 - rename bootstrap so it reads as app-data bootstrap, not contract-registry fallback
 
@@ -72,7 +72,7 @@ Expected work:
 - rename `DataContractRegistry+RealmDefaults.swift` to a truthful bootstrap file and rename `configureWithRealmDefaults(...)`
 
 Exit criteria:
-- no production use of `StorageServiceRegistry`
+- no registry compatibility layer left in production or test bootstrap code
 - no production symbol names implying contract-era defaults
 
 ### Slice 3. Production Caller Conversion
@@ -145,11 +145,12 @@ Focused scenarios to keep covered:
 
 ## Progress Updates
 - 2026-03-30: replaced the active modularization plan with the final readability cleanup plan.
-- 2026-03-30: completed the app-data-container cutover by introducing `AppDataServices`, moving installed data-service ownership onto `AppContext`, renaming the production bootstrap symbols to `RealmAppDataBootstrap`, and converting production app callers from `StorageServiceRegistry` to `AppContext.shared.dataServices` while leaving the registry as a temporary compatibility shim for tests.
+- 2026-03-30: completed the app-data-container cutover by introducing `AppDataServices`, moving installed data-service ownership onto `AppContext`, renaming the production bootstrap symbols to `RealmAppDataBootstrap`, and converting production app callers from the old storage-registry seam to `AppContext.shared.dataServices`.
 - 2026-03-30: completed the primary caller-conversion slice by moving the registry-shaped install/reset usage in the main app and test-support surfaces onto `AppContext`-owned data services, leaving the compatibility registry shim with no production callers and no primary test bootstrap role.
 - 2026-03-30: completed the model-truth slice by moving `Route`, `ReferenceEntity`, and route-waypoint helpers into truthful serialization/extension/UI homes, deleting the app-side `Path` alias, and removing the `Temp Models` project structure.
 - 2026-03-30: completed the backend-containment slice by renaming the runtime bootstrap file to `RealmAppDataBootstrap.swift`, deleting the redundant app-owned `GDASpatialDataResultEntity+Distance.swift` compatibility file, and aligning the package/checker/docs surfaces with the reduced app-owned Realm touchpoints.
+- 2026-03-30: removed the final storage-registry compatibility shim, renamed the app data wrapper types to bare noun surfaces, and rewrote the remaining tests to stop installing mock app data services.
 
 ## Next Steps
 1. Treat further data-layer simplification as follow-on work, not part of this completed readability-cleanup plan.
-2. If the compatibility shim in `StorageServiceRegistry.swift` becomes unnecessary after more test cleanup, remove it in a separate focused slice.
+2. Keep `AppDataServices` concrete and direct; do not reintroduce a static registry compatibility layer.

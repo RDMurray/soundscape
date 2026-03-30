@@ -35,19 +35,10 @@ private func makeSSGeoCoordinate(_ coordinate: CLLocationCoordinate2D) -> SSGeoC
 private func configureSpatialData(
     spatialRead: SpatialReadContract,
     spatialWrite: SpatialWriteContract? = nil,
-    spatialMaintenanceWrite: SpatialMaintenanceWriteContract? = nil,
-    cachedAddressRecords: (() async -> [AddressCacheRecord])? = nil,
-    restoreCachedAddresses: (([AddressCacheRecord]) async throws -> Void)? = nil
+    spatialMaintenanceWrite: SpatialMaintenanceWriteContract? = nil
 ) {
     let resolvedWrite = spatialWrite ?? RealmSpatialWriteContract(spatialRead: spatialRead)
     let resolvedMaintenanceWrite = spatialMaintenanceWrite ?? RealmSpatialMaintenanceWriteContract(spatialRead: spatialRead)
-    let cacheService = GRDBSpatialCacheMaintenanceService()
-    let cacheReadService = GRDBSpatialCacheReadService(cacheService: cacheService)
-    let estimatedAddressService = GRDBEstimatedAddressService(
-        cacheReadService: cacheReadService,
-        cacheService: cacheService,
-        reverseGeocode: GRDBEstimatedAddressService.liveReverseGeocode
-    )
 
     DataContractRegistry.configure(
         spatialData: CompositeSpatialDataContract(
@@ -55,69 +46,6 @@ private func configureSpatialData(
             spatialWrite: resolvedWrite,
             spatialMaintenanceWrite: resolvedMaintenanceWrite
         )
-    )
-    let spatialGraphRead = ContractBackedSpatialGraphReadService(spatialRead: spatialRead)
-    let routeStorage = ContractBackedRouteStorageService(
-        spatialRead: spatialRead,
-        spatialWrite: resolvedWrite,
-        spatialMaintenanceWrite: resolvedMaintenanceWrite
-    )
-    let referenceStorage = ContractBackedReferenceStorageService(
-        spatialRead: spatialRead,
-        spatialWrite: resolvedWrite,
-        spatialMaintenanceWrite: resolvedMaintenanceWrite,
-        cachedAddressRecords: cachedAddressRecords ?? { [] },
-        restoreCachedAddresses: restoreCachedAddresses ?? { _ in }
-    )
-    let pointOfInterestStorage = ContractBackedPointOfInterestStorageService(
-        spatialRead: spatialRead,
-        spatialWrite: resolvedWrite,
-        estimatedAddressResolver: { location in
-            await estimatedAddressService.estimatedAddress(near: location)
-        },
-        materializePointOfInterest: { location in
-            try await PointOfInterestMaterializer.materialize(
-                from: location,
-                resolvePointOfInterestByKey: { key in
-                    await spatialRead.poi(byKey: key)
-                }
-            )
-        }
-    )
-    AppContext.shared.installDataServices(
-        spatialCache: StorageSpatialCache(
-            clearCacheFiles: cacheService.clearCacheFiles,
-            tileFetchStatus: cacheService.tileFetchStatus(for:),
-            storeFetchedTile: cacheService.storeFetchedTile(_:parsedData:etag:superCategories:),
-            trackedTiles: cacheService.trackedTiles(at:destinationCoordinate:),
-            refreshCachedTile: cacheService.refreshCachedTile(_:),
-            expireCachedTiles: cacheService.expireCachedTiles,
-            cachedTileETag: cacheService.cachedTileETag(for:)
-        ),
-        resolvedSpatialData: StorageResolvedSpatialData(
-            pointOfInterestByKey: { key in
-                guard let key else {
-                    return nil
-                }
-                return cacheReadService.resolvedPointOfInterest(byKey: key)
-            },
-            intersectionsForRoadKey: { key in
-                cacheReadService.resolvedIntersections(forRoadKey: key)
-            },
-            roadsForIntersectionKey: { key in
-                cacheReadService.resolvedRoads(forIntersectionKey: key)
-            }
-        ),
-        spatialGraphRead: spatialGraphRead.storageSpatialGraph(),
-        routeStorage: routeStorage.storageRoutes(reversedRouteFactory: { route in
-            try await Route.createReversedRoute(
-                from: route,
-                using: spatialRead,
-                spatialWrite: resolvedWrite
-            )
-        }),
-        referenceStorage: referenceStorage.storageReferences(),
-        pointOfInterestStorage: pointOfInterestStorage.storagePointsOfInterest()
     )
 }
 
@@ -719,112 +647,6 @@ final class DataContractRegistryDispatchTests: XCTestCase {
         XCTAssertEqual(tileSnapshotsCall.location.coordinate.longitude, -122.3493, accuracy: 0.0001)
     }
 
-    func testStorageServiceRegistrySpatialGraphReadUsesConfiguredContractReads() async {
-        let mock = MockSpatialReadContract()
-        let pointOfInterest = GenericLocation(lat: 47.6205, lon: -122.3493, name: "Space Needle")
-        let road = MockRoad(key: "road-1",
-                            localizedName: "Pine Street",
-                            superCategory: "roads",
-                            coordinate: SSGeoCoordinate(latitude: 47.6205, longitude: -122.3493))
-        let intersection = SoundscapeIOSData.Intersection.synthesized(
-            key: "intersection-1",
-            coordinate: CLLocationCoordinate2D(latitude: 47.6206, longitude: -122.3494),
-            roadIDs: ["road-1"]
-        )
-        let marker = ReferenceEntity(id: "marker-1",
-                                     entityKey: nil,
-                                     lastUpdatedDate: nil,
-                                     lastSelectedDate: nil,
-                                     isNew: false,
-                                     isTemp: false,
-                                     coordinate: SSGeoCoordinate(latitude: 47.6205, longitude: -122.3493),
-                                     nickname: "Marker",
-                                     estimatedAddress: nil,
-                                     annotation: nil)
-        mock.pointsOfInterestByKey["poi-1"] = pointOfInterest
-        mock.roadsByKey["road-1"] = road
-        mock.roadTypesByKey["road-1"] = "road"
-        mock.roadRoundaboutsByKey["road-1"] = true
-        mock.roadCoordinatesByKey["road-1"] = [SSGeoCoordinate(latitude: 47.6205, longitude: -122.3493)]
-        mock.intersectionsByRoadKey["road-1"] = [intersection]
-        mock.roadsByIntersectionKey["intersection-1"] = [road]
-        mock.tileSnapshotsValue = [
-            SpatialDataTileSnapshot(tile: VectorTile(tileX: 0, tileY: 0, zoom: 16),
-                                    pointsOfInterest: [pointOfInterest],
-                                    intersections: [intersection],
-                                    roads: [road])
-        ]
-        mock.referenceEntitiesNearByCoordinate["47.6205,-122.3493"] = [marker]
-        mock.genericLocationsByCoordinate["47.6205,-122.3493"] = [pointOfInterest]
-        configureSpatialData(spatialRead: mock)
-
-        let graph = AppContext.shared.dataServices.spatialGraphRead
-        let fetchedPOI = await graph.pointOfInterest(byKey: "poi-1")
-        let fetchedRoad = await graph.road(byKey: "road-1")
-        let fetchedRoadType = await graph.roadType(forKey: "road-1")
-        let fetchedRoundabout = await graph.roadIsRoundabout(forKey: "road-1")
-        let fetchedRoadCoordinates = await graph.roadCoordinates(forKey: "road-1")
-        let fetchedIntersections = await graph.intersections(forRoadKey: "road-1")
-        let fetchedRoads = await graph.roads(forIntersectionKey: "intersection-1")
-        let fetchedMarkers = await graph.markersNear(CLLocationCoordinate2D(latitude: 47.6205, longitude: -122.3493),
-                                                     range: 25)
-        let fetchedTileSnapshots = await graph.tileSnapshots(around: CLLocation(latitude: 47.6205, longitude: -122.3493),
-                                                             radius: 50,
-                                                             zoomLevel: 16)
-        let fetchedGenericLocations = await graph.genericLocations(near: CLLocation(latitude: 47.6205, longitude: -122.3493),
-                                                                   range: 25)
-
-        XCTAssertEqual((fetchedPOI as? GenericLocation)?.name, "Space Needle")
-        XCTAssertEqual(fetchedRoad?.key, "road-1")
-        XCTAssertEqual(fetchedRoadType, "road")
-        XCTAssertTrue(fetchedRoundabout)
-        XCTAssertEqual(fetchedRoadCoordinates?.map(\.latitude), [47.6205])
-        XCTAssertEqual(fetchedIntersections.map(\.key), ["intersection-1"])
-        XCTAssertEqual(fetchedRoads.map(\.key), ["road-1"])
-        XCTAssertEqual(fetchedMarkers.map(\.id), ["marker-1"])
-        XCTAssertEqual(fetchedTileSnapshots.first?.intersections.map(\.key), ["intersection-1"])
-        XCTAssertEqual((fetchedGenericLocations.first as? GenericLocation)?.name, "Space Needle")
-        XCTAssertEqual(mock.poiByKeyCalls, ["poi-1"])
-        XCTAssertEqual(mock.roadByKeyCalls, ["road-1"])
-        XCTAssertEqual(mock.roadTypeByKeyCalls, ["road-1"])
-        XCTAssertEqual(mock.roadIsRoundaboutByKeyCalls, ["road-1"])
-        XCTAssertEqual(mock.roadCoordinatesByKeyCalls, ["road-1"])
-        XCTAssertEqual(mock.intersectionsByRoadKeyCalls, ["road-1"])
-        XCTAssertEqual(mock.roadsByIntersectionKeyCalls, ["intersection-1"])
-        XCTAssertEqual(mock.referenceEntitiesNearCalls, ["47.6205,-122.3493"])
-        XCTAssertEqual(mock.genericLocationsNearCalls, ["47.6205,-122.3493"])
-        XCTAssertEqual(mock.tileSnapshotsAroundCalls.count, 1)
-    }
-
-    func testStorageServiceRegistryUsesConfiguredContractBackedDefaultServices() async {
-        let mock = MockSpatialReadContract()
-        var route = Route()
-        route.id = "route-1"
-        route.name = "Route 1"
-
-        let reference = RealmReferenceEntity(coordinate: CLLocationCoordinate2D(latitude: 47.6205, longitude: -122.3493))
-        reference.id = "marker-1"
-
-        let pointOfInterest = GenericLocation(lat: 47.6205, lon: -122.3493, name: "Space Needle")
-
-        mock.routesByKey[route.id] = route
-        mock.referenceByID[reference.id] = reference
-        mock.pointsOfInterestByKey["poi-1"] = pointOfInterest
-
-        configureSpatialData(spatialRead: mock)
-
-        let fetchedRoute = await AppContext.shared.dataServices.routes.route(byID: route.id)
-        let fetchedReference = await AppContext.shared.dataServices.references.referenceEntity(byID: reference.id)
-        let fetchedPOI = await AppContext.shared.dataServices.pointsOfInterest.pointOfInterest(byKey: "poi-1")
-
-        XCTAssertEqual(fetchedRoute?.id, route.id)
-        XCTAssertEqual(fetchedReference?.id, reference.id)
-        XCTAssertEqual((fetchedPOI as? GenericLocation)?.name, "Space Needle")
-        XCTAssertEqual(mock.routeByKeyCalls, [route.id])
-        XCTAssertEqual(mock.referenceByIDCalls, [reference.id])
-        XCTAssertEqual(mock.poiByKeyCalls, ["poi-1"])
-    }
-
     func testSpatialDataDispatchesToConfiguredUnifiedContract() async throws {
         let readMock = MockSpatialReadContract()
         let writeMock = MockSpatialWriteContract()
@@ -903,10 +725,7 @@ final class DataContractRegistryDispatchTests: XCTestCase {
 
         configureSpatialData(spatialRead: readMock,
                              spatialWrite: writeMock,
-                             spatialMaintenanceWrite: maintenanceMock,
-                             restoreCachedAddresses: { addresses in
-                                 try await maintenanceMock.restoreCachedAddresses(addresses)
-                             })
+                             spatialMaintenanceWrite: maintenanceMock)
 
         try await DataContractRegistry.spatialData.addRoute(route)
         try await DataContractRegistry.spatialData.importRouteFromCloud(route)
@@ -948,25 +767,6 @@ final class DataContractRegistryDispatchTests: XCTestCase {
         try await DataContractRegistry.spatialData.removeAllReferenceEntities()
         try await DataContractRegistry.spatialData.removeAllRoutes()
         try await DataContractRegistry.spatialData.clearNewReferenceEntitiesAndRoutes()
-        let firstAddress = SSDataContracts.AddressCacheRecord(key: "address-1",
-                                              lastSelectedDate: nil,
-                                              name: "Address 1",
-                                              estimatedAddress: SSDataContracts.EstimatedAddressReadData(addressLine: "1 Main",
-                                                                                         streetName: "Main",
-                                                                                         subThoroughfare: nil),
-                                              coordinate: SSGeoCoordinate(latitude: 47.62, longitude: -122.35),
-                                              centroidCoordinate: SSGeoCoordinate(latitude: 47.62, longitude: -122.35),
-                                              searchString: nil)
-        let secondAddress = SSDataContracts.AddressCacheRecord(key: "address-2",
-                                               lastSelectedDate: nil,
-                                               name: "Address 2",
-                                               estimatedAddress: SSDataContracts.EstimatedAddressReadData(addressLine: "2 Main",
-                                                                                          streetName: "Main",
-                                                                                          subThoroughfare: nil),
-                                               coordinate: SSGeoCoordinate(latitude: 47.63, longitude: -122.36),
-                                               centroidCoordinate: SSGeoCoordinate(latitude: 47.63, longitude: -122.36),
-                                               searchString: nil)
-        try await AppContext.shared.dataServices.references.restoreCachedAddresses([firstAddress, secondAddress])
         try await DataContractRegistry.spatialData.cleanCorruptReferenceEntities()
         try await DataContractRegistry.spatialData.removeReferenceEntity(id: markerFromEntity)
 
@@ -993,7 +793,6 @@ final class DataContractRegistryDispatchTests: XCTestCase {
         XCTAssertEqual(maintenanceMock.removeAllReferenceEntitiesCalls, 1)
         XCTAssertEqual(maintenanceMock.removeAllRoutesCalls, 1)
         XCTAssertEqual(maintenanceMock.clearNewReferenceEntitiesAndRoutesCalls, 1)
-        XCTAssertEqual(maintenanceMock.restoreCachedAddressCounts, [2])
         XCTAssertEqual(maintenanceMock.cleanCorruptReferenceEntitiesCalls, 1)
         XCTAssertEqual(writeMock.removeReferenceEntityCalls, ["marker-1"])
     }
@@ -2125,10 +1924,7 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
         let store = InMemorySpatialContractStore()
         configureSpatialData(spatialRead: store,
                              spatialWrite: store,
-                             spatialMaintenanceWrite: store,
-                             restoreCachedAddresses: { addresses in
-                                 try await store.restoreCachedAddresses(addresses)
-                             })
+                             spatialMaintenanceWrite: store)
 
         let markerID = try await DataContractRegistry.spatialData.addReferenceEntity(entityKey: "entity-marker-1",
                                                                                        nickname: "Marker",
@@ -2165,7 +1961,7 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
                                                coordinate: SSGeoCoordinate(latitude: 47.63, longitude: -122.36),
                                                centroidCoordinate: SSGeoCoordinate(latitude: 47.63, longitude: -122.36),
                                                searchString: nil)
-        try await AppContext.shared.dataServices.references.restoreCachedAddresses([firstAddress, secondAddress])
+        try await store.restoreCachedAddresses([firstAddress, secondAddress])
         XCTAssertEqual(store.restoredAddressCount, 2)
     }
 

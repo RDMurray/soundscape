@@ -326,7 +326,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
             return nil
         }
 
-        let graph = AppContext.shared.dataServices.spatialGraphRead
+        let graph = AppContext.shared.dataServices.spatialGraph
         let tileSnapshots = await graph.tileSnapshots(around: location, radius: searchDistance, zoomLevel: Self.zoomLevel)
         let markedPoints = await graph.markersNear(location.coordinate, range: searchDistance)
         let genericLocations = await graph.genericLocations(near: location, range: searchDistance)
@@ -914,7 +914,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     }
 
     private func refreshSyncSpatialCaches(around location: CLLocation) async {
-        let tileSnapshots = await AppContext.shared.dataServices.spatialGraphRead.tileSnapshots(around: location,
+        let tileSnapshots = await AppContext.shared.dataServices.spatialGraph.tileSnapshots(around: location,
                                                                                         radius: Self.cacheDistance,
                                                                                         zoomLevel: Self.zoomLevel)
         tileSnapshotCacheByTile = Dictionary(uniqueKeysWithValues: tileSnapshots.map { ($0.tile, $0) })
@@ -923,7 +923,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
 
     private func refreshReferenceCaches(around location: CLLocation) async {
         referenceEntityCache = await AppContext.shared.dataServices.references.referenceEntities()
-        genericLocationCache = await AppContext.shared.dataServices.spatialGraphRead.genericLocations(near: location,
+        genericLocationCache = await AppContext.shared.dataServices.spatialGraph.genericLocations(near: location,
                                                                                               range: nil)
     }
         

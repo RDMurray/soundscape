@@ -183,6 +183,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         ReferenceEntityRuntime.resetForTesting()
         DataRuntimeProviderRegistry.resetForTesting()
         try clearAllRoutes()
+        try clearAllReferences()
     }
 
     private func configureSpatialData(
@@ -192,13 +193,6 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
     ) {
         let resolvedWrite = spatialWrite ?? RealmSpatialWriteContract(spatialRead: spatialRead)
         let resolvedMaintenanceWrite = spatialMaintenanceWrite ?? RealmSpatialMaintenanceWriteContract(spatialRead: spatialRead)
-        let cacheService = GRDBSpatialCacheMaintenanceService()
-        let cacheReadService = GRDBSpatialCacheReadService(cacheService: cacheService)
-        let estimatedAddressService = GRDBEstimatedAddressService(
-            cacheReadService: cacheReadService,
-            cacheService: cacheService,
-            reverseGeocode: GRDBEstimatedAddressService.liveReverseGeocode
-        )
 
         DataContractRegistry.configure(
             spatialData: CompositeSpatialDataContract(
@@ -206,69 +200,6 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
                 spatialWrite: resolvedWrite,
                 spatialMaintenanceWrite: resolvedMaintenanceWrite
             )
-        )
-        let spatialGraphRead = ContractBackedSpatialGraphReadService(spatialRead: spatialRead)
-        let routeStorage = ContractBackedRouteStorageService(
-            spatialRead: spatialRead,
-            spatialWrite: resolvedWrite,
-            spatialMaintenanceWrite: resolvedMaintenanceWrite
-        )
-        let referenceStorage = ContractBackedReferenceStorageService(
-            spatialRead: spatialRead,
-            spatialWrite: resolvedWrite,
-            spatialMaintenanceWrite: resolvedMaintenanceWrite,
-            cachedAddressRecords: { [] },
-            restoreCachedAddresses: { _ in }
-        )
-        let pointOfInterestStorage = ContractBackedPointOfInterestStorageService(
-            spatialRead: spatialRead,
-            spatialWrite: resolvedWrite,
-            estimatedAddressResolver: { location in
-                await estimatedAddressService.estimatedAddress(near: location)
-            },
-            materializePointOfInterest: { location in
-                try await PointOfInterestMaterializer.materialize(
-                    from: location,
-                    resolvePointOfInterestByKey: { key in
-                        await spatialRead.poi(byKey: key)
-                    }
-                )
-            }
-        )
-        AppContext.shared.installDataServices(
-            spatialCache: StorageSpatialCache(
-                clearCacheFiles: cacheService.clearCacheFiles,
-                tileFetchStatus: cacheService.tileFetchStatus(for:),
-                storeFetchedTile: cacheService.storeFetchedTile(_:parsedData:etag:superCategories:),
-                trackedTiles: cacheService.trackedTiles(at:destinationCoordinate:),
-                refreshCachedTile: cacheService.refreshCachedTile(_:),
-                expireCachedTiles: cacheService.expireCachedTiles,
-                cachedTileETag: cacheService.cachedTileETag(for:)
-            ),
-            resolvedSpatialData: StorageResolvedSpatialData(
-                pointOfInterestByKey: { key in
-                    guard let key else {
-                        return nil
-                    }
-                    return cacheReadService.resolvedPointOfInterest(byKey: key)
-                },
-                intersectionsForRoadKey: { key in
-                    cacheReadService.resolvedIntersections(forRoadKey: key)
-                },
-                roadsForIntersectionKey: { key in
-                    cacheReadService.resolvedRoads(forIntersectionKey: key)
-                }
-            ),
-            spatialGraphRead: spatialGraphRead.storageSpatialGraph(),
-            routeStorage: routeStorage.storageRoutes(reversedRouteFactory: { route in
-                try await Route.createReversedRoute(
-                    from: route,
-                    using: spatialRead,
-                    spatialWrite: resolvedWrite
-                )
-            }),
-            referenceStorage: referenceStorage.storageReferences(),
-            pointOfInterestStorage: pointOfInterestStorage.storagePointsOfInterest()
         )
     }
 
@@ -412,17 +343,13 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         XCTAssertFalse(persistedRouteAfter.isNew)
     }
 
-    func testEncodeFromDetailUsesSpatialReadContractRouteLookup() async throws {
+    func testEncodeFromDetailUsesInstalledAppDataServices() async throws {
         let route = try createPersistedRoute(name: "EncodeRoute")
-        let readMock = MockSpatialReadContract()
-        readMock.routesByKey[route.id] = route
-        configureSpatialData(spatialRead: readMock)
 
         let detail = RouteDetail(source: .database(id: route.id))
         let data = await RouteParameters.encode(from: detail, context: .backup)
 
         XCTAssertNotNil(data)
-        XCTAssertEqual(readMock.routeByKeyCalls, [route.id])
     }
 
     func testRouteInitFromParametersUsesProvidedFirstWaypointCoordinateWithoutSyncMarkerLookup() throws {
@@ -481,25 +408,10 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         XCTAssertEqual(route.waypoints.ordered.first?.markerId, markerID)
     }
 
-    func testRouteParametersHandlerHydratesMissingFirstWaypointCoordinateViaAsyncReadContract() {
+    func testRouteParametersHandlerHydratesMissingFirstWaypointCoordinateViaInstalledAppDataServices() throws {
         let markerID = "handler-marker-\(UUID().uuidString)"
-        let storeCoordinate = CLLocationCoordinate2D(latitude: 47.6205, longitude: -122.3493)
-        let asyncReadCoordinate = CLLocationCoordinate2D(latitude: 48.1122, longitude: -122.7711)
-        let marker = RealmReferenceEntity(coordinate: storeCoordinate)
-        marker.id = markerID
-
-        let readMock = MockSpatialReadContract()
-        readMock.referenceEntitiesByID[markerID] = ReferenceEntity(id: markerID,
-                                                                   entityKey: nil,
-                                                                   lastUpdatedDate: nil,
-                                                                   lastSelectedDate: nil,
-                                                                   isNew: false,
-                                                                   isTemp: false,
-                                                                   coordinate: makeSSGeoCoordinate(asyncReadCoordinate),
-                                                                   nickname: nil,
-                                                                   estimatedAddress: nil,
-                                                                   annotation: nil)
-        configureSpatialData(spatialRead: readMock)
+        let persistedCoordinate = makeUniqueCoordinate(baseLatitude: 48.1122, baseLongitude: -122.7711)
+        _ = try createPersistedMarker(id: markerID, coordinate: persistedCoordinate)
 
         let parameters = RouteParameters(id: "handler-route-\(UUID().uuidString)",
                                          name: "Handler Route",
@@ -515,8 +427,8 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         handler.makeRoute(from: parameters) { result in
             switch result {
             case .success(let route):
-                XCTAssertEqual(route.firstWaypointLatitude ?? 0, asyncReadCoordinate.latitude, accuracy: 0.000_001)
-                XCTAssertEqual(route.firstWaypointLongitude ?? 0, asyncReadCoordinate.longitude, accuracy: 0.000_001)
+                XCTAssertEqual(route.firstWaypointLatitude ?? 0, persistedCoordinate.latitude, accuracy: 0.000_001)
+                XCTAssertEqual(route.firstWaypointLongitude ?? 0, persistedCoordinate.longitude, accuracy: 0.000_001)
             case .failure(let error):
                 XCTFail("Expected route initialization to succeed, received error: \(error)")
             }
@@ -525,26 +437,11 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         }
 
         wait(for: [expectation], timeout: 1.0)
-        XCTAssertTrue(readMock.referenceEntityByIDCalls.contains(markerID))
     }
 
-    func testRouteParametersHandlerPrefersWaypointPayloadCoordinateOverAsyncReadContract() {
+    func testRouteParametersHandlerPrefersWaypointPayloadCoordinateOverInstalledAppDataServices() {
         let markerID = "handler-payload-marker-\(UUID().uuidString)"
         let payloadCoordinate = CLLocationCoordinate2D(latitude: 47.6205, longitude: -122.3493)
-        let asyncReadCoordinate = CLLocationCoordinate2D(latitude: 48.1122, longitude: -122.7711)
-
-        let readMock = MockSpatialReadContract()
-        readMock.referenceEntitiesByID[markerID] = ReferenceEntity(id: markerID,
-                                                                   entityKey: nil,
-                                                                   lastUpdatedDate: nil,
-                                                                   lastSelectedDate: nil,
-                                                                   isNew: false,
-                                                                   isTemp: false,
-                                                                   coordinate: makeSSGeoCoordinate(asyncReadCoordinate),
-                                                                   nickname: nil,
-                                                                   estimatedAddress: nil,
-                                                                   annotation: nil)
-        configureSpatialData(spatialRead: readMock)
 
         let parameters = RouteParameters(id: "handler-route-\(UUID().uuidString)",
                                          name: "Handler Route Payload First",
@@ -574,7 +471,6 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         }
 
         wait(for: [expectation], timeout: 1.0)
-        XCTAssertFalse(readMock.referenceEntityByIDCalls.contains(markerID))
     }
 
     func testRouteWaypointLocationDetailsUseAsyncReadContractWithoutSyncFallback() async {
@@ -594,21 +490,10 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         XCTAssertEqual(readMock.referenceEntityByIDCalls, [markerID])
     }
 
-    func testRouteDetailCacheSourceHydratesWaypointsUsingSpatialReadContract() async {
+    func testRouteDetailCacheSourceHydratesWaypointsUsingInstalledAppDataServices() async throws {
         let markerID = "route-detail-marker-\(UUID().uuidString)"
         let coordinate = makeUniqueCoordinate(baseLatitude: 47.6205, baseLongitude: -122.3493)
-        let readMock = MockSpatialReadContract()
-        readMock.referenceEntitiesByID[markerID] = ReferenceEntity(id: markerID,
-                                                                   entityKey: nil,
-                                                                   lastUpdatedDate: nil,
-                                                                   lastSelectedDate: nil,
-                                                                   isNew: false,
-                                                                   isTemp: false,
-                                                                   coordinate: makeSSGeoCoordinate(coordinate),
-                                                                   nickname: "Route Detail Marker",
-                                                                   estimatedAddress: nil,
-                                                                   annotation: nil)
-        configureSpatialData(spatialRead: readMock)
+        _ = try createPersistedMarker(id: markerID, coordinate: coordinate)
 
         let route = Route(name: "Hydrated Route",
                           routeDescription: "A route description",
@@ -631,27 +516,12 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         XCTAssertEqual(detail.displayName, "Hydrated Route")
         XCTAssertEqual(detail.waypoints.count, 1)
         XCTAssertEqual(detail.waypoints.first?.markerId, markerID)
-        XCTAssertEqual(readMock.referenceEntityByIDCalls, [markerID])
     }
 
-    func testMarkerParametersInitMarkerIDUsesContractLookup() async throws {
+    func testMarkerParametersInitMarkerIDUsesInstalledAppDataServices() async throws {
         let markerID = "marker-id-\(UUID().uuidString)"
         let coordinate = makeUniqueCoordinate(baseLatitude: 47.6205, baseLongitude: -122.3493)
-        let readMock = MockSpatialReadContract()
-        readMock.markerParametersByID[markerID] = MarkerParameters(
-            id: markerID,
-            nickname: "Stored Marker",
-            annotation: nil,
-            estimatedAddress: nil,
-            lastUpdatedDate: nil,
-            location: .init(
-                name: "Stored Marker",
-                address: nil,
-                coordinate: .init(latitude: coordinate.latitude, longitude: coordinate.longitude),
-                entity: nil
-            )
-        )
-        configureSpatialData(spatialRead: readMock)
+        _ = try createPersistedMarker(id: markerID, coordinate: coordinate)
 
         let parameters = await MarkerParameters(markerId: markerID)
 
@@ -659,68 +529,22 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         XCTAssertEqual(parameters?.id, markerID)
     }
 
-    func testMarkerParametersInitGenericLocationUsesContractLookup() async throws {
+    func testMarkerParametersInitGenericLocationUsesInstalledAppDataServices() async {
         let genericLocation = GenericLocation(lat: 47.6205, lon: -122.3493, name: "Generic")
-        let expectedCoordinate = genericLocation.location.coordinate
-        let readMock = MockSpatialReadContract()
-        readMock.markerParametersByCoordinate[makeSSGeoCoordinate(expectedCoordinate)] = MarkerParameters(
-            id: "marker-generic-\(UUID().uuidString)",
-            nickname: "Generic",
-            annotation: nil,
-            estimatedAddress: nil,
-            lastUpdatedDate: nil,
-            location: .init(
-                name: "Generic",
-                address: nil,
-                coordinate: .init(latitude: expectedCoordinate.latitude, longitude: expectedCoordinate.longitude),
-                entity: nil
-            )
-        )
-        configureSpatialData(spatialRead: readMock)
-
         let parameters = await MarkerParameters(entity: genericLocation)
 
         XCTAssertNotNil(parameters)
     }
 
-    func testLocationDetailLoadEntityIDUsesContractLookup() async {
-        let entityKey = "location-detail-entity-\(UUID().uuidString)"
-        let readMock = MockSpatialReadContract()
-        let poi = GenericLocation(lat: 47.6205, lon: -122.3493, name: "Contract POI")
-        poi.key = entityKey
-        readMock.poisByKey[entityKey] = poi
-        configureSpatialData(spatialRead: readMock)
-
-        let detail = await LocationDetail.load(entityId: entityKey)
-
-        XCTAssertNotNil(detail)
-        XCTAssertEqual(detail?.entity?.key, entityKey)
-        XCTAssertEqual(readMock.poiByKeyCalls, [entityKey])
-    }
-
-    func testLocationDetailLoadEntityResolvesGenericLocationMarkerThroughContract() async {
+    func testLocationDetailLoadEntityResolvesGenericLocationMarkerThroughInstalledAppDataServices() async throws {
         let coordinate = makeUniqueCoordinate(baseLatitude: 47.6205, baseLongitude: -122.3493)
-        let readMock = MockSpatialReadContract()
         let entity = GenericLocation(lat: coordinate.latitude, lon: coordinate.longitude, name: "Generic Location")
-        let entityCoordinate = entity.location.coordinate
-        let key = "\(entityCoordinate.latitude),\(entityCoordinate.longitude)"
         let markerID = "generic-location-marker-\(UUID().uuidString)"
-        readMock.referenceEntitiesByGenericLocation[key] = ReferenceEntity(id: markerID,
-                                                                           entityKey: nil,
-                                                                           lastUpdatedDate: nil,
-                                                                           lastSelectedDate: nil,
-                                                                           isNew: false,
-                                                                           isTemp: false,
-                                                                           coordinate: makeSSGeoCoordinate(entityCoordinate),
-                                                                           nickname: "Stored Marker",
-                                                                           estimatedAddress: nil,
-                                                                           annotation: nil)
-        configureSpatialData(spatialRead: readMock)
+        _ = try createPersistedMarker(id: markerID, coordinate: entity.location.coordinate)
 
         let detail = await LocationDetail.load(entity: entity, telemetryContext: "unit_test")
 
         XCTAssertEqual(detail.markerId, markerID)
-        XCTAssertEqual(readMock.referenceEntityByGenericLocationCalls, [key])
     }
 
     func testReferenceEntityGetPOIUsesPersistenceSearchWithoutInjectedStoreFallback() {
@@ -968,34 +792,6 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         addedMarkerID = id
 
         XCTAssertEqual(id, existingMarkerID)
-    }
-
-    func testLocationParametersFetchEntityUsesSpatialReadContractPOILookup() {
-        let lookupID = "osm-lookup-id"
-        let locationParameters = LocationParameters(name: "Test Entity",
-                                                    address: nil,
-                                                    coordinate: CoordinateParameters(latitude: 47.6205, longitude: -122.3493),
-                                                    entity: EntityParameters(source: .osm, lookupInformation: lookupID))
-        let cachedEntity = GDASpatialDataResultEntity(id: lookupID, parameters: locationParameters)
-
-        let readMock = MockSpatialReadContract()
-        readMock.poisByKey[lookupID] = cachedEntity
-        configureSpatialData(spatialRead: readMock)
-
-        let expectation = expectation(description: "fetch cached entity")
-        locationParameters.fetchEntity { result in
-            switch result {
-            case .success(let entity):
-                XCTAssertTrue((entity as AnyObject) === cachedEntity)
-            case .failure(let error):
-                XCTFail("Expected success but received error: \(error)")
-            }
-
-            expectation.fulfill()
-        }
-
-        wait(for: [expectation], timeout: 1.0)
-        XCTAssertEqual(readMock.poiByKeyCalls, [lookupID])
     }
 
     func testRouteAddAsyncUsesSpatialReadContractLocationLookup() async throws {
@@ -1981,6 +1777,22 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         let store = try RealmGRDBUserDataStore.openDefaultStore()
         for route in try store.routes() {
             _ = try store.deleteRoute(id: route.id)
+        }
+    }
+
+    private func clearAllReferences() throws {
+        let database = try RealmHelper.getDatabaseRealm()
+        let references = database.objects(RealmReferenceEntity.self)
+
+        if !references.isEmpty {
+            try database.write {
+                database.delete(references)
+            }
+        }
+
+        let store = try RealmGRDBUserDataStore.openDefaultStore()
+        for reference in try store.referenceEntities() {
+            _ = try store.deleteReference(id: reference.id)
         }
     }
 }

@@ -1,5 +1,5 @@
 //
-//  StorageServiceRegistry.swift
+//  AppDataServices.swift
 //  Soundscape
 //
 //  Copyright (c) Soundscape Community Contributers.
@@ -12,7 +12,7 @@ import SSGeo
 import SoundscapeIOSData
 
 @MainActor
-struct StorageSpatialGraph {
+struct SpatialGraph {
     private let pointOfInterestByKey: (String?) async -> POI?
     private let roadByKey: (String) async -> Road?
     private let roadTypeForKey: (String) async -> String?
@@ -89,7 +89,7 @@ struct StorageSpatialGraph {
     }
 }
 
-struct StorageSpatialCache: @unchecked Sendable {
+struct SpatialCache: @unchecked Sendable {
     private let clearCacheFilesBlock: @MainActor () -> Bool
     private let tileFetchStatusBlock: @MainActor (VectorTile) throws -> SpatialCacheTileFetchStatus
     private let storeFetchedTileBlock: @MainActor (VectorTile, [String: Any], String, SuperCategories) throws -> Void
@@ -157,7 +157,7 @@ struct StorageSpatialCache: @unchecked Sendable {
 }
 
 @MainActor
-struct StorageRoutes {
+struct Routes {
     private let routesBlock: () async -> [Route]
     private let routeIDsBlock: (StorageListSortOrder, SSGeoLocation?) async -> [String]
     private let routeByIDBlock: (String) async -> Route?
@@ -284,7 +284,7 @@ struct StorageRoutes {
 }
 
 @MainActor
-struct StorageReferences {
+struct References {
     private let referenceEntitiesBlock: () async -> [ReferenceEntity]
     private let referenceEntityByIDBlock: (String) async -> ReferenceEntity?
     private let referenceEntityByEntityKeyBlock: (String) async -> ReferenceEntity?
@@ -480,7 +480,7 @@ struct StorageReferences {
 }
 
 @MainActor
-struct StoragePointsOfInterest {
+struct PointsOfInterest {
     private let pointOfInterestByKey: (String) async -> POI?
     private let recentlySelectedPointsOfInterestBlock: () async -> [POI]
     private let estimatedAddressNearLocation: (SSGeoLocation) async -> EstimatedAddressReadData?
@@ -523,7 +523,7 @@ struct StoragePointsOfInterest {
 }
 
 @MainActor
-struct StorageResolvedSpatialData {
+struct ResolvedSpatialData {
     private let pointOfInterestByKey: (String?) -> POI?
     private let intersectionsForRoadKey: (String) -> [Intersection]
     private let roadsForIntersectionKey: (String) -> [Road]
@@ -553,78 +553,27 @@ struct StorageResolvedSpatialData {
 
 @MainActor
 struct AppDataServices {
-    let spatialCache: StorageSpatialCache
-    let resolvedSpatialData: StorageResolvedSpatialData
-    let spatialGraphRead: StorageSpatialGraph
-    let routes: StorageRoutes
-    let references: StorageReferences
-    let pointsOfInterest: StoragePointsOfInterest
+    let spatialCache: SpatialCache
+    let resolvedSpatialData: ResolvedSpatialData
+    let spatialGraph: SpatialGraph
+    let routes: Routes
+    let references: References
+    let pointsOfInterest: PointsOfInterest
 
     init(
-        spatialCache: StorageSpatialCache,
-        resolvedSpatialData: StorageResolvedSpatialData,
-        spatialGraphRead: StorageSpatialGraph,
-        routeStorage: StorageRoutes,
-        referenceStorage: StorageReferences,
-        pointOfInterestStorage: StoragePointsOfInterest
+        spatialCache: SpatialCache,
+        resolvedSpatialData: ResolvedSpatialData,
+        spatialGraph: SpatialGraph,
+        routes: Routes,
+        references: References,
+        pointsOfInterest: PointsOfInterest
     ) {
         self.spatialCache = spatialCache
         self.resolvedSpatialData = resolvedSpatialData
-        self.spatialGraphRead = spatialGraphRead
-        self.routes = routeStorage
-        self.references = referenceStorage
-        self.pointsOfInterest = pointOfInterestStorage
-    }
-}
-
-@MainActor
-enum StorageServiceRegistry {
-    static func install(
-        spatialCache: StorageSpatialCache,
-        resolvedSpatialData: StorageResolvedSpatialData,
-        spatialGraphRead: StorageSpatialGraph,
-        routeStorage: StorageRoutes,
-        referenceStorage: StorageReferences,
-        pointOfInterestStorage: StoragePointsOfInterest
-    ) {
-        AppContext.shared.installDataServices(
-            AppDataServices(
-                spatialCache: spatialCache,
-                resolvedSpatialData: resolvedSpatialData,
-                spatialGraphRead: spatialGraphRead,
-                routeStorage: routeStorage,
-                referenceStorage: referenceStorage,
-                pointOfInterestStorage: pointOfInterestStorage
-            )
-        )
-    }
-
-    static func resetForTesting() {
-        AppContext.shared.resetDataServicesForTesting()
-    }
-
-    static var spatialGraphRead: StorageSpatialGraph {
-        AppContext.shared.dataServices.spatialGraphRead
-    }
-
-    nonisolated static var spatialCache: StorageSpatialCache {
-        AppContext.spatialCache
-    }
-
-    static var routes: StorageRoutes {
-        AppContext.shared.dataServices.routes
-    }
-
-    static var references: StorageReferences {
-        AppContext.shared.dataServices.references
-    }
-
-    static var pointsOfInterest: StoragePointsOfInterest {
-        AppContext.shared.dataServices.pointsOfInterest
-    }
-
-    static var resolvedSpatialData: StorageResolvedSpatialData {
-        AppContext.shared.dataServices.resolvedSpatialData
+        self.spatialGraph = spatialGraph
+        self.routes = routes
+        self.references = references
+        self.pointsOfInterest = pointsOfInterest
     }
 }
 

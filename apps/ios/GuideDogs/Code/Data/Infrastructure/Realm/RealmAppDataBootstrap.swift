@@ -73,7 +73,7 @@ func makeRealmBackedDataServices(
         )
 
         return AppDataServices(
-            spatialCache: StorageSpatialCache(
+            spatialCache: SpatialCache(
                 clearCacheFiles: cacheService.clearCacheFiles,
                 tileFetchStatus: cacheService.tileFetchStatus(for:),
                 storeFetchedTile: cacheService.storeFetchedTile(_:parsedData:etag:superCategories:),
@@ -82,7 +82,7 @@ func makeRealmBackedDataServices(
                 expireCachedTiles: cacheService.expireCachedTiles,
                 cachedTileETag: cacheService.cachedTileETag(for:)
             ),
-            resolvedSpatialData: StorageResolvedSpatialData(
+            resolvedSpatialData: ResolvedSpatialData(
                 pointOfInterestByKey: { key in
                     guard let key else {
                         return nil
@@ -104,7 +104,7 @@ func makeRealmBackedDataServices(
                         : loadedRoads
                 }
             ),
-            spatialGraphRead: StorageSpatialGraph(
+            spatialGraph: SpatialGraph(
                 pointOfInterestByKey: graphReadService.pointOfInterest(byKey:),
                 roadByKey: graphReadService.road(byKey:),
                 roadTypeForKey: graphReadService.roadType(forKey:),
@@ -116,7 +116,7 @@ func makeRealmBackedDataServices(
                 tileSnapshotsAroundLocation: graphReadService.tileSnapshots(around:radius:zoomLevel:),
                 genericLocationsNearLocation: graphReadService.genericLocations(near:range:)
             ),
-            routeStorage: StorageRoutes(
+            routes: Routes(
                 routes: routeService.routes,
                 routeIDs: routeService.routeIDs(sortedBy:userLocation:),
                 routeByID: routeService.route(byID:),
@@ -135,7 +135,7 @@ func makeRealmBackedDataServices(
                 removeAllRoutes: routeService.removeAllRoutes,
                 reversedRouteFactory: routeService.createReversedRoute(from:)
             ),
-            referenceStorage: StorageReferences(
+            references: References(
                 referenceEntities: referenceService.referenceEntities,
                 referenceEntityByID: referenceService.referenceEntity(byID:),
                 referenceEntityByEntityKey: referenceService.referenceEntity(byEntityKey:),
@@ -163,7 +163,7 @@ func makeRealmBackedDataServices(
                 cleanCorruptReferenceEntities: referenceService.cleanCorruptReferenceEntities,
                 clearNewReferenceEntitiesAndRoutes: referenceService.clearNewReferenceEntitiesAndRoutes
             ),
-            pointOfInterestStorage: StoragePointsOfInterest(
+            pointsOfInterest: PointsOfInterest(
                 pointOfInterestByKey: pointOfInterestService.pointOfInterest(byKey:),
                 recentlySelectedPointsOfInterest: pointOfInterestService.recentlySelectedPointsOfInterest,
                 estimatedAddressNearLocation: pointOfInterestService.estimatedAddress(near:),
