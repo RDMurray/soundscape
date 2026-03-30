@@ -23,7 +23,7 @@ enum ImportMarkerError: Error {
 extension SSDataContracts.MarkerParameters {
     @MainActor
     init?(marker: ReferenceEntity) {
-        self.init(entity: marker.getPOI(),
+        self.init(entity: marker.getPOI(using: AppContext.shared.dataServices),
                   markerId: marker.id,
                   estimatedAddress: marker.estimatedAddress,
                   nickname: marker.nickname,

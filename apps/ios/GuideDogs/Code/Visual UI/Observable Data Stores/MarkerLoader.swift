@@ -56,14 +56,19 @@ class MarkerLoader: ObservableObject {
     }
 
     private func sortedMarkerIDs(for entities: [ReferenceEntity], sort: SortStyle) -> [String] {
+        let dataServices = AppContext.shared.dataServices
+
         switch sort {
         case .alphanumeric:
-            return entities.sorted(by: { $0.name < $1.name }).map(\.id)
+            return entities.sorted(by: { $0.name(using: dataServices) < $1.name(using: dataServices) }).map(\.id)
         case .distance:
             let userLocation = UIRuntimeProviderRegistry.providers.uiCurrentUserLocation()
                 ?? CLLocation(latitude: 0.0, longitude: 0.0)
             return entities
-                .sorted(by: { $0.distanceToClosestLocation(from: userLocation) < $1.distanceToClosestLocation(from: userLocation) })
+                .sorted(by: {
+                    $0.distanceToClosestLocation(from: userLocation, using: dataServices)
+                        < $1.distanceToClosestLocation(from: userLocation, using: dataServices)
+                })
                 .map(\.id)
         }
     }

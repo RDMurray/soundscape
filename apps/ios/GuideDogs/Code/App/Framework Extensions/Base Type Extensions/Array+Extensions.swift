@@ -64,6 +64,8 @@ extension Array where Element == ReferenceEntity {
                                      heading: CLLocationDirection,
                                      maxDistance range: CLLocationDistance? = nil,
                                      excludeEntitiesContainingLocation excluding: Bool = true) -> [CompassDirection: ReferenceEntity] {
+        let dataServices = AppContext.shared.dataServices
+
         // Get the quadrants (based on the user's current heading) used for grouping POIs
         let quadrants = CompassDirection.quadrants(forHeading: heading)
         
@@ -73,27 +75,30 @@ extension Array where Element == ReferenceEntity {
         var west: SortedEntity?
         
         for entity in self {
-            let dist = entity.distanceToClosestLocation(from: location)
+            let dist = entity.distanceToClosestLocation(from: location, using: dataServices)
             
-            switch CompassDirection.from(bearing: entity.bearingToClosestLocation(from: location), quadrants: quadrants) {
+            switch CompassDirection.from(
+                bearing: entity.bearingToClosestLocation(from: location, using: dataServices),
+                quadrants: quadrants
+            ) {
             case .north:
                 if north == nil || dist < north!.distance,
-                    !excluding || !entity.getPOI().contains(location: location.coordinate) {
+                    !excluding || !entity.getPOI(using: dataServices).contains(location: location.coordinate) {
                     north = SortedEntity(entity, dist)
                 }
             case .east:
                 if east == nil || dist < east!.distance,
-                    !excluding || !entity.getPOI().contains(location: location.coordinate) {
+                    !excluding || !entity.getPOI(using: dataServices).contains(location: location.coordinate) {
                     east = SortedEntity(entity, dist)
                 }
             case .south:
                 if south == nil || dist < south!.distance,
-                    !excluding || !entity.getPOI().contains(location: location.coordinate) {
+                    !excluding || !entity.getPOI(using: dataServices).contains(location: location.coordinate) {
                     south = SortedEntity(entity, dist)
                 }
             case .west:
                 if west == nil || dist < west!.distance,
-                    !excluding || !entity.getPOI().contains(location: location.coordinate) {
+                    !excluding || !entity.getPOI(using: dataServices).contains(location: location.coordinate) {
                     west = SortedEntity(entity, dist)
                 }
             case .unknown:

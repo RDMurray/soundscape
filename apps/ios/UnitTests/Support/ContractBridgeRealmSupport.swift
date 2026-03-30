@@ -1686,7 +1686,7 @@ struct RealmSpatialMaintenanceWriteContract: SpatialMaintenanceWriteContract {
 @MainActor
 private extension MarkerParameters {
     init?(marker: ReferenceEntity, markerID: String? = nil) {
-        let entity = StorageServiceRegistry.resolvedSpatialData.pointOfInterest(byKey: marker.entityKey)
+        let entity = AppContext.shared.dataServices.resolvedSpatialData.pointOfInterest(byKey: marker.entityKey)
             ?? GenericLocation(ref: marker)
         self.init(entity: entity,
                   markerId: markerID ?? marker.id,
@@ -1700,7 +1700,7 @@ private extension MarkerParameters {
 @MainActor
 private func resolvedPointOfInterest(for marker: ReferenceEntity) async -> POI {
     if let entityKey = marker.entityKey,
-       let pointOfInterest = await StorageServiceRegistry.pointsOfInterest.pointOfInterest(byKey: entityKey) {
+       let pointOfInterest = await AppContext.shared.dataServices.pointsOfInterest.pointOfInterest(byKey: entityKey) {
         return pointOfInterest
     }
 

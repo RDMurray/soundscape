@@ -106,7 +106,7 @@ struct LocationDetail {
     }
 
     var isCachedAddressMarker: Bool {
-        marker?.getPOI().isAddress ?? false
+        marker?.getPOI(using: AppContext.shared.dataServices).isAddress ?? false
     }
 
     var isNew: Bool {
@@ -465,7 +465,7 @@ extension LocationDetail {
     }
 
     init(marker: ReferenceEntity, imported: ImportedLocationDetail? = nil, telemetryContext: String? = nil) {
-        self.init(entity: marker.getPOI(),
+        self.init(entity: marker.getPOI(using: AppContext.shared.dataServices),
                   imported: imported,
                   telemetryContext: telemetryContext,
                   resolvedMarker: marker)

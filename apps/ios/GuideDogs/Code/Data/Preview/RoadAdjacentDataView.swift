@@ -332,15 +332,17 @@ extension RoadAdjacentDataView {
             let markersAtCoordinate = await graph.markersNear(coordinate,
                                                               range: CalloutRangeContext.streetPreview.searchDistance)
 
+            let dataServices = AppContext.shared.dataServices
+
             for marker in markersAtCoordinate {
                 guard !markers.contains(where: { $0.marker.id == marker.id }) else {
                     continue
                 }
 
-                let poi = await marker.resolvedPOI() ?? GenericLocation(ref: marker)
+                let poi = await marker.resolvedPOI(using: dataServices) ?? GenericLocation(ref: marker)
                 let distance = poi.distanceToClosestLocation(from: location)
                 let category = SuperCategory(rawValue: poi.superCategory) ?? SuperCategory.undefined
-                let triggerRange = category.triggerRange(context: .streetPreview)
+                let triggerRange = category.triggerRange(context: CalloutRangeContext.streetPreview)
 
                 guard distance <= triggerRange else {
                     continue

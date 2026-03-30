@@ -20,17 +20,21 @@ struct POICallout: POICalloutProtocol {
     let includeInHistory = true
     
     var debugDescription: String {
+        let dataServices = AppContext.shared.dataServices
+
         if let marker = marker {
-            if marker.name.isEmpty {
+            let markerName = marker.name(using: dataServices)
+
+            if markerName.isEmpty {
                 // Use a default name
                 return GDLocalizedString("markers.generic_name")
             } else {
-                let containsMarkerInName = marker.name.lowercasedWithAppLocale().contains(GDLocalizedString("markers.generic_name").lowercasedWithAppLocale())
+                let containsMarkerInName = markerName.lowercasedWithAppLocale().contains(GDLocalizedString("markers.generic_name").lowercasedWithAppLocale())
                 
                 if containsMarkerInName || marker.isTemp {
-                    return marker.name
+                    return markerName
                 } else {
-                    return GDLocalizedString("markers.marker_with_name", marker.name)
+                    return GDLocalizedString("markers.marker_with_name", markerName)
                 }
             }
         } else if let poi = poi {
@@ -98,6 +102,8 @@ struct POICallout: POICalloutProtocol {
         guard let location = location ?? self.location, let poi = poi else {
             return Sounds.empty
         }
+
+        let dataServices = AppContext.shared.dataServices
         
         let distance: CLLocationDistance
         let name: String
@@ -105,20 +111,22 @@ struct POICallout: POICalloutProtocol {
         let soundLocation: CLLocation
         
         if let marker = marker {
-            soundLocation = marker.closestLocation(from: location)
+            let markerName = marker.name(using: dataServices)
+
+            soundLocation = marker.closestLocation(from: location, using: dataServices)
             distance = soundLocation.coordinate.ssGeoCoordinate.distance(to: location.coordinate.ssGeoCoordinate)
-            category = SuperCategory(rawValue: marker.getPOI().superCategory) ?? .undefined
+            category = SuperCategory(rawValue: marker.getPOI(using: dataServices).superCategory) ?? .undefined
             
-            if marker.name.isEmpty {
+            if markerName.isEmpty {
                 // Use a default name
                 name = GDLocalizedString("markers.generic_name")
             } else {
-                let containsMarkerInName = marker.name.lowercasedWithAppLocale().contains(GDLocalizedString("markers.generic_name").lowercasedWithAppLocale())
+                let containsMarkerInName = markerName.lowercasedWithAppLocale().contains(GDLocalizedString("markers.generic_name").lowercasedWithAppLocale())
                 
                 if containsMarkerInName || marker.isTemp {
-                    name = marker.name
+                    name = markerName
                 } else {
-                    name = GDLocalizedString("markers.marker_with_name", marker.name)
+                    name = GDLocalizedString("markers.marker_with_name", markerName)
                 }
             }
         } else {

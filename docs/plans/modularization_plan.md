@@ -92,7 +92,7 @@ Exit criteria:
 - registry-specific install/reset naming is gone from production and primary test code
 
 ### Slice 4. Model Truth Cleanup
-Pending.
+In progress.
 
 Goals:
 - remove misleading temporary model placement
@@ -147,7 +147,8 @@ Focused scenarios to keep covered:
 - 2026-03-30: replaced the active modularization plan with the final readability cleanup plan.
 - 2026-03-30: completed the app-data-container cutover by introducing `AppDataServices`, moving installed data-service ownership onto `AppContext`, renaming the production bootstrap symbols to `RealmAppDataBootstrap`, and converting production app callers from `StorageServiceRegistry` to `AppContext.shared.dataServices` while leaving the registry as a temporary compatibility shim for tests.
 - 2026-03-30: completed the primary caller-conversion slice by moving the registry-shaped install/reset usage in the main app and test-support surfaces onto `AppContext`-owned data services, leaving the compatibility registry shim with no production callers and no primary test bootstrap role.
+- 2026-03-30: started the model-truth slice by changing the remaining `ReferenceEntity` and route-waypoint helpers to require explicit `AppDataServices` input, then updated the affected production callers until the app build and package tests were green again. The file-placement cleanup (`Temp Models`, `Path` alias, and backend/helper relocation) remains to be finished.
 
 ## Next Steps
-1. Complete Slice 4 by removing hidden storage access from the `Temp Models` helpers and moving that behavior to explicit, accurately placed helpers.
+1. Finish Slice 4 by moving the explicit helper files out of `Temp Models`, deleting the app-side `Path` shim, and removing the last model-placement lies from the Xcode project.
 2. Complete Slice 5 by moving backend-specific helpers and compatibility branches out of app-owned model/data code and aligning docs/checkers with the renamed app-data bootstrap symbols.

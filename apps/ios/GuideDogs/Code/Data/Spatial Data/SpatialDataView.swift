@@ -37,7 +37,7 @@ class SpatialDataView: SpatialDataViewProtocol {
         var pois: [POI] = []
         
         for marker in markedPoints {
-            let poi = marker.getPOI()
+            let poi = marker.getPOI(using: AppContext.shared.dataServices)
             
             // Add POI
             ids.insert(poi.key)

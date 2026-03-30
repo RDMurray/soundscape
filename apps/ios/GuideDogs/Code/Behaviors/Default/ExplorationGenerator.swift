@@ -237,6 +237,7 @@ final class ExplorationGenerator: ManualGenerator, AutomaticGenerator, BehaviorE
                                  location loc: CLLocation,
                                  heading: CLLocationDirection,
                                  origin: CalloutOrigin) async -> [CalloutProtocol] {
+        let dataServices = AppContext.shared.dataServices
         let poiCategories = [SuperCategory.places, SuperCategory.landmarks, SuperCategory.authoredActivity]
         var poisByQuad: [CompassDirection: [POI]] = [:]
         var markerByKey: [String: ReferenceEntity] = [:]
@@ -259,7 +260,7 @@ final class ExplorationGenerator: ManualGenerator, AutomaticGenerator, BehaviorE
             }
 
             markerByKey = view.markedPoints.reduce(into: [:]) { result, marker in
-                result[marker.getPOI().key] = marker
+                result[marker.getPOI(using: dataServices).key] = marker
             }
             
             poisByQuad = view.pois.quadrants(quadrants,
@@ -340,7 +341,7 @@ final class ExplorationGenerator: ManualGenerator, AutomaticGenerator, BehaviorE
             }
         }
         
-        return markers.map { POICallout(.nearbyMarkers, poi: $0.getPOI(), marker: $0, includeDistance: true) }
+        return markers.map { POICallout(.nearbyMarkers, poi: $0.getPOI(using: AppContext.shared.dataServices), marker: $0, includeDistance: true) }
     }
     
     private func log(_ event: ExplorationModeToggled, toggledOn: Bool) {

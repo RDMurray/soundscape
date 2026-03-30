@@ -428,7 +428,8 @@ class AutoCalloutGenerator: AutomaticGenerator, ManualGenerator, BehaviorEventSt
             return nil
         }
 
-        let markerKeys = Set(dataView.markedPoints.map { $0.getPOI().key })
+        let dataServices = AppContext.shared.dataServices
+        let markerKeys = Set(dataView.markedPoints.map { $0.getPOI(using: dataServices).key })
         
         GDLogGeocoderInfo("Reverse Geocode - from location updated (\(location.description))")
         
@@ -482,6 +483,8 @@ class AutoCalloutGenerator: AutomaticGenerator, ManualGenerator, BehaviorEventSt
         guard poiUpdateFilter.shouldUpdate(location: location) else {
             return []
         }
+
+        let dataServices = AppContext.shared.dataServices
         
         GDLogVerbose(.autoCallout, "Checking for POIs to callout")
         
@@ -506,7 +509,7 @@ class AutoCalloutGenerator: AutomaticGenerator, ManualGenerator, BehaviorEventSt
         
         // Get the POIs sorted by distance, and filtered for duplicate names
         let markerByKey = dataView.markedPoints.reduce(into: [String: ReferenceEntity]()) { result, marker in
-            result[marker.getPOI().key] = marker
+            result[marker.getPOI(using: dataServices).key] = marker
         }
         let markerKeys = Set(markerByKey.keys)
 

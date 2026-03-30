@@ -13,52 +13,52 @@ import SoundscapeIOSData
 
 @MainActor
 extension ReferenceEntity {
-    func resolvedPOI() async -> POI? {
+    func resolvedPOI(using dataServices: AppDataServices) async -> POI? {
         guard let entityKey else {
             return nil
         }
 
-        return await AppContext.shared.dataServices.pointsOfInterest.pointOfInterest(byKey: entityKey)
+        return await dataServices.pointsOfInterest.pointOfInterest(byKey: entityKey)
     }
 
-    private var resolvedPointOfInterest: POI? {
-        AppContext.shared.dataServices.resolvedSpatialData.pointOfInterest(byKey: entityKey)
+    private func resolvedPointOfInterest(using dataServices: AppDataServices) -> POI? {
+        dataServices.resolvedSpatialData.pointOfInterest(byKey: entityKey)
     }
 
-    var name: String {
-        preferredName(resolvedPointOfInterest: resolvedPointOfInterest)
+    func name(using dataServices: AppDataServices) -> String {
+        preferredName(resolvedPointOfInterest: resolvedPointOfInterest(using: dataServices))
     }
 
-    var address: String {
+    func address(using dataServices: AppDataServices) -> String {
         formattedAddress(
-            resolvedPointOfInterest: resolvedPointOfInterest,
+            resolvedPointOfInterest: resolvedPointOfInterest(using: dataServices),
             nearName: { GDLocalizedString("directions.near_name", $0) },
             unknownAddress: GDLocalizedString("directions.unknown_address")
         )
     }
 
-    var displayAddress: String {
+    func displayAddress(using dataServices: AppDataServices) -> String {
         formattedDisplayAddress(
-            resolvedPointOfInterest: resolvedPointOfInterest,
+            resolvedPointOfInterest: resolvedPointOfInterest(using: dataServices),
             nearName: { GDLocalizedString("directions.near_name", $0) },
             unknownAddress: GDLocalizedString("directions.unknown_address"),
-            isResolvedPointOfInterestAddress: resolvedPointOfInterest?.isAddress ?? false
+            isResolvedPointOfInterestAddress: resolvedPointOfInterest(using: dataServices)?.isAddress ?? false
         )
     }
 
-    func distanceToClosestLocation(from location: CLLocation) -> CLLocationDistance {
-        distanceToClosestLocation(from: location, resolvedPointOfInterest: resolvedPointOfInterest)
+    func distanceToClosestLocation(from location: CLLocation, using dataServices: AppDataServices) -> CLLocationDistance {
+        distanceToClosestLocation(from: location, resolvedPointOfInterest: resolvedPointOfInterest(using: dataServices))
     }
 
-    func bearingToClosestLocation(from location: CLLocation) -> CLLocationDirection {
-        bearingToClosestLocation(from: location, resolvedPointOfInterest: resolvedPointOfInterest)
+    func bearingToClosestLocation(from location: CLLocation, using dataServices: AppDataServices) -> CLLocationDirection {
+        bearingToClosestLocation(from: location, resolvedPointOfInterest: resolvedPointOfInterest(using: dataServices))
     }
 
-    func closestLocation(from location: CLLocation) -> CLLocation {
-        closestLocation(from: location, resolvedPointOfInterest: resolvedPointOfInterest)
+    func closestLocation(from location: CLLocation, using dataServices: AppDataServices) -> CLLocation {
+        closestLocation(from: location, resolvedPointOfInterest: resolvedPointOfInterest(using: dataServices))
     }
 
-    func getPOI() -> POI {
-        pointOfInterest(resolvedPointOfInterest: resolvedPointOfInterest)
+    func getPOI(using dataServices: AppDataServices) -> POI {
+        pointOfInterest(resolvedPointOfInterest: resolvedPointOfInterest(using: dataServices))
     }
 }

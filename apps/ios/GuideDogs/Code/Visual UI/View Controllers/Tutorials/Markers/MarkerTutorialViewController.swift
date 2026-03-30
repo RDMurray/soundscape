@@ -202,7 +202,9 @@ class MarkerTutorialViewController: BaseTutorialViewController {
     // MARK: Parent Override
     
     override internal func play(delay: TimeInterval = 0.0, text: String, _ completion: ((Bool) -> Void)? = nil) {
-        let markerName = referenceEntity?.name ?? selectedPOI?.localizedName ?? GDLocalizedString("tutorial.markers.your_marker")
+        let markerName = referenceEntity?.name(using: AppContext.shared.dataServices)
+            ?? selectedPOI?.localizedName
+            ?? GDLocalizedString("tutorial.markers.your_marker")
         let textToPlay = text.replacingOccurrences(of: "@!marker_name!!", with: markerName)
 
         super.play(delay: delay, text: textToPlay, completion)

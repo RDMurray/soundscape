@@ -48,16 +48,18 @@ class MarkerTableViewCellConfigurator: TableViewCellConfigurator {
     // MARK: `TableViewCellConfigurator`
     
     func configure(_ cell: POITableViewCell, forDisplaying model: ReferenceEntity) {
+        let dataServices = AppContext.shared.dataServices
+
         // Use the default configuration for a POI
-        poiCellConfigurator.configure(cell, forDisplaying: model.getPOI())
+        poiCellConfigurator.configure(cell, forDisplaying: model.getPOI(using: dataServices))
         
         if model.isNew {
             // If the marker is new, add the appropriate accessibility label
             // and image view
-            cell.titleLabel.accessibilityLabel = GDLocalizedString("markers.new_badge.acc_label", model.name)
+            cell.titleLabel.accessibilityLabel = GDLocalizedString("markers.new_badge.acc_label", model.name(using: dataServices))
             cell.imageViewType = .new
         } else {
-            cell.titleLabel.accessibilityLabel = model.name
+            cell.titleLabel.accessibilityLabel = model.name(using: dataServices)
             cell.imageViewType = .none
         }
     }

@@ -20,9 +20,9 @@ import SSGeo
  */
 @MainActor
 extension Array where Element == RouteWaypoint {
-    func locationDetails() async -> [LocationDetail] {
+    func locationDetails(using dataServices: AppDataServices) async -> [LocationDetail] {
         await locationDetails { markerID in
-            await AppContext.shared.dataServices.references.referenceEntity(byID: markerID)
+            await dataServices.references.referenceEntity(byID: markerID)
         }
     }
 

@@ -36,7 +36,8 @@ class MarkerQueue {
         
         maxItems = max
         location = userLocation
-        sortedMarkers = sortedItems.map({ return (distance: $0.distanceToClosestLocation(from: userLocation), marker: $0) })
+        let dataServices = AppContext.shared.dataServices
+        sortedMarkers = sortedItems.map({ return (distance: $0.distanceToClosestLocation(from: userLocation, using: dataServices), marker: $0) })
     }
     
     // MARK: Manage Queue
@@ -59,7 +60,7 @@ class MarkerQueue {
     }
     
     func insert(_ marker: ReferenceEntity) {
-        let item = (distance: marker.distanceToClosestLocation(from: location), marker: marker)
+        let item = (distance: marker.distanceToClosestLocation(from: location, using: AppContext.shared.dataServices), marker: marker)
         
         // Short-circuit the insertion index algorithm if we know this POI won't be inserted
         // Queue has reached max items

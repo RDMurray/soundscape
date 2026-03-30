@@ -205,7 +205,7 @@ class RouteDetail: ObservableObject, RouteDetailProtocol {
             return
         }
 
-        let loadedWaypoints = await route.waypoints.locationDetails()
+        let loadedWaypoints = await route.waypoints.locationDetails(using: AppContext.shared.dataServices)
 
         guard !Task.isCancelled else {
             return
