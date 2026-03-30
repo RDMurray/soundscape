@@ -46,7 +46,7 @@ public final class GDASpatialDataResultEntity: NSObject {
     @objc dynamic var amenity: String!
     @objc dynamic var phone: String?
     @objc dynamic public internal(set) var addressLine: String?
-    @objc dynamic var streetName: String?
+    @objc dynamic public internal(set) var streetName: String?
     @objc dynamic var roundabout: Bool = false
     @objc dynamic var coordinatesJson: String?
     @objc dynamic var entrancesJson: String?
@@ -54,8 +54,8 @@ public final class GDASpatialDataResultEntity: NSObject {
     @objc dynamic var dynamicData: String?
     @objc private dynamic var latitudeStorage: CLLocationDegrees = 0.0
     @objc private dynamic var longitudeStorage: CLLocationDegrees = 0.0
-    @objc dynamic var centroidLatitude: CLLocationDegrees = 0.0
-    @objc dynamic var centroidLongitude: CLLocationDegrees = 0.0
+    @objc dynamic public internal(set) var centroidLatitude: CLLocationDegrees = 0.0
+    @objc dynamic public internal(set) var centroidLongitude: CLLocationDegrees = 0.0
     
     // MARK: - Computed & Non-Realm Properties
     

@@ -99,7 +99,7 @@ private func configureSpatialData(
                 guard let key else {
                     return nil
                 }
-                cacheReadService.resolvedPointOfInterest(byKey: key)
+                return cacheReadService.resolvedPointOfInterest(byKey: key)
             },
             intersectionsForRoadKey: { key in
                 cacheReadService.resolvedIntersections(forRoadKey: key)
@@ -1846,12 +1846,21 @@ private struct MockRoad: Road {
     let coordinate: SSGeoCoordinate
     let name: String = ""
     let addressLine: String? = nil
+    let streetName: String? = nil
     let roadType: String = "road"
     let isRoundabout: Bool = false
     let roadCoordinates: [CLLocationCoordinate2D]? = nil
 
     var centroidCoordinate: SSGeoCoordinate {
         coordinate
+    }
+
+    var centroidLatitude: Double {
+        coordinate.latitude
+    }
+
+    var centroidLongitude: Double {
+        coordinate.longitude
     }
 
     func contains(location: SSGeoCoordinate) -> Bool {

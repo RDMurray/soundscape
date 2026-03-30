@@ -6,8 +6,9 @@
 //
 
 import CoreLocation
-import struct SSDataContracts.AddressCacheRecord
+import SSDataContracts
 import SSDataDomain
+import SSGeo
 import SoundscapeIOSData
 
 @MainActor

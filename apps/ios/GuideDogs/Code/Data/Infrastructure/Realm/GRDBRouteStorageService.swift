@@ -229,7 +229,7 @@ public struct GRDBRouteStorageService {
         }
     }
 
-    func removeWaypointFromAllRoutes(markerId: String) async throws {
+    public func removeWaypointFromAllRoutes(markerId: String) async throws {
         for mutation in try store.removeWaypointFromAllRoutes(markerId: markerId) {
             if let unlinkedReversedRoute = mutation.unlinkedReversedRoute {
                 RouteRuntime.didPersistUpdatedRoute(unlinkedReversedRoute)
@@ -238,7 +238,7 @@ public struct GRDBRouteStorageService {
         }
     }
 
-    func updateWaypointInAllRoutes(markerId: String) async throws {
+    public func updateWaypointInAllRoutes(markerId: String) async throws {
         for mutation in try store.updateWaypointInAllRoutes(markerId: markerId) {
             RouteRuntime.didPersistUpdatedRoute(mutation.updatedRoute)
         }

@@ -383,7 +383,7 @@ public struct GRDBReferenceStorageService {
         try store.clearNewRoutes()
     }
 
-    func persistedWaypointMarkerID(for waypoint: RouteWaypoint) async throws -> String? {
+    public func persistedWaypointMarkerID(for waypoint: RouteWaypoint) async throws -> String? {
         if let existing = try store.referenceEntity(byID: waypoint.markerId) {
             try await updateReferenceEntity(
                 id: existing.id,
@@ -451,7 +451,7 @@ public struct GRDBReferenceStorageService {
             lastSelectedDate: nil,
             isNew: !temporary,
             isTemp: temporary,
-            coordinate: entity.centroidCoordinate,
+            coordinate: entity.centroidSSGeoCoordinate,
             nickname: nickname,
             estimatedAddress: entity.isAddress ? entity.addressLine : estimatedAddress,
             annotation: annotation

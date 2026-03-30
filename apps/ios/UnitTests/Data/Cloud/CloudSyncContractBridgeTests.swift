@@ -244,7 +244,7 @@ final class CloudSyncContractBridgeTests: XCTestCase {
                     guard let key else {
                         return nil
                     }
-                    cacheReadService.resolvedPointOfInterest(byKey: key)
+                    return cacheReadService.resolvedPointOfInterest(byKey: key)
                 },
                 intersectionsForRoadKey: { key in
                     cacheReadService.resolvedIntersections(forRoadKey: key)

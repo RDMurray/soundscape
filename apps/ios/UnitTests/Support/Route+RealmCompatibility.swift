@@ -86,7 +86,7 @@ extension Route {
 
     private static func compatibilityRouteIDs(
         from routes: [Route],
-        sortedBy sortedStyle: SortStyle,
+        sortedBy sortedStyle: Soundscape.SortStyle,
         using store: GRDBUserDataStore? = nil
     ) -> [String] {
         switch sortedStyle {
@@ -132,7 +132,7 @@ extension Route {
         return try? store.route(byID: key)
     }
 
-    static func objectKeys(sortedBy: SortStyle) -> [String] {
+    static func objectKeys(sortedBy: Soundscape.SortStyle) -> [String] {
         guard let store = compatibilityUserDataStore(),
               let routes = try? store.routes() else {
             return []

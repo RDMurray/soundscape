@@ -15,7 +15,7 @@ public extension MarkerParameters {
           nickname: String?,
           annotation: String?,
           lastUpdatedDate: Date?) {
-        let centroidCoordinate = entity.centroidCoordinate
+        let centroidCoordinate = entity.centroidSSGeoCoordinate
         let coordinate = CoordinateParameters(latitude: centroidCoordinate.latitude,
                                              longitude: centroidCoordinate.longitude)
         let entityParameters = (entity as? EntityParameterRepresentablePOI)?.entityParametersForSerialization

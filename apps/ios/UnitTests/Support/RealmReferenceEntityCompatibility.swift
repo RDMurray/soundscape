@@ -184,8 +184,11 @@ extension RealmReferenceEntity {
         dispatchRuntimeUpdateSynchronously: Bool = true
     ) throws {
         var locChanged = false
-        if let loc = location, !loc.approximatelyEquals(entity.coordinate) {
-            locChanged = true
+        if let loc = location {
+            let threshold = CLLocationDegrees(0.0000009)
+            let entityCoordinate = entity.coordinate
+            locChanged = abs(loc.latitude - entityCoordinate.latitude) > threshold
+                || abs(loc.longitude - entityCoordinate.longitude) > threshold
         }
 
         if entity.nickname == nickname,

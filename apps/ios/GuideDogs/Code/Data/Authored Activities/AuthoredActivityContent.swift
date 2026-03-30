@@ -530,6 +530,14 @@ extension ActivityPOI: POI {
         coordinate.ssGeoCoordinate
     }
 
+    var centroidLatitude: Double {
+        centroidCoordinate.latitude
+    }
+
+    var centroidLongitude: Double {
+        centroidCoordinate.longitude
+    }
+
     func contains(location: SSGeoCoordinate) -> Bool {
         coordinate.ssGeoCoordinate == location
     }
