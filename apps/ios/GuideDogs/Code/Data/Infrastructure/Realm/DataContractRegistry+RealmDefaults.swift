@@ -41,6 +41,9 @@ extension StorageServiceRegistry {
             estimatedAddressService: estimatedAddressService
         )
         let graphReadService = GRDBSpatialGraphReadService(store: userDataStore, cacheReadService: cacheReadService)
+        let loadedSpatialContext: @MainActor () -> SpatialDataContext? = {
+            UIRuntimeProviderRegistry.providers.uiSpatialDataContext() as? SpatialDataContext
+        }
         let resolvePointOfInterestByKey: @MainActor (String) async -> POI? = { key in
             await pointOfInterestService.pointOfInterest(byKey: key)
         }
@@ -81,15 +84,26 @@ extension StorageServiceRegistry {
                 expireCachedTiles: cacheService.expireCachedTiles,
                 cachedTileETag: cacheService.cachedTileETag(for:)
             ),
-            spatialLookup: StorageResolvedSpatialLookup(
+            resolvedSpatialData: StorageResolvedSpatialData(
                 pointOfInterestByKey: { key in
-                    cacheReadService.resolvedPointOfInterest(byKey: key)
+                    guard let key else {
+                        return nil
+                    }
+
+                    return loadedSpatialContext()?.loadedPointOfInterest(byKey: key)
+                        ?? cacheReadService.resolvedPointOfInterest(byKey: key)
                 },
                 intersectionsForRoadKey: { key in
-                    cacheReadService.resolvedIntersections(forRoadKey: key)
+                    let loadedIntersections = loadedSpatialContext()?.loadedIntersections(forRoadKey: key) ?? []
+                    return loadedIntersections.isEmpty
+                        ? cacheReadService.resolvedIntersections(forRoadKey: key)
+                        : loadedIntersections
                 },
                 roadsForIntersectionKey: { key in
-                    cacheReadService.resolvedRoads(forIntersectionKey: key)
+                    let loadedRoads = loadedSpatialContext()?.loadedRoads(forIntersectionKey: key) ?? []
+                    return loadedRoads.isEmpty
+                        ? cacheReadService.resolvedRoads(forIntersectionKey: key)
+                        : loadedRoads
                 }
             ),
             spatialGraphRead: StorageSpatialGraph(

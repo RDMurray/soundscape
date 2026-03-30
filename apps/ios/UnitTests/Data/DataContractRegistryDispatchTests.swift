@@ -95,8 +95,11 @@ private func configureSpatialData(
             expireCachedTiles: cacheService.expireCachedTiles,
             cachedTileETag: cacheService.cachedTileETag(for:)
         ),
-        spatialLookup: StorageResolvedSpatialLookup(
+        resolvedSpatialData: StorageResolvedSpatialData(
             pointOfInterestByKey: { key in
+                guard let key else {
+                    return nil
+                }
                 cacheReadService.resolvedPointOfInterest(byKey: key)
             },
             intersectionsForRoadKey: { key in

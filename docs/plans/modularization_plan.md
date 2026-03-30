@@ -2,7 +2,7 @@
 
 # Data Layer Directness Cleanup Plan
 
-Last updated: 2026-03-29
+Last updated: 2026-03-30
 
 ## Summary
 The GRDB cutover is complete. Production route, reference, POI, graph-read, and cache-maintenance defaults install through GRDB-backed services, and Realm is no longer part of the live production cache path.
@@ -36,7 +36,7 @@ Current assessment as of 2026-03-29:
 - the main remaining readability problem is app-surface architecture debt:
   - production app code still goes through `StorageServiceRegistry`, but both the app-facing surface and install/bootstrap now use app-owned callback bundles instead of existential services
   - `SoundscapeIOSData` no longer carries a package-side storage protocol layer; it is back to bridge/value types while the concrete app registry owns composition
-  - graph/cache reads now have an explicit registry lookup composition point, a dedicated graph-read type, and a dedicated cache-read helper, but the mirror itself is still long-lived containment debt
+  - graph/cache reads now have an explicit registry lookup composition point, a dedicated graph-read type, a dedicated cache-read helper, and an explicit sync resolved-spatial surface; the mirror itself is still long-lived containment debt
   - production route/reference/POI/bootstrap and isolated backend tests now wire concrete collaborators explicitly, so the GRDB service layer no longer hides cross-service or cache-helper fallback construction in its public initializers
 - Realm remains intentional long-lived containment debt:
   - keep the migration/import/runtime boundary
@@ -224,6 +224,22 @@ Exit criteria:
 - POI/address backend services no longer build their collaborator graph from a single convenience initializer
 - production/bootstrap and tests use the same explicit cache-read plus estimated-address composition
 
+### Slice 12. Explicit Resolved-Spatial Surface
+Completed 2026-03-30.
+
+Goals:
+- replace the registry's special-case sync lookup helpers with one explicit resolved-spatial surface
+- keep loaded `SpatialDataContext` fallback behavior without leaving it scattered across the registry enum
+
+Expected work:
+- replace `StorageResolvedSpatialLookup` plus `resolvedPointOfInterest` / `resolvedIntersections` / `resolvedRoads` with a single `StorageResolvedSpatialData` bundle
+- update bootstrap, unit-test installation, and the remaining sync app call sites to use that explicit surface
+- keep `StorageServiceRegistry` focused on exposing installed data surfaces rather than embedding extra helper logic
+
+Exit criteria:
+- sync POI/intersection/road fallback reads route through `StorageServiceRegistry.resolvedSpatialData`
+- the registry no longer carries special-case static resolved-lookup helper methods
+
 ## Validation Strategy
 Default validation while Realm remains in the tree:
 - `bash apps/common/Scripts/check_forbidden_imports.sh`
@@ -254,10 +270,11 @@ Use them selectively:
 - 2026-03-29: completed Slice 9 by introducing `GRDBSpatialCacheReadService`, moving mirror-backed POI/road/intersection/tile/address reads onto that dedicated helper, and leaving `GRDBSpatialCacheMaintenanceService` focused on cache lifecycle and write-side responsibilities.
 - 2026-03-29: completed Slice 10 by removing hidden cross-service fallback construction from `GRDBRouteStorageService`, `GRDBReferenceStorageService`, and `GRDBSpatialGraphReadService`, wiring those collaborators explicitly in production bootstrap and unit-test support, and adding a small backend-test helper so isolated package tests build the same explicit local service graph.
 - 2026-03-30: completed Slice 11 by removing the remaining `cacheService`-only convenience construction from `GRDBEstimatedAddressService` and `GRDBPointOfInterestStorageService`, wiring cache-read/address helpers explicitly in production bootstrap and unit-test support, and updating the backend package tests to construct the same explicit cache-only service graph.
+- 2026-03-30: completed Slice 12 by replacing the registry's ad hoc `resolvedPointOfInterest` / `resolvedIntersections` / `resolvedRoads` helpers with an explicit `StorageResolvedSpatialData` surface, moving the loaded-context fallback behavior into installed composition, and updating the remaining sync app/test call sites to use that bundle directly.
 
 ## Next Steps
 1. Reassess whether `StorageServiceRegistry` itself should stay as the app-wide composition surface or shrink further into a smaller concrete app data container.
-2. Decide whether the next simplification slice should target `StorageServiceRegistry` global installation or the loaded-context fallback helpers (`resolvedPointOfInterest` / intersections / roads) that still live beside it.
+2. Decide whether the next simplification slice should target `StorageServiceRegistry` global installation or the remaining app-owned sync convenience extensions that still depend on it.
 3. Keep the unrelated `MarkerParameters+POISerialization.swift` build failure as a separate fix unless common-module work is explicitly in scope.
 
 ## Assumptions

@@ -78,7 +78,7 @@ extension Road {
     }
 
     var intersections: [Intersection] {
-        StorageServiceRegistry.resolvedIntersections(forRoadKey: key)
+        StorageServiceRegistry.resolvedSpatialData.intersections(forRoadKey: key)
     }
 
     var coordinates: [CLLocationCoordinate2D]? {
@@ -106,7 +106,7 @@ extension Road {
 @MainActor
 extension Intersection {
     var roads: [Road] {
-        StorageServiceRegistry.resolvedRoads(forIntersectionKey: key)
+        StorageServiceRegistry.resolvedSpatialData.roads(forIntersectionKey: key)
     }
 
     public var location: CLLocation {

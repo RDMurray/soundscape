@@ -22,7 +22,7 @@ extension ReferenceEntity {
     }
 
     private var resolvedPointOfInterest: POI? {
-        StorageServiceRegistry.resolvedPointOfInterest(byKey: entityKey)
+        StorageServiceRegistry.resolvedSpatialData.pointOfInterest(byKey: entityKey)
     }
 
     var name: String {
