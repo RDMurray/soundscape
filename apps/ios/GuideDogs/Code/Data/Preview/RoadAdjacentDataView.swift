@@ -320,7 +320,7 @@ extension RoadAdjacentDataView {
     private static func markersAlongPathAsync(_ coordinates: [CLLocationCoordinate2D]) async -> [AdjacentMarkerResolution] {
         var markers: [AdjacentMarkerResolution] = []
         let updateFilter = LocationUpdateFilter(minTime: 0.0, minDistance: 5.0)
-        let graph = StorageServiceRegistry.spatialGraphRead
+        let graph = AppContext.shared.dataServices.spatialGraphRead
 
         for coordinate in coordinates {
             let location = CLLocation(coordinate)

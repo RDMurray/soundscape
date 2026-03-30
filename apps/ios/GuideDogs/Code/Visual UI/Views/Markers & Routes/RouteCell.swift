@@ -63,7 +63,7 @@ class RouteModel: ObservableObject {
                 return
             }
 
-            guard let route = await StorageServiceRegistry.routes.route(byID: id) else {
+            guard let route = await AppContext.shared.dataServices.routes.route(byID: id) else {
                 return
             }
 

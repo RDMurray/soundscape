@@ -74,13 +74,13 @@ struct DestinationSnapshot {
 @MainActor
 struct SpatialDataDestinationEntityStore: DestinationEntityStore {
     func destinationSnapshot(forReferenceID id: String) async -> DestinationSnapshot? {
-        guard let referenceEntity = await StorageServiceRegistry.references.referenceEntity(byID: id) else {
+        guard let referenceEntity = await AppContext.shared.dataServices.references.referenceEntity(byID: id) else {
             return nil
         }
 
         let poi: POI
         if let entityKey = referenceEntity.entityKey,
-           let destinationPOI = await StorageServiceRegistry.pointsOfInterest.pointOfInterest(byKey: entityKey) {
+           let destinationPOI = await AppContext.shared.dataServices.pointsOfInterest.pointOfInterest(byKey: entityKey) {
             poi = destinationPOI
         } else {
             poi = GenericLocation(ref: referenceEntity)
@@ -95,40 +95,40 @@ struct SpatialDataDestinationEntityStore: DestinationEntityStore {
     }
 
     func markReferenceEntitySelected(forReferenceID id: String) async throws {
-        try await StorageServiceRegistry.references.markReferenceEntitySelected(id: id)
+        try await AppContext.shared.dataServices.references.markReferenceEntitySelected(id: id)
     }
 
     func setReferenceEntityTemporary(forReferenceID id: String, temporary: Bool) async throws {
-        try await StorageServiceRegistry.references.setReferenceEntityTemporary(id: id, temporary: temporary)
+        try await AppContext.shared.dataServices.references.setReferenceEntityTemporary(id: id, temporary: temporary)
     }
 
     func referenceEntityID(forGenericLocation location: GenericLocation) async -> String? {
-        await StorageServiceRegistry.references.referenceEntity(byGenericLocation: location)?.id
+        await AppContext.shared.dataServices.references.referenceEntity(byGenericLocation: location)?.id
     }
 
     func referenceEntityID(forEntityKey key: String) async -> String? {
-        await StorageServiceRegistry.references.referenceEntity(byEntityKey: key)?.id
+        await AppContext.shared.dataServices.references.referenceEntity(byEntityKey: key)?.id
     }
 
     func addTemporaryReferenceEntity(location: GenericLocation, estimatedAddress: String?) async throws -> String {
-        try await StorageServiceRegistry.references.addTemporaryReferenceEntity(location: location,
+        try await AppContext.shared.dataServices.references.addTemporaryReferenceEntity(location: location,
                                                                                 nickname: nil,
                                                                                 estimatedAddress: estimatedAddress)
     }
 
     func addTemporaryReferenceEntity(location: GenericLocation, nickname: String?, estimatedAddress: String?) async throws -> String {
-        try await StorageServiceRegistry.references.addTemporaryReferenceEntity(location: location,
+        try await AppContext.shared.dataServices.references.addTemporaryReferenceEntity(location: location,
                                                                                 nickname: nickname,
                                                                                 estimatedAddress: estimatedAddress)
     }
 
     func addTemporaryReferenceEntity(entityKey: String, estimatedAddress: String?) async throws -> String {
-        try await StorageServiceRegistry.references.addTemporaryReferenceEntity(entityKey: entityKey,
+        try await AppContext.shared.dataServices.references.addTemporaryReferenceEntity(entityKey: entityKey,
                                                                                 estimatedAddress: estimatedAddress)
     }
 
     func removeAllTemporaryReferenceEntities() async throws {
-        try await StorageServiceRegistry.references.removeTemporaryReferenceEntities()
+        try await AppContext.shared.dataServices.references.removeTemporaryReferenceEntities()
     }
 }
 

@@ -18,11 +18,11 @@ extension ReferenceEntity {
             return nil
         }
 
-        return await StorageServiceRegistry.pointsOfInterest.pointOfInterest(byKey: entityKey)
+        return await AppContext.shared.dataServices.pointsOfInterest.pointOfInterest(byKey: entityKey)
     }
 
     private var resolvedPointOfInterest: POI? {
-        StorageServiceRegistry.resolvedSpatialData.pointOfInterest(byKey: entityKey)
+        AppContext.shared.dataServices.resolvedSpatialData.pointOfInterest(byKey: entityKey)
     }
 
     var name: String {

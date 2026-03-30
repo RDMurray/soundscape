@@ -33,7 +33,7 @@ class RouteLoader: ObservableObject {
         loadTask?.cancel()
         
         loadTask = Task {
-            let keys = await StorageServiceRegistry.routes.routeIDs(sortedBy: StorageListSortOrder(sort),
+            let keys = await AppContext.shared.dataServices.routes.routeIDs(sortedBy: StorageListSortOrder(sort),
                                                                     userLocation: UIRuntimeProviderRegistry.providers.uiCurrentUserLocation()?.ssGeoLocation)
             
             guard !Task.isCancelled else { return }
@@ -52,7 +52,7 @@ class RouteLoader: ObservableObject {
         
         routeIDs.remove(at: index)
         
-        try await StorageServiceRegistry.routes.deleteRoute(id: id)
+        try await AppContext.shared.dataServices.routes.deleteRoute(id: id)
         UIAccessibility.post(notification: .announcement, argument: GDLocalizedString("routes.action.deleted"))
     }
     

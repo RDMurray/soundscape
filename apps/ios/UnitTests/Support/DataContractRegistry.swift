@@ -274,7 +274,7 @@ enum DataContractRegistry {
             spatialWriteFactory: { _ in spatialWrite },
             spatialMaintenanceWriteFactory: { _ in spatialMaintenanceWrite }
         )
-        StorageServiceRegistry.configureWithRealmDefaults(userDataStore: userDataStore)
+        AppContext.shared.installDataServices(makeRealmBackedDataServices(userDataStore: userDataStore))
     }
 
     private static func makeDefaultSpatialData() -> any SpatialDataContract {

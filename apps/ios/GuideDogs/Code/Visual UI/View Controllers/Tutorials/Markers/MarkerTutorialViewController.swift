@@ -239,7 +239,7 @@ class MarkerTutorialViewController: BaseTutorialViewController {
                 return
             }
 
-            referenceEntity = await StorageServiceRegistry.references.referenceEntity(byEntityKey: selectedPOI.key)
+            referenceEntity = await AppContext.shared.dataServices.references.referenceEntity(byEntityKey: selectedPOI.key)
         }
     }
 

@@ -31,8 +31,8 @@ As of 2026-03-30:
 - production route/reference/POI/graph/cache wiring is concrete and GRDB-backed
 - previews no longer require a database-shaped fake backend
 - the remaining readability debt is centered on:
-  - `StorageServiceRegistry` still being the main app-wide data access point
-  - transitional naming such as `DataContractRegistry+RealmDefaults`
+  - primary production callers now use `AppContext.shared.dataServices`, while `StorageServiceRegistry` remains only as compatibility for tests/in-flight cleanup
+  - transitional file naming such as `DataContractRegistry+RealmDefaults` still needs cleanup even though the bootstrap symbols now describe app-data wiring
   - model helpers living under `Temp Models` while performing real work
   - app-owned backend-specific compatibility/helpers that should be backend-local
 
@@ -58,7 +58,7 @@ Exit criteria:
 - Realm retention remains explicit and non-ambiguous
 
 ### Slice 2. App Data Container Cutover
-Pending.
+Completed 2026-03-30.
 
 Goals:
 - replace `StorageServiceRegistry` with a concrete app-owned `AppDataServices` container
@@ -76,7 +76,7 @@ Exit criteria:
 - no production symbol names implying contract-era defaults
 
 ### Slice 3. Production Caller Conversion
-Pending.
+In progress.
 
 Goals:
 - convert production code in large batches to the new container shape
@@ -145,7 +145,8 @@ Focused scenarios to keep covered:
 
 ## Progress Updates
 - 2026-03-30: replaced the active modularization plan with the final readability cleanup plan.
+- 2026-03-30: completed the app-data-container cutover by introducing `AppDataServices`, moving installed data-service ownership onto `AppContext`, renaming the production bootstrap symbols to `RealmAppDataBootstrap`, and converting production app callers from `StorageServiceRegistry` to `AppContext.shared.dataServices` while leaving the registry as a temporary compatibility shim for tests.
 
 ## Next Steps
-1. Complete Slice 2 by introducing `AppDataServices`, moving bootstrap ownership to `AppContext`, and deleting production `StorageServiceRegistry` usage.
-2. Complete Slice 3 by converting production callers in large feature batches and rewriting primary registry-named tests.
+1. Finish Slice 3 by rewriting the primary registry-named tests and test-support bootstrap around `AppDataServices` instead of the compatibility registry shim.
+2. Complete Slice 4 by removing hidden storage access from the `Temp Models` helpers and moving that behavior to explicit, accurately placed helpers.

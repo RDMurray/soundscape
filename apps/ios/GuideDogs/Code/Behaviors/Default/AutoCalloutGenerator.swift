@@ -194,7 +194,7 @@ class AutoCalloutGenerator: AutomaticGenerator, ManualGenerator, BehaviorEventSt
                     return
                 }
 
-                guard let marker = await StorageServiceRegistry.references.referenceEntity(byID: id),
+                guard let marker = await AppContext.shared.dataServices.references.referenceEntity(byID: id),
                       let markerEntityKey = marker.entityKey else {
                     return
                 }
@@ -307,7 +307,7 @@ class AutoCalloutGenerator: AutomaticGenerator, ManualGenerator, BehaviorEventSt
     }
 
     private func cancelCalloutsForEntityAsync(id: String) async {
-        guard let poi = await StorageServiceRegistry.pointsOfInterest.pointOfInterest(byKey: id) else {
+        guard let poi = await AppContext.shared.dataServices.pointsOfInterest.pointOfInterest(byKey: id) else {
             return
         }
         
@@ -329,7 +329,7 @@ class AutoCalloutGenerator: AutomaticGenerator, ManualGenerator, BehaviorEventSt
             
         case let event as MarkerAddedEvent:
             guard let id = event.markerId,
-                  let marker = await StorageServiceRegistry.references.referenceEntity(byID: id),
+                  let marker = await AppContext.shared.dataServices.references.referenceEntity(byID: id),
                   let markerEntityKey = marker.entityKey else {
                 return nil
             }
@@ -593,7 +593,7 @@ class AutoCalloutGenerator: AutomaticGenerator, ManualGenerator, BehaviorEventSt
                 return
             }
 
-            guard let referenceEntity = await StorageServiceRegistry.references.referenceEntity(byID: referenceID),
+            guard let referenceEntity = await AppContext.shared.dataServices.references.referenceEntity(byID: referenceID),
                   let entityKey = referenceEntity.entityKey else {
                 guard self.destinationReferenceID == referenceID else {
                     return

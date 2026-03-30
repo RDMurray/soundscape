@@ -33,7 +33,7 @@ extension SSDataContracts.MarkerParameters {
 
     @MainActor
     init?(markerId: String) async {
-        guard let marker = await StorageServiceRegistry.references.markerParameters(byID: markerId) else {
+        guard let marker = await AppContext.shared.dataServices.references.markerParameters(byID: markerId) else {
             return nil
         }
 
@@ -42,7 +42,7 @@ extension SSDataContracts.MarkerParameters {
 
     @MainActor
     init?(entity: POI) async {
-        guard let marker = await StorageServiceRegistry.references.markerParameters(for: entity) else {
+        guard let marker = await AppContext.shared.dataServices.references.markerParameters(for: entity) else {
             self.init(entity: entity,
                       markerId: nil,
                       estimatedAddress: nil,

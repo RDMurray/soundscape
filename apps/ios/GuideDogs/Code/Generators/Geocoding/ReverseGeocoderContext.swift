@@ -243,7 +243,7 @@ class ReverseGeocoderContext: ReverseGeocoder {
                 return
             }
 
-            guard let referenceEntity = await StorageServiceRegistry.references.referenceEntity(byID: referenceID),
+            guard let referenceEntity = await AppContext.shared.dataServices.references.referenceEntity(byID: referenceID),
                   let entityKey = referenceEntity.entityKey else {
                 guard self.destinationReferenceID == referenceID else {
                     return

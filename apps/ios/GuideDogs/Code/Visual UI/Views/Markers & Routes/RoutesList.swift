@@ -51,7 +51,7 @@ struct RoutesList: View {
         }
 
         Task { @MainActor in
-            guard let route = await StorageServiceRegistry.routes.route(byID: id),
+            guard let route = await AppContext.shared.dataServices.routes.route(byID: id),
                   let activityViewController = await SoundscapeDocumentAlert.shareRoute(route) else {
                 return
             }

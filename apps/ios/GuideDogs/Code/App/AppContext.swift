@@ -1146,6 +1146,8 @@ class AppContext {
 
     private(set) var deviceManager: DeviceManager
     private(set) var cloudKeyValueStore: CloudKeyValueStore
+    private var installedDataServices: AppDataServices?
+    nonisolated(unsafe) private static var installedSpatialCache: StorageSpatialCache?
 
     private(set) var isFirstLaunch = false
     
@@ -1220,6 +1222,14 @@ class AppContext {
         }
         
         return .standard
+    }
+
+    nonisolated static var spatialCache: StorageSpatialCache {
+        guard let installedSpatialCache else {
+            preconditionFailure("AppContext spatial cache was used before installation")
+        }
+
+        return installedSpatialCache
     }
     
     // MARK: Initialization
@@ -1323,10 +1333,28 @@ class AppContext {
             )
         }
 
-        RealmAppBootstrap.install(with: self)
+        RealmAppDataBootstrap.install(with: self)
         DataRuntimeProviderRegistry.configure(with: AppContextDataRuntimeProviders(context: self))
         UIRuntimeProviderRegistry.configure(with: AppContextUIRuntimeProviders(context: self))
         BehaviorRuntimeProviderRegistry.configure(with: AppContextBehaviorRuntimeProviders(context: self))
+    }
+
+    var dataServices: AppDataServices {
+        guard let installedDataServices else {
+            preconditionFailure("AppContext data services were used before installation")
+        }
+
+        return installedDataServices
+    }
+
+    func installDataServices(_ dataServices: AppDataServices) {
+        installedDataServices = dataServices
+        AppContext.installedSpatialCache = dataServices.spatialCache
+    }
+
+    func resetDataServicesForTesting() {
+        installedDataServices = nil
+        AppContext.installedSpatialCache = nil
     }
     
     // MARK: Actions
@@ -1356,7 +1384,7 @@ class AppContext {
 
             // If the user killed the app during the headset test, remove the temporary beacon.
             if let destinationKey = self.spatialDataContext.destinationManager.destinationKey,
-               let destinationReferenceEntity = await StorageServiceRegistry.references.referenceEntity(byID: destinationKey),
+               let destinationReferenceEntity = await AppContext.shared.dataServices.references.referenceEntity(byID: destinationKey),
                destinationReferenceEntity.nickname == "HeadsetTest" {
                 do {
                     try await self.spatialDataContext.destinationManager.clearDestinationAsync(logContext: nil)

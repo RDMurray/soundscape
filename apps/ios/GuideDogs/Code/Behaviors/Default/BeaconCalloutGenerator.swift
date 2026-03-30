@@ -437,12 +437,12 @@ class BeaconCalloutGenerator: AutomaticGenerator, ManualGenerator, BehaviorEvent
     }
 
     private func resolveDestinationPOI(forReferenceID id: String) async -> POI? {
-        guard let referenceEntity = await StorageServiceRegistry.references.referenceEntity(byID: id) else {
+        guard let referenceEntity = await AppContext.shared.dataServices.references.referenceEntity(byID: id) else {
             return nil
         }
 
         if let entityKey = referenceEntity.entityKey,
-           let destinationPOI = await StorageServiceRegistry.pointsOfInterest.pointOfInterest(byKey: entityKey) {
+           let destinationPOI = await AppContext.shared.dataServices.pointsOfInterest.pointOfInterest(byKey: entityKey) {
             return destinationPOI
         }
 

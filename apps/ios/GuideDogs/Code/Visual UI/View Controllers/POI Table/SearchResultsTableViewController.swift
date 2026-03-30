@@ -280,7 +280,7 @@ class SearchResultsTableViewController: UITableViewController {
                 return
             }
 
-            let selections = await StorageServiceRegistry.pointsOfInterest.recentlySelectedPointsOfInterest()
+            let selections = await AppContext.shared.dataServices.pointsOfInterest.recentlySelectedPointsOfInterest()
 
             guard !Task.isCancelled else {
                 return

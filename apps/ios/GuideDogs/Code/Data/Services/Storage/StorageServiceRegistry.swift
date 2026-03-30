@@ -552,19 +552,33 @@ struct StorageResolvedSpatialData {
 }
 
 @MainActor
-private struct InstalledStorageServices {
+struct AppDataServices {
     let spatialCache: StorageSpatialCache
     let resolvedSpatialData: StorageResolvedSpatialData
     let spatialGraphRead: StorageSpatialGraph
     let routes: StorageRoutes
     let references: StorageReferences
     let pointsOfInterest: StoragePointsOfInterest
+
+    init(
+        spatialCache: StorageSpatialCache,
+        resolvedSpatialData: StorageResolvedSpatialData,
+        spatialGraphRead: StorageSpatialGraph,
+        routeStorage: StorageRoutes,
+        referenceStorage: StorageReferences,
+        pointOfInterestStorage: StoragePointsOfInterest
+    ) {
+        self.spatialCache = spatialCache
+        self.resolvedSpatialData = resolvedSpatialData
+        self.spatialGraphRead = spatialGraphRead
+        self.routes = routeStorage
+        self.references = referenceStorage
+        self.pointsOfInterest = pointOfInterestStorage
+    }
 }
 
 @MainActor
 enum StorageServiceRegistry {
-    nonisolated(unsafe) private static var installedServices: InstalledStorageServices?
-
     static func install(
         spatialCache: StorageSpatialCache,
         resolvedSpatialData: StorageResolvedSpatialData,
@@ -573,54 +587,44 @@ enum StorageServiceRegistry {
         referenceStorage: StorageReferences,
         pointOfInterestStorage: StoragePointsOfInterest
     ) {
-        installedServices = InstalledStorageServices(
-            spatialCache: spatialCache,
-            resolvedSpatialData: resolvedSpatialData,
-            spatialGraphRead: spatialGraphRead,
-            routes: routeStorage,
-            references: referenceStorage,
-            pointsOfInterest: pointOfInterestStorage
+        AppContext.shared.installDataServices(
+            AppDataServices(
+                spatialCache: spatialCache,
+                resolvedSpatialData: resolvedSpatialData,
+                spatialGraphRead: spatialGraphRead,
+                routeStorage: routeStorage,
+                referenceStorage: referenceStorage,
+                pointOfInterestStorage: pointOfInterestStorage
+            )
         )
     }
 
     static func resetForTesting() {
-        installedServices = nil
+        AppContext.shared.resetDataServicesForTesting()
     }
 
     static var spatialGraphRead: StorageSpatialGraph {
-        requireInstalledServices().spatialGraphRead
+        AppContext.shared.dataServices.spatialGraphRead
     }
 
     nonisolated static var spatialCache: StorageSpatialCache {
-        guard let installedServices else {
-            preconditionFailure("StorageServiceRegistry spatial cache was used before installation")
-        }
-
-        return installedServices.spatialCache
+        AppContext.spatialCache
     }
 
     static var routes: StorageRoutes {
-        requireInstalledServices().routes
+        AppContext.shared.dataServices.routes
     }
 
     static var references: StorageReferences {
-        requireInstalledServices().references
+        AppContext.shared.dataServices.references
     }
 
     static var pointsOfInterest: StoragePointsOfInterest {
-        requireInstalledServices().pointsOfInterest
+        AppContext.shared.dataServices.pointsOfInterest
     }
 
     static var resolvedSpatialData: StorageResolvedSpatialData {
-        requireInstalledServices().resolvedSpatialData
-    }
-
-    private static func requireInstalledServices() -> InstalledStorageServices {
-        guard let installedServices else {
-            preconditionFailure("StorageServiceRegistry services were used before installation")
-        }
-
-        return installedServices
+        AppContext.shared.dataServices.resolvedSpatialData
     }
 }
 

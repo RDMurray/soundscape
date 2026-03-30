@@ -166,7 +166,7 @@ class RouteGuidance: BehaviorBase {
         if case .database(let id) = content.source {
             Task { @MainActor in
                 do {
-                    try await StorageServiceRegistry.routes.markRouteSelected(id: id)
+                    try await AppContext.shared.dataServices.routes.markRouteSelected(id: id)
                 } catch {
                     GDLogError(.routeGuidance, "Failed to update last selected date")
                 }

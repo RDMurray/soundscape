@@ -334,16 +334,16 @@ extension StatusTableViewController {
         if deletePORs {
             do {
                 // Remove the reference entities (regardless of type)
-                try await StorageServiceRegistry.references.removeAllReferenceEntities()
+                try await AppContext.shared.dataServices.references.removeAllReferenceEntities()
                 
                 // Remove all routes
-                try await StorageServiceRegistry.routes.removeAllRoutes()
+                try await AppContext.shared.dataServices.routes.removeAllRoutes()
             } catch {
                 GDLogAppError("Failed to remove all Reference Entities!")
             }
         } else {
             // Preserve addresses since they can't be reloaded like POI reference points can
-            storedAddresses = await StorageServiceRegistry.references.cachedAddressRecords()
+            storedAddresses = await AppContext.shared.dataServices.references.cachedAddressRecords()
         }
         
         let success = UIRuntimeProviderRegistry.providers.uiSpatialDataContext()?.clearCache() ?? false
@@ -361,7 +361,7 @@ extension StatusTableViewController {
         }
         
         do {
-            try await StorageServiceRegistry.references.restoreCachedAddresses(storedAddresses)
+            try await AppContext.shared.dataServices.references.restoreCachedAddresses(storedAddresses)
         } catch {
             GDLogSpatialDataError("Cached data deleted, but couldn't restore addresses!")
             return
@@ -414,7 +414,7 @@ extension StatusTableViewController {
         
         Task { @MainActor in
             do {
-                try await StorageServiceRegistry.references.cleanCorruptReferenceEntities()
+                try await AppContext.shared.dataServices.references.cleanCorruptReferenceEntities()
                 GDLogAppVerbose("Successfully removed any corrupted Reference Entity objects (if any existed)")
             } catch {
                 GDLogAppError("Unable to remove corrupted Reference Entity objects")

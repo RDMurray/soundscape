@@ -140,7 +140,7 @@ class InteractiveBeaconViewModel: ObservableObject {
             }
 
             if let destinationEntityKey,
-               let destinationPOI = await StorageServiceRegistry.pointsOfInterest.pointOfInterest(byKey: destinationEntityKey) {
+               let destinationPOI = await AppContext.shared.dataServices.pointsOfInterest.pointOfInterest(byKey: destinationEntityKey) {
                 guard !Task.isCancelled, destinationManager.destinationKey == id else {
                     return
                 }
@@ -160,12 +160,12 @@ class InteractiveBeaconViewModel: ObservableObject {
     }
 
     private func resolveDestinationPOIContractFallback(forReferenceID id: String) async -> POI? {
-        guard let referenceEntity = await StorageServiceRegistry.references.referenceEntity(byID: id) else {
+        guard let referenceEntity = await AppContext.shared.dataServices.references.referenceEntity(byID: id) else {
             return nil
         }
 
         if let entityKey = referenceEntity.entityKey,
-           let destinationPOI = await StorageServiceRegistry.pointsOfInterest.pointOfInterest(byKey: entityKey) {
+           let destinationPOI = await AppContext.shared.dataServices.pointsOfInterest.pointOfInterest(byKey: entityKey) {
             return destinationPOI
         }
 

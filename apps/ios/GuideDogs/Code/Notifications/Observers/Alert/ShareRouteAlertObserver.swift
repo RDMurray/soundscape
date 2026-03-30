@@ -85,7 +85,7 @@ class ShareRouteAlertObserver: NotificationObserver {
                     return
                 }
 
-                if await StorageServiceRegistry.routes.route(byID: route.id) != nil {
+                if await AppContext.shared.dataServices.routes.route(byID: route.id) != nil {
                     // Route already exists.
                     // Present another alert to ask the user what to do.
                     self.presentImportExistingRouteAlert(newRoute: route)

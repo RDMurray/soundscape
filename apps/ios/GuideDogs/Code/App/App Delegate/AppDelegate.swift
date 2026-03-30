@@ -34,7 +34,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     // MARK: UIApplicationDelegate
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
-        RealmAppBootstrap.prepareForLaunch(trackMigrationFailure: { realmName in
+        RealmAppDataBootstrap.prepareForLaunch(trackMigrationFailure: { realmName in
             GDATelemetry.track("data_migration_failed", with: ["realm_name": realmName])
         })
         

@@ -70,7 +70,7 @@ extension RouteParameters {
             return nil
         }
         
-        guard let route = await StorageServiceRegistry.routes.route(byID: id),
+        guard let route = await AppContext.shared.dataServices.routes.route(byID: id),
               let routeParameters = await RouteParameters(route: route, context: context) else {
             GDLogURLResourceError("Failed to encode - Failed to fetch route parameters from Realm")
             return nil

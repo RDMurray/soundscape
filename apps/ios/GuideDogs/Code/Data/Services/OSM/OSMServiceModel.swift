@@ -35,7 +35,7 @@ class OSMServiceModel: OSMServiceModelProtocol {
         
         // Set the etag header
         do {
-            request.setValue(try StorageServiceRegistry.spatialCache.cachedTileETag(for: tile),
+            request.setValue(try AppContext.spatialCache.cachedTileETag(for: tile),
                              forHTTPHeaderField: HTTPHeader.ifNoneMatch.rawValue)
         } catch {
             callback(.unknown, nil, NSError(domain: ServiceModel.errorRealm, code: 0, userInfo: nil))

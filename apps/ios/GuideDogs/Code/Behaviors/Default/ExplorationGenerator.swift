@@ -329,7 +329,7 @@ final class ExplorationGenerator: ManualGenerator, AutomaticGenerator, BehaviorE
             var existingMarkerKeys = Set(markers.compactMap { $0.entityKey })
 
             for key in requiredMarkerKeys where !existingMarkerKeys.contains(key) {
-                guard let marker = await StorageServiceRegistry.references.referenceEntity(byEntityKey: key) else {
+                guard let marker = await AppContext.shared.dataServices.references.referenceEntity(byEntityKey: key) else {
                     continue
                 }
 

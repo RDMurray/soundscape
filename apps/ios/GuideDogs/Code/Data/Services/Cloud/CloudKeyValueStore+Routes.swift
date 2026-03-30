@@ -70,7 +70,7 @@ extension CloudKeyValueStore {
     
     func store(route: Route) {
         Task { @MainActor in
-            if let routeParameters = await StorageServiceRegistry.routes.routeParameters(for: route, context: .backup) {
+            if let routeParameters = await AppContext.shared.dataServices.routes.routeParameters(for: route, context: .backup) {
                 store(routeParameters: routeParameters)
             } else {
                 GDLogCloudInfo("Failed to initialize route")
@@ -144,7 +144,7 @@ extension CloudKeyValueStore {
     }
     
     private func importChanges(routeParameters: RouteParameters) async {
-        let firstWaypointCoordinate = await StorageServiceRegistry.routes.firstWaypointCoordinate(for: routeParameters.waypoints)
+        let firstWaypointCoordinate = await AppContext.shared.dataServices.routes.firstWaypointCoordinate(for: routeParameters.waypoints)
         let route = Route(from: routeParameters, firstWaypointCoordinate: firstWaypointCoordinate)
         await importChanges(route: route)
     }
@@ -152,7 +152,7 @@ extension CloudKeyValueStore {
     /// Import route entities from cloud store to database
     private func importChanges(route: Route) async {
         do {
-            try await StorageServiceRegistry.routes.importRouteFromCloud(route)
+            try await AppContext.shared.dataServices.routes.importRouteFromCloud(route)
             GDLogCloudInfo("Imported route with id: \(route.id), name: \(route.name)")
         } catch {
             GDLogCloudInfo("Could not import route with id: \(route.id), name: \(route.name), error: \(error)")
@@ -161,7 +161,7 @@ extension CloudKeyValueStore {
     
     /// Store route entities from database to cloud store
     private func store() async {
-        let localRouteParametersObjects = await StorageServiceRegistry.routes.routeParametersForBackup()
+        let localRouteParametersObjects = await AppContext.shared.dataServices.routes.routeParametersForBackup()
 
         for routeParameters in localRouteParametersObjects where shouldUpdateCloudRoute(withLocalRouteParameters: routeParameters) {
             store(routeParameters: routeParameters)
@@ -235,7 +235,7 @@ extension CloudKeyValueStore {
     private static func isValid(routeParameters: RouteParameters) async -> Bool {
         let markerIds = routeParameters.waypoints.map { $0.markerId }
         
-        for markerId in markerIds where await StorageServiceRegistry.references.referenceMetadata(byID: markerId) == nil {
+        for markerId in markerIds where await AppContext.shared.dataServices.references.referenceMetadata(byID: markerId) == nil {
             GDLogCloudInfo("Route with id: \(routeParameters.id), name: \(routeParameters.name), is missing a marker with id: \(markerId)")
             return false
         }
@@ -245,7 +245,7 @@ extension CloudKeyValueStore {
     
     private func shouldUpdateLocalRoute(withRouteParameters routeParameters: RouteParameters) async -> Bool {
         // True if local database does not contain the cloud entity
-        guard let localRouteMetadata = await StorageServiceRegistry.routes.routeMetadata(byID: routeParameters.id) else { return true }
+        guard let localRouteMetadata = await AppContext.shared.dataServices.routes.routeMetadata(byID: routeParameters.id) else { return true }
         
         return CloudKeyValueStore.shouldUpdate(localRouteMetadata: localRouteMetadata, withRouteParameters: routeParameters)
     }

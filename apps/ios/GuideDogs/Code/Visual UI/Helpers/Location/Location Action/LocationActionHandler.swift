@@ -31,7 +31,7 @@ struct LocationActionHandler {
             let estimatedAddress = locationDetail.estimatedAddress
             let annotation = locationDetail.annotation
             
-            markerId = try? await StorageServiceRegistry.references.addReferenceEntity(entityKey: id,
+            markerId = try? await AppContext.shared.dataServices.references.addReferenceEntity(entityKey: id,
                                                                                        nickname: nickname,
                                                                                        estimatedAddress: estimatedAddress,
                                                                                        annotation: annotation)
@@ -44,7 +44,7 @@ struct LocationActionHandler {
             
             let genericLocation = GenericLocation(lat: latitude, lon: longitude)
             
-            markerId = try? await StorageServiceRegistry.references.addReferenceEntity(location: genericLocation,
+            markerId = try? await AppContext.shared.dataServices.references.addReferenceEntity(location: genericLocation,
                                                                                        nickname: nickname,
                                                                                        estimatedAddress: estimatedAddress,
                                                                                        annotation: annotation)
@@ -57,7 +57,7 @@ struct LocationActionHandler {
         }
         
         guard let markerId = markerId,
-              await StorageServiceRegistry.references.referenceMetadataExists(id: markerId) else {
+              await AppContext.shared.dataServices.references.referenceMetadataExists(id: markerId) else {
             throw LocationActionError.failedToSaveMarker
         }
         

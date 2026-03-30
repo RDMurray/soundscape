@@ -32,7 +32,7 @@ struct BeaconActionHandler {
             return nil
         }
 
-        guard let destinationReferenceEntity = await StorageServiceRegistry.references.referenceEntity(byID: key),
+        guard let destinationReferenceEntity = await AppContext.shared.dataServices.references.referenceEntity(byID: key),
               destinationReferenceEntity.isTemp else {
             return nil
         }
@@ -176,12 +176,12 @@ struct BeaconActionHandler {
     }
 
     private static func resolveDestinationPOI(forReferenceID id: String) async -> POI? {
-        guard let referenceEntity = await StorageServiceRegistry.references.referenceEntity(byID: id) else {
+        guard let referenceEntity = await AppContext.shared.dataServices.references.referenceEntity(byID: id) else {
             return nil
         }
 
         if let entityKey = referenceEntity.entityKey,
-           let destinationPOI = await StorageServiceRegistry.pointsOfInterest.pointOfInterest(byKey: entityKey) {
+           let destinationPOI = await AppContext.shared.dataServices.pointsOfInterest.pointOfInterest(byKey: entityKey) {
             return destinationPOI
         }
 

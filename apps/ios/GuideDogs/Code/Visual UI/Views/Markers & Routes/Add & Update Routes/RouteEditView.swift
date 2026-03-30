@@ -165,7 +165,7 @@ struct RouteEditView: View {
 
         Task { @MainActor in
             do {
-                try await StorageServiceRegistry.routes.deleteRoute(id: id)
+                try await AppContext.shared.dataServices.routes.deleteRoute(id: id)
                 navHelper.onNavigationAction(deleteAction ?? .popViewController)
             } catch {
                 alert = .error
@@ -199,7 +199,7 @@ struct RouteEditView: View {
     }
     
     private func onAddRoute() async throws {
-        try await StorageServiceRegistry.routes.addRoute(routePersistenceRequest)
+        try await AppContext.shared.dataServices.routes.addRoute(routePersistenceRequest)
     }
     
     private func onUpdateRoute(_ detail: RouteDetail) async throws {
@@ -208,11 +208,11 @@ struct RouteEditView: View {
             throw RouteDataError.doesNotExist
         }
 
-        try await StorageServiceRegistry.routes.updateRoute(id: id, with: routePersistenceRequest)
+        try await AppContext.shared.dataServices.routes.updateRoute(id: id, with: routePersistenceRequest)
     }
     
     private func onImportRoute(_ route: Route) async throws {
-        try await StorageServiceRegistry.routes.importRoute(route, with: routePersistenceRequest)
+        try await AppContext.shared.dataServices.routes.importRoute(route, with: routePersistenceRequest)
     }
 
     private func refreshImportRouteExists() {
@@ -221,7 +221,7 @@ struct RouteEditView: View {
         }
 
         Task { @MainActor in
-            importRouteExists = await StorageServiceRegistry.routes.containsRoute(id: route.id)
+            importRouteExists = await AppContext.shared.dataServices.routes.containsRoute(id: route.id)
         }
     }
 

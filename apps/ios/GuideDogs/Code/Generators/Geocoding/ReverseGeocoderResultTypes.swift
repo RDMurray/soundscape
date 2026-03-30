@@ -263,7 +263,7 @@ class AlongsideGeocoderResult: ReverseGeocoderResult {
             guard let self = self else {
                 return
             }
-            self.estimatedAddress = await StorageServiceRegistry.pointsOfInterest.estimatedAddress(near: self.location.ssGeoLocation)
+            self.estimatedAddress = await AppContext.shared.dataServices.pointsOfInterest.estimatedAddress(near: self.location.ssGeoLocation)
             NotificationCenter.default.post(name: Notification.Name.estimatedAddressDidComplete, object: self)
         }
     }

@@ -33,7 +33,7 @@ struct EstimatedLocationDetail {
                 .getDataViewAsync(for: value.location, searchDistance: SpatialDataContext.initialPOISearchDistance)
             let nearbyEntities = dataView?.pois.sorted(by: Sort.distance(origin: value.location), maxLength: 20)
             let atEntity = nearbyEntities?.first(where: { $0.contains(location: value.location.coordinate) })
-            let address = await StorageServiceRegistry.pointsOfInterest.estimatedAddress(near: value.location.ssGeoLocation)
+            let address = await AppContext.shared.dataServices.pointsOfInterest.estimatedAddress(near: value.location.ssGeoLocation)
             let estimatedName: String
             let estimatedAddress: String?
             

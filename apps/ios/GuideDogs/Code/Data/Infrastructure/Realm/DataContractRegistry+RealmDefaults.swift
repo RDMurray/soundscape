@@ -11,23 +11,22 @@ import SoundscapeIOSData
 import SoundscapeIOSRealm
 
 @MainActor
-enum RealmAppBootstrap {
+enum RealmAppDataBootstrap {
     static func prepareForLaunch(trackMigrationFailure: @escaping (String) -> Void) {
         RealmBackend.prepareForLaunch(trackMigrationFailure: trackMigrationFailure)
     }
 
     static func install(with context: AppContext) {
         let userDataStore = requireUserDataStore()
-        StorageServiceRegistry.configureWithRealmDefaults(userDataStore: userDataStore)
+        context.installDataServices(makeRealmBackedDataServices(userDataStore: userDataStore))
         RealmBackend.install(with: .appContext(context))
     }
 }
 
 @MainActor
-extension StorageServiceRegistry {
-    static func configureWithRealmDefaults(
-        userDataStore: GRDBUserDataStore
-    ) {
+func makeRealmBackedDataServices(
+    userDataStore: GRDBUserDataStore
+) -> AppDataServices {
         let cacheService = GRDBSpatialCacheMaintenanceService()
         let cacheReadService = GRDBSpatialCacheReadService(cacheService: cacheService)
         let estimatedAddressService = GRDBEstimatedAddressService(
@@ -73,7 +72,7 @@ extension StorageServiceRegistry {
             }
         )
 
-        install(
+        return AppDataServices(
             spatialCache: StorageSpatialCache(
                 clearCacheFiles: cacheService.clearCacheFiles,
                 tileFetchStatus: cacheService.tileFetchStatus(for:),
@@ -172,7 +171,6 @@ extension StorageServiceRegistry {
                 materializePointOfInterest: pointOfInterestService.materializePointOfInterest(from:)
             )
         )
-    }
 }
 
 @MainActor
@@ -363,7 +361,7 @@ extension RealmBackend.RuntimeIntegration {
                 }
 
                 Task { @MainActor [context] in
-                    guard let markerEntityKey = await StorageServiceRegistry.references.referenceEntity(byID: markerID)?.entityKey else {
+                    guard let markerEntityKey = await AppContext.shared.dataServices.references.referenceEntity(byID: markerID)?.entityKey else {
                         return
                     }
 

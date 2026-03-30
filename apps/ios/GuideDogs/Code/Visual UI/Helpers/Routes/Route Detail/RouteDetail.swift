@@ -194,7 +194,7 @@ class RouteDetail: ObservableObject, RouteDetailProtocol {
 
         switch source {
         case .database(let id):
-            route = await StorageServiceRegistry.routes.route(byID: id)
+            route = await AppContext.shared.dataServices.routes.route(byID: id)
         case .cache(let cachedRoute):
             route = cachedRoute
         case .trailActivity:

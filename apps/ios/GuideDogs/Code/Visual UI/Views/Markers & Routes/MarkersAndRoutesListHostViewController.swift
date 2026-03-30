@@ -59,7 +59,7 @@ class MarkersAndRoutesListHostViewController: UIHostingController<AnyView> {
         // isNew flag from all marked points.
         Task { @MainActor in
             do {
-                try await StorageServiceRegistry.references.clearNewReferenceEntitiesAndRoutes()
+                try await AppContext.shared.dataServices.references.clearNewReferenceEntitiesAndRoutes()
             } catch {
                 GDLogAppError("Unable to clear isNew flag for reference entities!")
             }

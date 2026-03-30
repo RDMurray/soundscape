@@ -22,7 +22,7 @@ import SSGeo
 extension Array where Element == RouteWaypoint {
     func locationDetails() async -> [LocationDetail] {
         await locationDetails { markerID in
-            await StorageServiceRegistry.references.referenceEntity(byID: markerID)
+            await AppContext.shared.dataServices.references.referenceEntity(byID: markerID)
         }
     }
 

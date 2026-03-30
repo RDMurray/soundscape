@@ -284,7 +284,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     
     @MainActor
     func clearCache() -> Bool {
-        let deleted = StorageServiceRegistry.spatialCache.clearCacheFiles()
+        let deleted = AppContext.shared.dataServices.spatialCache.clearCacheFiles()
         
         if deleted {
             GDLogSpatialDataVerbose("Cache deleted!")
@@ -326,7 +326,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
             return nil
         }
 
-        let graph = StorageServiceRegistry.spatialGraphRead
+        let graph = AppContext.shared.dataServices.spatialGraphRead
         let tileSnapshots = await graph.tileSnapshots(around: location, radius: searchDistance, zoomLevel: Self.zoomLevel)
         let markedPoints = await graph.markersNear(location.coordinate, range: searchDistance)
         let genericLocations = await graph.genericLocations(near: location, range: searchDistance)
@@ -693,7 +693,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     /// - Parameter tile: The VectorTile to check for
     private class func isCached(tile: VectorTile) -> Bool {
         do {
-            let fetchStatus = try StorageServiceRegistry.spatialCache.tileFetchStatus(for: tile)
+            let fetchStatus = try AppContext.shared.dataServices.spatialCache.tileFetchStatus(for: tile)
             let isCached = fetchStatus != .missing
 
             GDLogSpatialDataVerbose("\(isCached ? "Tile Hit" : "Tile Miss"): (\(tile.x), \(tile.y), \(tile.zoom))")
@@ -708,7 +708,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     /// - Parameter tile: VectorTile to check for
     private class func needsFetching(tile: VectorTile) -> Bool {
         do {
-            let fetchStatus = try StorageServiceRegistry.spatialCache.tileFetchStatus(for: tile)
+            let fetchStatus = try AppContext.shared.dataServices.spatialCache.tileFetchStatus(for: tile)
             let needsFetching = fetchStatus != .current
 
             if fetchStatus == .stale {
@@ -726,7 +726,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     
     private class func storeTile(_ tile: VectorTile, fetchedTile: FetchedTilePayload, categories: SuperCategories) {
         do {
-            try StorageServiceRegistry.spatialCache.storeFetchedTile(tile,
+            try AppContext.shared.dataServices.spatialCache.storeFetchedTile(tile,
                                                                      parsedData: fetchedTile.parsedData,
                                                                      etag: fetchedTile.etag,
                                                                      superCategories: categories)
@@ -750,7 +750,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
             var needed = [VectorTile.tileForLocation(location, zoom: Self.zoomLevel)]
             
             if includePORs {
-                needed = Array(StorageServiceRegistry.spatialCache.trackedTiles(at: Self.zoomLevel,
+                needed = Array(AppContext.shared.dataServices.spatialCache.trackedTiles(at: Self.zoomLevel,
                                                                                 destinationCoordinate: destinationCoordinate).union(needed))
             }
             
@@ -760,7 +760,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
         var neededTiles = VectorTile.tilesForRegion(location, radius: Self.cacheDistance, zoom: Self.zoomLevel)
         
         if includePORs {
-            neededTiles = Array(StorageServiceRegistry.spatialCache.trackedTiles(at: Self.zoomLevel,
+            neededTiles = Array(AppContext.shared.dataServices.spatialCache.trackedTiles(at: Self.zoomLevel,
                                                                                  destinationCoordinate: destinationCoordinate).union(neededTiles))
         }
         
@@ -772,7 +772,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     
     private class func extendTileExpiration(_ tile: VectorTile) {
         do {
-            try StorageServiceRegistry.spatialCache.refreshCachedTile(tile)
+            try AppContext.shared.dataServices.spatialCache.refreshCachedTile(tile)
         } catch {
             GDLogSpatialDataWarn("Unable to extend tile's expiration (\(tile.x), \(tile.y), \(tile.zoom))")
         }
@@ -782,7 +782,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
         GDLogAppInfo("Expiring all stored tiles")
         
         do {
-            try StorageServiceRegistry.spatialCache.expireCachedTiles()
+            try AppContext.shared.dataServices.spatialCache.expireCachedTiles()
         } catch {
             GDLogAppError("Unable to expire all tiles...")
         }
@@ -914,7 +914,7 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     }
 
     private func refreshSyncSpatialCaches(around location: CLLocation) async {
-        let tileSnapshots = await StorageServiceRegistry.spatialGraphRead.tileSnapshots(around: location,
+        let tileSnapshots = await AppContext.shared.dataServices.spatialGraphRead.tileSnapshots(around: location,
                                                                                         radius: Self.cacheDistance,
                                                                                         zoomLevel: Self.zoomLevel)
         tileSnapshotCacheByTile = Dictionary(uniqueKeysWithValues: tileSnapshots.map { ($0.tile, $0) })
@@ -922,8 +922,8 @@ class SpatialDataContext: NSObject, SpatialDataProtocol {
     }
 
     private func refreshReferenceCaches(around location: CLLocation) async {
-        referenceEntityCache = await StorageServiceRegistry.references.referenceEntities()
-        genericLocationCache = await StorageServiceRegistry.spatialGraphRead.genericLocations(near: location,
+        referenceEntityCache = await AppContext.shared.dataServices.references.referenceEntities()
+        genericLocationCache = await AppContext.shared.dataServices.spatialGraphRead.genericLocations(near: location,
                                                                                               range: nil)
     }
         

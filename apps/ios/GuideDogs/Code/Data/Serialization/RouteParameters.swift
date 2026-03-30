@@ -15,7 +15,7 @@ import SoundscapeIOSData
 extension SSDataContracts.RouteParameters {
     @MainActor
     init?(route: SSDataDomain.Route, context: Context) async {
-        guard let parameters = await StorageServiceRegistry.routes.routeParameters(for: route, context: context) else {
+        guard let parameters = await AppContext.shared.dataServices.routes.routeParameters(for: route, context: context) else {
             return nil
         }
 
