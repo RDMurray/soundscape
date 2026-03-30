@@ -1352,6 +1352,26 @@ class AppContext {
         AppContext.installedSpatialCache = dataServices.spatialCache
     }
 
+    func installDataServices(
+        spatialCache: StorageSpatialCache,
+        resolvedSpatialData: StorageResolvedSpatialData,
+        spatialGraphRead: StorageSpatialGraph,
+        routeStorage: StorageRoutes,
+        referenceStorage: StorageReferences,
+        pointOfInterestStorage: StoragePointsOfInterest
+    ) {
+        installDataServices(
+            AppDataServices(
+                spatialCache: spatialCache,
+                resolvedSpatialData: resolvedSpatialData,
+                spatialGraphRead: spatialGraphRead,
+                routeStorage: routeStorage,
+                referenceStorage: referenceStorage,
+                pointOfInterestStorage: pointOfInterestStorage
+            )
+        )
+    }
+
     func resetDataServicesForTesting() {
         installedDataServices = nil
         AppContext.installedSpatialCache = nil

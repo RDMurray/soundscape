@@ -76,7 +76,7 @@ Exit criteria:
 - no production symbol names implying contract-era defaults
 
 ### Slice 3. Production Caller Conversion
-In progress.
+Completed 2026-03-30.
 
 Goals:
 - convert production code in large batches to the new container shape
@@ -146,7 +146,8 @@ Focused scenarios to keep covered:
 ## Progress Updates
 - 2026-03-30: replaced the active modularization plan with the final readability cleanup plan.
 - 2026-03-30: completed the app-data-container cutover by introducing `AppDataServices`, moving installed data-service ownership onto `AppContext`, renaming the production bootstrap symbols to `RealmAppDataBootstrap`, and converting production app callers from `StorageServiceRegistry` to `AppContext.shared.dataServices` while leaving the registry as a temporary compatibility shim for tests.
+- 2026-03-30: completed the primary caller-conversion slice by moving the registry-shaped install/reset usage in the main app and test-support surfaces onto `AppContext`-owned data services, leaving the compatibility registry shim with no production callers and no primary test bootstrap role.
 
 ## Next Steps
-1. Finish Slice 3 by rewriting the primary registry-named tests and test-support bootstrap around `AppDataServices` instead of the compatibility registry shim.
-2. Complete Slice 4 by removing hidden storage access from the `Temp Models` helpers and moving that behavior to explicit, accurately placed helpers.
+1. Complete Slice 4 by removing hidden storage access from the `Temp Models` helpers and moving that behavior to explicit, accurately placed helpers.
+2. Complete Slice 5 by moving backend-specific helpers and compatibility branches out of app-owned model/data code and aligning docs/checkers with the renamed app-data bootstrap symbols.

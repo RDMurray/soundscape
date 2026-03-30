@@ -84,7 +84,7 @@ private func configureSpatialData(
             )
         }
     )
-    StorageServiceRegistry.install(
+    AppContext.shared.installDataServices(
         spatialCache: StorageSpatialCache(
             clearCacheFiles: cacheService.clearCacheFiles,
             tileFetchStatus: cacheService.tileFetchStatus(for:),
@@ -543,7 +543,7 @@ final class DataContractRegistryDispatchTests: XCTestCase {
     }
 
     override func tearDown() {
-        StorageServiceRegistry.resetForTesting()
+        AppContext.shared.resetDataServicesForTesting()
         DataContractRegistry.resetForTesting()
         super.tearDown()
     }
@@ -758,7 +758,7 @@ final class DataContractRegistryDispatchTests: XCTestCase {
         mock.genericLocationsByCoordinate["47.6205,-122.3493"] = [pointOfInterest]
         configureSpatialData(spatialRead: mock)
 
-        let graph = StorageServiceRegistry.spatialGraphRead
+        let graph = AppContext.shared.dataServices.spatialGraphRead
         let fetchedPOI = await graph.pointOfInterest(byKey: "poi-1")
         let fetchedRoad = await graph.road(byKey: "road-1")
         let fetchedRoadType = await graph.roadType(forKey: "road-1")
@@ -813,9 +813,9 @@ final class DataContractRegistryDispatchTests: XCTestCase {
 
         configureSpatialData(spatialRead: mock)
 
-        let fetchedRoute = await StorageServiceRegistry.routes.route(byID: route.id)
-        let fetchedReference = await StorageServiceRegistry.references.referenceEntity(byID: reference.id)
-        let fetchedPOI = await StorageServiceRegistry.pointsOfInterest.pointOfInterest(byKey: "poi-1")
+        let fetchedRoute = await AppContext.shared.dataServices.routes.route(byID: route.id)
+        let fetchedReference = await AppContext.shared.dataServices.references.referenceEntity(byID: reference.id)
+        let fetchedPOI = await AppContext.shared.dataServices.pointsOfInterest.pointOfInterest(byKey: "poi-1")
 
         XCTAssertEqual(fetchedRoute?.id, route.id)
         XCTAssertEqual(fetchedReference?.id, reference.id)
@@ -966,7 +966,7 @@ final class DataContractRegistryDispatchTests: XCTestCase {
                                                coordinate: SSGeoCoordinate(latitude: 47.63, longitude: -122.36),
                                                centroidCoordinate: SSGeoCoordinate(latitude: 47.63, longitude: -122.36),
                                                searchString: nil)
-        try await StorageServiceRegistry.references.restoreCachedAddresses([firstAddress, secondAddress])
+        try await AppContext.shared.dataServices.references.restoreCachedAddresses([firstAddress, secondAddress])
         try await DataContractRegistry.spatialData.cleanCorruptReferenceEntities()
         try await DataContractRegistry.spatialData.removeReferenceEntity(id: markerFromEntity)
 
@@ -1888,7 +1888,7 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
     }
 
     override func tearDown() {
-        StorageServiceRegistry.resetForTesting()
+        AppContext.shared.resetDataServicesForTesting()
         DataContractRegistry.resetForTesting()
         super.tearDown()
     }
@@ -2165,7 +2165,7 @@ final class InMemorySpatialContractStoreTests: XCTestCase {
                                                coordinate: SSGeoCoordinate(latitude: 47.63, longitude: -122.36),
                                                centroidCoordinate: SSGeoCoordinate(latitude: 47.63, longitude: -122.36),
                                                searchString: nil)
-        try await StorageServiceRegistry.references.restoreCachedAddresses([firstAddress, secondAddress])
+        try await AppContext.shared.dataServices.references.restoreCachedAddresses([firstAddress, secondAddress])
         XCTAssertEqual(store.restoredAddressCount, 2)
     }
 
