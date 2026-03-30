@@ -1,5 +1,5 @@
 //
-//  ReferenceEntity.swift
+//  ReferenceEntity+AppDataServices.swift
 //  Soundscape
 //
 //  Copyright (c) Soundscape Community Contributers.

@@ -1,5 +1,5 @@
 //
-//  RouteWaypoint.swift
+//  RouteWaypoint+LocationDetails.swift
 //  Soundscape
 //
 //  Copyright (c) Soundscape Community Contributers.

@@ -9,7 +9,7 @@ readonly APP_CODE_DIR="${IOS_DIR}/GuideDogs/Code"
 readonly UNIT_TESTS_DIR="${IOS_DIR}/UnitTests"
 readonly REMOVED_APP_REGISTRY_FILE="${IOS_DIR}/GuideDogs/Code/Data/Contracts/Storage/DataContractRegistry.swift"
 readonly ALLOWED_APP_FILES=(
-  "${IOS_DIR}/GuideDogs/Code/Data/Infrastructure/Realm/DataContractRegistry+RealmDefaults.swift"
+  "${IOS_DIR}/GuideDogs/Code/Data/Infrastructure/Realm/RealmAppDataBootstrap.swift"
 )
 readonly FORBIDDEN_PRODUCTION_PATTERNS=(
   '\bDataContractRegistry\b'

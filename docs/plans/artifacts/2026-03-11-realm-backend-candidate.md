@@ -75,7 +75,7 @@ Backend-ready files:
 - `SpatialDataDefaults.swift`
 
 Runtime-owned exclusions:
-- `DataContractRegistry+RealmDefaults.swift`
+- `RealmAppDataBootstrap.swift`
 - `Samplable.swift`
 - `SpatialDataContext.swift`
 
@@ -98,7 +98,7 @@ The first backend target/package candidate should therefore be modeled as:
 
 1. The `23` backend-ready Realm files above.
 2. The backend-owned runtime hooks in `RealmBackendHooks.swift`.
-3. No inclusion of `SpatialDataContext.swift`, `Samplable.swift`, or `DataContractRegistry+RealmDefaults.swift`, and no backend-ready file references to `SpatialDataContextRuntime`, `DataRuntimeProviderRegistry`, `UIRuntimeProviderRegistry`, or `AppContext`.
+3. No inclusion of `SpatialDataContext.swift`, `Samplable.swift`, or `RealmAppDataBootstrap.swift`, and no backend-ready file references to `SpatialDataContextRuntime`, `DataRuntimeProviderRegistry`, `UIRuntimeProviderRegistry`, or `AppContext`.
 
 ## Validation
 Use:
@@ -119,7 +119,7 @@ This checker verifies:
 - package-owned Realm files do not drift back into the `Soundscape` app target's direct sources build phase
 
 ## Current Cutover State
-`SoundscapeIOSData` is wired into the app and unit-test targets as the real `apps/ios` package bridge surface, and `SoundscapeIOSRealm` is now consumed explicitly by the `Soundscape` app target while the runtime-owned files (`SpatialDataContext.swift`, `Samplable.swift`, and `DataContractRegistry+RealmDefaults.swift`) remain app-owned. The package still builds in Swift 5 mode with concurrency diagnostics left as warnings during the extraction phase.
+`SoundscapeIOSData` is wired into the app and unit-test targets as the real `apps/ios` package bridge surface, and `SoundscapeIOSRealm` is now consumed explicitly by the `Soundscape` app target while the runtime-owned files (`SpatialDataContext.swift`, `Samplable.swift`, and `RealmAppDataBootstrap.swift`) remain app-owned. The package still builds in Swift 5 mode with concurrency diagnostics left as warnings during the extraction phase.
 
 The first post-cutover surface cleanup is also in place:
 - `ReferenceEntityRuntime` is back to package-internal/testable-only reachability instead of being exported as part of the package API.
@@ -172,7 +172,7 @@ The first post-cutover surface cleanup is also in place:
 - The generic-POI tracking helpers used by automatic callouts now live in the app-owned POI/reference helper layer instead of inside `AutoCalloutGenerator`, which lets that behavior file drop its direct `SoundscapeIOSRealm` import while keeping the same generic-callout deduplication semantics.
 - The app target now also centralizes the remaining backend model name aliases (`Intersection` and `GDASpatialDataResultEntity`) in the app-owned `ReferenceEntity.swift` helper layer, which lets intersection/preview/geocoder files drop direct `SoundscapeIOSRealm` imports when they only need those model names and not backend runtime hooks such as `SpatialDataCacheRuntime`.
 - The same app-owned `ReferenceEntity.swift` hub now also centralizes the remaining non-infrastructure `SpatialDataCacheRuntime` lookup reads that still belong on the app side, so files such as `OSMServiceModel`, `ReverseGeocoderResultTypes`, `SpatialDataView`, `SecondaryRoadsContext`, `RoadAdjacentDataView`, and `DestinationManager` no longer import `SoundscapeIOSRealm` just to reach cache/runtime lookup hooks.
-- The app-owned startup/install seam is now centralized too: `AppDelegate` and `AppContext` no longer name `RealmBackend` directly, and the app-owned `DataContractRegistry+RealmDefaults.swift` file now owns both the Realm bootstrap wrappers and the `RealmBackend.RuntimeIntegration.appContext(...)` adapter used during backend installation.
+- The app-owned startup/install seam is now centralized too: `AppDelegate` and `AppContext` no longer name `RealmBackend` directly, and the app-owned `RealmAppDataBootstrap.swift` file now owns both the Realm bootstrap wrappers and the `RealmBackend.RuntimeIntegration.appContext(...)` adapter used during backend installation.
 - `SpatialDataCacheRuntime.SpatialDataViewInputs` and `spatialDataViewInputs(...)` are package-internal again too; the app-owned data-view assembly now reads the narrower `tileData(around:radius:zoomLevel:)`, `markersNear`, and `genericLocations(near:range:)` runtime entry points directly.
 - `SpatialDataCacheRuntime.TileEntities` and `tileEntities(in:)` are package-internal again too; app-owned spatial-data view assembly now reads the narrower `pointOfInterestEntities(in:)`, `roadEntities(in:)`, and `intersectionEntities(in:)` runtime entry points directly.
 - `Road.supportsPreviewTraversal()` is package-internal again too; the single app-owned preview caller now uses a local helper built from the still-public `Road.type` surface instead of depending on that dedicated package convenience.
@@ -180,7 +180,7 @@ The first post-cutover surface cleanup is also in place:
 - The standalone package `ReferenceReadContract` export is gone too; `SpatialReadContract` now composes the shared reference-read capabilities directly, and the remaining route/marker helpers plus app/test fixtures all consume that single package read-contract surface.
 - The roundabout-membership helper is narrowed again too: app-owned current-roundabout tracking now uses `containsIntersection(withKey:)` instead of passing a full `Intersection`.
 - The direct-`UnitTests` `SoundscapeIOSRealm` linkage experiment was reverted after simulator-backed validation exposed a `RealmCore` linker failure for that configuration, so backend coverage currently continues to rely on the app target's package cutover while the package-specific boundary checks stay focused on the app target and audited fallback-shim list.
-- The package-cutover guard now also locks the remaining app-owned `#if !canImport(SoundscapeIOSRealm)` compatibility wrappers to the current audited fallback list (`MKCoordinateRegion+Extensions.swift` and `GDASpatialDataResultEntity+Distance.swift`) so new no-package shims do not creep back in unnoticed.
+- The package-cutover guard now also locks the remaining app-owned `#if !canImport(SoundscapeIOSRealm)` compatibility wrappers to the current audited fallback list (`MKCoordinateRegion+Extensions.swift`) so new no-package shims do not creep back in unnoticed.
 - `GDASpatialDataResultEntity.key` / `name` / `superCategory` / `addressLine` and `Intersection.key` now keep public read access but restrict setter reachability to backend-owned code and `@testable` coverage, confirming those raw writes were legacy setup hooks rather than real app-facing API.
 - App-owned spatial-data tuning no longer imports `SpatialDataDefaults` directly, and the app-owned cache-reset path no longer rotates the cache file through `RealmHelper`; it now uses narrower `SpatialDataCacheRuntime.currentCacheFileURL()` / `rotateCacheFile()` hooks while `SpatialDataDefaults` and `RealmHelper` stay package-internal again.
 - The route-detail reverse action no longer performs a synchronous `Route.object(forPrimaryKey:)` package reach-back before building a reversed route; it now loads the persisted route through `DataContractRegistry.spatialRead` inside the existing async flow and leaves `RouteDetail` initialization as the remaining app-owned sync route lookup.

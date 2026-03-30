@@ -1,5 +1,5 @@
 //
-//  DataContractRegistry+RealmDefaults.swift
+//  RealmAppDataBootstrap.swift
 //  Soundscape
 //
 //  Copyright (c) Soundscape Community Contributers.

@@ -45,7 +45,7 @@ readonly -a BACKEND_READY_FILES=(
 )
 
 readonly -a RUNTIME_OWNED_FILES=(
-  "DataContractRegistry+RealmDefaults.swift"
+  "RealmAppDataBootstrap.swift"
   "Samplable.swift"
   "SpatialDataContext.swift"
 )
@@ -88,12 +88,10 @@ readonly -a FORBIDDEN_BACKEND_PATTERNS=(
 
 readonly -a APPROVED_REALM_FALLBACK_FILES=(
   "App/Framework Extensions/Geo Extensions/MKCoordinateRegion+Extensions.swift"
-  "Data/Models/Extensions/OSM Entity/GDASpatialDataResultEntity+Distance.swift"
 )
 
 readonly -a APPROVED_SOUNDSCAPE_IOS_REALM_IMPORT_FILES=(
-  "Data/Infrastructure/Realm/DataContractRegistry+RealmDefaults.swift"
-  "Data/Models/Extensions/OSM Entity/GDASpatialDataResultEntity+Distance.swift"
+  "Data/Infrastructure/Realm/RealmAppDataBootstrap.swift"
 )
 
 fail() {

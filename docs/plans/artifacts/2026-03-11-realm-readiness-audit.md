@@ -48,7 +48,7 @@ These can remain in the backend target once the mixed/runtime-owned files stop p
 These should remain in `apps/ios` runtime/composition code and be excluded from the first backend target candidate.
 
 - `SpatialDataContext.swift`: app lifecycle, notifications, initial cloud sync, audio-engine updates, bundle resources, defaults, and UI presentation
-- `DataContractRegistry+RealmDefaults.swift`: concrete backend installation into the iOS composition root
+- `RealmAppDataBootstrap.swift`: concrete backend installation into the iOS composition root
 - `Samplable.swift`: preview/test sample data and `SwiftUI` preview environment glue
 
 ## First Refactor Slice
@@ -61,7 +61,7 @@ Completed on 2026-03-11:
 ## Follow-on Refactor Order
 After the route/reference runtime chokepoints and the remaining marker-side sequencing are removed:
 
-1. Keep `SpatialDataContext.swift`, `DataContractRegistry+RealmDefaults.swift`, and `Samplable.swift` runtime-owned and out of the first backend target/package candidate.
+1. Keep `SpatialDataContext.swift`, `RealmAppDataBootstrap.swift`, and `Samplable.swift` runtime-owned and out of the first backend target/package candidate.
 2. Use `docs/plans/artifacts/2026-03-11-realm-backend-candidate.md` and `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh` as the current source of truth for the first backend candidate boundary.
 3. Use the current executable boundary prototype: `19` backend-ready Realm files with backend-owned runtime hooks in `RealmBackendHooks.swift`, enforced by `bash apps/ios/Scripts/ci/check_realm_backend_candidate.sh`.
 4. Re-run the audit and low-noise validation flow after any boundary simplification, then decide whether to physically extract the backend candidate as a separate target/package.

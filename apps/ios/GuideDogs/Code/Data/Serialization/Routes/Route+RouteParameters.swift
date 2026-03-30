@@ -1,5 +1,5 @@
 //
-//  Route.swift
+//  Route+RouteParameters.swift
 //  Soundscape
 //
 //  Copyright (c) Soundscape Community Contributers.

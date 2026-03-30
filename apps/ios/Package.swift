@@ -47,7 +47,7 @@ let package = Package(
             ],
             path: "GuideDogs/Code/Data/Infrastructure/Realm",
             exclude: [
-                "DataContractRegistry+RealmDefaults.swift",
+                "RealmAppDataBootstrap.swift",
                 "Samplable.swift",
                 "SpatialDataContext.swift",
             ],
