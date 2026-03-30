@@ -25,6 +25,11 @@ struct GRDBSpatialReadContract: SpatialReadContract {
     init(userDataStore: GRDBUserDataStore) {
         let cacheService = GRDBSpatialCacheMaintenanceService()
         let cacheReadService = GRDBSpatialCacheReadService(cacheService: cacheService)
+        let estimatedAddressService = GRDBEstimatedAddressService(
+            cacheReadService: cacheReadService,
+            cacheService: cacheService,
+            reverseGeocode: GRDBEstimatedAddressService.liveReverseGeocode
+        )
         let resolvePointOfInterestByKey: @MainActor (String) async -> POI? = { key in
             cacheReadService.resolvedPointOfInterest(byKey: key)
         }
@@ -55,7 +60,11 @@ struct GRDBSpatialReadContract: SpatialReadContract {
         )
         self.routeStorage = routeStorage
         self.referenceStorage = referenceStorage
-        self.pointOfInterestStorage = GRDBPointOfInterestStorageService(cacheService: cacheService)
+        self.pointOfInterestStorage = GRDBPointOfInterestStorageService(
+            cacheReadService: cacheReadService,
+            cacheService: cacheService,
+            estimatedAddressService: estimatedAddressService
+        )
         self.spatialGraphRead = GRDBSpatialGraphReadService(store: userDataStore, cacheReadService: cacheReadService)
         self.cacheService = cacheService
     }

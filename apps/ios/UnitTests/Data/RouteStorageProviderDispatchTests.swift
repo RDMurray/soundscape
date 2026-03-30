@@ -194,6 +194,11 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
         let resolvedMaintenanceWrite = spatialMaintenanceWrite ?? RealmSpatialMaintenanceWriteContract(spatialRead: spatialRead)
         let cacheService = GRDBSpatialCacheMaintenanceService()
         let cacheReadService = GRDBSpatialCacheReadService(cacheService: cacheService)
+        let estimatedAddressService = GRDBEstimatedAddressService(
+            cacheReadService: cacheReadService,
+            cacheService: cacheService,
+            reverseGeocode: GRDBEstimatedAddressService.liveReverseGeocode
+        )
 
         DataContractRegistry.configure(
             spatialData: CompositeSpatialDataContract(
@@ -219,7 +224,7 @@ final class RouteStorageProviderDispatchTests: XCTestCase {
             spatialRead: spatialRead,
             spatialWrite: resolvedWrite,
             estimatedAddressResolver: { location in
-                await GRDBEstimatedAddressService().estimatedAddress(near: location)
+                await estimatedAddressService.estimatedAddress(near: location)
             },
             materializePointOfInterest: { location in
                 try await PointOfInterestMaterializer.materialize(

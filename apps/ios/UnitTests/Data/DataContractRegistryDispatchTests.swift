@@ -43,6 +43,11 @@ private func configureSpatialData(
     let resolvedMaintenanceWrite = spatialMaintenanceWrite ?? RealmSpatialMaintenanceWriteContract(spatialRead: spatialRead)
     let cacheService = GRDBSpatialCacheMaintenanceService()
     let cacheReadService = GRDBSpatialCacheReadService(cacheService: cacheService)
+    let estimatedAddressService = GRDBEstimatedAddressService(
+        cacheReadService: cacheReadService,
+        cacheService: cacheService,
+        reverseGeocode: GRDBEstimatedAddressService.liveReverseGeocode
+    )
 
     DataContractRegistry.configure(
         spatialData: CompositeSpatialDataContract(
@@ -68,7 +73,7 @@ private func configureSpatialData(
         spatialRead: spatialRead,
         spatialWrite: resolvedWrite,
         estimatedAddressResolver: { location in
-            await GRDBEstimatedAddressService().estimatedAddress(near: location)
+            await estimatedAddressService.estimatedAddress(near: location)
         },
         materializePointOfInterest: { location in
             try await PointOfInterestMaterializer.materialize(

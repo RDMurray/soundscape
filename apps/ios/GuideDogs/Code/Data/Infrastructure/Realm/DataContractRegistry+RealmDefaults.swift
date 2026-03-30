@@ -30,7 +30,16 @@ extension StorageServiceRegistry {
     ) {
         let cacheService = GRDBSpatialCacheMaintenanceService()
         let cacheReadService = GRDBSpatialCacheReadService(cacheService: cacheService)
-        let pointOfInterestService = GRDBPointOfInterestStorageService(cacheService: cacheService)
+        let estimatedAddressService = GRDBEstimatedAddressService(
+            cacheReadService: cacheReadService,
+            cacheService: cacheService,
+            reverseGeocode: GRDBEstimatedAddressService.liveReverseGeocode
+        )
+        let pointOfInterestService = GRDBPointOfInterestStorageService(
+            cacheReadService: cacheReadService,
+            cacheService: cacheService,
+            estimatedAddressService: estimatedAddressService
+        )
         let graphReadService = GRDBSpatialGraphReadService(store: userDataStore, cacheReadService: cacheReadService)
         let resolvePointOfInterestByKey: @MainActor (String) async -> POI? = { key in
             await pointOfInterestService.pointOfInterest(byKey: key)

@@ -196,6 +196,11 @@ final class CloudSyncContractBridgeTests: XCTestCase {
     ) {
         let cacheService = GRDBSpatialCacheMaintenanceService()
         let cacheReadService = GRDBSpatialCacheReadService(cacheService: cacheService)
+        let estimatedAddressService = GRDBEstimatedAddressService(
+            cacheReadService: cacheReadService,
+            cacheService: cacheService,
+            reverseGeocode: GRDBEstimatedAddressService.liveReverseGeocode
+        )
         let spatialGraphRead = ContractBackedSpatialGraphReadService(spatialRead: read)
         let routeStorage = ContractBackedRouteStorageService(
             spatialRead: read,
@@ -210,13 +215,13 @@ final class CloudSyncContractBridgeTests: XCTestCase {
             restoreCachedAddresses: { _ in }
         )
         let pointOfInterestStorage = ContractBackedPointOfInterestStorageService(
-            spatialRead: read,
-            spatialWrite: write,
-            estimatedAddressResolver: { location in
-                await GRDBEstimatedAddressService().estimatedAddress(near: location)
-            },
-            materializePointOfInterest: { location in
-                try await PointOfInterestMaterializer.materialize(
+                spatialRead: read,
+                spatialWrite: write,
+                estimatedAddressResolver: { location in
+                    await estimatedAddressService.estimatedAddress(near: location)
+                },
+                materializePointOfInterest: { location in
+                    try await PointOfInterestMaterializer.materialize(
                     from: location,
                     resolvePointOfInterestByKey: { key in
                         await read.poi(byKey: key)

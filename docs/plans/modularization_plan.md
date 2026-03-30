@@ -37,7 +37,7 @@ Current assessment as of 2026-03-29:
   - production app code still goes through `StorageServiceRegistry`, but both the app-facing surface and install/bootstrap now use app-owned callback bundles instead of existential services
   - `SoundscapeIOSData` no longer carries a package-side storage protocol layer; it is back to bridge/value types while the concrete app registry owns composition
   - graph/cache reads now have an explicit registry lookup composition point, a dedicated graph-read type, and a dedicated cache-read helper, but the mirror itself is still long-lived containment debt
-  - production route/reference/POI/bootstrap and isolated backend tests now wire concrete collaborators explicitly, so GRDB service constructors no longer hide cross-service fallback construction
+  - production route/reference/POI/bootstrap and isolated backend tests now wire concrete collaborators explicitly, so the GRDB service layer no longer hides cross-service or cache-helper fallback construction in its public initializers
 - Realm remains intentional long-lived containment debt:
   - keep the migration/import/runtime boundary
   - do not schedule deletion here
@@ -208,6 +208,22 @@ Exit criteria:
 - route/reference/graph GRDB services no longer construct other services internally when dependencies are omitted
 - bootstrap and isolated backend tests both compose the same explicit collaborator graph
 
+### Slice 11. Explicit Cache-Helper Composition
+Completed 2026-03-30.
+
+Goals:
+- remove the remaining convenience constructors that still hid cache-read/address-helper composition
+- make POI/address services follow the same explicit dependency story as the rest of the backend
+
+Expected work:
+- remove `cacheService`-only convenience construction from `GRDBEstimatedAddressService` and `GRDBPointOfInterestStorageService`
+- wire `cacheReadService`, `cacheService`, and `estimatedAddressService` explicitly in bootstrap, unit-test support, and backend package tests
+- keep the live reverse-geocode function reusable without preserving the old implicit constructor graph
+
+Exit criteria:
+- POI/address backend services no longer build their collaborator graph from a single convenience initializer
+- production/bootstrap and tests use the same explicit cache-read plus estimated-address composition
+
 ## Validation Strategy
 Default validation while Realm remains in the tree:
 - `bash apps/common/Scripts/check_forbidden_imports.sh`
@@ -237,10 +253,11 @@ Use them selectively:
 - 2026-03-29: completed Slice 8 by deleting the package-side storage-service protocols from `SoundscapeIOSData`, changing `StorageServiceRegistry.installDefaults(...)` to accept concrete wrapper bundles directly, and moving the remaining test-bridge adaptation into unit-test support helpers.
 - 2026-03-29: completed Slice 9 by introducing `GRDBSpatialCacheReadService`, moving mirror-backed POI/road/intersection/tile/address reads onto that dedicated helper, and leaving `GRDBSpatialCacheMaintenanceService` focused on cache lifecycle and write-side responsibilities.
 - 2026-03-29: completed Slice 10 by removing hidden cross-service fallback construction from `GRDBRouteStorageService`, `GRDBReferenceStorageService`, and `GRDBSpatialGraphReadService`, wiring those collaborators explicitly in production bootstrap and unit-test support, and adding a small backend-test helper so isolated package tests build the same explicit local service graph.
+- 2026-03-30: completed Slice 11 by removing the remaining `cacheService`-only convenience construction from `GRDBEstimatedAddressService` and `GRDBPointOfInterestStorageService`, wiring cache-read/address helpers explicitly in production bootstrap and unit-test support, and updating the backend package tests to construct the same explicit cache-only service graph.
 
 ## Next Steps
 1. Reassess whether `StorageServiceRegistry` itself should stay as the app-wide composition surface or shrink further into a smaller concrete app data container.
-2. Decide whether the next simplification slice should target `StorageServiceRegistry` global installation or the remaining convenience initializers around cache-only helper composition.
+2. Decide whether the next simplification slice should target `StorageServiceRegistry` global installation or the loaded-context fallback helpers (`resolvedPointOfInterest` / intersections / roads) that still live beside it.
 3. Keep the unrelated `MarkerParameters+POISerialization.swift` build failure as a separate fix unless common-module work is explicitly in scope.
 
 ## Assumptions

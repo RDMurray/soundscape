@@ -18,15 +18,7 @@ public struct GRDBPointOfInterestStorageService {
     private let cacheService: GRDBSpatialCacheMaintenanceService
     private let estimatedAddressService: GRDBEstimatedAddressService
 
-    public init(cacheService: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService()) {
-        self.init(
-            cacheReadService: GRDBSpatialCacheReadService(cacheService: cacheService),
-            cacheService: cacheService,
-            estimatedAddressService: GRDBEstimatedAddressService(cacheService: cacheService)
-        )
-    }
-
-    init(
+    public init(
         cacheReadService: GRDBSpatialCacheReadService,
         cacheService: GRDBSpatialCacheMaintenanceService,
         estimatedAddressService: GRDBEstimatedAddressService
@@ -34,17 +26,6 @@ public struct GRDBPointOfInterestStorageService {
         self.cacheReadService = cacheReadService
         self.cacheService = cacheService
         self.estimatedAddressService = estimatedAddressService
-    }
-
-    init(
-        cacheService: GRDBSpatialCacheMaintenanceService,
-        estimatedAddressService: GRDBEstimatedAddressService
-    ) {
-        self.init(
-            cacheReadService: GRDBSpatialCacheReadService(cacheService: cacheService),
-            cacheService: cacheService,
-            estimatedAddressService: estimatedAddressService
-        )
     }
 
     public func pointOfInterest(byKey key: String) async -> POI? {

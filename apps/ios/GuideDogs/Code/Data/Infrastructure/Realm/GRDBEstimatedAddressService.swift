@@ -18,14 +18,6 @@ public struct GRDBEstimatedAddressService {
     private let cacheService: GRDBSpatialCacheMaintenanceService
     private let reverseGeocode: (CLLocation) async -> EstimatedAddressReadData?
 
-    public init(cacheService: GRDBSpatialCacheMaintenanceService = GRDBSpatialCacheMaintenanceService()) {
-        self.init(
-            cacheReadService: GRDBSpatialCacheReadService(cacheService: cacheService),
-            cacheService: cacheService,
-            reverseGeocode: GRDBEstimatedAddressService.liveReverseGeocode
-        )
-    }
-
     public init(
         cacheReadService: GRDBSpatialCacheReadService,
         cacheService: GRDBSpatialCacheMaintenanceService,
@@ -34,17 +26,6 @@ public struct GRDBEstimatedAddressService {
         self.cacheReadService = cacheReadService
         self.cacheService = cacheService
         self.reverseGeocode = reverseGeocode
-    }
-
-    public init(
-        cacheService: GRDBSpatialCacheMaintenanceService,
-        reverseGeocode: @escaping (CLLocation) async -> EstimatedAddressReadData?
-    ) {
-        self.init(
-            cacheReadService: GRDBSpatialCacheReadService(cacheService: cacheService),
-            cacheService: cacheService,
-            reverseGeocode: reverseGeocode
-        )
     }
 
     public func estimatedAddress(near location: SSGeoLocation) async -> EstimatedAddressReadData? {
@@ -70,7 +51,7 @@ public struct GRDBEstimatedAddressService {
 }
 
 extension GRDBEstimatedAddressService {
-    static func liveReverseGeocode(_ location: CLLocation) async -> EstimatedAddressReadData? {
+    public static func liveReverseGeocode(_ location: CLLocation) async -> EstimatedAddressReadData? {
         let geocoder = Geocoder(geocoder: CLGeocoder())
         return await withCheckedContinuation { continuation in
             geocoder.geocodeLocation(location: location) { results in

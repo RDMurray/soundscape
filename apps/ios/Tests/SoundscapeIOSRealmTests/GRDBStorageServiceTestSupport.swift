@@ -22,7 +22,16 @@ func makeGRDBStorageServiceTestSupport(
     resolvePointOfInterestByKeyOverride: (@MainActor (String) async -> POI?)? = nil
 ) -> GRDBStorageServiceTestSupport {
     let cacheReadService = GRDBSpatialCacheReadService(cacheService: cacheService)
-    let pointOfInterestStorage = GRDBPointOfInterestStorageService(cacheService: cacheService)
+    let estimatedAddressService = GRDBEstimatedAddressService(
+        cacheReadService: cacheReadService,
+        cacheService: cacheService,
+        reverseGeocode: GRDBEstimatedAddressService.liveReverseGeocode
+    )
+    let pointOfInterestStorage = GRDBPointOfInterestStorageService(
+        cacheReadService: cacheReadService,
+        cacheService: cacheService,
+        estimatedAddressService: estimatedAddressService
+    )
     let resolvePointOfInterestByKey: @MainActor (String) async -> POI? = resolvePointOfInterestByKeyOverride ?? { key in
         await pointOfInterestStorage.pointOfInterest(byKey: key)
     }
